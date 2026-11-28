@@ -1,4 +1,5 @@
-import { autoConfirmOf, bookingKeyOf, bundleLine, inspoTitleOf, whoLineOf } from "./from-bookings";
+import { autoConfirmOf, bundleLine, inspoTitleOf, whoLineOf } from "./from-bookings";
+import { bookingKeyOf } from "./keys";
 import type { InspoGroup, InspoItem, ShootBookingFacts, ShootDetail, ShootSection, ShootSummary } from "./types";
 
 /** The owners' saved notes for a shoot (a `shoots` row); null fields fall back to the booking. */

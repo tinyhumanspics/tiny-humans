@@ -10,7 +10,9 @@ import { roughRectPath } from "@/lib/chalk/rough";
 import admin from "./Admin.module.css";
 import styles from "./Dashboard.module.css";
 import { cn } from "@/lib/cn";
-import { mapsHref, smsHref, telHref } from "./contact-links";
+import { mapsHref } from "@/lib/shoots/links";
+import { bookingKeyOf, daySheetHref } from "@/lib/shoots/keys";
+import { smsHref, telHref } from "./contact-links";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 /** "$1,317.20" ("$249" when there are no cents). */
@@ -57,7 +59,10 @@ export function ComingUp({ data }: { data: Dashboard }) {
   );
 }
 
-/** The buttons a lead card has (owner, Nov 28): call, text, email, directions, the shoot folder and the waiver. */
+/**
+ * The buttons a lead card has (owner, Nov 28): call, text, email, directions and the waiver; "Shoot day" opens the day
+ * sheet at this family (the inspo folder stays on the lead card).
+ */
 function SessionActions({ s }: { s: DashboardSession }) {
   const first = s.parentName.split(" ")[0];
   return (
@@ -68,7 +73,7 @@ function SessionActions({ s }: { s: DashboardSession }) {
       <a className={admin.smallButton} href={mapsHref(s.location)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${first}'s home (opens Maps)`}>
         Directions
       </a>
-      <Link className={admin.smallButton} href={`/admin/shoots/folder/b-${s.reference}`} aria-label={`Open ${first}'s shoot folder`}>Shoot folder</Link>
+      <Link className={admin.smallButton} href={daySheetHref(s.date, bookingKeyOf(s.reference))} aria-label={`Open ${first}'s shoot day sheet`}>Shoot day</Link>
       {s.waiver ? (
         <Link className={cn(admin.smallButton, admin.signedWaiver)} href={`/admin/waiver/signed/${s.waiver.id}`} aria-label={`${first}'s signed waiver`}>
           ✓ Signed {s.waiver.family ? "family " : ""}waiver

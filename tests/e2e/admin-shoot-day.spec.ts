@@ -328,3 +328,15 @@ test("folder: drop photos (shrunk, uploaded one by one), a video is turned away,
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("opened from the dashboard's Shoot day: the sheet starts at that family (owner, Nov 28)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fakeDay(page);
+  const key2 = "b-TH-20261103-5555";
+  const second: ShootDetail = { ...morales, key: key2, id: "0b6f5a3e-2222-4222-8333-944455556666", start: "13:00", end: "15:00", title: "The Reyes family", tabLabel: "Reyes", booking: { ...morales.booking!, reference: "TH-20261103-5555", parentName: "Camila Reyes" } };
+  await page.unroute(`**/api/admin/shoots/day/${DATE}`);
+  await page.route(`**/api/admin/shoots/day/${DATE}`, (route) => route.fulfill({ json: { day: { ...SHEET, shoots: [morales, second], ticks: [] } } }));
+  await page.goto(`/admin/shoots/${DATE}#s-${key2}`);
+  await expect(page.getByRole("heading", { name: "The Reyes family" })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).not.toBeInViewport();
+});

@@ -36,11 +36,6 @@ export interface BookingSource {
   deposit: ShootDeposit | null;
 }
 
-/** A booking reference as it appears in shoot keys and folder links ("b-TH-20261103-4821"). */
-export const BOOKING_KEY = /^b-(TH-\d{8}-\d{4})$/;
-export const bookingKeyOf = (reference: string) => `b-${reference}`;
-export const referenceOfKey = (key: string) => key.match(BOOKING_KEY)?.[1] ?? null;
-
 const SUFFIXES = /^(jr|sr|ii|iii|iv)\.?$/i;
 
 /** "Maria Morales" → "Morales"; "Ana María López Jr." → "López"; a single name stays as typed. */

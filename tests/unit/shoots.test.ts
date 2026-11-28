@@ -3,16 +3,15 @@ import { describe, expect, test } from "vitest";
 import {
   autoConfirmOf,
   bookingFacts,
-  bookingKeyOf,
   bundleLine,
   familyNameOf,
   familyTitles,
   hoursLabel,
   inspoTitleOf,
-  referenceOfKey,
   whoLineOf,
   type BookingSource,
 } from "@/lib/shoots/from-bookings";
+import { bookingKeyOf, daySheetHref, referenceOfKey } from "@/lib/shoots/keys";
 import { clock, dayLabel, inspoCounts, plural, todayMiami, tomorrowMiami } from "@/lib/shoots/format";
 import { normalizeLink, platformOf } from "@/lib/shoots/links";
 import { DEFAULT_BRING_SECTIONS, linesOf } from "@/lib/shoots/lists";
@@ -137,6 +136,8 @@ describe("shoots: what a booking feeds in", () => {
     expect(bookingKeyOf("TH-20261103-4821")).toBe("b-TH-20261103-4821");
     expect(referenceOfKey("b-TH-20261103-4821")).toBe("TH-20261103-4821");
     expect(referenceOfKey("b-TH-2026-1")).toBeNull();
+    // the dashboard's "Shoot day": the day sheet, at that family (owner, Nov 28)
+    expect(daySheetHref("2026-11-28", bookingKeyOf("TH-20261120-1001"))).toBe("/admin/shoots/2026-11-28#s-b-TH-20261120-1001");
     expect(shootKeySchema.safeParse("b-TH-20261103-4821").success).toBe(true);
     expect(shootKeySchema.safeParse(IDS[0]).success).toBe(true);
     expect(shootKeySchema.safeParse("../etc").success).toBe(false);

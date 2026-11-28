@@ -4,7 +4,7 @@ import { getDb, isDatabaseConfigured, isUndefinedTable } from "@/lib/db/client";
 import { log } from "@/lib/log";
 import { shootBringSections, shootInspo, shootSignaturePhotos, shootSignaturePoses, shootTicks, shoots, type Shoot, type ShootInspo as InspoRow } from "@/lib/db/schema";
 import { bookingShootByReference, bookingShootsBetween, bookingShootsById } from "./booking-source";
-import { referenceOfKey } from "./from-bookings";
+import { referenceOfKey } from "./keys";
 import { LIST_LIMITS } from "./lists";
 import { platformOf } from "./links";
 import { POSE_LIMITS } from "./poses";

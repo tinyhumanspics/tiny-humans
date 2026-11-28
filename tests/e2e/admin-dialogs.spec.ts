@@ -122,7 +122,7 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   await expect(comingUp.getByRole("link", { name: "Text Ana Diaz" })).toHaveAttribute("href", /^sms:\+13055550199/);
   await expect(comingUp.getByRole("link", { name: "Email Maria Lopez" })).toHaveAttribute("href", "mailto:maria@example.com");
   await expect(comingUp.getByRole("link", { name: /Directions to Ana's home/ })).toHaveAttribute("href", /google\.com\/maps.*10%20Ocean%20Dr/);
-  await expect(comingUp.getByRole("link", { name: "Open Maria's shoot folder" })).toHaveAttribute("href", "/admin/shoots/folder/b-TH-1");
+  await expect(comingUp.getByRole("link", { name: "Open Maria's shoot day sheet" })).toHaveAttribute("href", "/admin/shoots/2026-11-25#s-b-TH-1");
   await expect(comingUp.getByRole("link", { name: "Maria's signed waiver" })).toHaveText("✓ Signed waiver");
   await expect(comingUp.getByRole("link", { name: "Ana's waiver signature" })).toHaveAttribute("href", "/admin/waiver/TH-2");
 

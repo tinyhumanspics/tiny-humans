@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "@/features/admin/Admin.module.css";
 import { cn } from "@/lib/cn";
 import { clock, dayParts, plural } from "@/lib/shoots/format";
+import { daySectionId as sectionId } from "@/lib/shoots/keys";
 import { inspoKey, poseKey, progressOf } from "@/lib/shoots/ticks";
 import type { BringLine, InspoItem, ShootDetail, SignaturePose } from "@/lib/shoots/types";
 import { InspoTile } from "./InspoDrop";
@@ -18,7 +19,6 @@ import { useDayTicks } from "./useDayTicks";
 import { useTwoTap } from "./useTwoTap";
 import css from "./Shoots.module.css";
 
-const sectionId = (key: string) => `s-${key.replace(/[^A-Za-z0-9_-]/g, "")}`;
 
 /**
  * /admin/shoots/[date]: the sheet for a shoot day, phone first (template: "Shoot day sheet"). Who's on camera,
@@ -54,6 +54,15 @@ export default function DaySheet({ date }: { date: string }) {
     );
     document.querySelectorAll("[data-tabsec]").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
+  }, [day]);
+
+  // opened at one family (the dashboard's "Shoot day", owner Nov 28): go to its section once the day is on screen
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!day || arrived.current) return;
+    arrived.current = true;
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: "auto" });
   }, [day]);
 
   useEffect(() => {

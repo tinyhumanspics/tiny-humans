@@ -1,5 +1,5 @@
 import { z } from "@/lib/validation/zod";
-import { BOOKING_KEY } from "./from-bookings";
+import { BOOKING_KEY } from "./keys";
 import { LIST_LIMITS, linesOf } from "./lists";
 import { MAX_LINK_LENGTH, normalizeLink } from "./links";
 import { POSE_LIMITS } from "./poses";
