@@ -11,7 +11,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   lead buttons (Shoot day → the day sheet at that family); email problems list.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
   /es price line: "Traslado gratis hasta 30 millas…" (30 free mi, then $1.50/mi).
-- /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best at days 5–14, up to 4 weeks."
+- /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): the $50 first; after paying, the same page asks home + ages (required) + backdrops, each a form;
   saves rebuild the Outlook event. Both reminders ask for home + ages (button to the link) until saved.
   Owner email/text name the new order.
@@ -32,7 +32,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 
 ## Waiting on owner (Carlos)
 - Adrian, /admin → Pricing (05b owner steps 1–2): new bundle prices/hours/photos; Spanish features.
-- Spanish review: docs/spanish-review.md (Adrian or Alondra), session 2 strings + the travel line added.
+- Spanish review: docs/spanish-review.md (Adrian or Alondra), newest first.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Geraldine (Dec 10): her address via her link/Prepare page, or an /admin "Edit address" (owner to pick).

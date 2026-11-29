@@ -3,6 +3,15 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 28, 2026: best at 2–4 weeks old; ages up to 1 year
+
+| Key | English | Spanish |
+|---|---|---|
+| `bookingRequest.when.hereHelp` | Pick a day and a start time. Best when baby is 2–4 weeks old. | Elige un día y una hora. Lo ideal: de 2 a 4 semanas de nacido. |
+| `bookingRequest.when.notBornHelp` / `bookingRequest.sent.textYouDue` | … When baby arrives, text us and we'll set a day between weeks 2 and 4. | … Cuando nazca tu bebé, escríbenos y elegimos un día entre la semana 2 y la 4. |
+| `landing.hero.concepts.b.sub` | … When baby arrives, text us and we come to your home between weeks 2 and 4. | … Cuando nazca tu bebé, nos escribes y vamos a tu casa entre la semana 2 y la 4. |
+| `landing.faq.items.1.a` | Best when baby is 2 to 4 weeks old, and we photograph babies up to 1 year. … | Lo ideal es cuando tu bebé tiene de 2 a 4 semanas, y fotografiamos bebés de hasta 1 año. … |
+
 ## Owner, Nov 25, 2026: reminder emails (bundle looks; the day-before backdrop ask)
 
 | Key | English | Spanish |
@@ -31,7 +40,6 @@ The pay link now takes the $50 first; the home, ages and backdrops come right af
 
 | Key | English | Spanish |
 |---|---|---|
-| `bookingRequest.when.hereHelp` | Pick a day and a start time. Best at days 5–14, up to 4 weeks. | Elige un día y una hora. Lo ideal: del día 5 al 14, hasta 4 semanas. |
 | `bookingFlow.depositReturn.holdTitle` | Your time is saved, {name}. | Guardamos tu horario, {name}. |
 | `bookingFlow.depositReturn.holdText` | {bundle} · {date} at {time} · at your home. Total {total} (travel included). Pay the {deposit} deposit to book it. The rest is paid after your session. We're holding this time until {until} (Miami time). | {bundle} · {date} a las {time} · en tu casa. Total {total} (traslado incluido). Paga el depósito de {deposit} para reservar. El resto se paga después de tu sesión. Te guardamos este horario hasta el {until} (hora de Miami). |
 | `bookingFlow.depositReturn.refund` | Refundable up to {hours} h before your session. Card payment on Stripe. | Te devolvemos el depósito si cancelas hasta {hours} h antes. Pago con tarjeta en Stripe. |
@@ -54,7 +62,6 @@ The pay link now takes the $50 first; the home, ages and backdrops come right af
 
 | Key | English | Spanish |
 |---|---|---|
-| `bookingRequest.when.notBornHelp` | Pick the date closest to your due date. When baby arrives, text us and we'll set a day between days 5 and 14. | Elige la fecha más cercana a tu fecha de parto. Cuando nazca tu bebé, escríbenos y elegimos un día entre el día 5 y el 14. |
 | `bookingRequest.when.includes` | {bundle} includes: {features} | {bundle} incluye: {features} |
 | `bookingRequest.when.rowPhotos` | {photos} photos | {photos} fotos |
 | `bookingRequest.details.mobileHint` | We text you to confirm. Only about your session. | Te escribimos para confirmar. Solo sobre tu sesión. |
@@ -70,7 +77,6 @@ The pay link now takes the $50 first; the home, ages and backdrops come right af
 | `bookingRequest.details.errors.slotTaken` | Someone just booked that time. Pick another one. What you typed is saved. | Alguien acaba de tomar esa hora. Elige otra. Lo que escribiste se guardó. |
 | `bookingRequest.details.errors.generic` | We couldn't send your request just now. Please try again, or text us at (786) 222-7194. Your answers are still here. | No pudimos enviar tu solicitud. Inténtalo de nuevo o escríbenos al (786) 222-7194. Tus respuestas siguen aquí. |
 | `bookingRequest.sent.textYou` | Adrian or Alondra will text you at {mobile} to confirm {when}. We reply 8 a.m.–8 p.m., usually within minutes. We're holding this time for you for {hours} hours. | Adrian o Alondra te escribirán al {mobile} para confirmar {when}. Respondemos de 8 a. m. a 8 p. m., casi siempre en minutos. Te guardamos este horario por {hours} horas. |
-| `bookingRequest.sent.textYouDue` | Adrian or Alondra will text you at {mobile} to save your spot near {date}. When baby arrives, text us and we'll set a day between days 5 and 14. | Adrian o Alondra te escribirán al {mobile} para guardar tu lugar cerca del {date}. Cuando nazca tu bebé, escríbenos y elegimos un día entre el día 5 y el 14. |
 | `bookingRequest.sent.next` | What happens next: | Qué sigue: |
 | `bookingRequest.sent.steps.0` | We confirm by text (you'll get an email too). | Te confirmamos por mensaje (también te llega un correo). |
 | `bookingRequest.sent.steps.1` | Pay the {deposit} deposit from our link to book it. | Pagas el depósito de {deposit} con nuestro enlace para reservar. |
@@ -78,8 +84,6 @@ The pay link now takes the $50 first; the home, ages and backdrops come right af
 | `bookingRequest.sent.noText` | No text from us yet? | ¿Aún no te escribimos? |
 | `bookingRequest.sent.question` | Text {phone}. | Escríbenos al {phone}. |
 | `landing.hero.concepts.a.sub` | We bring the lights, backdrops and wraps to your home in Miami. You skip the car seat and the studio, and your baby sets the pace. You see your photos the next day. Not born yet? You can book with your due date. | Llevamos las luces, los fondos y las mantas a tu casa en Miami. Te ahorras la silla del carro y el estudio, y tu bebé marca el ritmo. Ves tus fotos al día siguiente. ¿Tu bebé aún no nace? También puedes reservar con tu fecha de parto. |
-| `landing.hero.concepts.b.sub` | Pick a date near your due date now. When baby arrives, text us and we come to your home between days 5 and 14. | Elige ahora una fecha cerca de tu fecha de parto. Cuando nazca tu bebé, nos escribes y vamos a tu casa entre el día 5 y el 14. |
-| `landing.faq.items.1.a` | Best in the first two weeks (days 5–14), and we can still come up to 4 weeks. Many families reserve ahead with a date near their due date, and we move it when baby arrives. | Lo ideal es en las primeras dos semanas (del día 5 al 14), y también podemos ir hasta las 4 semanas. Muchas familias reservan con tiempo una fecha cerca de su fecha de parto, y la movemos cuando nace el bebé. |
 | `about.meta.description` | Meet Adrian and Alondra, the parents behind Tiny Humans: newborn photos at home in Miami. | Conoce a Adrian y Alondra, los padres detrás de Tiny Humans: fotos de recién nacidos en casa en Miami. |
 | `bookingFlow.confirmation.title` | You're booked, {name}! | ¡Tu sesión está reservada, {name}! |
 | `reschedulePage.doneTitle` | Your session is rescheduled | Tu sesión fue reprogramada |

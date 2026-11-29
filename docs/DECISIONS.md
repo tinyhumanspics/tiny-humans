@@ -11,7 +11,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-15 · Due-date deposits pay at /pay?d=; Not born yet → /book?when=due · brief 04
 - 2026-11-21 · Ad page, home and /bundles: the same bundles (on in /admin), cheapest first · brief 05
 - 2026-11-16 · Trip days: 70+ mi takes the day (same trip ≤30 mi; next day from 12 PM), no /admin · owner
-- 2026-11-21 · Session timing: best days 5–14, up to 4 weeks; a due date moves into days 5–14 · Carlos
+- 2026-11-28 · Session timing: best at 2–4 weeks old; a due date moves into weeks 2–4 · owner
 - 2026-11-22 · Pay link: the $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
 - 2026-11-14 · Delete what the new path leaves unused · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
@@ -32,7 +32,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Service area: Miami first; travel across Florida up to Orlando, the fee shown before paying · Carlos
 - 2026-10-06 · Free return visit if the baby can't settle · owner
 - 2026-10-06 · FAQ safety: warm room, clean hands, no unsupported poses (composites), parent within arm's reach, no fragrance · owner
-- 2026-10-07 · Ages: newborns up to 2 years for now · owner
+- 2026-11-28 · Ages: up to 1 year (no "1–2 years" choice) · owner
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; offers and codes never apply to it · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout created by the site for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one notice setting in /admin, for new bookings only · owner

@@ -128,8 +128,8 @@
       "title": "When should we come?",
       "here": "Baby is here",
       "notBorn": "Not born yet",
-      "hereHelp": "Pick a day and a start time. Best at days 5–14, up to 4 weeks.",
-      "notBornHelp": "Pick the date closest to your due date. When baby arrives, text us and we'll set a day between days 5 and 14.",
+      "hereHelp": "Pick a day and a start time. Best when baby is 2–4 weeks old.",
+      "notBornHelp": "Pick the date closest to your due date. When baby arrives, text us and we'll set a day between weeks 2 and 4.",
       "dueLabel": "Your due date",
       "dueWindow": "Pick a due date from today to {date}.",
       "bundle": "Your bundle",
@@ -181,7 +181,7 @@
     "sent": {
       "title": "Request sent, {name}.",
       "textYou": "Adrian or Alondra will text you at {mobile} to confirm {when}. We reply 8 a.m.–8 p.m., usually within minutes. We're holding this time for you for {hours} hours.",
-      "textYouDue": "Adrian or Alondra will text you at {mobile} to save your spot near {date}. When baby arrives, text us and we'll set a day between days 5 and 14.",
+      "textYouDue": "Adrian or Alondra will text you at {mobile} to save your spot near {date}. When baby arrives, text us and we'll set a day between weeks 2 and 4.",
       "next": "What happens next:",
       "steps": [
         "We confirm by text (you'll get an email too).",
@@ -258,7 +258,7 @@
         "name": "Baby name",
         "age": "Age (required)",
         "chooseAge": "Choose an age",
-        "ageOptions": ["Newborn (0–2 weeks)", "2–6 weeks", "6 weeks – 3 months", "3–6 months", "6–12 months", "1–2 years", "Not born yet"],
+        "ageOptions": ["Newborn (0–2 weeks)", "2–6 weeks", "6 weeks – 3 months", "3–6 months", "6–12 months", "Not born yet"],
         "gender": "Gender",
         "genders": { "boy": "Boy", "girl": "Girl" }
       },
@@ -616,7 +616,7 @@
         },
         "b": {
           "title": "Reserve your newborn session ahead. We move the date when baby arrives.",
-          "sub": "Pick a date near your due date now. When baby arrives, text us and we come to your home between days 5 and 14."
+          "sub": "Pick a date near your due date now. When baby arrives, text us and we come to your home between weeks 2 and 4."
         },
         "c": {
           "title": "Newborn photos at home, by Adrian and Alondra.",
@@ -721,7 +721,7 @@
         },
         {
           "q": "When is the best time?",
-          "a": "Best in the first two weeks (days 5–14), and we can still come up to 4 weeks. Many families reserve ahead with a date near their due date, and we move it when baby arrives."
+          "a": "Best when baby is 2 to 4 weeks old, and we photograph babies up to 1 year. Many families reserve ahead with a date near their due date, and we move it when baby arrives."
         },
         {
           "q": "What if baby comes early or late, or won't settle?",
@@ -904,7 +904,6 @@
         "6 weeks – 3 months": "6 weeks – 3 months",
         "3–6 months": "3–6 months",
         "6–12 months": "6–12 months",
-        "1–2 years": "1–2 years",
         "Not born yet": "Not born yet"
       }
     },

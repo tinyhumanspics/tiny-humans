@@ -71,7 +71,7 @@ test("the mom's link after paying: her home address (owner, Nov 16), her baby's 
   await expect(page.locator("main").getByRole("alert")).toHaveText("Choose your baby's age, so we bring the right outfits and props.");
   await expect(page.getByLabel("How old is your baby?")).toBeFocused();
   expect(homes).toEqual([]);
-  await expect(page.getByLabel("How old is your baby?").locator("option")).toHaveText(["Choose…", "Newborn (0–2 weeks)", "2–6 weeks", "6 weeks – 3 months", "3–6 months", "6–12 months", "1–2 years", "Not born yet"]);
+  await expect(page.getByLabel("How old is your baby?").locator("option")).toHaveText(["Choose…", "Newborn (0–2 weeks)", "2–6 weeks", "6 weeks – 3 months", "3–6 months", "6–12 months", "Not born yet"]);
   await page.getByLabel("How old is your baby?").selectOption({ label: "Newborn (0–2 weeks)" });
   // a real form: Enter in a box saves it
   await page.getByLabel("City").press("Enter");

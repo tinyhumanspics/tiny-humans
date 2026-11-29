@@ -45,7 +45,7 @@
         },
         "b": {
           "title": "Reserva tu sesión de recién nacido con tiempo. Movemos la fecha cuando llegue el bebé.",
-          "sub": "Elige ahora una fecha cerca de tu fecha de parto. Cuando nazca tu bebé, nos escribes y vamos a tu casa entre el día 5 y el 14."
+          "sub": "Elige ahora una fecha cerca de tu fecha de parto. Cuando nazca tu bebé, nos escribes y vamos a tu casa entre la semana 2 y la 4."
         },
         "c": {
           "title": "Fotos de recién nacido en casa, con Adrian y Alondra.",
@@ -150,7 +150,7 @@
         },
         {
           "q": "¿Cuál es el mejor momento?",
-          "a": "Lo ideal es en las primeras dos semanas (del día 5 al 14), y también podemos ir hasta las 4 semanas. Muchas familias reservan con tiempo una fecha cerca de su fecha de parto, y la movemos cuando nace el bebé."
+          "a": "Lo ideal es cuando tu bebé tiene de 2 a 4 semanas, y fotografiamos bebés de hasta 1 año. Muchas familias reservan con tiempo una fecha cerca de su fecha de parto, y la movemos cuando nace el bebé."
         },
         {
           "q": "¿Y si el bebé nace antes o después, o no se calma?",
@@ -295,8 +295,8 @@
       "title": "¿Cuándo vamos?",
       "here": "Ya nació",
       "notBorn": "Todavía no nace",
-      "hereHelp": "Elige un día y una hora. Lo ideal: del día 5 al 14, hasta 4 semanas.",
-      "notBornHelp": "Elige la fecha más cercana a tu fecha de parto. Cuando nazca tu bebé, escríbenos y elegimos un día entre el día 5 y el 14.",
+      "hereHelp": "Elige un día y una hora. Lo ideal: de 2 a 4 semanas de nacido.",
+      "notBornHelp": "Elige la fecha más cercana a tu fecha de parto. Cuando nazca tu bebé, escríbenos y elegimos un día entre la semana 2 y la 4.",
       "dueLabel": "Fecha en que esperan al bebé",
       "dueWindow": "Elige una fecha entre hoy y el {date}.",
       "bundle": "Tu paquete",
@@ -348,7 +348,7 @@
     "sent": {
       "title": "Solicitud enviada, {name}.",
       "textYou": "Adrian o Alondra te escribirán al {mobile} para confirmar {when}. Respondemos de 8 a. m. a 8 p. m., casi siempre en minutos. Te guardamos este horario por {hours} horas.",
-      "textYouDue": "Adrian o Alondra te escribirán al {mobile} para guardar tu lugar cerca del {date}. Cuando nazca tu bebé, escríbenos y elegimos un día entre el día 5 y el 14.",
+      "textYouDue": "Adrian o Alondra te escribirán al {mobile} para guardar tu lugar cerca del {date}. Cuando nazca tu bebé, escríbenos y elegimos un día entre la semana 2 y la 4.",
       "next": "Qué sigue:",
       "steps": [
         "Te confirmamos por mensaje (también te llega un correo).",
@@ -425,7 +425,7 @@
         "name": "Nombre del bebé",
         "age": "Edad (obligatoria)",
         "chooseAge": "Elige una edad",
-        "ageOptions": ["Recién nacido (0–2 semanas)", "2–6 semanas", "6 semanas–3 meses", "3–6 meses", "6–12 meses", "1–2 años", "Aún no ha nacido"],
+        "ageOptions": ["Recién nacido (0–2 semanas)", "2–6 semanas", "6 semanas–3 meses", "3–6 meses", "6–12 meses", "Aún no ha nacido"],
         "gender": "Género",
         "genders": { "boy": "Niño", "girl": "Niña" }
       },
@@ -904,7 +904,6 @@
         "6 weeks – 3 months": "6 semanas–3 meses",
         "3–6 months": "3–6 meses",
         "6–12 months": "6–12 meses",
-        "1–2 years": "1–2 años",
         "Not born yet": "Aún no ha nacido"
       }
     },
