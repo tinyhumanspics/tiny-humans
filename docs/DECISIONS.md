@@ -50,18 +50,18 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from the English on save (owner marketing text, never family data) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases: never edited or deleted (new wording = new version); sibling bundles get the family one; v2 (11-28) asks BTS photos, no faces · owner
+- 2026-11-11 · Signed releases: never edited or deleted (new wording = new version); sibling bundles get the family one; v2 + BTS photos (no faces) · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-13 · Customer wording never says we're shooting elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 days; emails log · owner
 - 2026-11-19 · DMs: prefilled booking link · owner
 - 2026-11-19 · Pay link: baby's age required (11-20); boy/girl optional, required on link form · owner
-- 2026-11-20 · Day-before "Before we arrive"; photo extras (RAW too) · owner
+- 2026-11-20 · Day-before "Before we arrive"; photo extras (RAW too); edits in 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
 - 2026-11-21 · Carlos builds the site; "ask the owner" means ask Carlos · Carlos
 - 2026-11-23 · Chalk intro on / and /es at every load; reveals never fade out · owner
-- 2026-11-24 · Signature poses; Family photos; bundle looks = description; /book prop ideas; Cream retired (Wooden too, 11-28); darkGreen = Sage · owner
+- 2026-11-24 · Signature poses; Family photos; bundle looks = description; /book prop ideas; Cream, Wooden retired; darkGreen = Sage · owner
 - 2026-11-25 · Reminders: looks, backdrop ask; dashboard For month (shoot day) + During; Shoot day → day sheet · owner
 - 2026-11-21 · Seasonal offer boxes cut (#26); /admin page gone 11-28 (owner) · Carlos
 - 2026-11-14 · Confirmed requests book with the ZIP; the rest comes on /backdrop · brief 02
-- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at the end of the session (11-28) · owner
+- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at session end (11-28) · owner

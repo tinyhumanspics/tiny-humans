@@ -3,6 +3,13 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: edited photos within 3–5 days (was 72 hours)
+
+| Key | English | Spanish |
+|---|---|---|
+| `landing.offer.includes.2`, `landing.how.steps.3.text` | Edited photos within 3–5 days / … edited photos arrive within 3–5 days. | Fotos editadas en 3 a 5 días / … las editadas llegan en 3 a 5 días. |
+| `emails.confirmation.next.3`, `emails.deposit.nextLast`, `emails.afterSession.pick.2` | … within 3–5 days of your pick … / … within 3–5 days. | … dentro de los 3 a 5 días posteriores a tu selección … / … dentro de 3 a 5 días. |
+
 ## Owner, Nov 28, 2026: best at 2–4 weeks old; ages up to 1 year; release v2 (behind-the-scenes photos)
 
 | Key | English | Spanish |

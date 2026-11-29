@@ -659,7 +659,7 @@
       "includes": [
         "A one-page home-prep guide",
         "Your gallery the next day to pick your favorites",
-        "Edited photos within 72 hours",
+        "Edited photos within 3–5 days",
         "Feeding and cuddle breaks whenever baby needs them"
       ],
       "promiseTitle": "Our baby-led promise",
@@ -688,7 +688,7 @@
         },
         {
           "title": "Your photos the next day.",
-          "text": "Pick your favorites; edited photos arrive within 72 hours. The rest is paid after your session."
+          "text": "Pick your favorites; edited photos arrive within 3–5 days. The rest is paid after your session."
         }
       ],
       "deposit": {
@@ -930,7 +930,7 @@
         "On the day, we bring the lights, backdrops, props and outfits for baby. You just stay comfy.",
         "At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK.",
         "Within 24 hours of your session, you'll get your photos to choose your {count} favorites.",
-        "We edit your favorites and deliver them within 72 hours of your pick. You pay after your session by card, with a secure link we email you."
+        "We edit your favorites and deliver them within 3–5 days of your pick. You pay after your session by card, with a secure link we email you."
       ],
       "meetTitle": "Meet your photographers",
       "meet": "We're Adrian and Alondra, a husband-and-wife team and parents ourselves. Adrian photographs every session and edits every photo in your gallery. Alondra designs each set-up: the backdrops, the wraps, the styling and all the little details.",
@@ -1090,7 +1090,7 @@
       "pick": [
         "Open your gallery with the button above.",
         "Tap the heart on your {count} favorite photos. Your {bundle} includes {count} edited photos.",
-        "Once you've chosen, we'll edit your favorites and send your finished gallery within 72 hours."
+        "Once you've chosen, we'll edit your favorites and send your finished gallery within 3–5 days."
       ],
       "payTitle": "Payment",
       "amountDue": "Amount due",
@@ -1162,7 +1162,7 @@
       "notePaid": "Your {deposit} deposit is paid and counts toward your total. The rest is due once your photoshoot is completed, by card, with a secure link we email you.",
       "noteUnpaid": "We couldn't take the {deposit} deposit when you booked, so we'll send you a secure link to pay it. The rest is due once your photoshoot is completed.",
       "prepGuideLast": "Your deposit is paid. The rest is paid after your session, by card, with a secure link we email you.",
-      "nextLast": "We edit your favorites and deliver them within 72 hours of your pick. The rest is paid after your session, by card, with a secure link we email you.",
+      "nextLast": "We edit your favorites and deliver them within 3–5 days of your pick. The rest is paid after your session, by card, with a secure link we email you.",
       "payAfter": "Your deposit is paid. The rest is paid after your session, by card, with a secure link we email you.",
       "cancelRefunded": "We've refunded your {deposit} deposit to your card. It usually shows up within 5–10 business days.",
       "cancelRefundSoon": "We'll refund your {deposit} deposit to your card in the next few days.",

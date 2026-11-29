@@ -88,7 +88,7 @@
       "includes": [
         "Una guía de una página para preparar tu casa",
         "Tu galería al día siguiente para elegir tus favoritas",
-        "Fotos editadas en 72 horas",
+        "Fotos editadas en 3 a 5 días",
         "Pausas para comer y abrazar cuando el bebé lo necesite"
       ],
       "promiseTitle": "Nuestra promesa",
@@ -117,7 +117,7 @@
         },
         {
           "title": "Tus fotos al día siguiente.",
-          "text": "Eliges tus favoritas y las editadas llegan en 72 horas. El resto se paga después de la sesión."
+          "text": "Eliges tus favoritas y las editadas llegan en 3 a 5 días. El resto se paga después de la sesión."
         }
       ],
       "deposit": {
@@ -930,7 +930,7 @@
         "Ese día llevaremos las luces, los fondos, los accesorios y la ropa para el bebé. Ustedes solo tienen que estar cómodos.",
         "Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso.",
         "Dentro de las 24 horas posteriores a tu sesión, recibirás tus fotos para elegir tus {count} favoritas.",
-        "Editaremos tus favoritas y te las entregaremos dentro de las 72 horas posteriores a tu selección. Después de la sesión, pagarás con tarjeta mediante un enlace seguro que te enviaremos por correo."
+        "Editaremos tus favoritas y te las entregaremos dentro de los 3 a 5 días posteriores a tu selección. Después de la sesión, pagarás con tarjeta mediante un enlace seguro que te enviaremos por correo."
       ],
       "meetTitle": "Conoce a tus fotógrafos",
       "meet": "Somos Adrian y Alondra, un equipo de esposos y también padres. Adrian toma las fotos de cada sesión y edita todas las imágenes de tu galería. Alondra diseña cada montaje: los fondos, las mantas, el estilo y todos los pequeños detalles.",
@@ -1090,7 +1090,7 @@
       "pick": [
         "Abre tu galería con el botón de arriba.",
         "Toca el corazón en tus {count} fotos favoritas. Tu paquete {bundle} incluye {count} fotos editadas.",
-        "Cuando las elijas, editaremos tus favoritas y enviaremos tu galería terminada dentro de 72 horas."
+        "Cuando las elijas, editaremos tus favoritas y enviaremos tu galería terminada dentro de 3 a 5 días."
       ],
       "payTitle": "Pago",
       "amountDue": "Saldo pendiente",
@@ -1162,7 +1162,7 @@
       "notePaid": "Tu depósito de {deposit} está pagado y cuenta para el total. El saldo vence cuando termine tu sesión de fotos y se paga con tarjeta mediante un enlace seguro que te enviaremos por correo.",
       "noteUnpaid": "No pudimos cobrar el depósito de {deposit} cuando reservaste, así que te enviaremos un enlace seguro para pagarlo. El saldo vence cuando termine tu sesión de fotos.",
       "prepGuideLast": "Tu depósito está pagado. El saldo se paga después de tu sesión con tarjeta mediante un enlace seguro que te enviaremos por correo.",
-      "nextLast": "Editaremos tus favoritas y te las entregaremos dentro de las 72 horas posteriores a tu selección. El saldo se paga después de tu sesión con tarjeta mediante un enlace seguro que te enviaremos por correo.",
+      "nextLast": "Editaremos tus favoritas y te las entregaremos dentro de los 3 a 5 días posteriores a tu selección. El saldo se paga después de tu sesión con tarjeta mediante un enlace seguro que te enviaremos por correo.",
       "payAfter": "Tu depósito está pagado. El saldo se paga después de tu sesión con tarjeta mediante un enlace seguro que te enviaremos por correo.",
       "cancelRefunded": "Reembolsamos tu depósito de {deposit} a tu tarjeta. Por lo general aparece dentro de 5 a 10 días laborables.",
       "cancelRefundSoon": "Reembolsaremos tu depósito de {deposit} a tu tarjeta en los próximos días.",
