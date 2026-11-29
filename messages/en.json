@@ -1568,7 +1568,7 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "lastUpdated": "November 20, 2026",
+      "lastUpdated": "November 29, 2026",
       "intro": "Tiny Humans is a newborn and baby photography studio in Miami, Florida that comes to you. This policy explains what information we collect when you visit our website or book a session, how we use it, and the choices you have. We keep it simple: we only collect what we need to take care of your family's session.",
       "sections": [
         {
@@ -1580,7 +1580,7 @@
             { "list": ["The parent or guardian's name, email address and phone number", "Your baby's name (optional) and age", "For family sessions, who else will be in the photos (for example Mom, Dad or a sibling) and their names, if you choose to share them", "The package, date and time you choose", "If you book with your due date (\"Not born yet?\"), your due date and how many babies you're expecting", "The home address where we'll set up for your session", "Any notes or special requests you share", "The portfolio photo you picked as inspiration, if any"] },
             "We also note how you found us: the ad, link or website that first brought you to our site and the most recent one before you sent a request (for example the campaign name, or Meta's ad, ad set and campaign numbers in an ad link), and the page you landed on. When you send a request, we also keep your IP address and browser details with it, for the ad measurement described below.",
             "We count how many visitors reach each step of the booking page, without names, email addresses or anything else that identifies them. Nothing you type is kept unless you send a request.",
-            "During your session we take photographs of your baby and, depending on your package, your family. If you sign our photo and video release at your session, we keep your name, whether you're the parent or legal guardian, your signature, the choices you made and when you signed, together with your booking.",
+            "During your session we take photographs of your baby and, depending on your package, your family. If you sign our photo and video release (at the end of your session, or from a link we text you), we keep your name, whether you're the parent or legal guardian, your signature, the choices you made and when you signed, together with your booking.",
             "Like most websites, our hosting provider automatically records basic technical information when you visit, such as your browser type, the pages you view and your IP address. Our host also gives us anonymous visitor statistics (Vercel Web Analytics and Speed Insights) so we can count visits and see how quickly our pages load; they record things like the page, your type of device and browser and your approximate location, and they don't identify you. We also use advertising measurement tools from Meta (see \"Advertising and measurement\" below)."
           ]
         },
@@ -1595,7 +1595,7 @@
         {
           "id": "photos",
           "heading": "Photos of your family",
-          "body": ["Your photos belong in your family's memories first. We only use photos and videos from your session on this website and in our portfolio, on our social media (such as Instagram and Facebook) or in our ads on Facebook and Instagram if a parent or legal guardian gives us permission. At your session we ask you to sign a short photo and video release on our iPad, where you choose exactly where we may use them. We never share your last name or your address, and we never tag your location. You can change your mind at any time: text or email us, and we'll stop using them in anything new and take them off our website and any running ads within 7 days."]
+          "body": ["Your photos belong in your family's memories first. We only use photos and videos from your session on this website and in our portfolio, on our social media (such as Instagram and Facebook) or in our ads on Facebook and Instagram if a parent or legal guardian gives us permission. At the end of your session we ask you to sign a short photo and video release on our iPad, where you answer Yes or No for each place we may use them. We never post or publish anything from your session without your consent: if you answer No to everything, your photos and videos stay private. If our release changes, we may text you a link to sign the new one from your phone. We never share your last name or your address, and we never tag your location. You can change your mind at any time: text or email us, and we'll stop using them in anything new and take them off our website and any running ads within 7 days."]
         },
         {
           "id": "advertising",
@@ -1658,8 +1658,8 @@
     },
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "November 20, 2026",
-      "lastUpdatedIso": "2026-11-20",
+      "lastUpdated": "November 29, 2026",
+      "lastUpdatedIso": "2026-11-29",
       "intro": "These terms explain how booking and sessions work with Tiny Humans, a newborn and baby photography studio in Miami, Florida. By using our website or booking a session, you agree to them. If anything is unclear, please ask before you book.",
       "sections": [
         {
@@ -1700,7 +1700,7 @@
         {
           "id": "showing",
           "heading": "Showing your photos",
-          "body": ["We only show photos from your session in our portfolio, website or social media with your permission. See our Privacy Policy for details."]
+          "body": ["At the end of every session we give you a short photo and video release to sign, where you answer Yes or No for each place we may share your photos and videos: our website and portfolio, our social media and our ads. We never post or publish anything from your session without your consent. If you answer No to everything, your photos stay private, and you can change your mind at any time. See our Privacy Policy for details."]
         },
         {
           "id": "responsibility",

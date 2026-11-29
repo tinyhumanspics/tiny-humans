@@ -32,7 +32,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Service area: Miami first; travel across Florida up to Orlando, the fee shown before paying · Carlos
 - 2026-10-06 · Free return visit if the baby can't settle · owner
 - 2026-10-06 · FAQ safety: warm room, clean hands, no unsupported poses (composites), parent at arm's reach, no fragrance · owner
-- 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; offers and codes never apply to it · owner
+- 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, a Stripe Checkout the site makes for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one notice setting in /admin, for new bookings only · owner
 - 2026-10-07 · Galleries and prints: Pixieset · owner
@@ -48,7 +48,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Failure alerts + daily health email → ALERT_EMAIL (support@) · owner
 - 2026-10-15 · /admin: chalkboard design, no light/dark mode, no site footer (Nov 24) · owner
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
-- 2026-11-09 · Empty Spanish fields fill from the English on save (owner marketing text, never family data) · owner
+- 2026-11-09 · Empty Spanish fields fill from the English on save (owner marketing text only) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
 - 2026-11-11 · Signed releases: never edited or deleted (new words = new version); sibling bundles get the family one; v2 BTS, no faces; v3 Yes/No (11-29), older re-sign by link · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
@@ -65,4 +65,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-29 · Tiny Life: no backdrops, last, "New" 30 d, own release; add-on +45 min; >5 people +$75 · owner
 - 2026-11-29 · Directions/Map links: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
-- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at the end (11-28) · owner
+- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at the end (11-28), in Terms + Privacy (11-29) · owner

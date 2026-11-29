@@ -3,6 +3,14 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: Terms and Privacy promise the photo release (legal wording, owner-approved)
+
+| Key | Spanish |
+|---|---|
+| `legal.terms.sections` (showing) | Al final de cada sesión te damos una breve autorización de fotos y videos para firmar, donde respondes Sí o No para cada lugar donde podemos compartir tus fotos y videos: nuestro sitio web y portafolio, nuestras redes sociales y nuestros anuncios. Nunca publicamos nada de tu sesión sin tu consentimiento. Si respondes No a todo, tus fotos se quedan privadas, y puedes cambiar de opinión en cualquier momento. … |
+| `legal.privacy.sections` (photos) | Al final de tu sesión te pedimos que firmes en nuestro iPad una breve autorización de fotos y videos, donde respondes Sí o No para cada lugar donde podemos usarlas. Nunca publicamos nada de tu sesión sin tu consentimiento: si respondes No a todo, tus fotos y videos se quedan privados. Si nuestra autorización cambia, podemos enviarte por mensaje un enlace para firmar la nueva desde tu teléfono. |
+| `legal.privacy.sections` (what we collect) | Si firmas nuestra autorización de fotos y videos (al final de tu sesión, o desde un enlace que te enviamos por mensaje), guardamos … |
+
 ## Owner, Nov 29, 2026: the link to sign a new release at home (/waiver/sign)
 
 | Key | English | Spanish |

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { termsUpdatedAt } from "@/config/legal";
+import en from "@/messages/en.json";
+import es from "@/messages/es.json";
 
 describe("Terms 'Last updated' date", () => {
   const written = "2026-10-07";
@@ -11,5 +13,25 @@ describe("Terms 'Last updated' date", () => {
     expect(termsUpdatedAt(written, [null, undefined])).toBeNull();
     expect(termsUpdatedAt(written, ["2026-10-01T12:00:00.000Z"])).toBeNull();
     expect(termsUpdatedAt(written, ["not a date"])).toBeNull();
+  });
+});
+
+// owner, Nov 29: both pages promise the release at the end of every session, and nothing posted without consent
+describe("Terms and Privacy: the photo release promise", () => {
+  const text = (m: typeof en) => ({
+    terms: m.legal.terms.sections.find((x) => x.id === "showing")!.body.join(" "),
+    privacy: m.legal.privacy.sections.find((x) => x.id === "photos")!.body.join(" "),
+  });
+  test("English", () => {
+    for (const page of Object.values(text(en))) {
+      expect(page).toContain("We never post or publish anything from your session without your consent");
+      expect(page).toMatch(/At the end of (your|every) session/);
+    }
+  });
+  test("Spanish", () => {
+    for (const page of Object.values(text(es as typeof en))) {
+      expect(page).toContain("Nunca publicamos nada de tu sesión sin tu consentimiento");
+      expect(page).toMatch(/Al final de (tu|cada) sesión/);
+    }
   });
 });

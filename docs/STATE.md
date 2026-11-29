@@ -7,7 +7,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Owner (Nov 23–29): intro each home load; Shoots: Signature poses, Family photos; bundle looks on cards + /book;
   prop ideas; dashboard For/During month, Coming up buttons, email problems list. Cream +
   Wooden retired; Blue Aura navy; darkGreen = Sage. Release v3: BTS photos (no faces), Yes/No on each
-  choice, signed before we leave.
+  choice, signed before we leave; Terms + Privacy promise it (nothing posted without consent).
   Pricing: Quick changes (save all). Edits in 3–5 days (was 72 h). Bundle cards: same height, 4 in a row
   ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=); "Email the extras link"
   (reopens the page); "New release to sign" link (/waiver/sign) when the release changed since they signed (keep it).
