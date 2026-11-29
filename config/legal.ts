@@ -63,10 +63,12 @@ export function travelTerms(doc: LegalDocument, paragraph: string): LegalDocumen
 
 /**
  * The Terms' "Last updated" date: the latest owner save of a setting the Terms quote (deposit, travel fee) when it's
- * newer than the written Terms' own date; null keeps the written date.
+ * on a later Miami day than the written Terms' own date; null keeps the written date. (By Miami day: a save at 8 pm
+ * the night before is already the next day in UTC, and showed the older date, Nov 29.)
  */
 export function termsUpdatedAt(writtenIso: string, saves: (string | null | undefined)[]): string | null {
-  const written = Date.parse(writtenIso);
   const latest = Math.max(...saves.filter((d): d is string => Boolean(d)).map(Date.parse).filter(Number.isFinite), -Infinity);
-  return latest > written ? new Date(latest).toISOString() : null;
+  if (!Number.isFinite(latest)) return null;
+  const miamiDay = new Date(latest).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return miamiDay > writtenIso ? new Date(latest).toISOString() : null;
 }

@@ -14,6 +14,11 @@ describe("Terms 'Last updated' date", () => {
     expect(termsUpdatedAt(written, ["2026-10-01T12:00:00.000Z"])).toBeNull();
     expect(termsUpdatedAt(written, ["not a date"])).toBeNull();
   });
+  test("compares Miami days: a save the evening before (already the next day in UTC) keeps the written date", () => {
+    expect(termsUpdatedAt("2026-11-29", ["2026-11-29T01:30:00.000Z"])).toBeNull();
+    expect(termsUpdatedAt("2026-11-29", ["2026-11-29T15:00:00.000Z"])).toBeNull();
+    expect(termsUpdatedAt("2026-11-29", ["2026-11-30T15:00:00.000Z"])).toBe("2026-11-30T15:00:00.000Z");
+  });
 });
 
 // owner, Nov 29: both pages promise the release at the end of every session, and nothing posted without consent
