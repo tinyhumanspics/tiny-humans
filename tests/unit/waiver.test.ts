@@ -19,7 +19,7 @@ const valid = {
   reference: "TH-20261103-4821",
   version: WAIVER_VERSION,
   language: "en",
-  uses: { website: true, social: true, ads: false, bts: false, personal: false },
+  uses: { website: true, social: true, ads: false, bts: false, btsPhotos: false, personal: false },
   firstNameOk: true,
   signerName: "Maria Morales",
   relationship: "parent",
@@ -89,12 +89,12 @@ describe("photo waiver: the words", () => {
     expect(a).toBe(b);
   });
 
-  test("v1's wording is pinned: changing it needs a new WAIVER_VERSION", () => {
+  test("v2's wording is pinned: changing it needs a new WAIVER_VERSION", () => {
     // If this fails because the wording changed on purpose: bump WAIVER_VERSION in lib/waiver/text.ts, then update
     // the fingerprint here. Older signatures keep the text they were signed with either way.
     const words = JSON.stringify([waiverWords("en"), waiverWords("es")]);
-    expect(WAIVER_VERSION).toBe("Photo and video release v1 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"672ea1811c54a76e"`);
+    expect(WAIVER_VERSION).toBe("Photo and video release v2 (draft, Nov 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"b9de09c051ab0f48"`);
   });
 
   test("Photo use on the lead and the owner summary", () => {

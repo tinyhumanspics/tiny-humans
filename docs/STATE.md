@@ -8,7 +8,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   bundle looks (0048) on cards + /book; /book prop ideas → notes; Cream retired, darkGreen = Sage.
   Nov 25: reminders list looks; 24 h one asks for backdrops till picked. /admin dashboard opens on
   this month: For (shoots, to collect, leads) + During (paid, booked, leads). Nov 28: Coming up
-  lead buttons (Shoot day → the day sheet at that family); email problems list.
+  lead buttons (Shoot day → day sheet); email problems list. Photo release v2: + BTS photos (no faces).
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
   /es price line: "Traslado gratis hasta 30 millas…" (30 free mi, then $1.50/mi).
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
@@ -19,10 +19,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Smooth scroll only without reduced motion.
 
 ## Next
-- Nov 24 (after midnight Miami): on production, ad page, home, /bundles, /book, EN + ES: no "Offer ends", was/now,
-  offer badge or cents price. No code change needed (task 11 audit, Nov 23): every surface goes through
-  `activeOffer(bundle, today in Miami)`, pages render per request, no seasonal box renders any more. Then measure
-  the 4 first screens at 390 × 664 and tick 05b's acceptance.
+- 05b acceptance: measure the 4 first screens at 390 × 664 (the Nov 24 no-offer check is moot: the owner runs a
+  10% Christmas Offer on every bundle until Dec 21).
 - Then wait for Carlos's updated brief 06 (+ pre-render/page speed).
 
 ## First phone screen at 390 × 664 (iPhone WebKit, production; fold 664)

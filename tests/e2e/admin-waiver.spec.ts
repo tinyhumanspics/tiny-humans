@@ -31,7 +31,7 @@ const SIGNED: SignedWaiver = {
   signedAt: "2026-11-16T15:42:00.000Z",
   signerName: "Maria Morales",
   relationship: "parent",
-  uses: { website: true, social: true, ads: false, bts: true, personal: false },
+  uses: { website: true, social: true, ads: false, bts: true, btsPhotos: false, personal: false },
   firstNameOk: true,
   language: "en",
   revokedAt: null,
@@ -114,7 +114,7 @@ test("the parent reads, chooses, signs and taps Done; the owners tap Next back t
     reference: REF,
     version: WAIVER_VERSION,
     language: "en",
-    uses: { website: true, social: false, ads: true, bts: false, personal: false },
+    uses: { website: true, social: false, ads: true, bts: false, btsPhotos: false, personal: false },
     firstNameOk: true,
     signerName: "Maria Morales",
     relationship: "parent",
@@ -141,7 +141,7 @@ test("Our Family Story gets the family release: everyone in the photos, their fi
   await sign(page);
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Thank you, Maria!" })).toBeFocused();
-  expect(posted[0]).toMatchObject({ version: FAMILY_WAIVER_VERSION, firstNameOk: true, uses: { website: true, social: false, ads: false, bts: false, personal: false } });
+  expect(posted[0]).toMatchObject({ version: FAMILY_WAIVER_VERSION, firstNameOk: true, uses: { website: true, social: false, ads: false, bts: false, btsPhotos: false, personal: false } });
   // Spanish too
   await page.goto(`/admin/waiver/${REF}`);
   await page.getByRole("button", { name: "Español" }).click();
@@ -163,7 +163,7 @@ test("Español: the whole form switches; nothing ticked keeps photos private", a
   await page.getByRole("button", { name: "Listo: mantener nuestras fotos privadas" }).click();
   await expect(page.getByRole("heading", { name: "¡Gracias, María!" })).toBeVisible();
   await expect(page.getByText("Entendido: tus fotos se quedan privadas.", { exact: false })).toBeVisible();
-  expect(posted[0]).toMatchObject({ language: "es", relationship: "guardian", uses: { website: false, social: false, ads: false, bts: false, personal: false }, firstNameOk: false });
+  expect(posted[0]).toMatchObject({ language: "es", relationship: "guardian", uses: { website: false, social: false, ads: false, bts: false, btsPhotos: false, personal: false }, firstNameOk: false });
 });
 
 test("Cancel takes two taps and goes back to Leads without saving", async ({ page }) => {

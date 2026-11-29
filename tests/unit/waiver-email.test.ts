@@ -9,7 +9,7 @@ const details = (lang: "en" | "es") => ({
   signerName: "Maria Morales",
   relationship: "parent" as const,
   signedAt: "2026-11-16T15:42:00.000Z",
-  uses: { website: true, social: true, ads: false, bts: true, personal: false },
+  uses: { website: true, social: true, ads: false, bts: true, btsPhotos: false, personal: false },
   firstNameOk: true,
   snapshot: waiverSnapshot(lang, facts(lang)),
   sha256: "3f9c2b7e41d0a8c65e17b9d2f40a6c13e8b7d5f2a91c04e6b3d8f7a2c5e19b40",
@@ -28,6 +28,16 @@ describe("the parent's copy of the photo and video release (owner, Nov 11)", () 
     expect(mail.text).toContain(`Version ${WAIVER_VERSION} · Record 3f9c2b7e41d0a8c6 · Booking TH-20261103-4821`);
     expect(mail.html).toContain("cid:th-waiver-signature");
     expect(mail.attachments.some((a) => a.contentId === "th-waiver-signature" && a.contentType === "image/png")).toBe(true);
+  });
+
+  test("v2 asks about behind-the-scenes photos (no faces, only our setup); a v1 copy shows only the choices it had (owner, Nov 28)", async () => {
+    const now = await waiverCopyEmail({ ...details("en"), uses: { ...details("en").uses, btsPhotos: true } }, { themeId: "default" });
+    expect(now.text).toContain("✓ Yes  Behind-the-scenes photos (we don't show your faces, only the setup we create)");
+    const v1 = details("en");
+    const old = await waiverCopyEmail({ ...v1, snapshot: { ...v1.snapshot, version: "Photo and video release v1 (draft, Nov 2026)", uses: v1.snapshot.uses.filter((u) => u.key !== "btsPhotos") } }, { themeId: "default" });
+    expect(old.text).not.toContain("Behind-the-scenes photos");
+    expect(old.text).not.toContain("btsPhotos");
+    expect(old.text).toContain("✓ Yes  Behind-the-scenes videos from today");
   });
 
   test("in the language they signed in", async () => {

@@ -3,7 +3,7 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
-## Owner, Nov 28, 2026: best at 2–4 weeks old; ages up to 1 year
+## Owner, Nov 28, 2026: best at 2–4 weeks old; ages up to 1 year; release v2 (behind-the-scenes photos)
 
 | Key | English | Spanish |
 |---|---|---|
@@ -11,6 +11,7 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `bookingRequest.when.notBornHelp` / `bookingRequest.sent.textYouDue` | … When baby arrives, text us and we'll set a day between weeks 2 and 4. | … Cuando nazca tu bebé, escríbenos y elegimos un día entre la semana 2 y la 4. |
 | `landing.hero.concepts.b.sub` | … When baby arrives, text us and we come to your home between weeks 2 and 4. | … Cuando nazca tu bebé, nos escribes y vamos a tu casa entre la semana 2 y la 4. |
 | `landing.faq.items.1.a` | Best when baby is 2 to 4 weeks old, and we photograph babies up to 1 year. … | Lo ideal es cuando tu bebé tiene de 2 a 4 semanas, y fotografiamos bebés de hasta 1 año. … |
+| Photo release v2 (lib/waiver/text.ts, `uses.btsPhotos`) | Behind-the-scenes photos (we don't show your faces, only the setup we create) | Fotos detrás de cámaras (no mostramos sus caras, solo el montaje que creamos) |
 
 ## Owner, Nov 25, 2026: reminder emails (bundle looks; the day-before backdrop ask)
 

@@ -6,7 +6,7 @@ import { emailMessages, fill, type EmailLocale } from "@/lib/email/messages";
 import { renderHtml, textLines } from "@/lib/email/render";
 import { emailTheme, type EmailTheme } from "@/lib/email/theme";
 import type { EmailAttachment, ImageMode, RenderedEmail } from "@/lib/email/types";
-import { WAIVER_USES, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
+import type { WaiverSnapshot, WaiverUses } from "@/lib/waiver/text";
 import { BODY_FONT, CHALK_FONT, ChalkButton, Heading, Paragraph } from "./components/blocks";
 import { ChalkLayout } from "./components/ChalkLayout";
 
@@ -47,7 +47,8 @@ function signedWhen(iso: string, locale: EmailLocale): string {
 const lines = (d: WaiverCopyDetails, locale: EmailLocale) => {
   const x = emailMessages(locale).waiverCopy;
   const s = d.snapshot;
-  const choices = WAIVER_USES.map((key) => ({ on: Boolean(d.uses[key]), label: s.uses.find((u) => u.key === key)?.label ?? key }));
+  // the choices exactly as signed (a v1 release has no behind-the-scenes photos line)
+  const choices = s.uses.map((u) => ({ on: Boolean(d.uses[u.key as keyof WaiverUses]), label: u.label }));
   return {
     x,
     intro: fill(x.intro, { name: d.signerName.split(" ")[0] }),

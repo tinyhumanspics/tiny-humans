@@ -10,26 +10,29 @@ import { site } from "@/config/site";
  *
  * Kept here, not in messages/: it's a versioned legal text that each signature points to.
  */
-export const WAIVER_VERSION = "Photo and video release v1 (draft, Nov 2026)";
+export const WAIVER_VERSION = "Photo and video release v2 (draft, Nov 2026)";
 
 /**
  * Our Family Story (owner, Nov 11): bundles that include the family get the family release, which also covers the
  * parents, siblings and relatives in the photos. Same choices and promises; its own version (same DRAFT note).
  */
-export const FAMILY_WAIVER_VERSION = "Family photo and video release v1 (draft, Nov 2026)";
+export const FAMILY_WAIVER_VERSION = "Family photo and video release v2 (draft, Nov 2026)";
+/** Every family version ever signed (v1 until Nov 28; v2 adds behind-the-scenes photos), so old signatures stay family. */
+const FAMILY_VERSIONS = new Set([FAMILY_WAIVER_VERSION, "Family photo and video release v1 (draft, Nov 2026)"]);
 
 export type WaiverKind = "baby" | "family";
 export const waiverVersionFor = (kind: WaiverKind) => (kind === "family" ? FAMILY_WAIVER_VERSION : WAIVER_VERSION);
-/** Which release a stored version is (anything that isn't the family one is the baby release). */
-export const waiverKindOf = (version: string): WaiverKind => (version === FAMILY_WAIVER_VERSION ? "family" : "baby");
+/** Which release a stored version is (anything that isn't a family one is the baby release). */
+export const waiverKindOf = (version: string): WaiverKind => (FAMILY_VERSIONS.has(version) ? "family" : "baby");
 
-export const WAIVER_USES = ["website", "social", "ads", "bts", "personal"] as const;
+/** v2 (owner, Nov 28): behind-the-scenes photos of the setup, never faces. A v1 signature simply has no answer for it. */
+export const WAIVER_USES = ["website", "social", "ads", "bts", "btsPhotos", "personal"] as const;
 export type WaiverUse = (typeof WAIVER_USES)[number];
 export type WaiverLanguage = "en" | "es";
 export type WaiverUses = Record<WaiverUse, boolean>;
 
 /** Owner-facing short names (Leads, the signed copy's summary). */
-export const USE_SHORT: Record<WaiverUse, string> = { website: "Website", social: "IG + FB", ads: "Ads", bts: "BTS videos", personal: "Our personal IG" };
+export const USE_SHORT: Record<WaiverUse, string> = { website: "Website", social: "IG + FB", ads: "Ads", bts: "BTS videos", btsPhotos: "BTS photos", personal: "Our personal IG" };
 
 const EN = {
   owner: "For Adri & Alo",
@@ -46,6 +49,7 @@ const EN = {
     social: "Tiny Humans Instagram and Facebook: posts, Stories and Reels",
     ads: "Ads for Tiny Humans on Instagram and Facebook",
     bts: "Behind-the-scenes videos from today (these can show you and your home)",
+    btsPhotos: "Behind-the-scenes photos (we don't show your faces, only the setup we create)",
     personal: "Adri and Alo's personal Instagram, when we share our work",
   } satisfies Record<WaiverUse, string>,
   yesAll: "Yes to all",
@@ -101,6 +105,7 @@ const ES: WaiverWords = {
     social: "Instagram y Facebook de Tiny Humans: publicaciones, Stories y Reels",
     ads: "Anuncios de Tiny Humans en Instagram y Facebook",
     bts: "Videos detrás de cámaras de hoy (pueden mostrarte a ti y tu casa)",
+    btsPhotos: "Fotos detrás de cámaras (no mostramos sus caras, solo el montaje que creamos)",
     personal: "El Instagram personal de Adri y Alo, cuando compartimos nuestro trabajo",
   },
   yesAll: "Sí a todo",

@@ -48,11 +48,15 @@ describe("family photo release", () => {
     const sig = signSchema.shape.version;
     expect(sig.safeParse(FAMILY_WAIVER_VERSION).success).toBe(true);
     expect(sig.safeParse("old").success).toBe(false);
+    // v1 signatures (before behind-the-scenes photos, Nov 28) keep their release kind; a v1 form can't be submitted now
+    expect(waiverKindOf("Family photo and video release v1 (draft, Nov 2026)")).toBe("family");
+    expect(waiverKindOf("Photo and video release v1 (draft, Nov 2026)")).toBe("baby");
+    expect(sig.safeParse("Family photo and video release v1 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v1's family wording is pinned: changing it needs a new FAMILY_WAIVER_VERSION", () => {
+  test("v2's family wording is pinned: changing it needs a new FAMILY_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "family"), waiverWords("es", "family")]);
-    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v1 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"2df97002dce2ca8e"`);
+    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v2 (draft, Nov 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"abb5fd95e18a1837"`);
   });
 });

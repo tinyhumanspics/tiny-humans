@@ -11,7 +11,8 @@ import SignaturePad, { type SignaturePadHandle } from "./SignaturePad";
 import WaiverPaper from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
-const NONE: WaiverUses = { website: false, social: false, ads: false, bts: false, personal: false };
+const NONE = Object.fromEntries(WAIVER_USES.map((k) => [k, false])) as WaiverUses;
+const ALL = Object.fromEntries(WAIVER_USES.map((k) => [k, true])) as WaiverUses;
 /** A signature needs more than a dot or a tap. */
 const MIN_INK = 12;
 
@@ -185,7 +186,7 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
           snapshot={snapshot}
           choices={
             <>
-              <button type="button" className={css.paperButton} onClick={() => setUses({ website: true, social: true, ads: true, bts: true, personal: true })}>
+              <button type="button" className={css.paperButton} onClick={() => setUses(ALL)}>
                 {words.yesAll}
               </button>
               <ul className={css.choices}>
