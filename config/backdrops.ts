@@ -15,7 +15,8 @@ export interface Backdrop {
 }
 
 export const BACKDROPS = [
-  { id: "blueAura", color: "#93b6d9", glow: "#c7dcee", edge: "#6f98c2" },
+  // navy now (owner, Nov 28: the real backdrop is a darker blue); same id, so picks saved before stay valid
+  { id: "blueAura", color: "#22385e", glow: "#3a5786", edge: "#16263f" },
   { id: "burgundy", color: "#75293a", glow: "#8e3a4a", edge: "#5c1f2b" },
   // the id is from when this was Dark Green, so picks saved before stay valid; it's a sage green backdrop now (owner, Nov 24)
   { id: "darkGreen", color: "#9caf88", glow: "#bfcdae", edge: "#7d9269" },
