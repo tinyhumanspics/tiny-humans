@@ -9,7 +9,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   Wooden retired; Blue Aura navy; darkGreen = Sage. Release v3: BTS photos (no faces), Yes/No on each choice
   (all answered), signed before we leave.
   Pricing: Quick changes (save all). Edits in 3–5 days (was 72 h). Bundle cards: same height, 4 in a row
-  ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=).
+  ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=); "Email the extras link"
+  (reopens the page).
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops ("No backdrops" feature → setupsOf 0), last, "New" till
   badge_ends_on; film + photos in 5 days; own release (film); after paying: family name, people (+$75 over 5),
   who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
@@ -22,7 +23,6 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 
 ## Next
 - 05b acceptance: measure the 4 first screens at 390 × 664 (10% Christmas Offer till Dec 21).
-- Leads "Email the extras link" (reopens the page): built, waiting for owner OK (commit 4f86634).
 - Then wait for Carlos's updated brief 06 (+ pre-render/page speed).
 
 ## First phone screen at 390 × 664 (iPhone WebKit, production; fold 664)

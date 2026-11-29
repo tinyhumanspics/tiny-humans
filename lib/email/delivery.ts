@@ -41,6 +41,7 @@ const EMAIL_NAMES: Record<string, string> = {
   resend_day_closed: "schedule-change email",
   resend_waiver_copy: "signed waiver copy",
   resend_extras_paid: "photo extras thank-you",
+  resend_extras_link: "extras link email",
   resend_due_reserved: "due date reserved email",
   resend_due_deposit_reminder: "due date deposit email",
   resend_due_deposit_auto: "due date “deposit not paid” email",

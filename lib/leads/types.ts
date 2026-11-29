@@ -133,6 +133,8 @@ export interface Lead {
   extras?: {
     /** The family's extras page (null for cancelled or unconfirmed bookings). */
     link: string | null;
+    /** Its last open day (YYYY-MM-DD); before today = closed until the link is emailed again. Null = extras off. */
+    openUntil?: string | null;
     orders: LeadExtrasOrder[];
     /** Paid for extras, all orders. */
     paidCents: number;

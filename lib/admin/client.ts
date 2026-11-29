@@ -73,6 +73,8 @@ export interface AdminApi {
   /** Mark a lead "Completed" (moves to Leads → Completed) or take it back. */
   setCompleted(reference: string, completed: boolean): Promise<Lead>;
   emailPaymentLink(reference: string): Promise<Lead>;
+  /** Email the family their photo extras link; the page opens again (owner, Nov 28). */
+  emailExtrasLink(reference: string): Promise<Lead>;
   /** "Check with Stripe": asks Stripe whether this booking was paid (backup for a missed webhook). */
   checkPayment(reference: string): Promise<Lead>;
   /** The "Delivered" tick on a paid photo extras order (sends nothing). */
@@ -215,6 +217,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, ...change }) }))).lead,
   emailPaymentLink: async (reference) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/payment-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
+  emailExtrasLink: async (reference) =>
+    (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
   checkPayment: async (reference) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/payment-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>

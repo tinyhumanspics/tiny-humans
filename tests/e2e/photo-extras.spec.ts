@@ -115,6 +115,31 @@ test("a lead shows its extras, the totals, and the Delivered tick", async ({ pag
   await expect(page.getByRole("link", { name: "Text the extras link" })).toBeVisible();
 });
 
+test("Email the extras link (owner, Nov 28): a closed page says so; emailing opens it again", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await signedInAdmin(page);
+  const lead = (openUntil: string): Lead => ({ ...noDepositLead, extras: { link: `https://example.com${LINK}`, openUntil, orders: [], paidCents: 0, sessionTotalCents: 14900, sessionPaidCents: 14900 } });
+  // the list reloads after the email: it answers with what's saved
+  let openUntil = "2026-01-05";
+  await page.route("**/api/admin/leads?*", (route) =>
+    route.fulfill({ json: { leads: [lead(openUntil)], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } } satisfies LeadList }),
+  );
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/leads/extras-link", (route) => {
+    sent.push(route.request().postDataJSON());
+    openUntil = "2099-01-05";
+    return route.fulfill({ json: { lead: lead(openUntil) } });
+  });
+  await page.goto("/admin/leads");
+  await page.getByRole("button", { name: "View details" }).click();
+  await expect(page.getByText("The page closed on Monday, January 5, 2026. Emailing the link opens it again.")).toBeVisible();
+  await page.getByRole("button", { name: "Email the extras link" }).click();
+  await expect(page.getByText(`Emailed to ${noDepositLead.email}.`)).toBeVisible();
+  await expect(page.getByText("The page is open until Monday, January 5, 2099. Emailing the link keeps it open longer.")).toBeVisible();
+  expect(sent).toEqual([{ reference: noDepositLead.reference }]);
+  await expect(page.getByRole("button", { name: "Copy extras link" })).toBeVisible();
+});
+
 test("a lead card shows extras a family started but didn't pay, and nothing when they bought none", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   await signedInAdmin(page);

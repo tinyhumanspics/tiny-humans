@@ -1020,6 +1020,17 @@
       "prepareText": "Add your home address and your baby's name, so we arrive ready.",
       "prepareTextLine": "Prepare for your session (home address, baby's name): {url}"
     },
+    "extrasLink": {
+      "subject": "Add more photos from your session",
+      "preheader": "Your link to choose more photos, open until {date}.",
+      "eyebrow": "More photos",
+      "title": "{name}, want more photos?",
+      "intro": "Here's your link to add more photos from your session: extra edited photos, your full gallery or the unedited files. Pick what you'd like and pay securely online.",
+      "button": "Choose more photos",
+      "buttonText": "Choose more photos: {url}",
+      "open": "The page is open until {date}.",
+      "help": "Questions? Just reply to this email."
+    },
     "prepGuide": {
       "title": "Your Home Session Prep Guide",
       "items": [

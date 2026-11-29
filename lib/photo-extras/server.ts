@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { bookingEmails, bookings, photoExtraOrders, photoExtrasSettings, type Booking, type PhotoExtraOrder } from "@/lib/db/schema";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
@@ -11,6 +11,10 @@ import { log } from "@/lib/log";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 import { sendExtrasPaidEmails } from "./emails";
+import { extrasLinkEmail } from "@/emails/ExtrasLink";
+import { BookingError } from "@/lib/booking/errors";
+import { emailConfig, sendEmail } from "@/lib/email/resend";
+import { getSiteSettings } from "@/lib/settings/server";
 import { lineName } from "./format";
 import { boughtFrom, deliveries, NO_PURCHASES, priceOrder, whatsLeft, type PriceError } from "./math";
 import type { EmailExtras } from "@/emails/components/ExtrasOffer";
@@ -84,12 +88,25 @@ export async function setExtrasDelivered(bookingId: string, orderId: string, del
 
 // ---------- the page ----------
 
+/**
+ * Emails that offer the extras page and open it for `openDays`: the sneak peek, the finished gallery, and the link the
+ * owner emails from /admin → Leads (owner, Nov 28: a family who asked by text).
+ */
+export const EXTRAS_OFFER_KINDS = ["after_session", "gallery_delivered", "extras_link"] as const;
+
+/** The page's last open day (YYYY-MM-DD, Miami) from the emails that offered it, or from the session if none yet. */
+export function extrasOpenUntil(sessionStart: Date, emails: { kind: string; status: string; sentAt: Date | null }[], openDays: number): string {
+  const times = emails.filter((e) => e.status === "sent" && (EXTRAS_OFFER_KINDS as readonly string[]).includes(e.kind)).map((e) => e.sentAt?.getTime() ?? 0).filter(Boolean);
+  const from = times.length ? Math.max(...times) : sessionStart.getTime();
+  return new Date(from + openDays * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}
+
 /** The after-session emails sent (sneak peek, finished gallery): when the page opened, and whether the gallery is out. */
 async function afterEmails(row: Booking): Promise<{ lastOffer: Date | null; galleryDelivered: boolean }> {
   const sent = await getDb()
     .select({ kind: bookingEmails.kind, sentAt: bookingEmails.sentAt })
     .from(bookingEmails)
-    .where(and(eq(bookingEmails.bookingId, row.id), inArray(bookingEmails.kind, ["after_session", "gallery_delivered"]), eq(bookingEmails.status, "sent")));
+    .where(and(eq(bookingEmails.bookingId, row.id), inArray(bookingEmails.kind, [...EXTRAS_OFFER_KINDS]), eq(bookingEmails.status, "sent")));
   const times = sent.map((e) => e.sentAt?.getTime() ?? 0).filter(Boolean);
   return { lastOffer: times.length ? new Date(Math.max(...times)) : null, galleryDelivered: sent.some((e) => e.kind === "gallery_delivered") };
 }
@@ -233,4 +250,43 @@ export async function extrasOfferFor(row: Booking, galleryDelivered: boolean): P
   if (!settings?.enabled || !url) return null;
   const left = whatsLeft(settings, await ordersOf(row.id).then(boughtOf).catch(() => NO_PURCHASES));
   return left.nothingLeft ? null : { url, left, prices: settings, delivery: deliveries(settings, galleryDelivered) };
+}
+
+/**
+ * /admin → Leads "Email the extras link" (owner, Nov 28): emails the family their extras page; the email counts as an
+ * offer, so the page is open again for the days set in Pricing from now.
+ */
+export async function sendExtrasLinkEmail(row: Booking): Promise<void> {
+  if (row.status !== "confirmed" && row.status !== "rescheduled") throw new BookingError("invalid_request", "Only booked sessions have an extras page.");
+  const settings = await getExtrasSettings();
+  if (!settings?.enabled) throw new BookingError("invalid_request", "Photo extras are turned off in Pricing.");
+  const url = extrasUrl(row.bookingReference, row.locale === "es" ? "es" : "en");
+  if (!url) throw new BookingError("server_error", "Extras links need ADMIN_SESSION_SECRET.");
+  const db = getDb();
+  const now = new Date();
+  const [claimed] = await db
+    .insert(bookingEmails)
+    .values({ bookingId: row.id, kind: "extras_link", sessionStart: row.sessionStart })
+    .onConflictDoUpdate({ target: [bookingEmails.bookingId, bookingEmails.kind, bookingEmails.sessionStart], set: { status: "sending", attempts: sql`${bookingEmails.attempts} + 1`, error: null, updatedAt: now } })
+    .returning({ id: bookingEmails.id, attempts: bookingEmails.attempts });
+  try {
+    const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
+    const openUntil = new Date(now.getTime() + settings.openDays * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const mail = await extrasLinkEmail(row.parentName, { themeId, url, openUntil, locale: row.locale === "es" ? "es" : "en" });
+    const { id: resendId } = await sendEmail({
+      scope: "resend.extras_link",
+      to: row.email,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      attachments: mail.attachments,
+      replyTo: emailConfig().notify,
+      idempotencyKey: `extras_link/${row.bookingReference}/${claimed.attempts}`,
+      reference: row.bookingReference,
+    });
+    await db.update(bookingEmails).set({ status: "sent", resendId, sentAt: new Date(), updatedAt: new Date() }).where(eq(bookingEmails.id, claimed.id));
+  } catch (err) {
+    await db.update(bookingEmails).set({ status: "failed", error: err instanceof Error ? err.message.slice(0, 500) : "send failed", updatedAt: new Date() }).where(eq(bookingEmails.id, claimed.id));
+    throw err;
+  }
 }

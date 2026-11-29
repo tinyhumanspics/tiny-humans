@@ -1020,6 +1020,17 @@
       "prepareText": "Agrega la dirección de tu casa y el nombre de tu bebé, así llegamos preparados.",
       "prepareTextLine": "Prepara tu sesión (dirección de tu casa, nombre de tu bebé): {url}"
     },
+    "extrasLink": {
+      "subject": "Agrega más fotos de tu sesión",
+      "preheader": "Tu enlace para elegir más fotos, abierto hasta el {date}.",
+      "eyebrow": "Más fotos",
+      "title": "{name}, ¿quieres más fotos?",
+      "intro": "Aquí tienes tu enlace para agregar más fotos de tu sesión: fotos editadas extra, tu galería completa o los archivos sin editar. Elige lo que quieras y paga de forma segura en línea.",
+      "button": "Elegir más fotos",
+      "buttonText": "Elegir más fotos: {url}",
+      "open": "La página está abierta hasta el {date}.",
+      "help": "¿Preguntas? Solo responde a este correo."
+    },
     "prepGuide": {
       "title": "Guía para preparar tu sesión en casa",
       "items": [

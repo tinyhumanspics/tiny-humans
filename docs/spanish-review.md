@@ -3,6 +3,18 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: the extras link by email (emails/ExtrasLink.tsx)
+
+| Key | English | Spanish |
+|---|---|---|
+| `emails.extrasLink.subject` | Add more photos from your session | Agrega más fotos de tu sesión |
+| `emails.extrasLink.preheader` | Your link to choose more photos, open until {date}. | Tu enlace para elegir más fotos, abierto hasta el {date}. |
+| `emails.extrasLink.title` | {name}, want more photos? | {name}, ¿quieres más fotos? |
+| `emails.extrasLink.intro` | Here's your link to add more photos from your session: extra edited photos, your full gallery or the unedited files. Pick what you'd like and pay securely online. | Aquí tienes tu enlace para agregar más fotos de tu sesión: fotos editadas extra, tu galería completa o los archivos sin editar. Elige lo que quieras y paga de forma segura en línea. |
+| `emails.extrasLink.button` | Choose more photos | Elegir más fotos |
+| `emails.extrasLink.open` | The page is open until {date}. | La página está abierta hasta el {date}. |
+| `emails.extrasLink.help` | Questions? Just reply to this email. | ¿Preguntas? Solo responde a este correo. |
+
 ## Owner, Nov 29, 2026: one period after "a. m." / "p. m."
 
 When a Spanish sentence ends on a time, the abbreviation's period now ends the sentence ("a las 10:00 a. m. Aquí…", was

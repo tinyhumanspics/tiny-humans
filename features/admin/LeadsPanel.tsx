@@ -901,6 +901,20 @@ function ExtrasPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onUp
       setBusy(null);
     }
   };
+  // owner, Nov 28: a family who asked by text gets the link by email too; the page opens again
+  const emailLink = async () => {
+    setBusy("email");
+    setErr(null);
+    setNote(null);
+    try {
+      onUpdated(await api.emailExtrasLink(lead.reference));
+      setNote(`Emailed to ${lead.email}.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't send the email. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
   const copy = async () => {
     setErr(null);
     try {
@@ -952,8 +966,18 @@ function ExtrasPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onUp
       )}
       {x.link && (
         <>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>The sneak-peek email includes this link. It never changes; the page closes after the days set in Pricing.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>
+            {/* the page closes the days set in Pricing after its last offer; emailing the link opens it again (owner, Nov 28) */}
+            {!x.openUntil
+              ? "Photo extras are off in Pricing, so the page is closed."
+              : x.openUntil >= miamiToday()
+                ? `The page is open until ${formatLongDate(x.openUntil)}. Emailing the link keeps it open longer.`
+                : `The page closed on ${formatLongDate(x.openUntil)}. Emailing the link opens it again.`}
+          </p>
           <div className={styles.photoBarRight}>
+            <button type="button" className={styles.smallButton} disabled={busy !== null || !x.openUntil} onClick={emailLink}>
+              {busy === "email" ? "Emailing…" : "Email the extras link"}
+            </button>
             <a className={styles.smallButton} href={smsHref(lead.phone, en.extras.sms.replace("{name}", first).replace("{url}", x.link))}>
               Text the extras link
             </a>
