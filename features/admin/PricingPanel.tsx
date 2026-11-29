@@ -5,6 +5,7 @@ import AdminDialog from "./AdminDialog";
 import type { AdminBundle, Bundle } from "@/lib/pricing/types";
 import type { AdminApi } from "@/lib/admin/client";
 import { activeOffer, formatMoney, MAX_OFFER_PERCENT, offerPercent, percentOffCents, toCents } from "@/lib/pricing/engine";
+import QuickPrices from "./QuickPrices";
 import OfferForAll from "./OfferForAll";
 import type { DiscountCode } from "@/lib/pricing/types";
 import { cleanCodeCategory, codeCategoryOptions, filterByCategory, NO_CATEGORY } from "@/lib/pricing/code-categories";
@@ -54,6 +55,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
       {bundles && (
         <>
           <OfferForAll api={api} bundles={bundles} today={today} onSaved={(next, text) => { setBundles(next); setEditing(null); setNote({ kind: "ok", text }); }} />
+          <QuickPrices key={bundles.map((b) => `${b.id}:${b.price}:${b.durationMinutes}:${b.photos}`).join("|")} api={api} bundles={bundles} onSaved={(next, text) => { setBundles(next); setEditing(null); setNote({ kind: "ok", text }); }} />
           <ul className={styles.bundleList}>
             {bundles.map((b) => {
               const offer = activeOffer(b, today);

@@ -22,11 +22,11 @@ import { log } from "@/lib/log";
 import { cleanCodeCategory } from "./code-categories";
 import { BookingError } from "@/lib/booking/errors";
 import { todayInZone } from "@/lib/booking/timezone";
-import { durationLabel, percentOffCents, toCents } from "./engine";
+import { durationLabel, offerPercent, percentOffCents, toCents } from "./engine";
 import { IncompleteCatalogTranslationError, localizeCatalog } from "./localization";
 import { lastGoodCatalog, rememberCatalog } from "./snapshot";
 import { CODE_MESSAGES, type CodeCheck, type DiscountCode, type PricingAdapter } from "./types";
-import type { BundleInput, CodeInput, OfferForAllInput } from "./validation";
+import type { BundleInput, CodeInput, OfferForAllInput, QuickPricesInput } from "./validation";
 
 export const CATALOG_TAG = "catalog";
 const LOCATION = "We bring the studio to your home";
@@ -306,6 +306,51 @@ export async function saveBundle(input: BundleInput): Promise<string> {
       .catch((err) => log.error("pricing.db", "Extra family member charge not saved (run migration 0025)", { bundleId: id, error: err as Error }));
   }
   return id;
+}
+
+/**
+ * A running offer after the regular price changes: a whole-percent offer stays that percent of the new price (the
+ * Christmas 10% stays 10%); a fixed offer price stays, unless it's no longer below the regular price (then it's off).
+ */
+export function offerAfterPriceChange(oldRegularCents: number, offerCents: number | null, newRegularCents: number): number | null {
+  if (offerCents == null) return null;
+  const percent = offerPercent(oldRegularCents, offerCents);
+  const next = percent ? percentOffCents(newRegularCents, percent) : offerCents;
+  return next > 0 && next < newRegularCents ? next : null;
+}
+
+/**
+ * "Quick changes" (owner, Nov 28): several bundles' regular price, session length and photo count in one save, all or
+ * nothing. Their running offers follow the new prices (offerAfterPriceChange); everything else stays as it was.
+ * Returns how many bundles changed.
+ */
+export async function saveQuickPrices(rows: QuickPricesInput): Promise<number> {
+  const db = getDb();
+  const current = await db.select().from(bundlesTable).where(inArray(bundlesTable.id, rows.map((r) => r.id)));
+  const now = new Date();
+  const updates = rows.flatMap((r) => {
+    const b = current.find((x) => x.id === r.id);
+    if (!b) return [];
+    const regularPriceCents = toCents(r.price);
+    const offerPriceCents = offerAfterPriceChange(b.regularPriceCents, b.offerPriceCents, regularPriceCents);
+    return [
+      db
+        .update(bundlesTable)
+        .set({
+          regularPriceCents,
+          durationMinutes: r.durationMinutes,
+          durationLabel: durationLabel(r.durationMinutes),
+          photosLabel: r.photos?.trim() || null,
+          offerPriceCents,
+          offerEnabled: b.offerEnabled && offerPriceCents != null,
+          updatedAt: now,
+        })
+        .where(eq(bundlesTable.id, r.id)),
+    ];
+  });
+  if (!updates.length) return 0;
+  await db.batch(updates as never);
+  return updates.length;
 }
 
 /**

@@ -91,3 +91,19 @@ export const codeInputSchema = z
 export type BundleInput = z.infer<typeof bundleInputSchema>;
 export type CodeInput = z.infer<typeof codeInputSchema>;
 export type OfferForAllInput = z.infer<typeof offerForAllSchema>;
+
+/** /admin → Pricing "Quick changes" (owner, Nov 28): several bundles' price, length and photos, saved together. */
+export const quickPricesSchema = z.object({
+  bundles: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(64),
+        price: money,
+        durationMinutes: z.number().int().min(15, "Sessions must be at least 15 minutes.").max(480),
+        photos: z.string().trim().max(20).nullable().optional(),
+      }),
+    )
+    .min(1, "Change a price first.")
+    .max(20),
+});
+export type QuickPricesInput = z.infer<typeof quickPricesSchema>["bundles"];

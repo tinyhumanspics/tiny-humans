@@ -86,6 +86,8 @@ export interface AdminApi {
   /** The same "% off" offer on every active bundle; returns the bundles and how many got it. */
   applyOfferToAll(o: OfferForAllInput): Promise<{ bundles: AdminBundle[]; count: number }>;
   endOffersForAll(): Promise<AdminBundle[]>;
+  /** Several bundles' price, length and photos in one save (owner, Nov 28). */
+  saveQuickPrices(rows: { id: string; price: number; durationMinutes: number; photos: string | null }[]): Promise<{ bundles: AdminBundle[]; count: number }>;
   /* due-date reservations ("Not born yet", owner only) */
   listDueDates(): Promise<DueList>;
   bookDueDate(input: { id: string; date: string; start: string; babyAge: string; babyName?: string }): Promise<DueList & { booked: string }>;
@@ -174,6 +176,7 @@ const httpApi: AdminApi = {
   deleteCode: async (id) => (await json<{ codes: DiscountCode[] }>(await fetch(`/api/admin/pricing/codes?id=${id}`, { method: "DELETE" }))).codes,
   applyOfferToAll: async (o) => json(await fetch("/api/admin/pricing/offer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) })),
   endOffersForAll: async () => (await json<{ bundles: AdminBundle[] }>(await fetch("/api/admin/pricing/offer", { method: "DELETE" }))).bundles,
+  saveQuickPrices: async (rows) => json(await fetch("/api/admin/pricing/quick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bundles: rows }) })),
   listDueDates: async () => json(await fetch("/api/admin/due-dates", { cache: "no-store" })),
   bookDueDate: async (input) => json(await fetch("/api/admin/due-dates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "book", ...input }) })),
   cancelDueDate: async (id, refund) => json(await fetch("/api/admin/due-dates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "cancel", id, refund }) })),
