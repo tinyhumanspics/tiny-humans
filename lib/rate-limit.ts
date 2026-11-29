@@ -51,6 +51,8 @@ export const RULES = {
   adminShoots: { limit: 600, windowSec: 600 },
   // owner area → Leads → photo and video release (open, sign, see a signed copy)
   adminWaiver: { limit: 60, windowSec: 600 },
+  // the re-sign link (owner, Nov 29): the family's page and its Done
+  waiverLink: { limit: 30, windowSec: 600 },
 } as const;
 export type RuleName = keyof typeof RULES;
 

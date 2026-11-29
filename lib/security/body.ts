@@ -53,4 +53,6 @@ export const BODY_LIMITS = {
   review: 32 * 1024,
   cancel: 16 * 1024,
   small: 8 * 1024,
+  /** A signed release from the re-sign link: the signature PNG (≤ 100 KB as base64) and the choices. */
+  waiver: 200 * 1000,
 } as const;

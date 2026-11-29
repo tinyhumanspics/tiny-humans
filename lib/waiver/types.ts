@@ -21,6 +21,8 @@ export interface WaiverSummary {
   revokedAt: string | null;
   /** Which release was signed: the baby one, or the family one (Our Family Story). */
   kind: WaiverKind;
+  /** The release's version as signed ("Photo and video release v3 (draft, Nov 2026)"). */
+  version: string;
 }
 
 /** What the signing screen needs to know about the booking. */
@@ -40,13 +42,18 @@ export interface WaiverContext {
   family: FamilyMember[];
 }
 
+/**
+ * The re-sign link's page (owner, Nov 29): the form, "you already signed the new release", or not valid
+ * (bad signature, cancelled booking, no active release).
+ */
+export type ResignView = { state: "open"; context: WaiverContext } | { state: "signed"; locale: WaiverLanguage } | { state: "invalid" };
+
 /** A signed release as the owners see it ("See signed waiver"). */
 export interface SignedWaiver extends WaiverSummary {
   reference: string;
   familyName: string;
   children: WaiverChild[];
   sessionDate: string | null;
-  version: string;
   snapshot: WaiverSnapshot;
   sha256: string;
   /** data:image/png;base64,… */

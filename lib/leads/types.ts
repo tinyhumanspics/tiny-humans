@@ -152,6 +152,8 @@ export interface Lead {
   consents?: { sms: boolean; smsAt: string | null; photos: boolean; photosAt: string | null };
   /** The photo and video release signed on the iPad (latest active one, else the latest taken back); null = none. */
   waiver?: WaiverSummary | null;
+  /** The link to sign the current release at home, while the active one is an older version (owner, Nov 29). */
+  waiverResignUrl?: string | null;
   /** The release this booking gets: "family" for Our Family Story (owner, Nov 11), else "baby". */
   waiverKind?: WaiverKind;
   cancellation: { reason: string | null; at: string | null; by: "customer" | "admin" | null; internal: EmailStatus } | null;

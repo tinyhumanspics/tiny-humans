@@ -23,7 +23,8 @@ import type { Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, LeadStatus, Se
 import { sourceLabel } from "@/lib/tracking/attribution";
 import { OWNER_SOURCES, isOwnerSource } from "@/config/booking";
 import { log } from "@/lib/log";
-import { bookingPayUrl, extrasUrl } from "@/lib/payments/link";
+import { bookingPayUrl, extrasUrl, waiverResignUrl } from "@/lib/payments/link";
+import { isOutdatedRelease } from "@/lib/waiver/text";
 import { BookingError } from "@/lib/booking/errors";
 import { duplicateBookingsFor } from "./duplicates";
 import { addonsFor, babiesFor, familyFor } from "@/lib/booking/addons";
@@ -161,6 +162,12 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
   return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null };
 }
 
+/**
+ * A family whose active release is an older version gets a link to sign the current one at home (owner, Nov 29: first
+ * the Nov 28 families, who signed v2 on the iPad; kept for every future change). Owner area only.
+ */
+const resignUrlOf = (r: Booking, w: WaiverSummary | undefined) => (r.status !== "cancelled" && w?.status === "signed" && isOutdatedRelease(w.version) ? waiverResignUrl(r.bookingReference) : null);
+
 const sent = (e: BookingEmail | undefined): SentEmail | null => (e ? { status: e.status as SentEmail["status"], at: iso(e.sentAt ?? e.updatedAt), error: e.error } : null);
 
 function afterOf(r: Booking, x: Extras): Lead["after"] {
@@ -273,6 +280,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     deposit: leadDepositOf(r, x),
     emailProblems: problemsOf(r, x.emailEvents).map((e) => ({ kind: e.type as EmailProblem, at: e.occurredAt.toISOString(), email: emailNameOf(e.category), detail: e.detail })),
     waiver: x.waivers.get(r.id) ?? null,
+    waiverResignUrl: resignUrlOf(r, x.waivers.get(r.id)),
     // same rule as the signing screen (lib/waiver/server.ts → waiverKindFor)
     waiverKind: (x.familyBundles.get(r.packageId) ?? (x.family.get(r.id)?.length ?? 0) > 0) ? "family" : "baby",
     consents: (({ sms, smsAt, photos, photosAt }) => ({ sms, smsAt: iso(smsAt), photos, photosAt: iso(photosAt) }))(x.consents.find((c) => c.bookingId === r.id) ?? { sms: false, smsAt: null, photos: false, photosAt: null }),

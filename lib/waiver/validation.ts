@@ -45,5 +45,8 @@ export const signSchema = z
   .strict();
 export type SignInput = z.infer<typeof signSchema>;
 
+/** POST /api/waiver/sign (the re-sign link, owner Nov 29): the link's signature and the same form. */
+export const linkSignSchema = z.object({ s: z.string().max(40), sign: signSchema }).strict();
+
 export const referenceSchema = reference;
 export const waiverIdSchema = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "Not found.");

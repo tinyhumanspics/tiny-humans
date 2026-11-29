@@ -3,6 +3,16 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: the link to sign a new release at home (/waiver/sign)
+
+| Key | English | Spanish |
+|---|---|---|
+| `waiverPage.resign.opening` | Opening the photo release… | Abriendo la autorización de fotos… |
+| `waiverPage.resign.invalid` | This link isn't valid. Text us at {phone}. | Este enlace no es válido. Escríbenos al {phone}. |
+| `waiverPage.resign.signed` | Thanks, you already signed the new release. | Gracias, ya firmaste la nueva autorización. |
+| `waiverPage.resign.failed` | We couldn't open the release. Please try again, or text us at {phone}. | No pudimos abrir la autorización. Inténtalo de nuevo o escríbenos al {phone}. |
+| `waiverPage.resign.done` | All done. We emailed you a copy of what you signed. | Todo listo. Te enviamos por correo una copia de lo que firmaste. |
+
 ## Owner, Nov 29, 2026: the extras link by email (emails/ExtrasLink.tsx)
 
 | Key | English | Spanish |

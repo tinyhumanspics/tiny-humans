@@ -523,6 +523,7 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onRe
         )}
       </p>
       <WaiverLine lead={lead} />
+      {lead.waiverResignUrl && <ResignLine url={lead.waiverResignUrl} />}
       {duplicate && <p className={cn(styles.duplicateNote, "chalk-soft")}>Possible duplicate: {duplicate}.</p>}
       <p className={cn(styles.leadMeta, "chalk-soft")}>
         {lead.reference} · Booked {when(lead.createdAt)} · Source: <b>{lead.source?.label ?? (lead.bookedByOwner ? "Booked by you" : "Not tracked")}</b>
@@ -821,6 +822,32 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
               </div>
             </AdminDialog>
         )}
+    </div>
+  );
+}
+
+/**
+ * Their release is an older version (the wording changed since they signed), so a link to sign the current one on
+ * their phone (owner, Nov 29: kept for every future change). The owner copies it and texts it; it closes once they sign.
+ */
+function ResignLine({ url }: { url: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote("Link copied.");
+    } catch {
+      setNote("Couldn't copy. Press and hold the link to copy it.");
+    }
+  };
+  return (
+    <div className={styles.photoBarRight}>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>New release to sign:</p>
+      <input className={styles.input} readOnly value={url} aria-label="Link to sign the new release" onFocus={(e) => e.currentTarget.select()} />
+      <button type="button" className={styles.smallButton} onClick={copy}>
+        Copy
+      </button>
+      {note && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{note}</p>}
     </div>
   );
 }

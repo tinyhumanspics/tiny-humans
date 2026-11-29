@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { waiverFacts } from "@/lib/waiver/facts";
-import { waiverApi, WaiverApiError } from "@/lib/waiver/client";
+import { waiverApi, WaiverApiError, waiverLinkApi } from "@/lib/waiver/client";
 import { fillWords, waiverSnapshot, waiverVersionFor, waiverWords, WAIVER_USES, type WaiverLanguage, type WaiverUse, type WaiverUses } from "@/lib/waiver/text";
 import type { WaiverContext } from "@/lib/waiver/types";
+import type { SignInput } from "@/lib/waiver/validation";
 import SignaturePad, { type SignaturePadHandle } from "./SignaturePad";
 import WaiverPaper, { YesNo } from "./WaiverPaper";
 import css from "./Waiver.module.css";
@@ -16,12 +17,30 @@ type Answers = Partial<Record<WaiverUse, boolean>>;
 /** A signature needs more than a dot or a tap. */
 const MIN_INK = 12;
 
+/** The re-sign link's own words (messages/*.json → waiverPage.resign, the phone already filled in). */
+export interface ResignWords {
+  opening: string;
+  invalid: string;
+  signed: string;
+  failed: string;
+  done: string;
+}
+
+/**
+ * The re-sign link (owner, Nov 29): the family signs the current release at home, from /waiver/sign. No owner
+ * buttons; Done saves through the link's own route and ends on a thank-you (their copy comes by email).
+ */
+export interface WaiverLink {
+  signature: string;
+  words: Record<WaiverLanguage, ResignWords>;
+}
+
 /**
  * /admin/waiver/[reference]: the screen the parent reads and signs on the iPad. Full screen, no admin menu or
  * links (the parent can't wander into the owner area); only "For Adri & Alo: Cancel" (two taps) leaves it.
- * Done → thank-you screen → the owners tap "Next →" back to Leads.
+ * Done → thank-you screen → the owners tap "Next →" back to Leads. With `link`, the family's own phone instead (above).
  */
-export default function WaiverKiosk({ reference }: { reference: string }) {
+export default function WaiverKiosk({ reference, link }: { reference: string; link?: WaiverLink }) {
   const router = useRouter();
   const [ctx, setCtx] = useState<WaiverContext | null>(null);
   const [problem, setProblem] = useState<{ kind: "signedOut" | "notReady" | "error"; text: string } | null>(null);
@@ -37,6 +56,8 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [done, setDone] = useState<{ first: string; private: boolean } | null>(null);
   const [cancelArmed, setCancelArmed] = useState(false);
+  /** Re-sign link only: "you already signed the new release", or a link that isn't valid. */
+  const [linkState, setLinkState] = useState<"signed" | "invalid" | null>(null);
   const pad = useRef<SignaturePadHandle>(null);
   const thanksRef = useRef<HTMLHeadingElement>(null);
   const cancelTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -44,6 +65,22 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
   useEffect(() => {
     let stale = false;
     (async () => {
+      if (link) {
+        try {
+          const view = await waiverLinkApi.view(reference, link.signature);
+          if (stale) return;
+          if (view.state === "open") {
+            setCtx(view.context);
+            setLang(view.context.locale);
+          } else {
+            if (view.state === "signed") setLang(view.locale);
+            setLinkState(view.state);
+          }
+        } catch {
+          if (!stale) setProblem({ kind: "error", text: "" });
+        }
+        return;
+      }
       try {
         if (!(await waiverApi.session())) return !stale && setProblem({ kind: "signedOut", text: "Sign in to the owner area first, then open the waiver again from Leads." });
         const c = await waiverApi.context(reference);
@@ -60,7 +97,7 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
       stale = true;
       clearTimeout(cancelTimer.current);
     };
-  }, [reference]);
+  }, [reference, link]);
 
   useEffect(() => {
     if (done) thanksRef.current?.focus();
@@ -70,6 +107,30 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
   // Our Family Story gets the family release (owner, Nov 11); the server rebuilds the same words when saving
   const snapshot = useMemo(() => (ctx ? waiverSnapshot(lang, waiverFacts(ctx, lang), ctx.kind) : null), [ctx, lang]);
   const back = "/admin/leads";
+
+  if (link && (problem || linkState || !ctx || !snapshot)) {
+    // the language isn't known before the page opens, so a link that isn't valid (or doesn't open) says it in both
+    const lines: { text: string; lang: WaiverLanguage }[] =
+      linkState === "signed"
+        ? [{ text: link.words[lang].signed, lang }]
+        : linkState === "invalid" || problem
+          ? (["en", "es"] as const).map((l) => ({ text: link.words[l][linkState === "invalid" ? "invalid" : "failed"], lang: l }))
+          : [{ text: link.words.en.opening, lang: "en" }];
+    return (
+      <div className={css.kiosk}>
+        <div className={css.bar}>
+          <span className={css.brand}><span className={css.sun} aria-hidden="true" />Tiny Humans</span>
+        </div>
+        <div className={css.body}>
+          {lines.map((l, i) => (
+            <p key={l.lang} className={css.notice} role={i === 0 ? (linkState || problem ? "alert" : "status") : undefined} lang={l.lang}>
+              {l.text}
+            </p>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (problem || !ctx || !snapshot) {
     return (
@@ -108,19 +169,21 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
       <div className={css.kiosk}>
         <div className={css.bar}>
           <span className={css.brand}><span className={css.sun} aria-hidden="true" />Tiny Humans</span>
-          <span className={css.ownerBox}>
-            <span className={css.ownerTag}>{words.owner}:</span>
-            <button type="button" className={css.nextButton} onClick={() => router.push(`${back}?waiver=saved&ref=${encodeURIComponent(ctx.reference)}`)}>
-              {words.next}
-            </button>
-          </span>
+          {!link && (
+            <span className={css.ownerBox}>
+              <span className={css.ownerTag}>{words.owner}:</span>
+              <button type="button" className={css.nextButton} onClick={() => router.push(`${back}?waiver=saved&ref=${encodeURIComponent(ctx.reference)}`)}>
+                {words.next}
+              </button>
+            </span>
+          )}
         </div>
         <div className={`${css.body} ${css.thanks}`} lang={lang}>
           <div className={css.bigSun} aria-hidden="true" />
           <h1 ref={thanksRef} tabIndex={-1} className={css.thanksTitle}>{fillWords(words.thanks, { name: done.first })}</h1>
           <p className={css.thanksSub}>
             {done.private ? `${words.thanksPrivate} ` : ""}
-            {words.thanksSub}
+            {link ? link.words[lang].done : words.thanksSub}
           </p>
         </div>
       </div>
@@ -144,7 +207,7 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
     if (missing.length || !signature) return;
     setSaving(true);
     try {
-      await waiverApi.sign({
+      const input: SignInput = {
         reference: ctx.reference,
         version: waiverVersionFor(ctx.kind),
         language: lang,
@@ -154,7 +217,13 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
         relationship: rel,
         agree: true,
         signature,
-      });
+      };
+      if (link) {
+        const out = await waiverLinkApi.sign(link.signature, input);
+        if ("state" in out) return setLinkState(out.state);
+      } else {
+        await waiverApi.sign(input);
+      }
       setDone({ first: name.trim().split(/\s+/)[0], private: nothing });
       window.scrollTo(0, 0);
     } catch (err) {
@@ -175,10 +244,14 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
           <button type="button" className={css.barButton} onClick={() => setLang(lang === "en" ? "es" : "en")} lang={lang === "en" ? "es" : "en"}>
             {words.lang}
           </button>
-          <span className={css.ownerTag}>{words.owner}:</span>
-          <button type="button" className={css.ownerLink} onClick={cancel}>
-            {cancelArmed ? words.cancelSure : words.cancel}
-          </button>
+          {!link && (
+            <>
+              <span className={css.ownerTag}>{words.owner}:</span>
+              <button type="button" className={css.ownerLink} onClick={cancel}>
+                {cancelArmed ? words.cancelSure : words.cancel}
+              </button>
+            </>
+          )}
         </span>
         {ctx.signed && <p className={css.ownerNote}>For Adri &amp; Alo: signing again replaces the release signed {new Date(ctx.signed.signedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}.</p>}
       </div>

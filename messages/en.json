@@ -1739,6 +1739,13 @@
     "revoked": "You took this permission back on {day}: we don't use these photos in anything new.",
     "superseded": "You signed a newer release after this one, so this one no longer applies.",
     "invalid": "This link isn't valid. Text us at {phone} or email {email} and we'll send you your copy.",
-    "change": "Want to change a choice? Text us at {phone} or email {email}."
+    "change": "Want to change a choice? Text us at {phone} or email {email}.",
+    "resign": {
+      "opening": "Opening the photo release…",
+      "invalid": "This link isn't valid. Text us at {phone}.",
+      "signed": "Thanks, you already signed the new release.",
+      "failed": "We couldn't open the release. Please try again, or text us at {phone}.",
+      "done": "All done. We emailed you a copy of what you signed."
+    }
   }
 }

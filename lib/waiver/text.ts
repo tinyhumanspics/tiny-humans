@@ -35,6 +35,11 @@ export type WaiverKind = "baby" | "family" | "lifestyle";
 export const waiverVersionFor = (kind: WaiverKind) => (kind === "lifestyle" ? LIFESTYLE_WAIVER_VERSION : kind === "family" ? FAMILY_WAIVER_VERSION : WAIVER_VERSION);
 /** Which release a stored version is (anything that isn't a family or Tiny Life one is the baby release). */
 export const waiverKindOf = (version: string): WaiverKind => (LIFESTYLE_VERSIONS.has(version) ? "lifestyle" : FAMILY_VERSIONS.has(version) ? "family" : "baby");
+/**
+ * A release signed before its wording last changed (owner, Nov 29). Leads then offers the re-sign link (/waiver/sign),
+ * so with a new version: keep the old one in its kind's *_VERSIONS set, and those families can sign the new one at home.
+ */
+export const isOutdatedRelease = (version: string) => version !== waiverVersionFor(waiverKindOf(version));
 /** Which release a family signed, as the word before "waiver" in /admin (owner, Nov 28: Tiny Life at Home has its own). */
 export const RELEASE_WORD: Record<WaiverKind, string> = { baby: "", family: "family ", lifestyle: "Tiny Life " };
 /** Releases that cover the whole family (everyone in the photos, their first names): family and Tiny Life at Home. */

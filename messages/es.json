@@ -1741,6 +1741,13 @@
     "revoked": "Retiraste este permiso el {day}: no usamos estas fotos en nada nuevo.",
     "superseded": "Firmaste una autorización más nueva después de esta, así que esta ya no aplica.",
     "invalid": "Este enlace no es válido. Escríbenos al {phone} o a {email} y te enviamos tu copia.",
-    "change": "¿Quieres cambiar alguna opción? Escríbenos al {phone} o a {email}."
+    "change": "¿Quieres cambiar alguna opción? Escríbenos al {phone} o a {email}.",
+    "resign": {
+      "opening": "Abriendo la autorización de fotos…",
+      "invalid": "Este enlace no es válido. Escríbenos al {phone}.",
+      "signed": "Gracias, ya firmaste la nueva autorización.",
+      "failed": "No pudimos abrir la autorización. Inténtalo de nuevo o escríbenos al {phone}.",
+      "done": "Todo listo. Te enviamos por correo una copia de lo que firmaste."
+    }
   }
 }

@@ -15,7 +15,7 @@ import { getSiteSettings } from "@/lib/settings/server";
 import { waiverCopyUrl } from "@/lib/payments/link";
 import { waiverFacts } from "./facts";
 import { photosConsentOf, waiverKindOf, waiverSnapshot, waiverVersionFor, WAIVER_USES, type WaiverKind, type WaiverLanguage, type WaiverSnapshot, type WaiverUses } from "./text";
-import type { SignedWaiver, WaiverChild, WaiverContext, WaiverSummary } from "./types";
+import type { ResignView, SignedWaiver, WaiverChild, WaiverContext, WaiverSummary } from "./types";
 import { decodeSignature, type SignInput } from "./validation";
 
 /**
@@ -54,6 +54,7 @@ const summaryOf = (w: PhotoWaiver): WaiverSummary => ({
   language: w.language as WaiverLanguage,
   revokedAt: w.revokedAt ? w.revokedAt.toISOString() : null,
   kind: waiverKindOf(w.version),
+  version: w.version,
 });
 
 /**
@@ -88,23 +89,49 @@ async function activeFor(bookingId: string): Promise<PhotoWaiver | null> {
   return w ?? null;
 }
 
+const contextOf = (row: Booking, children: WaiverChild[], active: PhotoWaiver | null, release: { kind: WaiverKind; family: FamilyMember[] }): WaiverContext => ({
+  reference: row.bookingReference,
+  status: row.status,
+  parentName: row.parentName,
+  children,
+  sessionDate: row.sessionDate,
+  locale: row.locale === "es" ? "es" : "en",
+  signed: active ? summaryOf(active) : null,
+  kind: release.kind,
+  family: release.family,
+});
+
 /** What the signing screen shows about the booking (and whether a release is signed already). */
 export async function waiverContext(reference: string): Promise<WaiverContext> {
   return guard(async () => {
     const row = await bookingByReference(reference);
     if (!row) throw new WaiverNotFoundError("That booking doesn't exist.");
     const [children, active, release] = await Promise.all([childrenOf(row), activeFor(row.id), waiverKindFor(row)]);
-    return {
-      reference: row.bookingReference,
-      status: row.status,
-      parentName: row.parentName,
-      children,
-      sessionDate: row.sessionDate,
-      locale: row.locale === "es" ? "es" : "en",
-      signed: active ? summaryOf(active) : null,
-      kind: release.kind,
-      family: release.family,
-    };
+    return contextOf(row, children, active, release);
+  });
+}
+
+/**
+ * The re-sign link (owner, Nov 29): open while the booking's active release is an older version than the one
+ * it gets now; "signed" once it's the current one. A cancelled booking, or one with no active release (never signed,
+ * or taken back: "keep private" stays), never opens it.
+ */
+export function resignStateOf(status: Booking["status"], activeVersion: string | null, currentVersion: string): ResignView["state"] {
+  if (status === "cancelled" || !activeVersion) return "invalid";
+  return activeVersion === currentVersion ? "signed" : "open";
+}
+
+/** /waiver/sign: what the family's page shows (the signature on the link is checked by the route first). */
+export async function resignView(reference: string): Promise<ResignView> {
+  return guard(async () => {
+    const row = await bookingByReference(reference);
+    if (!row) return { state: "invalid" };
+    const [children, active, release] = await Promise.all([childrenOf(row), activeFor(row.id), waiverKindFor(row)]);
+    const state = resignStateOf(row.status, active?.version ?? null, waiverVersionFor(release.kind));
+    if (state === "invalid") return { state };
+    if (state === "signed") return { state, locale: row.locale === "es" ? "es" : "en" };
+    // no old release details (who signed, what they chose) on the family's page
+    return { state, context: contextOf(row, children, null, release) };
   });
 }
 
@@ -251,4 +278,11 @@ export async function sendWaiverCopy(id: string): Promise<void> {
   } catch (err) {
     log.error("waiver.copy", "Signed copy email not sent", { error: err as Error, reference });
   }
+}
+
+/** The family signs from the link (owner, Nov 29): only while it's open; then exactly like the iPad (signWaiver). */
+export async function signFromLink(input: SignInput, userAgent: string | null): Promise<{ id: string; signedAt: string } | { state: "signed" | "invalid" }> {
+  const view = await resignView(input.reference);
+  if (view.state !== "open") return { state: view.state };
+  return signWaiver(input, userAgent);
 }
