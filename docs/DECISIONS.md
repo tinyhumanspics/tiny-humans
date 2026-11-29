@@ -64,4 +64,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-25 · Reminders: looks, backdrop ask; dashboard For month (shoot day) + During; Shoot day → day sheet · owner
 - 2026-11-21 · Seasonal offer boxes cut (#26); /admin page gone 11-28 (owner) · Carlos
 - 2026-11-14 · Confirmed requests book with the ZIP; the rest comes on /backdrop · brief 02
-- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at the session · owner
+- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at the end of the session (11-28) · owner

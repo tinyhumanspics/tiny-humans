@@ -9,7 +9,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   Nov 25: reminders list looks; 24 h one asks for backdrops till picked. /admin dashboard opens on
   this month: For (shoots, to collect, leads) + During (paid, booked, leads). Nov 28: Coming up
   lead buttons (Shoot day → day sheet); email problems list. Photo release v2: + BTS photos (no faces).
-  Wooden backdrop retired (like Cream).
+  Wooden backdrop retired (like Cream). Release signed before we leave; emails: nothing posted without OK.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
   /es price line: "Traslado gratis hasta 30 millas…" (30 free mi, then $1.50/mi).
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.

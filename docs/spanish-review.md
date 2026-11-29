@@ -12,6 +12,8 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `landing.hero.concepts.b.sub` | … When baby arrives, text us and we come to your home between weeks 2 and 4. | … Cuando nazca tu bebé, nos escribes y vamos a tu casa entre la semana 2 y la 4. |
 | `landing.faq.items.1.a` | Best when baby is 2 to 4 weeks old, and we photograph babies up to 1 year. … | Lo ideal es cuando tu bebé tiene de 2 a 4 semanas, y fotografiamos bebés de hasta 1 año. … |
 | Photo release v2 (lib/waiver/text.ts, `uses.btsPhotos`) | Behind-the-scenes photos (we don't show your faces, only the setup we create) | Fotos detrás de cámaras (no mostramos sus caras, solo el montaje que creamos) |
+| `emails.reminder24.before.arrive` (last step) | Before we leave, we'll ask you to sign our short photo and video release on our iPad. … Nothing is posted without your OK. | Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, … No publicamos nada sin tu permiso. |
+| `emails.confirmation.next.1` | At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK. | Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso. |
 
 ## Owner, Nov 25, 2026: reminder emails (bundle looks; the day-before backdrop ask)
 
