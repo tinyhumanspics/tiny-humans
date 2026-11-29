@@ -8,7 +8,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   bundle looks (0048) on cards + /book; /book prop ideas → notes; Cream retired, darkGreen = Sage.
   Nov 25: reminders list looks; 24 h one asks for backdrops till picked. /admin dashboard opens on
   this month: For (shoots, to collect, leads) + During (paid, booked, leads). Nov 28: Coming up
-  lead buttons; email problems list.
+  lead buttons (Shoot day → the day sheet at that family); email problems list.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
   /es price line: "Traslado gratis hasta 30 millas…" (30 free mi, then $1.50/mi).
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best at days 5–14, up to 4 weeks."
@@ -36,7 +36,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Geraldine (Dec 10): her address via her link/Prepare page, or an /admin "Edit address" (owner to pick).
-- Policy words ("your baby sets the pace" in hero subs) → brief 06. /admin Seasonal: removed Nov 28.
+- Policy words ("your baby sets the pace" in hero subs) → brief 06.
 - plan/OWNER-ACTIONS.md 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
