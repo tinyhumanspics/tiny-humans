@@ -58,10 +58,10 @@ describe("the day-before reminder asks for the backdrop until one is picked", ()
     expect(mail.html).toContain("Your bundle includes 2 backdrops.");
     expect(mail.html).toContain("Sage Green");
     expect(mail.html).not.toContain("Cream");
-    expect(mail.text).toContain("We still need your 2 backdrops: reply or text us your picks as soon as you can (Blue Aura, Burgundy, Sage Green, Pink, White, Beige or Wooden). Text us at");
-    // sent for real, the drawn textures go along as attachments, as in the 72-hour email
+    expect(mail.text).toContain("We still need your 2 backdrops: reply or text us your picks as soon as you can (Blue Aura, Burgundy, Sage Green, Pink, White or Beige). Text us at");
+    // sent for real: no drawn texture to attach now (Wooden, the only one, isn't offered since Nov 28)
     const cid = await sessionReminderEmail("24h", details, { ...opts, images: "cid" });
-    expect(cid.attachments.some((a) => a.contentId?.startsWith("th-backdrop-"))).toBe(true);
+    expect(cid.attachments.some((a) => a.contentId?.startsWith("th-backdrop-"))).toBe(false);
   });
 
   test("one setup: the singular ask; ES too", async () => {

@@ -60,7 +60,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
 - 2026-11-21 · Carlos builds the site; "ask the owner" means ask Carlos · Carlos
 - 2026-11-23 · Chalk intro on / and /es at every load; reveals never fade out · owner
-- 2026-11-24 · Signature poses; Family photos; bundle looks = description; /book prop ideas; Cream retired; darkGreen = Sage · owner
+- 2026-11-24 · Signature poses; Family photos; bundle looks = description; /book prop ideas; Cream retired (Wooden too, 11-28); darkGreen = Sage · owner
 - 2026-11-25 · Reminders: looks, backdrop ask; dashboard For month (shoot day) + During; Shoot day → day sheet · owner
 - 2026-11-21 · Seasonal offer boxes cut (#26); /admin page gone 11-28 (owner) · Carlos
 - 2026-11-14 · Confirmed requests book with the ZIP; the rest comes on /backdrop · brief 02

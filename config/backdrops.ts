@@ -24,7 +24,8 @@ export const BACKDROPS = [
   { id: "cream", color: "#efe3cc", glow: "#f7eedd", edge: "#e3d2b4", retired: true },
   { id: "white", color: "#f7f7f4", glow: "#ffffff", edge: "#e7e7e1" },
   { id: "beige", color: "#d3bc99", glow: "#e4d3b8", edge: "#bfa57f" },
-  { id: "wooden", color: "#9a6a42", glow: "#b07e52", edge: "#7c5233", image: "/backdrops/wooden.jpg" },
+  // not offered any more (owner, Nov 28); picks made before still show. Turn it back on by removing `retired`
+  { id: "wooden", color: "#9a6a42", glow: "#b07e52", edge: "#7c5233", image: "/backdrops/wooden.jpg", retired: true },
 ] as const satisfies readonly Backdrop[];
 
 export type BackdropId = (typeof BACKDROPS)[number]["id"];
