@@ -1012,7 +1012,7 @@
         "Pagas después de tu sesión con tarjeta, con un enlace seguro que te enviamos por correo."
       ],
       "nextPaidLast": "El resto se paga después de tu sesión, con tarjeta, con un enlace seguro que te enviamos por correo.",
-      "reminderIntro": "Tu sesión empieza el {day} a las {time}. Llegamos con nuestras cámaras y acompañamos a tu familia en casa: sin fondos y sin poses.",
+      "reminderIntro": "Tu sesión empieza {day} a las {time}. Llegamos con nuestras cámaras y acompañamos a tu familia en casa: sin fondos y sin poses.",
       "arrive": [
         "Llegamos unos minutos antes y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia. No tienes que preparar nada: solo sean ustedes mismos.",
         "Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso."

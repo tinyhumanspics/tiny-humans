@@ -3,6 +3,12 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: one period after "a. m." / "p. m."
+
+When a Spanish sentence ends on a time, the abbreviation's period now ends the sentence ("a las 10:00 a. m. Aquí…", was
+"a. m.. Aquí…"): reminders, deposit and reschedule emails, the request texts, the "request sent" page and Stripe.
+`emails.lifestyle.reminderIntro`: "Tu sesión empieza {day} a las {time}." (was "empieza el {day}": "el mañana").
+
 ## Owner, Nov 29, 2026: the photo release asks Yes or No on every choice
 
 In lib/waiver/text.ts (`ES`, `FAMILY_ES`, `LIFESTYLE_ES`): the buttons "Sí" / "No"; under the choices "Si respondes No a

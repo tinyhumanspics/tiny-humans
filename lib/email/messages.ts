@@ -16,7 +16,15 @@ export function emailPolicy(locale: EmailLocale = "en") {
   return POLICIES[locale] ?? POLICIES.en;
 }
 
-/** Fills "{name}" placeholders: fill("Hi {name},", { name: "Ana" }) → "Hi Ana,". Unknown names stay as they are. */
+/**
+ * Fills "{name}" placeholders: fill("Hi {name},", { name: "Ana" }) → "Hi Ana,". Unknown names stay as they are.
+ * A value that ends in a period takes the sentence's period too, so Spanish times read "a las 10:00 a. m. Aquí…",
+ * not "a. m.. Aquí…" (owner, Nov 29).
+ */
 export function fill(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
+  return template.replace(/\{(\w+)\}(\.?)/g, (match, key: string, period: string) => {
+    const value = values[key];
+    if (value === undefined) return match;
+    return value.endsWith(".") ? value : value + period;
+  });
 }
