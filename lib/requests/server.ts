@@ -1,4 +1,6 @@
 import "server-only";
+import { isLifestyle } from "@/config/backdrops";
+import { hasFilm } from "@/lib/booking/extra-babies";
 import { bookingRules } from "@/config/booking";
 import { site } from "@/config/site";
 import { internalNewRequestEmail } from "@/emails/Internal";
@@ -90,7 +92,7 @@ export async function createRequest(r: ValidRequest, source: RequestSource = {},
   const babyCount = due?.babyCount ?? link?.babies.length ?? r.babyCount;
 
   // price: the bundle (with any running offer) + extra babies, exactly like the booking form; never from the browser
-  const pricing = await provider.quote(r.bundleId, undefined, r.email, babyCount, 0, r.dueToken);
+  const pricing = await provider.quote(r.bundleId, undefined, r.email, babyCount, 0, r.dueToken, Boolean(r.film) && r.type === "date");
 
   // the home: Florida only, and not farther than the owner's limit (those families text instead)
   const travel = travelQuote(r.zip, await getTravelSettings());
@@ -105,7 +107,7 @@ export async function createRequest(r: ValidRequest, source: RequestSource = {},
       throw new BookingError("slot_unavailable", fill(messages.bookingFlow.errors.tripDay, { phone: site.contact.phone }), "trip_day");
     }
     // the time is still open for this bundle and baby count (Outlook, bookings and other families' request holds)
-    const [day] = await provider.getAvailability({ bundleId: r.bundleId, babyCount, from: slot.date, to: slot.date, zip: r.zip });
+    const [day] = await provider.getAvailability({ bundleId: r.bundleId, babyCount, from: slot.date, to: slot.date, zip: r.zip, film: hasFilm(pricing.addons) });
     const open = day?.slots.find((s) => s.start === slot.start);
     if (!open) throw new BookingError("slot_unavailable", messages.bookingRequest.details.errors.slotTaken);
     const tz = bookingRules.timeZone;
@@ -170,11 +172,12 @@ export async function sendRequestEmails(row: BookingRequestRow): Promise<void> {
   }
   try {
     const locale = row.locale === "es" ? "es" : "en";
-    const bundleName = (await getPublicCatalog(locale).catch(() => null))?.bundles.find((b) => b.id === row.bundleId)?.name ?? row.bundleName;
+    const shown = (await getPublicCatalog(locale).catch(() => null))?.bundles.find((b) => b.id === row.bundleId);
+    const bundleName = shown?.name ?? row.bundleName;
     const themeId = await getSiteSettings()
       .then((s) => s.themeId)
       .catch(() => "default");
-    const mail = await requestReceivedEmail(row, { themeId, locale, bundleName, depositCents: row.dueId ? null : await depositOfferFor(row.bundleId) });
+    const mail = await requestReceivedEmail(row, { themeId, locale, bundleName, lifestyle: isLifestyle(shown?.features ?? []), depositCents: row.dueId ? null : await depositOfferFor(row.bundleId) });
     await sendEmail({ scope: "resend.request_received", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `request-received/${row.id}`, reference: row.reference });
   } catch (err) {
     log.error("requests", "Request received email not sent", { reference: row.reference, error: err as Error });

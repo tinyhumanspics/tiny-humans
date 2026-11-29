@@ -1,4 +1,5 @@
 /** The owner dashboard (/admin): sessions coming up, then a month (or dates) of money, bookings, leads and changes. */
+import type { WaiverKind } from "@/lib/waiver/text";
 import type { BucketUnit, DashboardPeriod } from "./dashboard-period";
 
 export interface DashboardSession {
@@ -16,7 +17,7 @@ export interface DashboardSession {
   phone: string;
   email: string;
   /** The signed photo release, if any ("✓ Signed waiver"); null shows "Waiver signature". */
-  waiver: { id: string; family: boolean } | null;
+  waiver: { id: string; kind: WaiverKind } | null;
 }
 
 /** One bar of the chart: a day, a week (from Monday) or a month of the period. */

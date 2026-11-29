@@ -20,6 +20,8 @@ export const bundleInputSchema = z
     durationMinutes: z.number().int().min(15, "Sessions must be at least 15 minutes.").max(480),
     photos: z.string().trim().max(20).optional().nullable(),
     badge: z.string().trim().max(24).optional().nullable(),
+    /** The label's last day (e.g. "New" for 30 days); none = always. */
+    badgeEndsOn: dateKey.optional().nullable(),
     features: z.array(z.string().trim().min(1).max(80)).max(12),
     active: z.boolean(),
     showOnLanding: z.boolean().optional(),
@@ -39,6 +41,8 @@ export const bundleInputSchema = z
     }),
     /** Family bundles: price per person over the included ones, and how many extra people one booking can add. */
     extraPerson: z.object({ active: z.boolean(), price: money, maxExtra: z.number().int().min(1).max(9) }).optional(),
+    /** The Tiny Life add-on (owner, Nov 28): newborn bundles; +price, +minutes, +photos and a tiny movie. */
+    film: z.object({ active: z.boolean(), price: money, extraMinutes: z.number().int().min(0).max(240), extraPhotos: z.number().int().min(0).max(100) }).optional(),
   })
   .refine((b) => !b.offer?.enabled || (b.offer.price > 0 && b.offer.price < b.price), "The offer price must be lower than the regular price.")
   .refine((b) => !b.offer?.enabled || Boolean(b.offer.endsOn), "Add the date the offer ends.")

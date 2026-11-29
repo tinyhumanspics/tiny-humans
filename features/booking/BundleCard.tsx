@@ -3,7 +3,7 @@
 import type { Bundle } from "@/lib/pricing/types";
 import type { AppLocale } from "@/i18n/config";
 import type en from "@/messages/en.json";
-import { activeOffer, formatMoney, toCents } from "@/lib/pricing/engine";
+import { activeBadge, activeOffer, formatMoney, toCents } from "@/lib/pricing/engine";
 import { formatLongDate } from "@/lib/booking/dates";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
@@ -42,7 +42,8 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
   // date-based only: the offer shows while enabled and today is on/before its end date
   const offer = activeOffer(bundle, today);
   const doodle = theme.decorations.cards[index % 3];
-  const featured = Boolean(bundle.badge);
+  const badge = activeBadge(bundle, today);
+  const featured = Boolean(badge);
   const titleId = `bundle-${bundle.id}`;
   // what the bundle includes, look by look (owner, Nov 24): it replaces the "2 setups" line
   const looks = looksOf(bundle.description);
@@ -58,10 +59,10 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
       <ChalkBox className={styles.box} seed={40 + index * 7} wobble={3.4} strokeWidth={2.8}>
         <ChalkDoodle name={doodle} size={34} color={index === 1 ? "var(--accent-2)" : "var(--accent)"} className={styles.doodle} />
         <div className={cn(styles.content, "chalk")}>
-          {bundle.badge && (
+          {badge && (
             <p className={styles.badge}>
               <ChalkDoodle grain={false} name="heart" size={18} color="var(--cloud-blue)" fill="var(--cloud-blue)" strokeWidth={2} />
-              {bundle.badge}
+              {badge}
             </p>
           )}
           <Name id={titleId} className={styles.name}>{bundle.name}</Name>

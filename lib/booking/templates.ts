@@ -165,7 +165,8 @@ export const ACCESS_LABEL = "Gate / parking / concierge";
 
 /** Calendar event subject: no sensitive details in the title. */
 export function eventSubject(d: BookingDetails): string {
-  return `Tiny Humans - ${d.bundle.name} - ${d.contact.parentName}`;
+  // the Tiny Life add-on in the title, so the longer session is planned for (owner, Nov 28)
+  return `Tiny Humans - ${d.bundle.name}${d.pricing.addons.some((a) => a.kind === "film") ? " + Tiny Life" : ""} - ${d.contact.parentName}`;
 }
 
 /** Calendar event body (for the studio's own calendar). */

@@ -56,7 +56,10 @@ function content(r: ReminderDetails, today: string, locale: EmailLocale) {
  */
 function beforeWeArrive(r: ReminderDetails, today: string, locale: EmailLocale): { title: string; groups: ChalkGroup[] } {
   const b = emailMessages(locale).reminder24.before;
-  const night = [...b.night, ...(r.familyBundle ? [fill(b.family, { bundle: r.familyBundle })] : [])];
+  const family = r.familyBundle ? [fill(b.family, { bundle: r.familyBundle })] : [];
+  // Tiny Life at Home (no backdrops): no newborn wrap-and-feed steps, only the family line and its own arrival
+  if (r.setups === 0) return { title: b.title, groups: [{ title: b.arriveTitle, items: [...family, ...emailMessages(locale).lifestyle.arrive], numbered: true }] };
+  const night = [...b.night, ...family];
   const before: ChalkGroup[] = r.date === today ? [{ title: b.dayTitle, items: [...night, ...b.day] }] : [{ title: b.nightTitle, items: night }, { title: b.dayTitle, items: b.day }];
   return { title: b.title, groups: [...before, { title: b.arriveTitle, items: b.arrive, numbered: true }] };
 }
@@ -78,7 +81,10 @@ function looksLines(locale: EmailLocale, looks: Looks | null | undefined): strin
  * The 24-hour reminder, when no backdrop is picked yet (owner, Nov 25): the backdrop page has closed by then, so they
  * reply or text their pick (one per setup).
  */
-const backdropAsk = (r: ReminderDetails, kind: ReminderKind) => kind === "24h" && !r.backdrops?.length;
+const backdropAsk = (r: ReminderDetails, kind: ReminderKind) => kind === "24h" && !r.backdrops?.length && (r.setups ?? 1) > 0;
+
+/** The 24-hour reminder's first line: what we bring (Tiny Life at Home: cameras, no backdrops). */
+const intro24 = (r: ReminderDetails, locale: EmailLocale) => (r.setups === 0 ? emailMessages(locale).lifestyle.reminderIntro : emailMessages(locale).reminder24.intro);
 
 function BackdropAsk({ theme: t, locale, setups, swatches }: { theme: EmailTheme; locale: EmailLocale; setups: number; swatches: EmailSwatch[] }) {
   const m = emailMessages(locale).backdrops;
@@ -160,7 +166,7 @@ export function SessionReminder({
     <ChalkLayout theme={t} images={images} locale={locale} preheader={fill(x.preheader, { day, time: start })}>
       <Heading theme={t} eyebrow={fill(x.eyebrow, { day })} title={fill(x.title, { name: first })} />
       <Paragraph theme={t} align="center">
-        {fill(x.intro, { day, time: start })}
+        {fill(intro24(r, locale), { day, time: start })}
       </Paragraph>
       <Details theme={t} rows={rows} />
       {homeUrl && <AddHome theme={t} locale={locale} url={homeUrl} />}
@@ -238,7 +244,7 @@ export async function sessionReminderEmail(kind: ReminderKind, r: ReminderDetail
   const text = textLines([
     fill(x.title, { name: first }),
     "",
-    fill(x.intro, { day, time: start }),
+    fill(intro24(r, locale), { day, time: start }),
     "",
     ...details(true),
     ...addHome,

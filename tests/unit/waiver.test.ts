@@ -19,7 +19,7 @@ const valid = {
   reference: "TH-20261103-4821",
   version: WAIVER_VERSION,
   language: "en",
-  uses: { website: true, social: true, ads: false, bts: false, btsPhotos: false, personal: false },
+  uses: { website: true, social: true, ads: false, bts: false, btsPhotos: false, film: false, personal: false },
   firstNameOk: true,
   signerName: "Maria Morales",
   relationship: "parent",

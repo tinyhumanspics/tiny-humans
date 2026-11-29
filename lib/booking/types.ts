@@ -46,6 +46,8 @@ export interface AvailabilityQuery {
   to: DateKey;
   /** The family's home ZIP code, once they've typed it: trip days (lib/booking/trips.ts) open or close days for it. */
   zip?: string;
+  /** The Tiny Life add-on (owner, Nov 28): the session is longer, so fewer times fit. */
+  film?: boolean;
 }
 
 export interface BookingContact {
@@ -84,6 +86,8 @@ export interface BookingRequest {
   babies?: BookingBaby[];
   /** Who else is in the photos (bundles that include the family): role + optional name, at most 5. */
   family?: FamilyMember[];
+  /** The Tiny Life add-on on a newborn bundle (owner, Nov 28): +45 min, +10 photos, a tiny movie. */
+  film?: boolean;
   address: SessionAddress;
   slot: TimeSlot;
   contact: BookingContact;
@@ -181,7 +185,7 @@ export interface BookingClient {
   readonly name: string;
   getAvailability(query: AvailabilityQuery): Promise<DayAvailability[]>;
   /** Price for a bundle (optionally with a code). Always calculated server-side for real bookings. */
-  quote(bundleId: string, code?: string, email?: string, babyCount?: number, familyCount?: number, dueToken?: string): Promise<PriceQuote>;
+  quote(bundleId: string, code?: string, email?: string, babyCount?: number, familyCount?: number, dueToken?: string, film?: boolean): Promise<PriceQuote>;
   /** Customer cancel link: look up the booking behind a token. */
   getCancellation(token: string): Promise<CancellationSummary>;
   /** Customer cancel link: cancel with a required reason. */

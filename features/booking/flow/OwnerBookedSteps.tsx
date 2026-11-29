@@ -3,9 +3,10 @@
 import { useState, type FormEvent, type RefObject } from "react";
 import { site } from "@/config/site";
 import { babyAgeOptions } from "@/config/booking";
+import { formatMoney } from "@/lib/pricing/engine";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import BackdropPicker from "@/features/booking/backdrops/BackdropPicker";
-import type { LinkBaby, LinkDetails, LinkHome } from "@/lib/deposit/types";
+import { JOINING_GROUPS, type JoiningGroup, type LinkBaby, type LinkDetails, type LinkHome } from "@/lib/deposit/types";
 import { fill } from "@/lib/email/messages";
 import { cn } from "@/lib/cn";
 import type en from "@/messages/en.json";
@@ -16,7 +17,8 @@ import { offeredOnly } from "@/config/backdrops";
  * A family's link once the deposit is paid (decision #22: the $50 first, these right after, on the same page), for a
  * session the owner confirmed for them (/admin → Requests): 1) their home address (owner Nov 16: no texting it; the ZIP
  * is the request's), each baby's age (required, owner Nov 20: it tells us which outfits to bring) and, optional, the
- * name and boy or girl (owner Nov 19), 2) their backdrops (as many as the bundle's setups, or "not sure yet").
+ * name and boy or girl (owner Nov 19), 2) their backdrops (as many as the bundle's setups, or "not sure yet"; none for
+ * a bundle without backdrops).
  */
 export default function OwnerBookedSteps({ link, reference, signature, messages, headingRef }: { link: LinkDetails; reference: string; signature: string; messages: typeof en.bookingFlow; headingRef: RefObject<HTMLHeadingElement | null> }) {
   const t = messages.depositReturn;
@@ -36,6 +38,20 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
   const genders = messages.details.baby.genders;
   const ageLabels = messages.details.baby.ageOptions;
   const ageLabel = (age: string) => ageLabels[(babyAgeOptions as readonly string[]).indexOf(age)] ?? age;
+  // a session with a tiny movie (owner, Nov 28): the family name for the movie, how many people (baby counted) and,
+  // optional, who's joining; no names (less to fill: we ask them at the session)
+  const film = link.film ?? null;
+  const [familyName, setFamilyName] = useState(film?.familyName ?? "");
+  const minPeople = Math.max(babies.length, 1);
+  const maxPeople = film ? film.included + film.maxExtra : 0;
+  const [people, setPeople] = useState(film ? Math.min(Math.max(film.people, minPeople), maxPeople) : 0);
+  const [groups, setGroups] = useState<JoiningGroup[]>(film?.groups ?? []);
+  const extraPeople = film ? Math.max(0, people - film.included) : 0;
+  const peopleLine = !film
+    ? ""
+    : extraPeople > 0
+      ? fill(t.joiningExtra, { count: String(people), extra: String(extraPeople), price: formatMoney(film.extraCents), total: formatMoney(film.extraCents * extraPeople) })
+      : fill(t.joiningCount, { count: String(people), included: String(film.included), price: formatMoney(film.extraCents) });
   const [busy, setBusy] = useState<"home" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +76,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
     setBusy("home");
     setError(null);
     try {
-      const data = await post("/api/booking/deposit/home", { home, ...(babies.length ? { babies } : {}) });
+      const data = await post("/api/booking/deposit/home", { home, ...(babies.length ? { babies } : {}), ...(film ? { familyName: familyName.trim(), people, groups } : {}) });
       if (data.babies) setBabies(data.babies);
       setHomeSaved(data.home ?? null);
     } catch (err) {
@@ -101,7 +117,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
   return (
     <div className={styles.confirm}>
       <h2 ref={headingRef} tabIndex={-1} className={cn(styles.confirmTitle, "chalk")}>{t.paidTitle}</h2>
-      <p className={cn(styles.confirmText, "chalk-soft")}>{t.paidText}</p>
+      <p className={cn(styles.confirmText, "chalk-soft")}>{link.lifestyle ? t.paidTextLifestyle : t.paidText}</p>
 
       <div className={styles.ownerStep}>
         <h3 className={cn(styles.ownerStepTitle, "chalk")}>{t.stepHome}</h3>
@@ -111,6 +127,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
             {field("link-city", t.city, <input id="link-city" className={styles.input} autoComplete="address-level2" enterKeyHint="next" maxLength={100} value={home.city} onChange={(e) => setHome((h) => ({ ...h, city: e.target.value }))} />)}
             {link.home.zip && <p className={cn(styles.ownerStepNote, "chalk-soft")}>{fill(t.zip, { zip: link.home.zip, phone: site.contact.phone })}</p>}
             {field("link-access", t.access, <input id="link-access" className={styles.input} maxLength={300} value={home.accessNotes} onChange={(e) => setHome((h) => ({ ...h, accessNotes: e.target.value }))} />)}
+            {film && field("link-family-name", t.familyName, <input id="link-family-name" className={styles.input} autoComplete="family-name" maxLength={80} placeholder={t.familyNameHint} value={familyName} onChange={(e) => setFamilyName(e.target.value)} />)}
             {babies.length > 0 && (
               <fieldset className={styles.ownerBabies}>
                 <legend className={cn(styles.label, "chalk-soft")}>{t.baby}</legend>
@@ -139,8 +156,9 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
                         {t.missingAge}
                       </p>
                     )}
-                    {field(`link-baby-${i}`, babies.length > 1 ? fill(t.babyNameN, { n: String(i + 1) }) : t.babyName, <input id={`link-baby-${i}`} className={styles.input} maxLength={80} value={b.name} onChange={(e) => setBabies((l) => l.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />)}
-                    {field(
+                    {/* Tiny Life at Home asks the family name instead of the baby's name and boy or girl (owner, Nov 28) */}
+                    {!link.lifestyle && field(`link-baby-${i}`, babies.length > 1 ? fill(t.babyNameN, { n: String(i + 1) }) : t.babyName, <input id={`link-baby-${i}`} className={styles.input} maxLength={80} value={b.name} onChange={(e) => setBabies((l) => l.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />)}
+                    {!link.lifestyle && field(
                       `link-gender-${i}`,
                       babies.length > 1 ? fill(t.genderN, { n: String(i + 1) }) : t.gender,
                       <select id={`link-gender-${i}`} className={styles.input} value={b.gender} onChange={(e) => setBabies((l) => l.map((x, j) => (j === i ? { ...x, gender: e.target.value as LinkBaby["gender"] } : x)))}>
@@ -154,6 +172,26 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
                 ))}
               </fieldset>
             )}
+            {film && (
+              <fieldset className={styles.ownerBabies}>
+                <legend className={cn(styles.label, "chalk-soft")}>{t.howMany}</legend>
+                <div className={styles.stepper}>
+                  <button type="button" className={styles.stepperButton} aria-label={t.fewer} disabled={people <= minPeople} onClick={() => setPeople((n) => Math.max(minPeople, n - 1))}>−</button>
+                  <output className={cn(styles.stepperCount, "chalk")} aria-live="polite">{people}</output>
+                  <button type="button" className={styles.stepperButton} aria-label={t.more} disabled={people >= maxPeople} onClick={() => setPeople((n) => Math.min(maxPeople, n + 1))}>+</button>
+                </div>
+                <p className={cn(styles.ownerStepNote, "chalk-soft")}>{people >= maxPeople ? `${peopleLine} ${fill(t.joiningFull, { phone: site.contact.phone })}` : peopleLine}</p>
+                <p className={cn(styles.label, "chalk-soft")}>{t.whoJoining}</p>
+                <div className={styles.joiningGroups}>
+                  {JOINING_GROUPS.map((g) => (
+                    <label key={g} className={cn(styles.consent, "chalk-soft")}>
+                      <input type="checkbox" checked={groups.includes(g)} onChange={(e) => setGroups((l) => (e.target.checked ? [...l, g] : l.filter((x) => x !== g)))} />
+                      <span>{t.groups[g]}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className={styles.depositActions}>
               <ChalkButton variant="solid" type="submit" disabled={busy !== null} seed={100}>
                 {busy === "home" ? t.savingHome : t.saveHome}
@@ -163,7 +201,8 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
         ) : (
           <p className={cn(styles.confirmText, "chalk-soft")}>
             {fill(t.homeSaved, { address: homeLine(homeSaved) })}
-            {babyLine && ` ${fill(t.babySaved, { list: babyLine })}`}{" "}
+            {babyLine && ` ${fill(t.babySaved, { list: babyLine })}`}
+            {film && [familyName.trim(), fill(t.joiningSaved, { count: String(people) }), groups.map((g) => t.groups[g]).join(", ")].filter(Boolean).map((s) => ` ${s}.`).join("")}{" "}
             <button type="button" className={styles.ownerStepChange} onClick={() => setHomeSaved(null)}>
               {t.changeHome}
             </button>
@@ -171,6 +210,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
         )}
       </div>
 
+      {allowed > 0 && (
       <div className={styles.ownerStep}>
         <h3 className={cn(styles.ownerStepTitle, "chalk")}>{allowed > 1 ? t.stepBackdrops : t.stepBackdrop}</h3>
         {saved === null ? (
@@ -194,6 +234,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
           </p>
         )}
       </div>
+      )}
 
       {error && <p className={cn(styles.error, "chalk-soft")} role="alert">{error}</p>}
       <p className={cn(styles.ownerStepNote, "chalk-soft")}>{fill(t.otherTime, { phone: site.contact.phone })}</p>

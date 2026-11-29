@@ -1,4 +1,5 @@
 import type { Bundle } from "@/lib/pricing/types";
+import { isLifestyle } from "@/config/backdrops";
 import type { AddonLine } from "@/lib/booking/extra-babies";
 
 /**
@@ -74,12 +75,18 @@ export function activeOffer(b: Bundle, today: string) {
 /** What a family pays at least today: a bundle at its running offer if any. */
 export const todayPriceCents = (b: Bundle, today: string) => activeOffer(b, today)?.cents ?? toCents(b.price);
 
+/** Newborn bundles cheapest first, then the candid at-home ones (owner, Nov 28: Tiny Life at Home goes last). */
+export const bundleOrder = (today: string) => (a: Bundle, b: Bundle) =>
+  Number(isLifestyle(a.features)) - Number(isLifestyle(b.features)) || todayPriceCents(a, today) - todayPriceCents(b, today);
+
 /**
  * The bundles switched on for the home page, the ad page and the bundles page (/admin → "Show on the home page, the ad
- * page and Bundles"), cheapest first: the same tiers in the same order everywhere (brief 05).
+ * page and Bundles"), in bundleOrder: the same tiers in the same order everywhere (brief 05).
  */
-export const shownBundles = (bundles: Bundle[], today: string) =>
-  bundles.filter((b) => b.showOnLanding !== false).sort((a, b) => todayPriceCents(a, today) - todayPriceCents(b, today));
+export const shownBundles = (bundles: Bundle[], today: string) => bundles.filter((b) => b.showOnLanding !== false).sort(bundleOrder(today));
+
+/** The small label ("Most loved", "New") while it lasts: a label with an end date shows through that day (owner, Nov 28). */
+export const activeBadge = (b: Pick<Bundle, "badge" | "badgeEndsOn">, today: string) => (b.badge && !(b.badgeEndsOn && today > b.badgeEndsOn) ? b.badge : undefined);
 
 export function codeDiscountCents(regularCents: number, c: CodeTerms): number {
   const d = c.type === "percent" ? Math.round((regularCents * Math.min(100, Math.max(0, c.value))) / 100) : Math.max(0, c.value);

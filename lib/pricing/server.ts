@@ -66,6 +66,7 @@ export async function getCatalog(): Promise<Bundle[]> {
   return rows.map((r) => {
     const extra = addons.find((a) => a.bundleId === r.id && a.kind === "extra_baby");
     const person = addons.find((a) => a.bundleId === r.id && a.kind === "extra_person");
+    const film = addons.find((a) => a.bundleId === r.id && a.kind === "film");
     return ({
     id: r.id,
     name: r.name,
@@ -78,6 +79,7 @@ export async function getCatalog(): Promise<Bundle[]> {
     features: inc.filter((i) => i.bundleId === r.id).map((i) => i.text),
     locationNote: LOCATION,
     badge: r.badge ?? undefined,
+    badgeEndsOn: r.badgeEndsOn,
     description: r.description ?? undefined,
     active: r.active,
     showOnLanding: r.showOnLanding,
@@ -85,6 +87,7 @@ export async function getCatalog(): Promise<Bundle[]> {
     offer: r.offerEnabled || r.offerPriceCents != null ? { enabled: r.offerEnabled, price: (r.offerPriceCents ?? 0) / 100, label: r.offerLabel, endsOn: r.offerEndsOn } : null,
     extraBaby: extra ? { active: extra.active, price: extra.unitPriceCents / 100, extraMinutes: extra.extraMinutes, extraPhotos: extra.extraPhotos, maxBabies: extra.maxQuantity + 1 } : null,
     extraPerson: person ? { active: person.active, price: person.unitPriceCents / 100, maxExtra: person.maxQuantity } : null,
+    film: film ? { active: film.active, price: film.unitPriceCents / 100, extraMinutes: film.extraMinutes, extraPhotos: film.extraPhotos } : null,
   });
   });
 }
@@ -195,7 +198,7 @@ export async function getPublicCatalog(locale: AppLocale = defaultLocale): Promi
         await rememberCatalog(list, locale);
         return list;
       },
-      locale === defaultLocale ? ["public-catalog-v3"] : ["public-catalog-v3", locale],
+      locale === defaultLocale ? ["public-catalog-v4"] : ["public-catalog-v4", locale],
       { tags: [CATALOG_TAG], revalidate: 300 },
     )();
     return { bundles, status: "live" };
@@ -237,6 +240,7 @@ export async function saveBundle(input: BundleInput): Promise<string> {
     durationLabel: durationLabel(input.durationMinutes),
     photosLabel: input.photos || null,
     badge: input.badge || null,
+    badgeEndsOn: (input.badge && input.badgeEndsOn) || null,
     active: input.active,
     showOnLanding: input.showOnLanding ?? true,
     sortOrder: input.sortOrder ?? 0,
@@ -304,6 +308,15 @@ export async function saveBundle(input: BundleInput): Promise<string> {
       .values({ bundleId: id, kind: "extra_person", name: "Extra family member", active: extraPerson.active, unitPriceCents: toCents(extraPerson.price), extraMinutes: 0, extraPhotos: 0, maxQuantity: extraPerson.maxExtra, sortOrder: 1, updatedAt: new Date() })
       .onConflictDoUpdate({ target: [bundleAddons.bundleId, bundleAddons.kind], set: { active: extraPerson.active, unitPriceCents: toCents(extraPerson.price), maxQuantity: extraPerson.maxExtra, updatedAt: new Date() } })
       .catch((err) => log.error("pricing.db", "Extra family member charge not saved (run migration 0025)", { bundleId: id, error: err as Error }));
+  }
+  // the Tiny Life add-on (owner, Nov 28): its own row, like the extra-person one (migration 0051 allows the kind)
+  if (input.film) {
+    const f = input.film;
+    await db
+      .insert(bundleAddons)
+      .values({ bundleId: id, kind: "film", name: "Tiny Life at Home moments", active: f.active, unitPriceCents: toCents(f.price), extraMinutes: f.extraMinutes, extraPhotos: f.extraPhotos, maxQuantity: 1, sortOrder: 2, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: [bundleAddons.bundleId, bundleAddons.kind], set: { active: f.active, unitPriceCents: toCents(f.price), extraMinutes: f.extraMinutes, extraPhotos: f.extraPhotos, updatedAt: new Date() } })
+      .catch((err) => log.error("pricing.db", "Tiny Life add-on not saved (run migration 0051)", { bundleId: id, error: err as Error }));
   }
   return id;
 }

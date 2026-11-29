@@ -1,5 +1,6 @@
 "use client";
 
+import { isLifestyle } from "@/config/backdrops";
 import { useEffect, useState } from "react";
 import AdminDialog from "./AdminDialog";
 import type { AdminBundle, Bundle } from "@/lib/pricing/types";
@@ -69,6 +70,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
                       {b.offer?.enabled && !offer ? " · offer ended (regular price shown)" : ""}
                     </p>
                     {b.extraPerson?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Extra family members: +{formatMoney(toCents(b.extraPerson.price))} per person over {FAMILY_INCLUDED_PEOPLE} (babies count) · up to {b.extraPerson.maxExtra} extra</p>}
+                    {b.film?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Tiny Life add-on: +{formatMoney(toCents(b.film.price))}, +{b.film.extraMinutes} min and +{b.film.extraPhotos} candid photos, plus a tiny movie</p>}
                     {b.extraBaby?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Twins/triplets: +{formatMoney(toCents(b.extraBaby.price))}, +{b.extraBaby.extraMinutes} min and +{b.extraBaby.extraPhotos} photos per extra baby · max {b.extraBaby.maxBabies} babies</p>}
                     <p className={cn(styles.hintSmall, "chalk-soft")}>Spanish website copy: {b.spanish ? "ready for review" : "not added yet"}</p>
                   </div>
@@ -390,6 +392,7 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
   const [minutes, setMinutes] = useState(String(bundle?.durationMinutes ?? 60));
   const [photos, setPhotos] = useState(bundle?.photos ?? "");
   const [badge, setBadge] = useState(bundle?.badge ?? "");
+  const [badgeEnds, setBadgeEnds] = useState(bundle?.badgeEndsOn ?? "");
   const [features, setFeatures] = useState<string[]>(bundle?.features ?? []);
   const [spanishName, setSpanishName] = useState(bundle?.spanish?.name ?? "");
   const [spanishDescription, setSpanishDescription] = useState(bundle?.spanish?.description ?? "");
@@ -413,6 +416,12 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
   const [extraBabyMinutes, setExtraBabyMinutes] = useState(String(bundle?.extraBaby?.extraMinutes ?? 30));
   const [extraBabyPhotos, setExtraBabyPhotos] = useState(String(bundle?.extraBaby?.extraPhotos ?? 5));
   const [maxBabies, setMaxBabies] = useState(String(bundle?.extraBaby?.maxBabies ?? 3));
+  // the Tiny Life add-on (owner, Nov 28): newborn bundles only, never Tiny Life at Home itself
+  const [filmOn, setFilmOn] = useState(bundle?.film?.active ?? false);
+  const [filmPrice, setFilmPrice] = useState(String(bundle?.film?.price ?? 199));
+  const [filmMinutes, setFilmMinutes] = useState(String(bundle?.film?.extraMinutes ?? 45));
+  const [filmPhotos, setFilmPhotos] = useState(String(bundle?.film?.extraPhotos ?? 10));
+  const offersAddon = !isLifestyle(features);
   const [extraPersonOn, setExtraPersonOn] = useState(bundle?.extraPerson?.active ?? true);
   const [extraPersonPrice, setExtraPersonPrice] = useState(String(bundle?.extraPerson?.price ?? 75));
   const [maxExtraPeople, setMaxExtraPeople] = useState(String(bundle?.extraPerson?.maxExtra ?? 5));
@@ -452,12 +461,13 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
       };
       const spanishStarted = [spanish.name, spanish.description, spanish.badge, spanish.offerLabel, ...spanish.features].some(Boolean);
       await onSave({
-        id: bundle?.id, name: name.trim(), price: Number(price), description: description.trim() || null, durationMinutes: Number(minutes), photos: photos.trim() || null, badge: badge.trim() || null,
+        id: bundle?.id, name: name.trim(), price: Number(price), description: description.trim() || null, durationMinutes: Number(minutes), photos: photos.trim() || null, badge: badge.trim() || null, badgeEndsOn: (badge.trim() && badgeEnds) || null,
         features: features.map((f) => f.trim()).filter(Boolean), active, showOnLanding: onLanding, sortOrder: bundle?.sortOrder ?? sortOrder,
         offer: offerOn || offerDollars ? { enabled: offerOn, price: offerDollars, label: offerLabel.trim() || null, endsOn: offerEnds || null } : null,
         spanish: spanishStarted ? spanish : null,
         extraBaby: { active: extraBabyOn, price: Number(extraBabyPrice), extraMinutes: Number(extraBabyMinutes), extraPhotos: Number(extraBabyPhotos), maxBabies: Number(maxBabies) },
         ...(familyBundle ? { extraPerson: { active: extraPersonOn, price: Number(extraPersonPrice), maxExtra: Number(maxExtraPeople) } } : {}),
+        ...(offersAddon && (filmOn || bundle?.film) ? { film: { active: filmOn, price: Number(filmPrice), extraMinutes: Number(filmMinutes), extraPhotos: Number(filmPhotos) } } : {}),
       });
     } catch (e) {
       setErr(errText(e, "Couldn't save."));
@@ -474,6 +484,7 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
         <label className={cn(styles.label, "chalk-soft")}>Session length (minutes)<input className={styles.input} type="number" min={15} max={480} step={15} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Edited photos (e.g. 5–8)<input className={styles.input} value={photos} maxLength={20} onChange={(e) => setPhotos(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Small label (optional, e.g. Most loved)<input className={styles.input} value={badge} maxLength={24} onChange={(e) => setBadge(e.target.value)} /></label>
+        {badge.trim() && <label className={cn(styles.label, "chalk-soft")}>Show the label until (last day, optional)<input className={cn(styles.input, styles.timeInput)} type="date" value={badgeEnds} onChange={(e) => setBadgeEnds(e.target.value)} /></label>}
         <label className={cn(styles.label, "chalk-soft")}>Looks (optional, one per line: “2 looks”, then “Cozy Wrap: …”)<textarea className={styles.input} rows={4} value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} /></label>
       </div>
       <p className={cn(styles.label, "chalk-soft")}>What&apos;s included</p>
@@ -523,6 +534,19 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
         )}
         <p className={cn(styles.hintSmall, "chalk-soft")}>The extra-baby charge stays full price even when the bundle has a special offer or discount code. Changes apply to new bookings only.</p>
       </div>
+      {offersAddon && (
+        <div className={styles.offerBox}>
+          <label className={styles.toggle}><input type="checkbox" checked={filmOn} onChange={(e) => setFilmOn(e.target.checked)} /><span className="chalk-soft">Offer the Tiny Life at Home add-on with this bundle</span></label>
+          {filmOn && (
+            <div className={styles.editorGrid}>
+              <label className={cn(styles.label, "chalk-soft")}>Add-on price ($)<input className={styles.input} type="number" min={0} step="0.01" value={filmPrice} onChange={(e) => setFilmPrice(e.target.value)} /></label>
+              <label className={cn(styles.label, "chalk-soft")}>Extra minutes<input className={styles.input} type="number" min={0} max={240} step={15} value={filmMinutes} onChange={(e) => setFilmMinutes(e.target.value)} /></label>
+              <label className={cn(styles.label, "chalk-soft")}>Extra candid photos<input className={styles.input} type="number" min={0} max={100} step={1} value={filmPhotos} onChange={(e) => setFilmPhotos(e.target.value)} /></label>
+            </div>
+          )}
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Same visit, plus a 25–35 second tiny movie. The add-on stays full price even with a special offer or discount code, and the extra minutes are blocked on your calendar. Changes apply to new bookings only.</p>
+        </div>
+      )}
       {familyBundle && (
         <div className={styles.offerBox}>
           <label className={styles.toggle}><input type="checkbox" checked={extraPersonOn} onChange={(e) => setExtraPersonOn(e.target.checked)} /><span className="chalk-soft">Charge for extra family members</span></label>

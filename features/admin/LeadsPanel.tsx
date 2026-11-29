@@ -23,7 +23,7 @@ import en from "@/messages/en.json";
 import { babiesLabel, babiesShort } from "@/lib/booking/extra-babies";
 import { familyLabel } from "@/lib/booking/family";
 import { PUBLIC_REVIEWS_MAX } from "@/lib/reviews/public";
-import { usesSummary } from "@/lib/waiver/text";
+import { RELEASE_WORD, usesSummary } from "@/lib/waiver/text";
 import { PAST_AFTER_DAYS, bookingRules } from "@/config/booking";
 import { addDaysKey, todayInZone } from "@/lib/booking/timezone";
 
@@ -366,6 +366,7 @@ function LeadCard({ lead, api, open, onToggle, onCancelled, onCompleted, onDelet
     ...depositRows(lead),
     [lead.babies && lead.babies.length > 1 ? "Babies" : "Baby", babiesLabel(lead.babies ?? [{ name: lead.babyName ?? undefined, age: lead.babyAge }])],
     ...(lead.family?.length ? [["Family in the photos", familyLabel(lead.family)] as [string, string]] : []),
+    ...(lead.party ? [["Tiny movie", lead.party] as [string, string]] : []),
     ["Full address", lead.address],
     [ACCESS_LABEL, lead.access || "None"],
     ...(lead.backdrops !== undefined
@@ -440,14 +441,14 @@ function LeadCard({ lead, api, open, onToggle, onCancelled, onCompleted, onDelet
         {lead.waiver?.status === "signed" ? (
           <>
             <Link className={cn(styles.smallButton, styles.signedWaiver)} href={`/admin/waiver/signed/${lead.waiver.id}`}>
-              ✓ Signed {lead.waiver.kind === "family" ? "family " : ""}waiver
+              ✓ Signed {RELEASE_WORD[lead.waiver.kind]}waiver
             </Link>
             {lead.status !== "cancelled" && <Link className={styles.smallButton} href={`/admin/waiver/${encodeURIComponent(lead.reference)}`}>Sign a new waiver</Link>}
           </>
         ) : (
           lead.status !== "cancelled" && (
             <Link className={styles.smallButton} href={`/admin/waiver/${encodeURIComponent(lead.reference)}`}>
-              {lead.waiverKind === "family" ? "Family waiver signature" : "Waiver signature"}
+              {lead.waiverKind && lead.waiverKind !== "baby" ? `${RELEASE_WORD[lead.waiverKind].replace(/^./, (c) => c.toUpperCase())}waiver signature` : "Waiver signature"}
             </Link>
           )
         )}
@@ -759,7 +760,7 @@ function WaiverLine({ lead }: { lead: Lead }) {
   if (!w) return null;
   return (
     <p className={cn(styles.leadMeta, "chalk-soft")}>
-      {w.kind === "family" ? "Family photo" : "Photo"} waiver {w.status === "signed" ? `signed ✓ ${when(w.signedAt)} · ${usesSummary(w.uses)}` : `taken back ${when(w.revokedAt)}: keep their photos private`}
+      {w.kind === "baby" ? "Photo" : `${RELEASE_WORD[w.kind].replace(/^./, (c) => c.toUpperCase())}photo`} waiver {w.status === "signed" ? `signed ✓ ${when(w.signedAt)} · ${usesSummary(w.uses)}` : `taken back ${when(w.revokedAt)}: keep their photos private`}
     </p>
   );
 }

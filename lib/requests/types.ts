@@ -45,6 +45,8 @@ export function formatUsMobile(e164: string): string {
 /** One request on /admin → Requests (GET /api/admin/requests). */
 export interface RequestListItem {
   id: string;
+  /** The Tiny Life add-on was picked on /book (owner, Nov 28): a longer session. */
+  film?: boolean;
   reference: string;
   createdAt: string;
   locale: "en" | "es";

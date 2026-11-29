@@ -1,4 +1,5 @@
 import "server-only";
+import { partyLine } from "@/lib/booking/party";
 import { isOwnerBooked } from "@/lib/deposit/types";
 import { and, count, desc, eq, gte, inArray, lt, lte, ne, notInArray, sql } from "drizzle-orm";
 import { PAST_AFTER_DAYS, bookingRules } from "@/config/booking";
@@ -240,6 +241,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     babyAge: r.babyAge,
     babies: x.babies.get(r.id) ?? [{ name: r.babyName ?? undefined, age: r.babyAge }],
     family: x.family.get(r.id) ?? [],
+    party: partyLine(r),
     bundleId: r.packageId,
     bundleName: r.packageName,
     pricing: (({ bundleId: _b, bundleName: _n, offerEndsOn: _e, note: _x, ...p }) => p)(snapshotOf(r, x.addons.get(r.id))),

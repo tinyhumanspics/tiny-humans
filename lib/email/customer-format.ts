@@ -16,7 +16,7 @@ export function customerPricingRows(p: PriceQuote, locale: EmailLocale): [string
   p.addons.forEach((a) => {
     // Keep the booked English snapshot name exactly as it was; translate the known customer-facing add-on in Spanish.
     const one = a.quantity === 1;
-    const name = locale === "en" ? a.name : a.kind === "extra_person" ? (one ? m.extraPerson : m.extraPeople) : one ? m.extraBaby : m.extraBabies;
+    const name = locale === "en" ? a.name : a.kind === "film" ? m.filmAddon : a.kind === "extra_person" ? (one ? m.extraPerson : m.extraPeople) : one ? m.extraBaby : m.extraBabies;
     rows.push([name, `${a.quantity} × ${formatMoney(a.unitPriceCents)} = ${formatMoney(a.totalCents)}`]);
   });
   if (p.addonsCents > 0) rows.push([m.sessionTotalBeforeTravel, formatMoney(p.totalCents)]);

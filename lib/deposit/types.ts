@@ -82,7 +82,20 @@ export interface LinkDetails {
   home: LinkHome;
   /** One per baby; empty = nothing to ask. */
   babies: LinkBaby[];
+  /**
+   * A session with a tiny movie (Tiny Life at Home; the add-on on a newborn bundle, part 2): the family name for the
+   * movie, how many people (baby counted) and, optional, who's joining (owner, Nov 28: no names, less to fill; we ask
+   * their names at the session). Over `included` people, each one is `extraCents` (up to `maxExtra` more).
+   */
+  film?: { familyName: string; people: number; groups: JoiningGroup[]; included: number; extraCents: number; maxExtra: number } | null;
+  /** Tiny Life at Home itself: no baby name or boy/girl, its own intro (owner, Nov 28). */
+  lifestyle?: boolean;
 }
+
+/** Who's joining baby, as one tap each (optional). */
+export const JOINING_GROUPS = ["parents", "siblings", "grandparents", "other"] as const;
+export type JoiningGroup = (typeof JOINING_GROUPS)[number];
+export const isJoiningGroup = (g: unknown): g is JoiningGroup => JOINING_GROUPS.includes(g as JoiningGroup);
 
 /** GET /api/booking/deposit/status: the booking page after Stripe. */
 export type DepositReturnState =

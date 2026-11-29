@@ -1,3 +1,4 @@
+import { hasFilm } from "@/lib/booking/extra-babies";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdmin } from "@/lib/admin/auth";
@@ -30,6 +31,7 @@ const itemOf = (r: BookingRequestRow, made: RequestListItem["made"], link?: Book
     status: r.status as RequestStatus,
     bundleId: r.bundleId,
     bundleName: r.bundleName,
+    film: hasFilm((r.pricing as { addons?: { kind: string }[] } | null)?.addons),
     babyCount: r.babyCount,
     totalCents: r.totalCents,
     travelStatus: r.travelStatus,

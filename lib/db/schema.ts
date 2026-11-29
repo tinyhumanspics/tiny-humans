@@ -88,6 +88,13 @@ export const bookings = pgTable(
     travelMiles: integer("travel_miles"),
     /** Add-ons charged on top of the discounted bundle (cents; discounts never reduce this amount). */
     addonsTotalCents: integer("addons_total_cents"),
+    /**
+     * Sessions with a tiny movie (Tiny Life at Home or its add-on, owner Nov 28), from the family's link: the family name
+     * for the movie, how many people counting the babies, and who's joining (parents, siblings, grandparents, other).
+     */
+    familyName: text("family_name"),
+    partySize: integer("party_size"),
+    partyGroups: text("party_groups").array(),
 
     /* booking source: first touch of the visit (utm tags, Meta click id, landing page, referring site origin) */
     utmSource: text("utm_source"),
@@ -644,6 +651,8 @@ export const bundlesTable = pgTable(
     durationLabel: text("duration_label"),
     photosLabel: text("photos_label"),
     badge: text("badge"),
+    /** The badge shows through this day (owner, Nov 28: "New" for Tiny Life's first 30 days); null = always. */
+    badgeEndsOn: date("badge_ends_on", { mode: "string" }),
     active: boolean("active").notNull().default(true),
     /** Shown on the ad landing page (/home-sweet-home) and the bundles page (brief 05); off = booking only by link. */
     showOnLanding: boolean("show_on_landing").notNull().default(true),

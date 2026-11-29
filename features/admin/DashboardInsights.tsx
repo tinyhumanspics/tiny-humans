@@ -1,5 +1,6 @@
 "use client";
 
+import { RELEASE_WORD } from "@/lib/waiver/text";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { bucketKey, bucketLabel, daysBetween, isWholeMonth, MAX_PERIOD_DAYS, monthOf, periodLabel, shiftMonth, type DashboardPeriod } from "@/lib/admin/dashboard-period";
@@ -76,7 +77,7 @@ function SessionActions({ s }: { s: DashboardSession }) {
       <Link className={admin.smallButton} href={daySheetHref(s.date, bookingKeyOf(s.reference))} aria-label={`Open ${first}'s shoot day sheet`}>Shoot day</Link>
       {s.waiver ? (
         <Link className={cn(admin.smallButton, admin.signedWaiver)} href={`/admin/waiver/signed/${s.waiver.id}`} aria-label={`${first}'s signed waiver`}>
-          ✓ Signed {s.waiver.family ? "family " : ""}waiver
+          ✓ Signed {RELEASE_WORD[s.waiver.kind]}waiver
         </Link>
       ) : (
         <Link className={admin.smallButton} href={`/admin/waiver/${encodeURIComponent(s.reference)}`} aria-label={`${first}'s waiver signature`}>Waiver signature</Link>

@@ -6,12 +6,12 @@ describe("built-in bundles", () => {
 
   it("are used locally and in CI (no Vercel environment)", () => {
     vi.stubEnv("VERCEL_ENV", "");
-    expect(builtInCatalog().map((b) => b.id)).toEqual(["little-moments", "our-little-story", "forever-little"]);
+    expect(builtInCatalog().map((b) => b.id)).toEqual(["little-moments", "our-little-story", "forever-little", "tiny-life-at-home"]);
   });
 
   it("stay available on preview deployments", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
-    expect(builtInCatalog()).toHaveLength(3);
+    expect(builtInCatalog()).toHaveLength(4);
   });
 
   it("are refused on the live site", () => {

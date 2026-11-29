@@ -1,6 +1,6 @@
 import type { FamilyRole } from "@/config/booking";
 import type { FamilyMember } from "@/lib/booking/family";
-import type { WaiverFacts, WaiverKind, WaiverLanguage } from "./text";
+import { coversFamily, type WaiverFacts, type WaiverKind, type WaiverLanguage } from "./text";
 import type { WaiverChild } from "./types";
 
 /** The line at the top of the release ("Sofia · The Morales family · Mon, Nov 16"), in the signing language. Pure. */
@@ -50,7 +50,7 @@ const joinNames = (names: string[], lang: WaiverLanguage) => (names.length === 1
 
 export function waiverFacts(ctx: { parentName: string; children: WaiverChild[]; sessionDate: string; kind?: WaiverKind; family?: FamilyMember[] }, lang: WaiverLanguage): WaiverFacts {
   const base = { familyName: familyLabel(ctx.parentName, lang), babyNames: childNames(ctx.children, lang), dateLabel: sessionDayLabel(ctx.sessionDate, lang) };
-  if (ctx.kind !== "family") return base;
+  if (!coversFamily(ctx.kind)) return base;
   const family = ctx.family ?? [];
   const names = [...ctx.children.map((c) => c.name?.trim()), ...family.map((m) => m.name?.trim())].filter((n): n is string => Boolean(n));
   return { ...base, everyone: everyoneLine(family, lang), firstNames: names.length ? joinNames(names, lang) : null };

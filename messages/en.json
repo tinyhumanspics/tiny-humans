@@ -49,7 +49,7 @@
     },
     "section": {
       "title": "Bundles",
-      "subtitle": "Three simple packages, all at your home. We bring the studio to you.",
+      "subtitle": "Simple packages, all at your home. We bring the studio to you.",
       "due": "Not born yet? Book with your due date"
     },
     "promo": {
@@ -140,6 +140,8 @@
       "rowPhotos": "{photos} photos",
       "twins": "Twins? +{price} per extra baby",
       "twinsPerks": "Twins? +{price} per extra baby: +{minutes} min and +{photos} edited photos",
+      "film": "Add Tiny Life at Home moments: +{minutes} min, +{photos} candid photos and a 25–35 second tiny movie of your day, +{price}",
+      "filmName": "Tiny Life",
       "travel": "Free within {miles} miles of Miami Beach",
       "pickTime": "Pick a day and a start time.",
       "pickDue": "Pick your due date.",
@@ -188,6 +190,7 @@
         "Pay the {deposit} deposit from our link to book it.",
         "We come to your home with lights, backdrops and wraps."
       ],
+      "stepLifestyle": "We come to your home with our cameras: no backdrops, no posing.",
       "stepsPlain": [
         "We confirm by text (you'll get an email too).",
         "We come to your home with lights, backdrops and wraps."
@@ -393,6 +396,7 @@
       "inspiration": "Inspiration saved:",
       "policyLinks": "The links are in your confirmation email.",
       "arrival": "We arrive up to 30 minutes before your session to set up our lights and backdrops, so everything is ready and looks just the way you imagined. Your session time stays the same.",
+      "arrivalLifestyle": "We arrive a few minutes before your session to get our cameras ready. Your session time stays the same.",
       "prototype": "Prototype preview: no calendar event was created and no email was sent.",
       "emailSent": "A confirmation email is on its way to {email}.",
       "emailSoon": "We'll email your confirmation to {email} shortly.",
@@ -410,6 +414,18 @@
       "payNow": "Pay {deposit} and book my session",
       "paidTitle": "You're booked!",
       "paidText": "Two quick things so we come ready: your home address and your baby's age (it tells us which outfits to bring). Backdrops can wait.",
+      "paidTextLifestyle": "A few quick things so we come ready: your home address, your baby's age, your family name and who's joining.",
+      "familyName": "Your family name for the tiny movie",
+      "familyNameHint": "For example: The Morales Family",
+      "howMany": "How many people in the photos and the tiny movie, counting baby?",
+      "fewer": "One less",
+      "more": "One more",
+      "whoJoining": "Who's joining? (optional)",
+      "groups": {"parents": "Parents", "siblings": "Siblings", "grandparents": "Grandparents", "other": "Other family"},
+      "joiningCount": "{count} of {included} people, counting baby. Each extra person is +{price}, paid after your session.",
+      "joiningExtra": "{count} people, counting baby: {extra} extra × {price} = {total}, added to what you pay after your session.",
+      "joiningFull": "That's the most for one session. For a bigger group, text us at {phone}.",
+      "joiningSaved": "{count} people, counting baby",
       "stepHome": "1. Your home and baby",
       "baby": "Your baby",
       "age": "How old is your baby?",
@@ -669,6 +685,7 @@
       "dueDeposit": "If your session can't happen, you choose: get your {deposit} back or put it toward a session when baby is older.",
       "twins": "Twins: +{price} per extra baby.",
       "twinsPerks": "Twins: +{price} per extra baby, with {minutes} more minutes and {photos} more edited photos.",
+      "lifestyle": "{bundle}: no backdrops, no posing. Your {photos} candid photos and your tiny movie arrive within 5 days, in a download link.",
       "travel": "Travel: free within {miles} miles of Miami Beach, then {perMile} a mile. You see it before you pay."
     },
     "how": {
@@ -804,6 +821,7 @@
         "A {deposit} link holds your date.",
         "We bring the studio."
       ],
+      "stepLifestyle": "We come with our cameras.",
       "stepsPlain": [
         "We confirm by text.",
         "You get your confirmation by email.",
@@ -893,6 +911,7 @@
       "extraBabies": "Extra babies",
       "extraPerson": "Extra family member",
       "extraPeople": "Extra family members",
+      "filmAddon": "Tiny Life at Home moments",
       "babyNumber": "Baby {number}",
       "genders": { "boy": "Boy", "girl": "Girl" },
       "family": "Family in the photos",
@@ -926,6 +945,7 @@
       "rescheduleText": "Need a different time? {url}",
       "cancelText": "Need to cancel? {url}",
       "nextTitle": "What happens next",
+      "filmNext": "Your 25–35 second tiny movie arrives within 5 days of your session, in a download link we email you.",
       "next": [
         "On the day, we bring the lights, backdrops, props and outfits for baby. You just stay comfy.",
         "At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK.",
@@ -982,6 +1002,23 @@
       "help": "Questions? Reply to this email or text us at {phone}.",
       "rescheduleText": "Choose another time: {url}",
       "bookText": "Pick a new date: {url}"
+    },
+    "lifestyle": {
+      "arrival": "We arrive a few minutes before your session to get our cameras ready. Your session time stays the same.",
+      "next": [
+        "On the day, we follow your family at home, with no backdrops and no posing. You just enjoy your time together.",
+        "At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK.",
+        "Within 5 days of your session, you get your {count} candid photos and your tiny movie in a download link we email you.",
+        "You pay after your session by card, with a secure link we email you."
+      ],
+      "nextPaidLast": "The rest is paid after your session, by card, with a secure link we email you.",
+      "reminderIntro": "Your session starts {day} at {time}. We come with our cameras and follow your family at home: no backdrops, no posing.",
+      "arrive": [
+        "We arrive a few minutes early and wash our hands before we start. Your session time stays the same. Nothing to prepare: just be yourselves.",
+        "Before we leave, we'll ask you to sign our short photo and video release on our iPad. On it, you choose where we may share your photos and your tiny movie, if anywhere. Nothing is posted without your OK."
+      ],
+      "prepareText": "Add your home address and your baby's name, so we arrive ready.",
+      "prepareTextLine": "Prepare for your session (home address, baby's name): {url}"
     },
     "prepGuide": {
       "title": "Your Home Session Prep Guide",
@@ -1491,7 +1528,8 @@
       "linkDescription": "Deposit for your session {reference} on {date}. Counts toward your {total} total.",
       "balanceDescription": "Session {reference} on {date}.",
       "extraBabies": "Twins/triplets add-on",
-      "extraPeople": "Extra family members"
+      "extraPeople": "Extra family members",
+      "filmAddon": "Tiny Life at Home moments"
     },
     "aboutCta": {
       "one": "Pick a bundle and a time that suits you. A {deposit} deposit holds your date, and the rest is paid after your session.",

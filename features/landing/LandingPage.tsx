@@ -1,5 +1,6 @@
 "use client";
 
+import { isLifestyle } from "@/config/backdrops";
 import Image from "next/image";
 import en from "@/messages/en.json";
 import { scheduleHref } from "@/config/booking";
@@ -74,6 +75,8 @@ export default function LandingPage({
   // twins: the extra price, and its extra time and photos when every bundle adds the same (owner, Nov 16)
   const extras = shown.flatMap((b) => (b.extraBaby?.active ? [b.extraBaby] : []));
   const twins = extras[0];
+  // Tiny Life at Home (no backdrops) keeps its own delivery: photos and the tiny movie within 5 days (owner, Nov 28)
+  const lifestyle = shown.find((b) => isLifestyle(b.features));
   const samePerks = Boolean(twins) && twins.extraMinutes > 0 && twins.extraPhotos > 0 && extras.every((e) => e.price === twins.price && e.extraMinutes === twins.extraMinutes && e.extraPhotos === twins.extraPhotos);
 
   // owner photos only: an empty slot shows nothing here (no "photo coming soon" card on the ad page)
@@ -184,6 +187,7 @@ export default function LandingPage({
               <b>{t.offer.dueTitle}</b> {t.offer.due} {deposit ? depositText({ one: t.offer.dueDeposit, from: t.offer.dueDeposit }, deposit) : ""}
             </p>
             {twins && <p className={cn(styles.small, "chalk-soft")}>{fill(samePerks ? t.offer.twinsPerks : t.offer.twins, { price: money(toCents(twins.price)), minutes: String(twins.extraMinutes), photos: String(twins.extraPhotos) })}</p>}
+            {lifestyle && <p className={cn(styles.small, "chalk-soft")}>{fill(t.offer.lifestyle, { bundle: lifestyle.name, photos: lifestyle.photos })}</p>}
             {travel && <p className={cn(styles.small, "chalk-soft")}>{fill(t.offer.travel, { miles: String(travel.freeMiles), perMile })}</p>}
           </ChalkBox>
         </Reveal>

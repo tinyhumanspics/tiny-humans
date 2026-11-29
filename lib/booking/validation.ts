@@ -7,7 +7,7 @@ const dateKey = z.string().refine(isDateKey, "Invalid date");
 const text = (max: number) => z.string().trim().max(max);
 
 export const availabilityQuerySchema = z
-  .object({ bundleId: z.string({ message: "Choose a bundle first." }).trim().min(1, "Choose a bundle first.").max(64), babyCount: z.coerce.number().int().min(1).max(3).default(1), from: dateKey, to: dateKey, zip: z.string().trim().regex(/^\d{5}$/).optional() })
+  .object({ bundleId: z.string({ message: "Choose a bundle first." }).trim().min(1, "Choose a bundle first.").max(64), babyCount: z.coerce.number().int().min(1).max(3).default(1), from: dateKey, to: dateKey, zip: z.string().trim().regex(/^\d{5}$/).optional(), film: z.boolean().optional() })
   .refine((q) => q.from <= q.to, "from must be before to")
   .refine((q) => (daysBetweenDateKeys(q.from, q.to) ?? Infinity) <= 62, "Range too long");
 

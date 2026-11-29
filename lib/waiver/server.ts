@@ -1,7 +1,9 @@
 import "server-only";
+import { isLifestyle } from "@/config/backdrops";
+import { hasFilm } from "@/lib/booking/extra-babies";
 import { createHash } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { babiesFor, familyFor } from "@/lib/booking/addons";
+import { addonsFor, babiesFor, familyFor } from "@/lib/booking/addons";
 import { asksFamily, type FamilyMember } from "@/lib/booking/family";
 import { getCatalog } from "@/lib/pricing/server";
 import { getDb, isDatabaseConfigured, isUndefinedTable } from "@/lib/db/client";
@@ -60,8 +62,14 @@ const summaryOf = (w: PhotoWaiver): WaiverSummary => ({
  * catalog falls back to whether the parent listed family members.
  */
 export async function waiverKindFor(row: Pick<Booking, "id" | "packageId">): Promise<{ kind: WaiverKind; family: FamilyMember[] }> {
-  const [bundles, family] = await Promise.all([getCatalog().catch(() => []), familyFor([row.id]).then((m) => m.get(row.id) ?? []).catch(() => [] as FamilyMember[])]);
+  const [bundles, family, addons] = await Promise.all([
+    getCatalog().catch(() => []),
+    familyFor([row.id]).then((m) => m.get(row.id) ?? []).catch(() => [] as FamilyMember[]),
+    addonsFor([row.id]).then((m) => m.get(row.id) ?? []).catch(() => []),
+  ]);
   const bundle = bundles.find((b) => b.id === row.packageId);
+  // a tiny movie (owner, Nov 28): Tiny Life at Home, or its add-on on a newborn bundle, gets the release that asks about it
+  if ((bundle && isLifestyle(bundle.features)) || hasFilm(addons)) return { kind: "lifestyle", family };
   return { kind: (bundle ? asksFamily(bundle) : family.length > 0) ? "family" : "baby", family };
 }
 

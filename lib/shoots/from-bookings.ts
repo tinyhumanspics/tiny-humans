@@ -27,6 +27,8 @@ export interface BookingSource {
   babies: { name?: string | null; age: string; gender?: "boy" | "girl" | null }[];
   /** booking_family_members rows (bundles that include the family). */
   family: FamilyMember[];
+  /** A session with a tiny movie (owner, Nov 28): "The Morales Family · 6 people · Parents, Siblings", from their link. */
+  party?: string | null;
   backdropPicks: string[];
   addons: ShootAddon[];
   pick: { id: string; title: string; src: string } | null;
@@ -96,6 +98,7 @@ export function bookingFacts(b: BookingSource): ShootBookingFacts {
     backdropsAllowed: setupsOf(inclusions),
     people: peopleOf(inclusions),
     siblings: includesSiblings({ people: "", features: inclusions }),
+    party: b.party ?? null,
     babies,
     family: b.family,
     backdrops,
@@ -111,7 +114,8 @@ export function bookingFacts(b: BookingSource): ShootBookingFacts {
 
 /** "Our Little Story · 2 h · 2 backdrops" */
 export function bundleLine(f: Pick<ShootBookingFacts, "bundleName" | "durationMinutes" | "backdropsAllowed">): string {
-  return [f.bundleName, hoursLabel(f.durationMinutes), `${f.backdropsAllowed} ${f.backdropsAllowed === 1 ? "backdrop" : "backdrops"}`].join(" · ");
+  const backdrops = f.backdropsAllowed === 0 ? "no backdrops" : `${f.backdropsAllowed} ${f.backdropsAllowed === 1 ? "backdrop" : "backdrops"}`;
+  return [f.bundleName, hoursLabel(f.durationMinutes), backdrops].join(" · ");
 }
 
 const joinNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
@@ -133,11 +137,12 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
  * Who's on camera: "Sofia, newborn (0–2 weeks)", twins joined with "and", then the family as listed
  * (", with Mom, Dad, Brother (Leo)") or, when the bundle includes them but nobody was listed, ", with parents and siblings".
  */
-export function whoLineOf(facts: (Pick<ShootBookingFacts, "babies" | "siblings"> & { family?: FamilyMember[] }) | null): string {
+export function whoLineOf(facts: (Pick<ShootBookingFacts, "babies" | "siblings"> & { family?: FamilyMember[]; party?: string | null }) | null): string {
   if (!facts) return "No baby: just the set";
   const babies = facts.babies.map((b, i) => `${b.name || (facts.babies.length > 1 ? `Baby ${i + 1}` : "Baby")}, ${lowerFirst(b.age)}`);
   const family = facts.family?.length ? `, with ${familyLabel(facts.family)}` : facts.siblings ? ", with parents and siblings" : "";
-  return joinNames(babies) + family;
+  // a tiny movie session: what the family told us on their link (owner, Nov 28)
+  return joinNames(babies) + family + (facts.party ? ` · ${facts.party}` : "");
 }
 
 /** Lines the booking adds to "Still to confirm" by itself: backdrops the family hasn't picked yet. */

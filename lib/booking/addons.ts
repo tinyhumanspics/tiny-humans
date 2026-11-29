@@ -1,8 +1,8 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { isBabyGender } from "@/config/booking";
-import { bookingAddons, bookingBabies, bookingBabyGenders, bookingFamilyMembers } from "@/lib/db/schema";
+import { bookingAddons, bookingBabies, bookingBabyGenders, bookingFamilyMembers, bookings } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { ADDON_KINDS, type AddonKind, type AddonLine, type BookingBaby } from "./extra-babies";
 import { cleanFamily, type FamilyMember } from "./family";
@@ -27,6 +27,22 @@ export async function saveBookingAddons(bookingId: string, babies: BookingBaby[]
       ? db.insert(bookingBabyGenders).values(genders).onConflictDoNothing().catch((err) => log.error("booking.db", "Baby genders not saved", { reference, error: reason(err) }))
       : null,
   ]);
+}
+
+/**
+ * The extra-person line after the family says how many people are coming (Tiny Life at Home and its add-on, owner
+ * Nov 28): replaces any earlier one and keeps the booking's add-on total equal to its lines. Returns the new total.
+ */
+export async function setExtraPeople(bookingId: string, line: AddonLine | null): Promise<number> {
+  const db = getDb();
+  await db.delete(bookingAddons).where(and(eq(bookingAddons.bookingId, bookingId), eq(bookingAddons.kind, "extra_person")));
+  if (line) {
+    await db.insert(bookingAddons).values({ bookingId, kind: line.kind, name: line.name, quantity: line.quantity, unitPriceCents: line.unitPriceCents, totalPriceCents: line.totalCents, extraMinutes: line.extraMinutes, extraPhotos: line.extraPhotos });
+  }
+  const [sum] = await db.select({ total: sql<number>`coalesce(sum(${bookingAddons.totalPriceCents}), 0)::int` }).from(bookingAddons).where(eq(bookingAddons.bookingId, bookingId));
+  const total = Number(sum?.total ?? 0);
+  await db.update(bookings).set({ addonsTotalCents: total, updatedAt: new Date() }).where(eq(bookings.id, bookingId));
+  return total;
 }
 
 /** Boy or girl per baby as a family's pages show it ("" = not said). */

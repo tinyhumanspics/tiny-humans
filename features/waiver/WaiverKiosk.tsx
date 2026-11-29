@@ -12,7 +12,6 @@ import WaiverPaper from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
 const NONE = Object.fromEntries(WAIVER_USES.map((k) => [k, false])) as WaiverUses;
-const ALL = Object.fromEntries(WAIVER_USES.map((k) => [k, true])) as WaiverUses;
 /** A signature needs more than a dot or a tap. */
 const MIN_INK = 12;
 
@@ -186,7 +185,7 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
           snapshot={snapshot}
           choices={
             <>
-              <button type="button" className={css.paperButton} onClick={() => setUses(ALL)}>
+              <button type="button" className={css.paperButton} onClick={() => setUses({ ...NONE, ...Object.fromEntries(snapshot.uses.map((u) => [u.key, true])) })}>
                 {words.yesAll}
               </button>
               <ul className={css.choices}>

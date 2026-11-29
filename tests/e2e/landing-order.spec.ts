@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** The ad page lists the bundles cheapest first on every screen, phones too (owner, Nov 13). */
+/** The ad page lists the newborn bundles cheapest first on every screen, phones too (owner, Nov 13), then Tiny Life at Home (Nov 28). */
 async function bundleNames(page: Page, path: string, level: 2 | 3) {
   await page.goto(path);
   const section = page.locator("#bundles");
@@ -18,8 +18,8 @@ async function bundleNames(page: Page, path: string, level: 2 | 3) {
   );
 }
 
-test("ad page: bundles from the cheapest to the most expensive, on phones and desktops", async ({ page }) => {
-  expect(await bundleNames(page, "/home-sweet-home", 3)).toEqual(["Little Moments", "Our Little Story", "Our Family Story"]);
+test("ad page: bundles from the cheapest to the most expensive, then Tiny Life at Home, on phones and desktops", async ({ page }) => {
+  expect(await bundleNames(page, "/home-sweet-home", 3)).toEqual(["Little Moments", "Our Little Story", "Our Family Story", "Tiny Life at Home"]);
 });
 
 /** The bundles page shows the same tiers in the same order as the ad page (brief 05). */

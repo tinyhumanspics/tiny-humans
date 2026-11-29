@@ -111,7 +111,7 @@ export default function BackdropPage({ locale = "en", messages = en.backdropPage
               <p className={cn(styles.notice, "chalk-soft")}>{t.cancelled}</p>
             ) : !view.canChange ? (
               <>
-                <p className={cn(styles.text, "chalk-soft")}>{view.picks.length ? fill(t.current, { list: backdropNames(view.picks, localizedNames, bookingMessages.review.and) }) : t.notChosen}</p>
+                {view.setups > 0 && <p className={cn(styles.text, "chalk-soft")}>{view.picks.length ? fill(t.current, { list: backdropNames(view.picks, localizedNames, bookingMessages.review.and) }) : t.notChosen}</p>}
                 <p className={cn(styles.notice, "chalk-soft")}>{fill(p.closed, phone)}</p>
               </>
             ) : (
@@ -145,9 +145,14 @@ export default function BackdropPage({ locale = "en", messages = en.backdropPage
                     ))}
                   </fieldset>
                 )}
-                <h2 className={cn(styles.currentTitle, pickerStyles.sectionTitle, "chalk")}>{many ? t.titleMany : t.title}</h2>
-                <p className={cn(styles.text, "chalk-soft")}>{many ? fill(t.pickMany, { n: String(view.setups) }) : t.pickOne}</p>
-                <BackdropPicker max={view.setups} value={picks} onChange={setPicks} label={many ? t.titleMany : t.title} names={localizedNames} />
+                {/* a bundle without backdrops (Tiny Life at Home): nothing to pick */}
+                {view.setups > 0 && (
+                  <>
+                    <h2 className={cn(styles.currentTitle, pickerStyles.sectionTitle, "chalk")}>{many ? t.titleMany : t.title}</h2>
+                    <p className={cn(styles.text, "chalk-soft")}>{many ? fill(t.pickMany, { n: String(view.setups) }) : t.pickOne}</p>
+                    <BackdropPicker max={view.setups} value={picks} onChange={setPicks} label={many ? t.titleMany : t.title} names={localizedNames} />
+                  </>
+                )}
                 <h2 className={cn(styles.currentTitle, pickerStyles.sectionTitle, "chalk")}>{p.photosTitle}</h2>
                 <label className={cn(requestStyles.consent, "chalk-soft")}>
                   <input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} />

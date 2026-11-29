@@ -187,7 +187,7 @@ function RequestCard({ r, api, now, onChanged }: { r: RequestListItem; api: Admi
         <b>{whenOf(r)}</b>
       </p>
       <p className={cn(styles.leadLine, "chalk-soft")}>
-        {`${r.bundleName}${r.babyCount === 2 ? " · twins" : r.babyCount === 3 ? " · triplets" : ""} · ${formatMoney(total)} · ZIP ${r.zip}, ${travelOf(r)}`}
+        {`${r.bundleName}${r.film ? " + Tiny Life (+45 min)" : ""}${r.babyCount === 2 ? " · twins" : r.babyCount === 3 ? " · triplets" : ""} · ${formatMoney(total)} · ZIP ${r.zip}, ${travelOf(r)}`}
       </p>
       {r.propIdeas && (
         <p className={cn(styles.leadLine, "chalk-soft")}>
@@ -277,13 +277,13 @@ function OtherTime({ r, api, busy, onPick }: { r: RequestListItem; api: AdminApi
     const first = `${monthKey}-01`;
     const last = toDateKey(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     api
-      .ownerSlots({ bundle: r.bundleId, babies: r.babyCount, from: first < today ? today : first, to: last })
+      .ownerSlots({ bundle: r.bundleId, babies: r.babyCount, film: r.film, from: first < today ? today : first, to: last })
       .then((list) => live && setCal({ month: monthKey, days: Object.fromEntries(list.filter((d) => d.slots.length).map((d) => [d.date, d.slots])) }))
       .catch((e) => live && setCal({ month: monthKey, error: errText(e, "Couldn't load your calendar.") }));
     return () => {
       live = false;
     };
-  }, [api, r.bundleId, r.babyCount, monthKey, month, today]);
+  }, [api, r.bundleId, r.babyCount, r.film, monthKey, month, today]);
 
   const times = date && ready ? (days[date] ?? []) : null;
   return (

@@ -24,7 +24,7 @@ import type {
   TimeSlot,
 } from "./types";
 import { addMinutes, formatTimeLabel } from "./dates";
-import { extraBabyLine, familyLimit, sessionMinutes, withAddons, type BookingBaby } from "./extra-babies";
+import { extraBabyLine, familyLimit, offersFilm, sessionMinutes, withAddons, type BookingBaby } from "./extra-babies";
 import { asksFamily, cleanFamily } from "./family";
 import { heldIntervals } from "@/lib/requests/holds";
 import { holdsBetween } from "@/lib/requests/store";
@@ -60,17 +60,17 @@ export class MockBookingProvider implements BookingProvider {
     return (await this.pricing.bundles()).find((b) => b.id === id && b.active !== false);
   }
 
-  async quote(bundleId: string, code?: string, email?: string, babyCount = 1, familyCount = 0): Promise<PriceQuote> {
+  async quote(bundleId: string, code?: string, email?: string, babyCount = 1, familyCount = 0, _dueToken?: string, film = false): Promise<PriceQuote> {
     const b = await this.bundle(bundleId);
     if (!b) throw new BookingError("invalid_request", "That bundle isn't available anymore. Please choose another one.");
     const today = todayInZone(bookingRules.timeZone);
     if (babyCount > 1 && !extraBabyLine(b, babyCount)) throw new BookingError("invalid_request", "That bundle doesn't offer this baby count.");
     const family = asksFamily(b) ? familyCount : 0;
     if (family > familyLimit(b, babyCount)) throw new BookingError("invalid_request", "That's more family members than this bundle includes. Please remove one.");
-    if (!code?.trim()) return withAddons(computeQuote(b, today), b, babyCount, family);
+    if (!code?.trim()) return withAddons(computeQuote(b, today), b, babyCount, family, film);
     const check = await this.pricing.validateCode(code, bundleId, email);
     if (!check.ok) throw new BookingError("invalid_request", check.message);
-    return withAddons(computeQuote(b, today, check.terms), b, babyCount, family);
+    return withAddons(computeQuote(b, today, check.terms), b, babyCount, family, film);
   }
 
   async getAvailability(query: AvailabilityQuery): Promise<DayAvailability[]> {
@@ -79,7 +79,7 @@ export class MockBookingProvider implements BookingProvider {
     if (!bundle) throw new BookingError("invalid_request", "That bundle isn't available anymore. Please choose another one.");
     const count = query.babyCount ?? 1;
     if (count > 1 && !extraBabyLine(bundle, count)) throw new BookingError("invalid_request", "That bundle doesn't offer this baby count.");
-    const minutes = sessionMinutes(bundle, count);
+    const minutes = sessionMinutes(bundle, count, Boolean(query.film) && offersFilm(bundle));
     const rules = await this.rules();
     // times held by new booking requests (brief 02), like the real calendar
     const held = heldIntervals(await holdsBetween(query.from, query.to), new Date());
@@ -100,8 +100,9 @@ export class MockBookingProvider implements BookingProvider {
     if (!b) throw new BookingError("invalid_request", "That bundle isn't available anymore. Please choose another one.");
     const babies: BookingBaby[] = request.babies?.length ? request.babies : [{ name: request.contact.babyName, age: request.contact.babyAge }];
     const family = asksFamily(b) ? cleanFamily(request.family) : [];
-    const pricing = await this.quote(request.bundleId, request.discountCode, request.contact.email, babies.length, family.length);
-    request = { ...request, babies, family, slot: { ...request.slot, end: addMinutes(request.slot.start, sessionMinutes(b, babies.length)), label: formatTimeLabel(request.slot.start) } };
+    const film = Boolean(request.film) && offersFilm(b);
+    const pricing = await this.quote(request.bundleId, request.discountCode, request.contact.email, babies.length, family.length, undefined, film);
+    request = { ...request, babies, family, film, slot: { ...request.slot, end: addMinutes(request.slot.start, sessionMinutes(b, babies.length, film)), label: formatTimeLabel(request.slot.start) } };
     const token = randomToken();
     const result: BookingResult = {
       id: generateBookingReference(),

@@ -83,6 +83,20 @@ test("a family sends a request in 3 screens and 4 boxes, with nothing to pay", a
   expect(posted[0]).toMatchObject({ type: "date", bundleId: "our-little-story", babyCount: 1, firstName: "Dana", mobile: "305-555-0122", zip: "33139", textConsent: false });
 });
 
+test("Tiny Life at Home: picked from its card link, our cameras instead of backdrops on Request sent (owner, Nov 28)", async ({ page }) => {
+  await page.goto("/book?bundle=tiny-life-at-home");
+  await hydrated(page, "#request-title");
+  await expect(page.getByText(/Tiny Life at Home · \$/)).toBeVisible();
+  await expect(page.getByText("Candid at home")).toBeVisible();
+  // no backdrops: no prop-ideas box on the details screen; the first free time (another test may hold one that day)
+  await pickTime(page, 3);
+  await details(page, { firstName: "Lia", mobile: "305-555-0177", email: "lia.request@example.com", zip: "33139" });
+  await expect(page.getByLabel(/Prop ideas/)).toHaveCount(0);
+  await send(page);
+  await expect(page.getByText("We come to your home with our cameras: no backdrops, no posing.")).toBeVisible();
+  await expect(page.getByText("We come to your home with lights, backdrops and wraps.")).toHaveCount(0);
+});
+
 test("Not born yet: a due date instead of a time; a day between weeks 2 and 4 once baby arrives (owner, Nov 28)", async ({ page }) => {
   await page.goto("/book?bundle=little-moments");
   await expect(page.getByRole("heading", { name: "When should we come?" })).toBeVisible();
@@ -111,8 +125,11 @@ test("the menu's /book: the bundles side by side with the middle one checked and
   await expect(page.locator('[role="grid"]')).toBeVisible();
   // every bundle with its details, cheapest first (owner, Nov 16), as a radio group (brief 05b)
   const cards = page.locator('main fieldset label:has(input[type="radio"])');
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
   await expect(cards.first()).toContainText("Little Moments");
+  // Tiny Life at Home last, with its "New" label (owner, Nov 28)
+  await expect(cards.last()).toContainText("Tiny Life at Home");
+  await expect(cards.last()).toContainText("New");
   await expect(cards.first()).toContainText("edited digital photos");
   await page.getByRole("radio", { name: /Little Moments/ }).check();
   // under the rows: the picked bundle's looks (owner, Nov 24); from 640 px every card also lists its features
@@ -325,10 +342,10 @@ test("a bundle card's link shows that pick with Change; Check dates (?compare=1)
   await expect(page.getByText(/Little Moments · \$/)).toBeVisible();
   await expect(page.locator('main fieldset input[type="radio"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Change" }).click();
-  await expect(page.locator('main fieldset input[type="radio"]')).toHaveCount(3);
+  await expect(page.locator('main fieldset input[type="radio"]')).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /Little Moments/ })).toBeChecked();
 
   await page.goto("/book?bundle=our-little-story&compare=1");
-  await expect(page.locator('main fieldset input[type="radio"]')).toHaveCount(3);
+  await expect(page.locator('main fieldset input[type="radio"]')).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /Our Little Story/ })).toBeChecked();
 });

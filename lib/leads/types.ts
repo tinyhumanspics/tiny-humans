@@ -101,6 +101,8 @@ export interface Lead {
   babies?: BookingBaby[];
   /** Who else is in the photos (bundles that include the family). */
   family?: FamilyMember[];
+  /** A session with a tiny movie (owner, Nov 28), from the family's link: "The Morales Family · 6 people · Parents, Siblings". */
+  party?: string | null;
   bundleId: string;
   bundleName: string;
   /** Price snapshot from booking time (never recalculated). */

@@ -73,6 +73,8 @@ export interface ShootBookingFacts {
   /** Who can be in the photos, as booked (e.g. "Baby + parents + siblings"); null when the bundle doesn't say. */
   people: string | null;
   siblings: boolean;
+  /** A session with a tiny movie: the family name, how many people and who's joining (owner, Nov 28). */
+  party?: string | null;
   babies: ShootBaby[];
   /** Who else is in the photos, as the parent listed them (bundles that include the family). */
   family: FamilyMember[];

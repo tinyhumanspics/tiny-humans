@@ -10,6 +10,7 @@ import { depositsFor } from "@/lib/deposit/server";
 import { log } from "@/lib/log";
 import { allMediaPhotos } from "@/lib/settings/defaults";
 import { getSiteSettings } from "@/lib/settings/server";
+import { partyLine } from "@/lib/booking/party";
 import { bookingFacts, type BookingSource } from "./from-bookings";
 import type { ShootBookingFacts, ShootBookingStatus, ShootDeposit } from "./types";
 
@@ -58,6 +59,7 @@ async function factsOf(rows: Booking[]): Promise<ShootBookingFacts[]> {
       timezone: r.timezone,
       packageName: r.packageName,
       packageInclusions: r.packageInclusions ?? null,
+      party: partyLine(r),
       babyName: r.babyName,
       babyAge: r.babyAge,
       babies: babies.get(r.id) ?? [],

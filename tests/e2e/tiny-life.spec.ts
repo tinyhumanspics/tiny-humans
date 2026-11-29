@@ -1,0 +1,76 @@
+import { expect, test, type Page } from "@playwright/test";
+import { hydrated } from "./fixtures/hydration";
+
+/** Tiny Life at Home (owner, Nov 28): the add-on on a newborn bundle on /book, and the family's details after paying. */
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/booking/funnel", (r) => r.fulfill({ status: 204 }));
+  await page.route(/\/api\/booking\/(create|deposit\/(?!status|home))|stripe\.com/, (r) => r.abort());
+});
+
+/** Next month, the last open day for this browser (other tests take the first ones), and its first time. */
+async function pickLateTime(page: Page) {
+  await expect(page.locator('[role="grid"]')).toHaveAttribute("aria-busy", "false");
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(page.locator('[role="grid"]')).toHaveAttribute("aria-busy", "false");
+  const open = page.locator('button[aria-label*="time available"], button[aria-label*="times available"]');
+  const slot = { "iphone-safari": 1, "android-chrome": 2, "desktop-chrome": 3 }[test.info().project.name] ?? 1;
+  await open.nth((await open.count()) - slot).click();
+  const time = page.locator('label[for^="time-"]').first();
+  await time.click();
+  await expect(page.locator('input[id^="time-"]:checked')).toHaveCount(1);
+}
+
+test("Our Little Story + the add-on: longer times, +$199 on the price, sent with the request; never on Tiny Life", async ({ page }) => {
+  const asked: string[] = [];
+  const posted: Record<string, unknown>[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/booking/availability")) asked.push(r.url());
+    if (r.url().includes("/api/booking/request") && r.method() === "POST") posted.push(r.postDataJSON());
+  });
+  await page.goto("/book?bundle=our-little-story");
+  await hydrated(page, "#request-title");
+  const addon = page.getByRole("checkbox", { name: /Add Tiny Life at Home moments: \+45 min, \+10 candid photos and a 25–35 second tiny movie of your day, \+\$199/ });
+  await expect(addon).not.toBeChecked();
+  await addon.check();
+  await expect.poll(() => asked.some((u) => u.includes("film=1"))).toBe(true);
+  await pickLateTime(page);
+  await page.getByRole("button", { name: "Next: your details" }).click();
+  await expect(page.getByText(/Our Little Story \+ Tiny Life · \$448/)).toBeVisible();
+  await hydrated(page, "#request-firstName");
+  for (const [k, v] of Object.entries({ firstName: "Ana", mobile: "305-555-0188", email: "ana.addon@example.com", zip: "33139" })) await page.fill(`#request-${k}`, v);
+  await page.waitForTimeout(3200);
+  await page.getByRole("button", { name: "Request this time" }).click();
+  await expect(page.getByRole("heading", { name: "Request sent, Ana." })).toBeVisible();
+  expect(posted[0]).toMatchObject({ bundleId: "our-little-story", film: true });
+
+  await page.goto("/book?bundle=tiny-life-at-home");
+  await hydrated(page, "#request-title");
+  await expect(page.getByRole("checkbox", { name: /Add Tiny Life at Home moments/ })).toHaveCount(0);
+});
+
+test("after paying, Tiny Life asks the family name, how many people (+$75 over 5) and who's joining; no names", async ({ page }) => {
+  const REF = "TH-20261205-4821";
+  const link = { name: "Maria", backdrops: { allowed: 0, picks: [] }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }], lifestyle: true, film: { familyName: "", people: 3, groups: [], included: 5, extraCents: 7500, maxExtra: 5 } };
+  await page.route("**/api/booking/deposit/status?*", (r) => r.fulfill({ json: { state: "confirmed", booking: { id: REF, reference: REF }, link } }));
+  const saved: Record<string, unknown>[] = [];
+  await page.route("**/api/booking/deposit/home", (r) => {
+    saved.push(r.request().postDataJSON());
+    return r.fulfill({ json: { home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "2–6 weeks" }] } });
+  });
+  await page.goto(`/book?bundle=tiny-life-at-home&deposit=${REF}&k=test&paid=1`);
+  await hydrated(page, "#link-street");
+  await expect(page.getByLabel("Baby's name (optional)")).toHaveCount(0);
+  await page.fill("#link-street", "1500 Bay Rd");
+  await page.fill("#link-city", "Miami Beach");
+  await page.fill("#link-family-name", "The Morales Family");
+  await page.selectOption("#link-age-0", "2–6 weeks");
+  await expect(page.getByText("3 of 5 people, counting baby. Each extra person is +$75, paid after your session.")).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "One more" }).click();
+  await expect(page.getByText("6 people, counting baby: 1 extra × $75 = $75, added to what you pay after your session.")).toBeVisible();
+  await page.locator("label", { hasText: "Parents" }).first().click();
+  await page.locator("label", { hasText: "Siblings" }).first().click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByText("The Morales Family. 6 people, counting baby. Parents, Siblings.", { exact: false })).toBeVisible();
+  expect(saved[0]).toMatchObject({ b: REF, familyName: "The Morales Family", people: 6, groups: ["parents", "siblings"] });
+});

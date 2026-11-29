@@ -17,6 +17,8 @@ export interface Bundle {
   locationNote: string;
   /** Optional small chalk label, e.g. "Most loved". */
   badge?: string;
+  /** The label shows through this day (YYYY-MM-DD, Miami), e.g. "New" for 30 days; none = always. */
+  badgeEndsOn?: string | null;
   /** Optional short description (owner-editable). */
   description?: string;
   /** Inactive bundles are hidden from the public site (kept for history). */
@@ -30,6 +32,19 @@ export interface Bundle {
   extraBaby?: ExtraBabyAddon | null;
   /** Family bundles: each person over the included ones (babies counted), owner-editable like extraBaby. */
   extraPerson?: ExtraPersonAddon | null;
+  /**
+   * The Tiny Life at Home add-on (owner, Nov 28) on a newborn bundle: same visit, longer, more candid photos and a
+   * tiny movie. Owner-editable like extraBaby; offers and codes never apply to it.
+   */
+  film?: FilmAddon | null;
+}
+
+export interface FilmAddon {
+  active: boolean;
+  /** Dollars, added after the bundle's own price. */
+  price: number;
+  extraMinutes: number;
+  extraPhotos: number;
 }
 
 /** Owner-editable customer copy for one translated bundle. Prices and other booking facts stay on Bundle. */

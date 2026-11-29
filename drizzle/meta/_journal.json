@@ -351,6 +351,27 @@
       "when": 1795503573386,
       "tag": "0049_request_prop_ideas",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795921264701,
+      "tag": "0050_tiny_life_at_home",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795925458969,
+      "tag": "0051_tiny_life_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795927446203,
+      "tag": "0052_tiny_life_party",
+      "breakpoints": true
     }
   ]
 }

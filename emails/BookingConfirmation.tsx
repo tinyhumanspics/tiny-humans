@@ -14,6 +14,7 @@ import { BackdropChoice, backdropTextLine } from "./components/BackdropChoice";
 import { ChalkBox, ChalkButton, ChalkList, Details, Heading, Paragraph, PhotographersIntro } from "./components/blocks";
 import { ChalkLayout } from "./components/ChalkLayout";
 import { addPhotos } from "@/lib/booking/extra-babies";
+import { isLifestyle } from "@/config/backdrops";
 
 interface Options {
   themeId: string;
@@ -30,12 +31,23 @@ interface Options {
   locale?: EmailLocale;
 }
 
-/** "What happens next", with the bundle's photo count ("choose your 20 favorites"); its last line is about paying. */
+/** A candid at-home session (Tiny Life at Home): no backdrops, its own arrival and next steps, no newborn prep guide. */
+const lifestyleOf = (d: BookingDetails) => isLifestyle(d.bundle.features ?? []);
+
+/**
+ * "What happens next", with the bundle's photo count ("choose your 20 favorites"); its last line is about paying. Tiny
+ * Life at Home: photos and the tiny movie within 5 days in a download link (owner, Nov 28).
+ */
 const nextSteps = (d: BookingDetails, locale: EmailLocale) => {
   const m = emailMessages(locale);
-  const items = d.deposit?.status === "paid" ? [...m.confirmation.next.slice(0, -1), m.deposit.nextLast] : m.confirmation.next;
+  const paid = d.deposit?.status === "paid";
+  const items = lifestyleOf(d)
+    ? paid ? [...m.lifestyle.next.slice(0, -1), m.lifestyle.nextPaidLast] : m.lifestyle.next
+    : paid ? [...m.confirmation.next.slice(0, -1), m.deposit.nextLast] : m.confirmation.next;
   const extraPhotos = d.pricing.addons.reduce((sum, addon) => sum + addon.extraPhotos, 0);
-  return items.map((i) => fill(i, { count: addPhotos(d.bundle.photos, extraPhotos) }).replace(/\s+/g, " "));
+  // the Tiny Life add-on (owner, Nov 28): its tiny movie within 5 days, said before the paying line
+  const withFilm = !lifestyleOf(d) && d.pricing.addons.some((a) => a.kind === "film") ? [...items.slice(0, -1), m.confirmation.filmNext, ...items.slice(-1)] : items;
+  return withFilm.map((i) => fill(i, { count: addPhotos(d.bundle.photos, extraPhotos) }).replace(/\s+/g, " "));
 };
 
 function content(d: BookingDetails, locale: EmailLocale) {
@@ -50,7 +62,9 @@ function content(d: BookingDetails, locale: EmailLocale) {
     time: fill(m.common.timeRange, { start: formatTimeLabel(d.start, locale), end: formatTimeLabel(d.end, locale) }),
     paymentRows: [...customerPricingRows(d.pricing, locale), ...travelRows(d, locale), ...due.rows] as [string, string][],
     due,
-    prepGuide: prepGuideItems(locale, d.deposit?.status === "paid"),
+    prepGuide: lifestyleOf(d) ? [] : prepGuideItems(locale, d.deposit?.status === "paid"),
+    lifestyle: lifestyleOf(d),
+    arrival: lifestyleOf(d) ? m.lifestyle.arrival : m.common.arrival,
     location: d.location ?? formatAddress(d.address),
     babyLed,
   };
@@ -81,7 +95,7 @@ export function BookingConfirmation({
   prepare,
   swatches,
 }: Omit<Options, "themeId" | "images"> & { details: BookingDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale; swatches: EmailSwatch[] }) {
-  const { m, date, first, time, paymentRows, due, prepGuide, location, babyLed } = content(d, locale);
+  const { m, date, first, time, paymentRows, due, prepGuide, location, babyLed, lifestyle, arrival } = content(d, locale);
   const c = m.confirmation;
   return (
     <ChalkLayout theme={t} images={images} locale={locale} preheader={fill(c.preheader, { date })}>
@@ -103,21 +117,21 @@ export function BookingConfirmation({
           ...travelRows(d, locale),
         ]}
       />
-      <Paragraph theme={t} align="center">{m.common.arrival}</Paragraph>
+      <Paragraph theme={t} align="center">{arrival}</Paragraph>
       <ChalkBox theme={t} title={m.common.payment} rows={paymentRows} note={due.note} />
       {prepare && backdropUrl ? (
         <>
           <Paragraph theme={t} align="center">
             <b>{m.prepare.title}</b>
             <br />
-            {m.prepare.text}
+            {lifestyle ? m.lifestyle.prepareText : m.prepare.text}
           </Paragraph>
           <ChalkButton theme={t} label={m.prepare.button} href={backdropUrl} />
         </>
-      ) : (
+      ) : lifestyle ? null : (
         <BackdropChoice theme={t} locale={locale} picks={d.backdrops ?? []} swatches={swatches} url={backdropUrl} />
       )}
-      <ChalkList theme={t} title={m.prepGuide.title} items={prepGuide} />
+      {prepGuide.length > 0 && <ChalkList theme={t} title={m.prepGuide.title} items={prepGuide} />}
       <ChalkList theme={t} title={c.nextTitle} items={nextSteps(d, locale)} color={t.chalk} mark="•" />
       <PhotographersIntro theme={t} title={c.meetTitle} text={c.meet} footnote={c.spanish} photo={photographersPhoto ? { src: photographersPhoto, alt: c.meetPhotoAlt } : null} />
       <Paragraph theme={t}>{babyLed}</Paragraph>
@@ -139,7 +153,7 @@ export async function bookingConfirmationEmail(d: BookingDetails, opts: Options)
   const images = emailImageSet(theme.id, opts.images ?? "cid");
   const picks = d.backdrops ?? [];
   const backdrop = backdropSwatches(locale, opts.images ?? "cid", picks.length ? picks : undefined);
-  const { m, date, first, time, due, prepGuide, location, babyLed } = content(d, locale);
+  const { m, date, first, time, due, prepGuide, location, babyLed, lifestyle, arrival } = content(d, locale);
   const c = m.confirmation;
   const html = await renderHtml(
     <BookingConfirmation
@@ -169,17 +183,15 @@ export async function bookingConfirmationEmail(d: BookingDetails, opts: Options)
     ...customerPricingRows(d.pricing, locale).map(([k, v]) => `${k}: ${v}`),
     ...travelRows(d, locale).map(([k, v]) => `${k}: ${v}`),
     "",
-    m.common.arrival,
+    arrival,
     "",
     ...due.rows.map(([k, v]) => `${k}: ${v}`),
     "",
     due.note,
     "",
-    opts.prepare && opts.backdropUrl ? fill(m.prepare.textLine, { url: opts.backdropUrl }) : backdropTextLine(locale, picks, opts.backdropUrl),
+    opts.prepare && opts.backdropUrl ? fill(lifestyle ? m.lifestyle.prepareTextLine : m.prepare.textLine, { url: opts.backdropUrl }) : lifestyle ? "" : backdropTextLine(locale, picks, opts.backdropUrl),
     "",
-    `${m.prepGuide.title}:`,
-    ...prepGuide.map((i) => `- ${i}`),
-    "",
+    ...(prepGuide.length ? [`${m.prepGuide.title}:`, ...prepGuide.map((i) => `- ${i}`), ""] : []),
     `${c.nextTitle}:`,
     ...nextSteps(d, locale).map((i) => `- ${i}`),
     "",

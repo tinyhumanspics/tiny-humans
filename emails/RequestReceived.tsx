@@ -18,6 +18,8 @@ interface Options {
   bundleName: string;
   /** The bundle's deposit (cents); null while deposits are off. */
   depositCents: number | null;
+  /** Tiny Life at Home (no backdrops): the last step says we come with our cameras. */
+  lifestyle?: boolean;
   images?: ImageMode;
 }
 
@@ -38,7 +40,7 @@ const lines = (r: BookingRequestRow, o: Options) => {
     title: fill(x.title, { name: r.firstName }),
     intro: fill(x.intro, { mobile, when: requestWhen(r, o.locale) }),
     summary: fill(x.summary, { bundle: o.bundleName, price: formatMoney(r.totalCents) }),
-    steps: deposit ? x.steps.map((s) => fill(s, { deposit })) : x.stepsPlain,
+    steps: ((steps: string[]) => (o.lifestyle ? [...steps.slice(0, -1), x.stepLifestyle] : steps))(deposit ? x.steps.map((s) => fill(s, { deposit })) : x.stepsPlain),
     question: fill(x.question, { phone: site.contact.phone }),
   };
 };

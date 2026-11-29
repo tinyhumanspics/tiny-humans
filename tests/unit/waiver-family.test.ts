@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { everyoneLine, waiverFacts } from "@/lib/waiver/facts";
-import { FAMILY_WAIVER_VERSION, waiverKindOf, waiverSnapshot, waiverVersionFor, waiverWords, WAIVER_VERSION } from "@/lib/waiver/text";
+import { FAMILY_WAIVER_VERSION, LIFESTYLE_WAIVER_VERSION, usesSummary, waiverKindOf, waiverSnapshot, waiverVersionFor, waiverWords, WAIVER_VERSION } from "@/lib/waiver/text";
 import { signSchema } from "@/lib/waiver/validation";
 
 /** Our Family Story's family photo release (owner, Nov 11). */
@@ -58,5 +58,34 @@ describe("family photo release", () => {
     const words = JSON.stringify([waiverWords("en", "family"), waiverWords("es", "family")]);
     expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v2 (draft, Nov 2026)");
     expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"abb5fd95e18a1837"`);
+  });
+});
+
+describe("the Tiny Life at Home release (owner, Nov 28): the family release plus the tiny movie", () => {
+  const facts = { familyName: "The Morales family", babyNames: "Sofia", dateLabel: "Mon, Nov 16", everyone: "Maria (Mom)", firstNames: "Sofia and Maria" };
+  test("its own title, version and fine print; it asks about the tiny movie, the baby and family releases never do", () => {
+    const life = waiverSnapshot("en", facts, "lifestyle");
+    expect(life.version).toBe(LIFESTYLE_WAIVER_VERSION);
+    expect(life.title).toBe("Tiny Life at Home photo and video release");
+    expect(life.fine).toContain("including our tiny movie of the day");
+    expect(life.facts).toContain("Also in the photos: Maria (Mom)");
+    expect(life.firstName?.label).toBe("OK to use first names in captions (Sofia and Maria)");
+    expect(life.uses.map((u) => u.key)).toEqual(["website", "social", "ads", "bts", "btsPhotos", "film", "personal"]);
+    expect(life.uses.find((u) => u.key === "film")?.label).toBe("Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels");
+    for (const kind of ["baby", "family"] as const) expect(waiverSnapshot("en", facts, kind).uses.some((u) => u.key === "film")).toBe(false);
+    expect(waiverSnapshot("es", facts, "lifestyle").uses.find((u) => u.key === "film")?.label).toContain("Tu película corta");
+  });
+
+  test("a stored Tiny Life version stays Tiny Life; Done accepts it; the owner summary says Tiny movie", () => {
+    expect(waiverKindOf(LIFESTYLE_WAIVER_VERSION)).toBe("lifestyle");
+    expect(waiverVersionFor("lifestyle")).toBe(LIFESTYLE_WAIVER_VERSION);
+    expect(signSchema.shape.version.safeParse(LIFESTYLE_WAIVER_VERSION).success).toBe(true);
+    expect(usesSummary({ film: true, btsPhotos: true })).toBe("BTS photos, Tiny movie");
+  });
+
+  test("v1's Tiny Life wording is pinned: changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
+    const words = JSON.stringify([waiverWords("en", "lifestyle"), waiverWords("es", "lifestyle")]);
+    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v1 (draft, Nov 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"f6ea35d90db77e28"`);
   });
 });

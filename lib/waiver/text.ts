@@ -20,19 +20,35 @@ export const FAMILY_WAIVER_VERSION = "Family photo and video release v2 (draft, 
 /** Every family version ever signed (v1 until Nov 28; v2 adds behind-the-scenes photos), so old signatures stay family. */
 const FAMILY_VERSIONS = new Set([FAMILY_WAIVER_VERSION, "Family photo and video release v1 (draft, Nov 2026)"]);
 
-export type WaiverKind = "baby" | "family";
-export const waiverVersionFor = (kind: WaiverKind) => (kind === "family" ? FAMILY_WAIVER_VERSION : WAIVER_VERSION);
-/** Which release a stored version is (anything that isn't a family one is the baby release). */
-export const waiverKindOf = (version: string): WaiverKind => (FAMILY_VERSIONS.has(version) ? "family" : "baby");
+/**
+ * Tiny Life at Home (owner, Nov 28): the family release plus the tiny movie, which we post on Instagram. Its own version
+ * (same DRAFT note).
+ */
+export const LIFESTYLE_WAIVER_VERSION = "Tiny Life at Home photo and video release v1 (draft, Nov 2026)";
 
-/** v2 (owner, Nov 28): behind-the-scenes photos of the setup, never faces. A v1 signature simply has no answer for it. */
-export const WAIVER_USES = ["website", "social", "ads", "bts", "btsPhotos", "personal"] as const;
+export type WaiverKind = "baby" | "family" | "lifestyle";
+export const waiverVersionFor = (kind: WaiverKind) => (kind === "lifestyle" ? LIFESTYLE_WAIVER_VERSION : kind === "family" ? FAMILY_WAIVER_VERSION : WAIVER_VERSION);
+/** Which release a stored version is (anything that isn't a family or Tiny Life one is the baby release). */
+export const waiverKindOf = (version: string): WaiverKind => (version === LIFESTYLE_WAIVER_VERSION ? "lifestyle" : FAMILY_VERSIONS.has(version) ? "family" : "baby");
+/** Which release a family signed, as the word before "waiver" in /admin (owner, Nov 28: Tiny Life at Home has its own). */
+export const RELEASE_WORD: Record<WaiverKind, string> = { baby: "", family: "family ", lifestyle: "Tiny Life " };
+/** Releases that cover the whole family (everyone in the photos, their first names): family and Tiny Life at Home. */
+export const coversFamily = (kind: WaiverKind | undefined) => kind === "family" || kind === "lifestyle";
+
+/**
+ * v2 (owner, Nov 28): behind-the-scenes photos of the setup, never faces. A v1 signature simply has no answer for it.
+ * "film" (the tiny movie) is asked only on the Tiny Life at Home release.
+ */
+export const WAIVER_USES = ["website", "social", "ads", "bts", "btsPhotos", "film", "personal"] as const;
 export type WaiverUse = (typeof WAIVER_USES)[number];
+type BaseUse = Exclude<WaiverUse, "film">;
+/** The choices a release asks, in order. */
+export const usesFor = (kind: WaiverKind) => WAIVER_USES.filter((k) => k !== "film" || kind === "lifestyle");
 export type WaiverLanguage = "en" | "es";
 export type WaiverUses = Record<WaiverUse, boolean>;
 
 /** Owner-facing short names (Leads, the signed copy's summary). */
-export const USE_SHORT: Record<WaiverUse, string> = { website: "Website", social: "IG + FB", ads: "Ads", bts: "BTS videos", btsPhotos: "BTS photos", personal: "Our personal IG" };
+export const USE_SHORT: Record<WaiverUse, string> = { website: "Website", social: "IG + FB", ads: "Ads", bts: "BTS videos", btsPhotos: "BTS photos", film: "Tiny movie", personal: "Our personal IG" };
 
 const EN = {
   owner: "For Adri & Alo",
@@ -51,7 +67,7 @@ const EN = {
     bts: "Behind-the-scenes videos from today (these can show you and your home)",
     btsPhotos: "Behind-the-scenes photos (we don't show your faces, only the setup we create)",
     personal: "Adri and Alo's personal Instagram, when we share our work",
-  } satisfies Record<WaiverUse, string>,
+  } satisfies Record<BaseUse, string>,
   yesAll: "Yes to all",
   noneHint: "Leave them all unticked to keep your photos private.",
   nameH: "Your baby's name",
@@ -88,7 +104,7 @@ const EN = {
   signedIn: "Signed in English",
 };
 
-export type WaiverWords = typeof EN;
+export type WaiverWords = Omit<typeof EN, "uses"> & { uses: Record<BaseUse, string> & Partial<Record<"film", string>> };
 
 const ES: WaiverWords = {
   owner: "Para Adri y Alo",
@@ -167,13 +183,34 @@ const FAMILY_ES: typeof FAMILY_EN = {
     "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión familiar, de mi niño o mis niños, de mí y de mi familia, solo en los lugares que marqué arriba, sin pago, hasta que retire este permiso. Sobre las demás personas en las fotos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
 };
 
+/** Tiny Life at Home (owner, Nov 28): the family release's words, plus the tiny movie (DRAFT like the rest). */
+const LIFESTYLE_EN = {
+  title: "Tiny Life at Home photo and video release",
+  intro:
+    "Thank you for having us in your home! We'd love to share some of today's photos and your tiny movie so other families can see our work. This form asks your permission for the photos and videos of your baby and of everyone in your family. Please read it, choose what you're OK with, and sign at the bottom.",
+  film: "Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels",
+  fine:
+    "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this session, including our tiny movie of the day, of my child or children, of me and of my family, only in the places I ticked above, without payment, until I take this permission back. For the other people in the photos and videos, I confirm that each adult agreed to this release, and that each child's parent or legal guardian did too. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
+};
+
+const LIFESTYLE_ES: typeof LIFESTYLE_EN = {
+  title: "Autorización de fotos y videos de Tiny Life at Home",
+  intro:
+    "¡Gracias por recibirnos en tu casa! Nos encantaría compartir algunas fotos de hoy y tu película corta para que otras familias conozcan nuestro trabajo. Este formulario te pide permiso para las fotos y videos de tu bebé y de toda tu familia. Por favor léelo, elige con qué estás de acuerdo y firma al final.",
+  film: "Tu película corta, o clips cortos de ella, en Instagram y Facebook de Tiny Humans: publicaciones, Stories y Reels",
+  fine:
+    "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión, incluida nuestra película corta del día, de mi niño o mis niños, de mí y de mi familia, solo en los lugares que marqué arriba, sin pago, hasta que retire este permiso. Sobre las demás personas en las fotos y los videos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
+};
+
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
 
 /** The words for one language (and release), with the studio's phone and email filled in. */
 export function waiverWords(lang: WaiverLanguage, kind: WaiverKind = "baby"): WaiverWords {
   const base = lang === "es" ? ES : EN;
   const fam = lang === "es" ? FAMILY_ES : FAMILY_EN;
-  const w = kind === "family" ? { ...base, title: fam.title, intro: fam.intro, nameH: fam.nameH, firstName: fam.firstName, fine: fam.fine } : base;
+  const family: WaiverWords = coversFamily(kind) ? { ...base, title: fam.title, intro: fam.intro, nameH: fam.nameH, firstName: fam.firstName, fine: fam.fine } : base;
+  const life = lang === "es" ? LIFESTYLE_ES : LIFESTYLE_EN;
+  const w: WaiverWords = kind === "lifestyle" ? { ...family, title: life.title, intro: life.intro, fine: life.fine, uses: { ...family.uses, film: life.film } } : family;
   const contact = { phone: site.contact.phone, email: site.contact.email ?? "" };
   return { ...w, promises: w.promises.map((p) => fill(p, contact)) };
 }
@@ -199,7 +236,7 @@ export interface WaiverFacts {
  */
 export function waiverSnapshot(lang: WaiverLanguage, facts: WaiverFacts, kind: WaiverKind = "baby") {
   const w = waiverWords(lang, kind);
-  const family = kind === "family";
+  const family = coversFamily(kind);
   const everyone = family && facts.everyone ? ` · ${(lang === "es" ? FAMILY_ES : FAMILY_EN).everyone}: ${facts.everyone}` : "";
   const names = family ? (facts.firstNames ?? null) : facts.babyNames;
   return {
@@ -209,7 +246,7 @@ export function waiverSnapshot(lang: WaiverLanguage, facts: WaiverFacts, kind: W
     intro: w.intro,
     facts: `${w.babiesLabel}: ${facts.babyNames ?? "—"}${everyone} · ${facts.familyName} · ${facts.dateLabel}`,
     whereHeading: w.whereH,
-    uses: WAIVER_USES.map((key) => ({ key, label: w.uses[key] })),
+    uses: usesFor(kind).map((key) => ({ key, label: w.uses[key] ?? key })),
     noneHint: w.noneHint,
     firstName: names ? { heading: w.nameH, label: fill(w.firstName, { baby: names }) } : null,
     promisesHeading: w.promiseH,

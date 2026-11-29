@@ -18,6 +18,8 @@ export async function GET(req: Request) {
     to: url.searchParams.get("to"),
     // the family's ZIP code (trip days), once /book knows it
     zip: url.searchParams.get("zip") || undefined,
+    // the Tiny Life add-on: a longer session (owner, Nov 28)
+    film: url.searchParams.get("film") === "1" || undefined,
   });
   if (!parsed.success) return NextResponse.json({ error: "Please choose a bundle, baby count and a valid date range.", code: "invalid_request" }, { status: 400 });
   try {

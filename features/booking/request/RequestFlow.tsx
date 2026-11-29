@@ -13,11 +13,11 @@ import { addDays, formatLongDate, formatTimeLabel, fromDateKey, startOfDay, toDa
 import { HttpBookingClient } from "@/lib/booking/http-client";
 import { cn } from "@/lib/cn";
 import { featuresWithLooks, looksOf } from "@/lib/pricing/looks";
-import { setupsOf } from "@/config/backdrops";
+import { isLifestyle, setupsOf } from "@/config/backdrops";
 import BundleLooks from "@/features/booking/BundleLooks";
 import { dueWindow, type DueSummary } from "@/lib/due-date/types";
 import type { BookingLinkSummary } from "@/lib/booking-links/types";
-import { formatMoney, shownBundles, todayPriceCents } from "@/lib/pricing/engine";
+import { activeBadge, bundleOrder, formatMoney, shownBundles, todayPriceCents } from "@/lib/pricing/engine";
 import type { Bundle } from "@/lib/pricing/types";
 import type { RequestSent, RequestType } from "@/lib/requests/types";
 import { looksLikeEmail, REQUEST_HOLD_HOURS, usMobile } from "@/lib/requests/types";
@@ -63,6 +63,9 @@ export interface RequestFlowMessages {
  * `due`: opened from a due-date reservation's schedule link (/book?due=…): its bundle, babies and kept price, their
  * details filled in, a day and start time only; the owner confirms it like any request (no new deposit).
  */
+/** Tiny Life at Home (no backdrops): the last step says we come with our cameras, not lights and backdrops. */
+const withLifestyleStep = (steps: string[], bundle: Bundle | undefined, step: string) => (bundle && isLifestyle(bundle.features) ? [...steps.slice(0, -1), step] : steps);
+
 export default function RequestFlow({ locale, messages, freeMiles, noticeHours, due, link }: { locale: AppLocale; messages: RequestFlowMessages; freeMiles: number | null; noticeHours: number; due?: { token: string; summary: DueSummary }; link?: { token: string; summary: BookingLinkSummary; babyLines: string[] } }) {
   const m = messages.request;
   const params = useSearchParams();
@@ -89,6 +92,8 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // "Not born yet?" buttons elsewhere on the site open this screen on the due date (?when=due)
   const [type, setType] = useState<RequestType>(() => (!due && !link && params.get("when") === "due" ? "due_date" : "date"));
   const [babyCount, setBabyCount] = useState(due?.summary.babyCount ?? link?.summary.babies.length ?? 1);
+  // the Tiny Life at Home add-on on a newborn bundle (owner, Nov 28): same visit, +45 min, +10 photos, a tiny movie
+  const [withFilm, setWithFilm] = useState(false);
   const [step, setStep] = useState<Step>("when");
 
   // screen 1: open days and start times (other families' held requests are already left out by the server)
@@ -113,7 +118,9 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // open times per bundle + baby count + home ZIP once typed (trip days) ("choice") and which months of it are loaded:
   // nothing to reset on a change
   const tripZip = /^\d{5}$/.test(fields.zip.trim()) ? fields.zip.trim() : "";
-  const choice = `${bundleId}:${babyCount}:${tripZip}`;
+  // the Tiny Life add-on makes the session longer: its own open times (owner, Nov 28)
+  const filmOn = withFilm && type === "date";
+  const choice = `${bundleId}:${babyCount}:${tripZip}:${filmOn ? "film" : ""}`;
   const monthKey = `${choice}:${month.getFullYear()}-${month.getMonth()}`;
   const days = daysBy[choice] ?? {};
   const loadingDays = type === "date" && Boolean(bundleId) && loaded[monthKey] !== reload;
@@ -143,14 +150,14 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
     const from = toDateKey(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = toDateKey(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     provider
-      .getAvailability({ bundleId, babyCount, from, to, zip: tripZip || undefined })
+      .getAvailability({ bundleId, babyCount, from, to, zip: tripZip || undefined, film: filmOn || undefined })
       .then((result) => setDaysBy((prev) => ({ ...prev, [choice]: { ...prev[choice], ...Object.fromEntries(result.map((d) => [d.date, d.slots])) } })))
       .catch(() => live && setError(m.details.errors.generic))
       .finally(() => setLoaded((prev) => ({ ...prev, [monthKey]: reload })));
     return () => {
       live = false;
     };
-  }, [type, step, bundleId, babyCount, tripZip, month, choice, monthKey, reload, provider, m.details.errors.generic]);
+  }, [type, step, bundleId, babyCount, tripZip, filmOn, month, choice, monthKey, reload, provider, m.details.errors.generic]);
 
   // the owner's booking link with a time: that time is picked once the day's times are in (if it's still open)
   const linkTime = useRef(link?.summary.start ?? null);
@@ -211,10 +218,13 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   const deposit = bundle && !due ? depositFor(bundle.id) : null;
   const depositText = deposit ? formatMoney(deposit) : null;
   const bundleCents = due ? due.summary.bundlePriceCents : bundle ? todayPriceCents(bundle, today) : 0;
-  const priceCents = bundle ? bundleCents + (babyCount > 1 && extra ? Math.round(extra.price * 100) * (babyCount - 1) : 0) : 0;
+  const film = bundle?.film?.active && !isLifestyle(bundle.features) ? bundle.film : null;
+  // the add-on comes after the bundle's own price: the offer never takes money off it
+  const filmCents = film && filmOn ? Math.round(film.price * 100) : 0;
+  const priceCents = bundle ? bundleCents + (babyCount > 1 && extra ? Math.round(extra.price * 100) * (babyCount - 1) : 0) + filmCents : 0;
   const hint = travel ? travelHint(travel, messages.travel) : null;
   const whenLabel = type === "date" && date && slot ? `${formatLongDate(date, locale)} · ${formatTimeLabel(slot.start, locale)}` : type === "due_date" && dueDate ? fill(m.details.due, { date: formatLongDate(dueDate, locale) }) : "";
-  const summary = bundle ? [whenLabel, bundle.name, formatMoney(priceCents + (travel?.status === "fee" ? travel.feeCents : 0))].filter(Boolean).join(" · ") : "";
+  const summary = bundle ? [whenLabel, filmCents ? `${bundle.name} + ${m.when.filmName}` : bundle.name, formatMoney(priceCents + (travel?.status === "fee" ? travel.feeCents : 0))].filter(Boolean).join(" · ") : "";
 
   const goWhenNext = () => {
     setError(null);
@@ -255,6 +265,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
           type,
           bundleId: bundle.id,
           babyCount,
+          ...(filmCents ? { film: true } : {}),
           ...(type === "date" && date && slot ? { slot: { date, start: slot.start } } : { dueDate }),
           firstName: fields.firstName.trim(),
           mobile: fields.mobile.trim(),
@@ -333,15 +344,16 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
     </div>
   );
 
-  // the bundles to choose from, cheapest first, as a radio group: one row each on phones (name, "2 h · baby + parents ·
+  // the bundles to choose from, newborn ones cheapest first then Tiny Life (bundleOrder), as a radio group: one row each on phones (name, "2 h · baby + parents ·
   // 20 photos", price), three columns with every feature from 640 px; the "Most loved" one highlighted with its badge on
   // the border (brief 05b)
-  const choices = [...bundles].sort((x, y) => todayPriceCents(x, today) - todayPriceCents(y, today));
+  const choices = [...bundles].sort(bundleOrder(today));
   const pick = (b: Bundle) => {
     setBundleId(b.id);
     setSlot(null);
     setError(null);
     if (!(b.extraBaby?.active && b.extraBaby.maxBabies >= 2)) setBabyCount(1);
+    if (!b.film?.active) setWithFilm(false);
   };
   const [includesLead, includesRest = ""] = m.when.includes.split("{features}");
   // the picked bundle's looks (owner, Nov 24): "Our Little Story · 2 looks", then each look
@@ -373,9 +385,9 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
         {choices.map((b) => {
           const on = b.id === bundleId;
           return (
-            <label key={b.id} className={cn(styles.compareCard, on && styles.compareOn, b.badge && styles.hot)}>
+            <label key={b.id} className={cn(styles.compareCard, on && styles.compareOn, activeBadge(b, today) && styles.hot)}>
               <input type="radio" name="request-bundle" value={b.id} checked={on} onChange={() => pick(b)} className={styles.compareRadio} />
-              {b.badge && <span className={styles.pickBadge}>{b.badge}</span>}
+              {activeBadge(b, today) && <span className={styles.pickBadge}>{activeBadge(b, today)}</span>}
               <span className={cn(styles.compareText, "chalk-soft")}>
                 <span className={styles.pickName}>{b.name}</span>
                 <span className={styles.rowHint}>{rowHint(b, locale, m.when)}</span>
@@ -424,7 +436,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                     </p>
                     <p className={cn(styles.nextTitle, "chalk")}>{m.sent.next}</p>
                     <ol className={cn(styles.nextSteps, "chalk-soft")}>
-                      {(depositText ? m.sent.steps.map((s) => fill(s, { deposit: depositText })) : m.sent.stepsPlain).map((s) => (
+                      {withLifestyleStep(depositText ? m.sent.steps.map((s) => fill(s, { deposit: depositText })) : m.sent.stepsPlain, bundle, m.sent.stepLifestyle).map((s) => (
                         <li key={s}>{s}</li>
                       ))}
                     </ol>
@@ -481,6 +493,14 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                       <input type="checkbox" checked={babyCount === 2} onChange={(ev) => (setBabyCount(ev.target.checked ? 2 : 1), setSlot(null))} />{" "}
                       {/* what the extra pays for: this bundle's extra time and photos from /admin (owner, Nov 16) */}
                       {fill(extra.extraMinutes > 0 && extra.extraPhotos > 0 ? m.when.twinsPerks : m.when.twins, { price: formatMoney(Math.round(extra.price * 100)), minutes: String(extra.extraMinutes), photos: String(extra.extraPhotos) })}
+                    </label>
+                  )}
+
+                  {/* the Tiny Life at Home add-on (owner, Nov 28): a longer session, so the time is picked again */}
+                  {bundle && film && type === "date" && (
+                    <label className={cn(styles.twins, "chalk-soft")}>
+                      <input type="checkbox" checked={withFilm} onChange={(ev) => (setWithFilm(ev.target.checked), setSlot(null))} />{" "}
+                      {fill(m.when.film, { price: formatMoney(Math.round(film.price * 100)), minutes: String(film.extraMinutes), photos: String(film.extraPhotos) })}
                     </label>
                   )}
 

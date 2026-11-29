@@ -1,11 +1,14 @@
 import type { Bundle, ExtraBabyAddon, ExtraPersonAddon } from "@/lib/pricing/types";
 import type { PriceQuote } from "@/lib/pricing/engine";
 import { FAMILY_INCLUDED_PEOPLE, MAX_FAMILY_MEMBERS, type BabyGender } from "@/config/booking";
+import { isLifestyle } from "@/config/backdrops";
 
 export const EXTRA_BABY_KIND = "extra_baby" as const;
 /** Each family member over a family bundle's included people (owner, Nov 10: "charge an extra $75 just like the extra baby"). */
 export const EXTRA_PERSON_KIND = "extra_person" as const;
-export const ADDON_KINDS = [EXTRA_BABY_KIND, EXTRA_PERSON_KIND] as const;
+/** The Tiny Life at Home add-on on a newborn bundle (owner, Nov 28): same visit, longer, more photos, a tiny movie. */
+export const FILM_KIND = "film" as const;
+export const ADDON_KINDS = [EXTRA_BABY_KIND, EXTRA_PERSON_KIND, FILM_KIND] as const;
 export type AddonKind = (typeof ADDON_KINDS)[number];
 export const DEFAULT_EXTRA_BABY: ExtraBabyAddon = { active: true, price: 75, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 };
 export const DEFAULT_EXTRA_PERSON: ExtraPersonAddon = { active: true, price: 75, maxExtra: 5 };
@@ -49,7 +52,22 @@ export function extraBabyLine(bundle: Bundle, count: number): AddonLine | null {
   };
 }
 
-export const sessionMinutes = (bundle: Bundle, count: number) => bundle.durationMinutes + (extraBabyLine(bundle, count)?.extraMinutes ?? 0);
+/** The bundle offers the Tiny Life add-on (never Tiny Life at Home itself, which already is the candid session). */
+export const offersFilm = (bundle: Pick<Bundle, "film" | "features">) => Boolean(bundle.film?.active && !isLifestyle(bundle.features));
+
+/** The add-on line when the family picked it and the bundle offers it; never discounted (it comes after the bundle). */
+export function filmLine(bundle: Bundle, film: boolean | undefined): AddonLine | null {
+  if (!film || !offersFilm(bundle)) return null;
+  const unitPriceCents = Math.round(bundle.film!.price * 100);
+  return { kind: FILM_KIND, name: "Tiny Life at Home moments", quantity: 1, unitPriceCents, totalCents: unitPriceCents, extraMinutes: bundle.film!.extraMinutes, extraPhotos: bundle.film!.extraPhotos };
+}
+
+/** A saved price (a request's snapshot, a booking's lines) includes the add-on. */
+export const hasFilm = (addons: readonly { kind: string }[] | null | undefined) => Boolean(addons?.some((a) => a.kind === FILM_KIND));
+
+/** The session's length: the bundle, plus twins' extra time, plus the add-on's 45 minutes when picked. */
+export const sessionMinutes = (bundle: Bundle, count: number, film = false) =>
+  bundle.durationMinutes + (extraBabyLine(bundle, count)?.extraMinutes ?? 0) + (filmLine(bundle, film)?.extraMinutes ?? 0);
 
 /** People over a family bundle's included ones (babies counted): 1 baby + 6 family = 2 extra. */
 export const extraPeopleCount = (babyCount: number, familyCount: number) => Math.max(0, Math.trunc(babyCount) + Math.trunc(familyCount) - FAMILY_INCLUDED_PEOPLE);
@@ -69,9 +87,9 @@ export function familyLimit(bundle: Bundle, babyCount: number): number {
   return Math.min(MAX_FAMILY_MEMBERS, included + (bundle.extraPerson?.active ? bundle.extraPerson.maxExtra : 0));
 }
 
-/** Adds the extra-baby and extra-person lines after bundle pricing, so offers/codes can only reduce the bundle. */
-export function withAddons(quote: PriceQuote, bundle: Bundle, babyCount: number, familyCount = 0): PriceQuote {
-  const addons = [extraBabyLine(bundle, babyCount), extraPersonLine(bundle, babyCount, familyCount)].filter((l): l is AddonLine => l !== null);
+/** Adds the extra-baby, extra-person and add-on lines after bundle pricing, so offers/codes can only reduce the bundle. */
+export function withAddons(quote: PriceQuote, bundle: Bundle, babyCount: number, familyCount = 0, film = false): PriceQuote {
+  const addons = [extraBabyLine(bundle, babyCount), extraPersonLine(bundle, babyCount, familyCount), filmLine(bundle, film)].filter((l): l is AddonLine => l !== null);
   const addonsCents = addons.reduce((sum, l) => sum + l.totalCents, 0);
   return { ...quote, addons, addonsCents, totalCents: quote.finalCents + addonsCents };
 }

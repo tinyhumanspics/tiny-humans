@@ -91,6 +91,8 @@
 
 @media (min-width: 640px) {
   .compare { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; padding-top: 12px; }
+  /* four bundles (with Tiny Life at Home): two by two */
+  .compare:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
   .compareCard { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 18px 8px 12px; text-align: center; }
   .hot { margin-top: 0; padding-top: 18px; }
   .pickBadge { left: 50%; transform: translateX(-50%); white-space: nowrap; }

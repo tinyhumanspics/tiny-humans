@@ -98,6 +98,7 @@
       "dueDeposit": "Si la sesión no puede hacerse, tú eliges: te devolvemos los {deposit} o los usas para una sesión cuando el bebé sea más grande.",
       "twins": "Gemelos: +{price} por bebé adicional.",
       "twinsPerks": "Gemelos: +{price} por bebé adicional, con {minutes} minutos más y {photos} fotos editadas más.",
+      "lifestyle": "{bundle}: sin fondos y sin poses. Tus {photos} fotos espontáneas y tu película corta llegan dentro de 5 días, en un enlace de descarga.",
       "travel": "Traslado: sin costo a menos de {miles} millas de Miami Beach; después, {perMile} por milla. Lo ves antes de pagar."
     },
     "how": {
@@ -216,7 +217,7 @@
     },
     "section": {
       "title": "Paquetes",
-      "subtitle": "Tres paquetes sencillos, todos en tu hogar. Nosotros llevamos el estudio.",
+      "subtitle": "Paquetes sencillos, todos en tu hogar. Nosotros llevamos el estudio.",
       "due": "¿Tu bebé aún no nace? Reserva con tu fecha de parto"
     },
     "promo": {
@@ -307,6 +308,8 @@
       "rowPhotos": "{photos} fotos",
       "twins": "¿Gemelos? +{price} por bebé adicional",
       "twinsPerks": "¿Gemelos? +{price} por bebé adicional: +{minutes} min y +{photos} fotos editadas",
+      "film": "Agrega momentos Tiny Life at Home: +{minutes} min, +{photos} fotos espontáneas y una película corta de 25 a 35 segundos de tu día, +{price}",
+      "filmName": "Tiny Life",
       "travel": "Sin costo a menos de {miles} millas de Miami Beach",
       "pickTime": "Elige un día y una hora de inicio.",
       "pickDue": "Elige la fecha en que esperan al bebé.",
@@ -355,6 +358,7 @@
         "Pagas el depósito de {deposit} con nuestro enlace para reservar.",
         "Llegamos a tu casa con luces, fondos y mantas."
       ],
+      "stepLifestyle": "Vamos a tu casa con nuestras cámaras: sin fondos y sin poses.",
       "stepsPlain": [
         "Te confirmamos por mensaje (también te llega un correo).",
         "Llegamos a tu casa con luces, fondos y mantas."
@@ -560,6 +564,7 @@
       "inspiration": "Inspiración guardada:",
       "policyLinks": "Los enlaces están en tu correo de confirmación.",
       "arrival": "Llegamos hasta 30 minutos antes de tu sesión para preparar las luces y los fondos, así todo estará listo y quedará tal como lo imaginaste. La hora de tu sesión no cambia.",
+      "arrivalLifestyle": "Llegamos unos minutos antes de tu sesión para preparar nuestras cámaras. La hora de tu sesión no cambia.",
       "prototype": "Vista previa del prototipo: no se creó ningún evento en el calendario ni se envió ningún correo.",
       "emailSent": "Tu correo de confirmación va en camino a {email}.",
       "emailSoon": "Enviaremos tu confirmación a {email} dentro de poco.",
@@ -577,6 +582,18 @@
       "payNow": "Pagar {deposit} y reservar mi sesión",
       "paidTitle": "¡Tu sesión está reservada!",
       "paidText": "Dos cosas rápidas para llegar listos: tu dirección y la edad de tu bebé (así sabemos qué ropita llevar). Los fondos pueden esperar.",
+      "paidTextLifestyle": "Unas cositas para llegar preparados: la dirección de tu casa, la edad de tu bebé, el nombre de tu familia y quiénes nos acompañan.",
+      "familyName": "El nombre de tu familia para la película",
+      "familyNameHint": "Por ejemplo: La Familia Morales",
+      "howMany": "¿Cuántas personas en las fotos y la película, contando a tu bebé?",
+      "fewer": "Una menos",
+      "more": "Una más",
+      "whoJoining": "¿Quiénes los acompañan? (opcional)",
+      "groups": {"parents": "Papá y mamá", "siblings": "Hermanos", "grandparents": "Abuelos", "other": "Otros familiares"},
+      "joiningCount": "{count} de {included} personas, contando a tu bebé. Cada persona extra es +{price}, que se paga después de tu sesión.",
+      "joiningExtra": "{count} personas, contando a tu bebé: {extra} extra × {price} = {total}, que se suma a lo que pagas después de tu sesión.",
+      "joiningFull": "Es el máximo para una sesión. Para un grupo más grande, escríbenos al {phone}.",
+      "joiningSaved": "{count} personas, contando a tu bebé",
       "stepHome": "1. Tu casa y tu bebé",
       "baby": "Tu bebé",
       "age": "¿Qué edad tiene tu bebé?",
@@ -804,6 +821,7 @@
         "Con un enlace de {deposit} apartas tu fecha.",
         "Llevamos el estudio."
       ],
+      "stepLifestyle": "Vamos con nuestras cámaras.",
       "stepsPlain": [
         "Confirmamos por mensaje.",
         "Recibes la confirmación por correo.",
@@ -893,6 +911,7 @@
       "extraBabies": "Bebés adicionales",
       "extraPerson": "Familiar adicional",
       "extraPeople": "Familiares adicionales",
+      "filmAddon": "Momentos Tiny Life at Home",
       "babyNumber": "Bebé {number}",
       "genders": { "boy": "Niño", "girl": "Niña" },
       "family": "Familia en las fotos",
@@ -926,6 +945,7 @@
       "rescheduleText": "¿Necesitas otro horario? {url}",
       "cancelText": "¿Necesitas cancelar? {url}",
       "nextTitle": "Qué sigue ahora",
+      "filmNext": "Tu película corta de 25 a 35 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo.",
       "next": [
         "Ese día llevaremos las luces, los fondos, los accesorios y la ropa para el bebé. Ustedes solo tienen que estar cómodos.",
         "Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso.",
@@ -982,6 +1002,23 @@
       "help": "¿Tienes alguna pregunta? Responde a este correo o escríbenos al {phone}.",
       "rescheduleText": "Elige otro horario: {url}",
       "bookText": "Elige una nueva fecha: {url}"
+    },
+    "lifestyle": {
+      "arrival": "Llegamos unos minutos antes de tu sesión para preparar nuestras cámaras. La hora de tu sesión no cambia.",
+      "next": [
+        "Ese día acompañamos a tu familia en casa, sin fondos y sin poses. Ustedes solo disfrutan su tiempo juntos.",
+        "Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso.",
+        "Dentro de los 5 días después de tu sesión recibes tus {count} fotos espontáneas y tu película corta en un enlace de descarga que te enviamos por correo.",
+        "Pagas después de tu sesión con tarjeta, con un enlace seguro que te enviamos por correo."
+      ],
+      "nextPaidLast": "El resto se paga después de tu sesión, con tarjeta, con un enlace seguro que te enviamos por correo.",
+      "reminderIntro": "Tu sesión empieza el {day} a las {time}. Llegamos con nuestras cámaras y acompañamos a tu familia en casa: sin fondos y sin poses.",
+      "arrive": [
+        "Llegamos unos minutos antes y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia. No tienes que preparar nada: solo sean ustedes mismos.",
+        "Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso."
+      ],
+      "prepareText": "Agrega la dirección de tu casa y el nombre de tu bebé, así llegamos preparados.",
+      "prepareTextLine": "Prepara tu sesión (dirección de tu casa, nombre de tu bebé): {url}"
     },
     "prepGuide": {
       "title": "Guía para preparar tu sesión en casa",
@@ -1491,7 +1528,8 @@
       "linkDescription": "Depósito para tu sesión {reference} del {date}. Se descuenta del total de {total}.",
       "balanceDescription": "Sesión {reference} del {date}.",
       "extraBabies": "Cargo por gemelos o trillizos",
-      "extraPeople": "Familiares adicionales"
+      "extraPeople": "Familiares adicionales",
+      "filmAddon": "Momentos Tiny Life at Home"
     },
     "aboutCta": {
       "one": "Elige un paquete y un horario que te convenga. Un depósito de {deposit} guarda tu fecha y pagas el resto después de tu sesión.",

@@ -99,7 +99,7 @@ export interface AdminApi {
   /* quotes (owner only): every bundle's price for a ZIP code */
   getQuote(zip: string, babies: number, family: number, percent?: number): Promise<QuoteResult>;
   /** Quotes / Booking: open times for a family (no online minimum notice). */
-  ownerSlots(q: { bundle: string; babies: number; from: string; to: string }): Promise<import("@/lib/booking/types").DayAvailability[]>;
+  ownerSlots(q: { bundle: string; babies: number; film?: boolean; from: string; to: string }): Promise<import("@/lib/booking/types").DayAvailability[]>;
   /** Quotes / Booking: "Send a booking link" (owner, Nov 19): the family's link and a text with it. */
   makeBookingLink(input: BookingLinkInput): Promise<BookingLinkMade>;
   /** Requests: the website's booking requests, newest first. `notReady` = migration 0037 not run yet. */
@@ -183,7 +183,7 @@ const httpApi: AdminApi = {
   remindDueDeposit: async (id) => json(await fetch("/api/admin/due-dates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "remind", id }) })),
   deleteDueDate: async (id) => json(await fetch("/api/admin/due-dates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete", id }) })),
   ownerSlots: async (q) =>
-    (await json<{ days: import("@/lib/booking/types").DayAvailability[] }>(await fetch(`/api/admin/booking/slots?${new URLSearchParams({ bundle: q.bundle, babies: String(q.babies), from: q.from, to: q.to })}`, { cache: "no-store" }))).days,
+    (await json<{ days: import("@/lib/booking/types").DayAvailability[] }>(await fetch(`/api/admin/booking/slots?${new URLSearchParams({ bundle: q.bundle, babies: String(q.babies), from: q.from, to: q.to, ...(q.film ? { film: "1" } : {}) })}`, { cache: "no-store" }))).days,
   makeBookingLink: async (input) => json<BookingLinkMade>(await fetch("/api/admin/booking-links", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) })),
   listRequests: async () => json(await fetch("/api/admin/requests", { cache: "no-store" })),
   confirmRequest: async (id, slot) => json(await fetch("/api/admin/requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "confirm", id, ...(slot ? { slot } : {}) }) })),

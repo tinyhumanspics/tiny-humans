@@ -40,7 +40,7 @@ import { getDepositSettings } from "@/lib/deposit/server";
 import { depositCentsFor, OWNER_HOLD_HOURS } from "@/lib/deposit/types";
 import { depositPageUrl, openOwnerDeposit, reopenDeposit, sweepDeposits } from "@/lib/deposit/flow";
 import { addDaysKey, todayInZone, zonedTimeToUtc } from "./timezone";
-import { addPhotos, extraBabyLine, familyLimit, sessionMinutes, withAddons, type BookingBaby } from "./extra-babies";
+import { addPhotos, extraBabyLine, familyLimit, filmLine, offersFilm, sessionMinutes, withAddons, type BookingBaby } from "./extra-babies";
 import { saveBookingAddons, saveBookingFamily } from "./addons";
 import { asksFamily, cleanFamily } from "./family";
 import { applyTrips, tripSessions, visitorForZip } from "./trips-server";
@@ -106,7 +106,7 @@ export class OutlookBookingProvider implements BookingProvider {
     if (!bundle) throw new BookingError("invalid_request", "Choose a bundle first.");
     const count = query.babyCount ?? 1;
     if (count > 1 && !extraBabyLine(bundle, count)) throw new BookingError("invalid_request", "That bundle doesn't offer this baby count.");
-    const minutes = sessionMinutes(bundle, count);
+    const minutes = sessionMinutes(bundle, count, Boolean(query.film) && offersFilm(bundle));
     // deposit pages that ran out free their time (after this response, so it never slows the calendar down)
     try {
       after(() => sweepDeposits().then(() => sweepDueDeposits()).then(() => undefined));
@@ -137,7 +137,9 @@ export class OutlookBookingProvider implements BookingProvider {
     const babies: BookingBaby[] = request.babies?.length ? request.babies : [{ name: request.contact.babyName, age: request.contact.babyAge }];
     const addon = extraBabyLine(bundle, babies.length);
     if (babies.length > 1 && !addon) throw new BookingError("invalid_request", "That bundle doesn't offer this baby count anymore. Please choose again.");
-    const durationMinutes = sessionMinutes(bundle, babies.length);
+    // the Tiny Life add-on (owner, Nov 28): 45 minutes more, its line on the price
+    const film = Boolean(request.film) && offersFilm(bundle);
+    const durationMinutes = sessionMinutes(bundle, babies.length, film);
     // who else is in the photos: only on bundles that include the family (people over the included ones are priced below)
     const family = asksFamily(bundle) ? cleanFamily(request.family) : [];
     if (family.length > familyLimit(bundle, babies.length)) throw new BookingError("invalid_request", "That's more family members than this bundle includes. Please remove one.");
@@ -191,8 +193,8 @@ export class OutlookBookingProvider implements BookingProvider {
 
     // 2b. Price, recalculated now. A code is re-validated and, if it's the price used, one use is reserved atomically.
     const { quote: pricing, codeId } = due
-      ? { quote: withAddons(computeQuote(keptPriceBundle(due, bundle), todayInZone(bookingRules.timeZone), dueExtras?.code), bundle, babies.length, family.length), codeId: null }
-      : await this.priceFor(bundle.id, request.discountCode, request.contact.email, babies.length, family.length);
+      ? { quote: withAddons(computeQuote(keptPriceBundle(due, bundle), todayInZone(bookingRules.timeZone), dueExtras?.code), bundle, babies.length, family.length, film), codeId: null }
+      : await this.priceFor(bundle.id, request.discountCode, request.contact.email, babies.length, family.length, film);
     let usage: { usageId: string; release: () => Promise<void> } | null = null;
     if (pricing.pricingType === "discount" && codeId) usage = await claimCode(codeId, request.contact.email);
     const releaseUsage = () => usage?.release().catch(() => undefined);
@@ -281,7 +283,7 @@ export class OutlookBookingProvider implements BookingProvider {
     // What this booking was promised (online cancel/reschedule notice, photo count): later /admin changes don't touch
     // it. Saved now with the other extras (best effort), so a booking confirmed after its deposit has them too.
     const noticeHours = rules.limits.rescheduleNoticeHours;
-    await saveBookingTerms(row.id, noticeHours, addPhotos(bundle.photos, addon?.extraPhotos ?? 0), row.bookingReference);
+    await saveBookingTerms(row.id, noticeHours, addPhotos(bundle.photos, (addon?.extraPhotos ?? 0) + (filmLine(bundle, film)?.extraPhotos ?? 0)), row.bookingReference);
     await saveAccessNotes(row.id, request.address.accessNotes, row.bookingReference);
     await saveBookingBackdrops(row.id, backdrops, row.bookingReference);
     await saveBookingAddons(row.id, babies, pricing.addons, row.bookingReference);
@@ -340,30 +342,30 @@ export class OutlookBookingProvider implements BookingProvider {
   }
 
   /** Server-side price for a bundle (+ optional code, re-validated here). Never trusts the browser. */
-  private async priceFor(bundleId: string, code: string | undefined, email: string | undefined, babyCount = 1, familyCount = 0): Promise<{ quote: PriceQuote; codeId: string | null }> {
+  private async priceFor(bundleId: string, code: string | undefined, email: string | undefined, babyCount = 1, familyCount = 0, film = false): Promise<{ quote: PriceQuote; codeId: string | null }> {
     const bundle = (await getCatalog()).find((b) => b.id === bundleId && b.active !== false);
     if (!bundle) throw new BookingError("invalid_request", "That bundle isn't available anymore. Please choose another one.");
     const today = todayInZone(bookingRules.timeZone);
     if (babyCount > 1 && !extraBabyLine(bundle, babyCount)) throw new BookingError("invalid_request", "That bundle doesn't offer this baby count.");
     const family = asksFamily(bundle) ? familyCount : 0;
     if (family > familyLimit(bundle, babyCount)) throw new BookingError("invalid_request", "That's more family members than this bundle includes. Please remove one.");
-    if (!code?.trim()) return { quote: withAddons(computeQuote(bundle, today), bundle, babyCount, family), codeId: null };
+    if (!code?.trim()) return { quote: withAddons(computeQuote(bundle, today), bundle, babyCount, family, film), codeId: null };
     const check = await validateCode(code, bundleId, email);
     if (!check.ok) throw new BookingError("invalid_request", check.message);
-    return { quote: withAddons(computeQuote(bundle, today, check.terms), bundle, babyCount, family), codeId: check.codeId };
+    return { quote: withAddons(computeQuote(bundle, today, check.terms), bundle, babyCount, family, film), codeId: check.codeId };
   }
 
-  async quote(bundleId: string, code?: string, email?: string, babyCount = 1, familyCount = 0, dueToken?: string): Promise<PriceQuote> {
+  async quote(bundleId: string, code?: string, email?: string, babyCount = 1, familyCount = 0, dueToken?: string, film = false): Promise<PriceQuote> {
     // a schedule link from a due-date reservation: its kept price (no code), with today's add-ons
     const due = dueToken ? await dueByToken(dueToken) : null;
     if (due && due.packageId === bundleId && (due.status === "reserved" || due.status === "scheduling")) {
       const bundle = (await getCatalog()).find((b) => b.id === bundleId);
       if (bundle) {
         const family = asksFamily(bundle) ? familyCount : 0;
-        return withAddons(computeQuote(keptPriceBundle(due, bundle), todayInZone(bookingRules.timeZone), (await dueExtrasOf(due.id))?.code), bundle, babyCount, family);
+        return withAddons(computeQuote(keptPriceBundle(due, bundle), todayInZone(bookingRules.timeZone), (await dueExtrasOf(due.id))?.code), bundle, babyCount, family, film);
       }
     }
-    return (await this.priceFor(bundleId, code, email, babyCount, familyCount)).quote;
+    return (await this.priceFor(bundleId, code, email, babyCount, familyCount, film)).quote;
   }
 
   /**

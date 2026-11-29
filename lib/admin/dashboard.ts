@@ -174,7 +174,7 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
       status: s.status as DashboardSession["status"],
       phone: s.phone,
       email: s.email,
-      waiver: ((w) => (w?.status === "signed" ? { id: w.id, family: w.kind === "family" } : null))(waivers.get(s.id)),
+      waiver: ((w) => (w?.status === "signed" ? { id: w.id, kind: w.kind } : null))(waivers.get(s.id)),
     })),
     period: { ...p, unit },
     totals: summary.totals,

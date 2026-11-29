@@ -1,5 +1,6 @@
 "use client";
 
+import { isLifestyle } from "@/config/backdrops";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -98,7 +99,7 @@ export default function Confirmation({
           </div>
         ))}
       </dl>
-      <p className={cn(styles.arrivalNote, "chalk-soft")}>{messages.confirmation.arrival}</p>
+      <p className={cn(styles.arrivalNote, "chalk-soft")}>{bundle && isLifestyle(bundle.features) ? messages.confirmation.arrivalLifestyle : messages.confirmation.arrival}</p>
       <ChalkBox className={styles.paymentBox} seed={93} wobble={2.4} strokeWidth={2.6} color="var(--sun-yellow)">
         <p className={cn(styles.paymentTitle, "chalk-soft")}>{messages.confirmation.labels.payment}</p>
         <dl className={styles.paymentRows}>

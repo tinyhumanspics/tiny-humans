@@ -10,6 +10,8 @@ export const requestSchema = z
     type: z.enum(["date", "due_date"]),
     bundleId: z.string().trim().min(1).max(64),
     babyCount: z.number().int().min(1).max(3),
+    /** The Tiny Life add-on on a newborn bundle (owner, Nov 28). */
+    film: z.boolean().optional(),
     slot: z.object({ date: z.string().refine(isDateKey), start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }).optional(),
     dueDate: z.string().refine(isDateKey).optional(),
     firstName: z.string().trim().min(1).max(60),

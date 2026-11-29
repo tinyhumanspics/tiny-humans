@@ -3,7 +3,7 @@ import { and, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { scheduleHref } from "@/config/booking";
 import { site } from "@/config/site";
 import { getAvailabilityRules } from "@/lib/availability/server";
-import { babyAgeOptions, bookingRules } from "@/config/booking";
+import { babyAgeOptions, bookingRules, FAMILY_INCLUDED_PEOPLE } from "@/config/booking";
 import { ownerRulesOf, slotsForDay } from "@/lib/booking/availability";
 import { manageTokenFor } from "@/lib/booking/cancel-token";
 import { confirmBookingRow } from "@/lib/booking/confirm";
@@ -16,7 +16,8 @@ import { noticeHoursFor } from "@/lib/booking/terms";
 import type { BookingResult } from "@/lib/booking/types";
 import { getDb, isMissingTable, isOverlapViolation, isUniqueViolation } from "@/lib/db/client";
 import { bookingAccess, bookingBabies, bookingDeposits, bookingEmails, bookings, discountCodes, type Booking, type BookingDeposit } from "@/lib/db/schema";
-import { babiesFor, saveBabyGenders, type GenderChoice } from "@/lib/booking/addons";
+import { addonsFor, babiesFor, saveBabyGenders, setExtraPeople, type GenderChoice } from "@/lib/booking/addons";
+import { extraPersonLine, hasFilm } from "@/lib/booking/extra-babies";
 import { formatAddress } from "@/lib/booking/templates";
 import { depositAbandonedEmail, depositLinkEmail, internalDepositUnpaidEmail, ownerBookedEmail, ownerBookedSms } from "@/lib/email";
 import type { OwnerBookedDetails } from "@/emails/OwnerBooked";
@@ -34,8 +35,8 @@ import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 import { refundDeposit } from "./refund";
 import { dbReason, depositOf } from "./server";
-import { DEPOSIT_HOLD_MINUTES, isOwnerBooked, payPageWindow, type DepositReturnState, type LinkBaby, type LinkDetails, type LinkHome } from "./types";
-import { setupsOf } from "@/config/backdrops";
+import { DEPOSIT_HOLD_MINUTES, isJoiningGroup, isOwnerBooked, payPageWindow, type DepositReturnState, type LinkBaby, type LinkDetails, type LinkHome } from "./types";
+import { isLifestyle, setupsOf } from "@/config/backdrops";
 import { backdropsFor, saveBackdrops } from "@/lib/booking/backdrops";
 import { getCatalog } from "@/lib/pricing/server";
 import { markRequestBooked } from "@/lib/requests/store";
@@ -180,10 +181,33 @@ const isBabyAge = (age: string | undefined): age is string => (babyAgeOptions as
 /** A family's link takes their home, ages and backdrops (a booking the owner made) while it stands, until the session starts. */
 const linkOpen = (row: Booking, now = new Date()) => isOwnerBooked(row) && ["pending", "confirmed", "rescheduled"].includes(row.status) && row.sessionStart.getTime() > now.getTime();
 
-/** What the family's link shows after the deposit: their first name, backdrops (allowed + picked), home and babies. */
+/**
+ * What the family's link shows after the deposit: their first name, backdrops (allowed + picked), home and babies; for a
+ * session with a tiny movie (Tiny Life at Home, or the add-on on a newborn bundle; owner Nov 28) also the family name
+ * for the movie, how many people and who's joining, as saved.
+ */
 async function linkDetailsOf(row: Booking): Promise<LinkDetails> {
-  const [bundle, saved, home, babies] = await Promise.all([getCatalog().then((all) => all.find((b) => b.id === row.packageId)).catch(() => undefined), backdropsFor([row.id]).catch(() => []), linkHomeOf(row), linkBabiesOf(row.id).catch(() => [])]);
-  return { name: row.parentName.split(" ")[0], backdrops: { allowed: bundle ? setupsOf([bundle.setups, ...bundle.features]) : 1, picks: saved[0]?.picks ?? [] }, home, babies };
+  const [bundle, saved, home, babies, addons] = await Promise.all([
+    getCatalog().then((all) => all.find((b) => b.id === row.packageId)).catch(() => undefined),
+    backdropsFor([row.id]).catch(() => []),
+    linkHomeOf(row),
+    linkBabiesOf(row.id).catch(() => []),
+    addonsFor([row.id]).then((m) => m.get(row.id) ?? []).catch(() => []),
+  ]);
+  const lifestyle = Boolean(bundle && isLifestyle(bundle.features));
+  const babyCount = Math.max(babies.length, 1);
+  const film =
+    lifestyle || hasFilm(addons)
+      ? {
+          familyName: row.familyName ?? "",
+          people: row.partySize ?? babyCount + 2,
+          groups: (row.partyGroups ?? []).filter(isJoiningGroup),
+          included: FAMILY_INCLUDED_PEOPLE,
+          extraCents: bundle?.extraPerson?.active ? Math.round(bundle.extraPerson.price * 100) : 0,
+          maxExtra: bundle?.extraPerson?.active ? bundle.extraPerson.maxExtra : 0,
+        }
+      : null;
+  return { name: row.parentName.split(" ")[0], backdrops: { allowed: bundle ? setupsOf([bundle.setups, ...bundle.features]) : 1, picks: saved[0]?.picks ?? [] }, home, babies, film, lifestyle };
 }
 
 const reload = async (id: string) => (await getDb().select().from(bookings).where(eq(bookings.id, id)).limit(1))[0];
@@ -194,7 +218,12 @@ const reload = async (id: string) => (await getDb().select().from(bookings).wher
  * the emails all have it. The ZIP stays the request's (the travel fee was priced on it). With it each baby's age
  * (required, owner Nov 20) and, optionally, the name and boy or girl (owner, Nov 19). Returns the booking as saved.
  */
-export async function saveLinkHome(reference: string, input: { street: string; city: string; accessNotes?: string }, babies?: { name?: string; gender?: GenderChoice; age?: string }[]): Promise<{ home: LinkHome; babies: LinkBaby[]; row: Booking }> {
+export async function saveLinkHome(
+  reference: string,
+  input: { street: string; city: string; accessNotes?: string },
+  babies?: { name?: string; gender?: GenderChoice; age?: string }[],
+  film?: { familyName?: string; people: number; groups: string[] },
+): Promise<{ home: LinkHome; babies: LinkBaby[]; row: Booking }> {
   const db = getDb();
   const [row] = await db.select().from(bookings).where(eq(bookings.bookingReference, reference)).limit(1);
   const t = (row?.locale === "es" ? es : en).bookingFlow.depositReturn;
@@ -220,6 +249,22 @@ export async function saveLinkHome(reference: string, input: { street: string; c
     );
     if (names[0] !== before[0].name || ages[0] !== before[0].age) await db.update(bookings).set({ babyName: names[0] || null, babyAge: ages[0], updatedAt: new Date() }).where(eq(bookings.id, row.id));
     await saveBabyGenders(row.id, before.map((b) => b.gender), before.map((b, i) => babies[i]?.gender ?? b.gender));
+  }
+  // a session with a tiny movie (owner, Nov 28): the family name, how many people (babies counted) and who's joining;
+  // over the included people, each one is the bundle's extra-person charge, added to what they pay after the session
+  if (film) {
+    const bundle = (await getCatalog()).find((x) => x.id === row.packageId);
+    const addons = (await addonsFor([row.id])).get(row.id) ?? [];
+    if (bundle && (isLifestyle(bundle.features) || hasFilm(addons))) {
+      const count = Math.max(before.length, 1);
+      const most = FAMILY_INCLUDED_PEOPLE + (bundle.extraPerson?.active ? bundle.extraPerson.maxExtra : 0);
+      if (!Number.isInteger(film.people) || film.people < count || film.people > most) throw new BookingError("invalid_request", t.error);
+      await db
+        .update(bookings)
+        .set({ familyName: film.familyName?.trim() || null, partySize: film.people, partyGroups: film.groups.filter(isJoiningGroup), updatedAt: new Date() })
+        .where(eq(bookings.id, row.id));
+      await setExtraPeople(row.id, extraPersonLine(bundle, count, film.people - count));
+    }
   }
   return { home: { ...homeOf(line), accessNotes: notes }, babies: babies && before.length ? await linkBabiesOf(row.id) : before, row: (await reload(row.id)) ?? row };
 }

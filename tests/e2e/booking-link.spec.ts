@@ -55,7 +55,7 @@ test("Quotes / Booking → Send a booking link: only the session; the link and a
   await expect(form.getByLabel("Full name")).toHaveCount(0);
   await expect(form.getByLabel(/Email/)).toHaveCount(0);
   const bundle = form.getByLabel("Bundle");
-  await expect(bundle.locator("option")).toHaveText([/^Little Moments · \$\d/, /^Our Little Story · \$\d/, /^Our Family Story · \$\d/]);
+  await expect(bundle.locator("option")).toHaveText([/^Little Moments · \$\d/, /^Our Little Story · \$\d/, /^Our Family Story · \$\d/, /^Tiny Life at Home · \$\d/]);
   await bundle.selectOption({ index: 1 });
   await form.getByLabel("Baby's name (optional)").fill("Mia");
   // boy or girl is asked every time (owner, Nov 19)

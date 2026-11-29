@@ -430,3 +430,11 @@ select.input option { background: var(--chalkboard-dark); color: var(--chalk-whi
 .ownerBabies { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
 .ownerBabies > legend { padding: 0; margin-bottom: 8px; }
 .ownerBaby { display: grid; gap: 12px; }
+
+/* Tiny Life (owner, Nov 28): how many people, one tap at a time, then who's joining (optional) */
+.stepper { display: flex; align-items: center; gap: 16px; }
+.stepperButton { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--chalk-white); background: transparent; color: var(--chalk-white); font: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.stepperButton:disabled { opacity: 0.35; cursor: default; }
+.stepperButton:focus-visible { outline: 3px solid var(--sun-yellow); outline-offset: 2px; }
+.stepperCount { min-width: 2ch; text-align: center; font-size: 2rem; color: var(--sun-yellow); }
+.joiningGroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }

@@ -1,4 +1,5 @@
 import "server-only";
+import { hasFilm } from "@/lib/booking/extra-babies";
 import { eq } from "drizzle-orm";
 import { requestDeclinedEmail } from "@/emails/RequestDeclined";
 import { formatTimeLabel } from "@/lib/booking/dates";
@@ -59,6 +60,8 @@ async function bookSlot(row: BookingRequestRow, slot: { date: string; start: str
     {
       bundleId: row.bundleId,
       locale,
+      // the Tiny Life add-on they picked on /book (owner, Nov 28): in the request's price snapshot
+      film: hasFilm((row.pricing as { addons?: { kind: string }[] } | null)?.addons),
       // their baby's age and name (unless the owner's link had them), and the street, come later on their pages
       babies: babies ? babies.map((b) => ({ age: b.age, ...(b.name ? { name: b.name } : {}), ...(isBabyGender(b.gender) ? { gender: b.gender } : {}) })) : Array.from({ length: row.babyCount }, () => ({ age: "" })),
       slot: { id: `${slot.date}T${slot.start}`, date: slot.date, start: slot.start, end: "", label: formatTimeLabel(slot.start) },

@@ -24,7 +24,8 @@ export async function GET(req: Request) {
   const days = daysBetweenDateKeys(p.data.from, p.data.to);
   if (p.data.from > p.data.to || days === null || days > 62) return NextResponse.json({ error: "Choose a shorter date range." }, { status: 400 });
   try {
-    const result = await getBookingProvider().getAvailability({ bundleId: p.data.bundle, babyCount: p.data.babies, from: p.data.from, to: p.data.to }, true);
+    // the Tiny Life add-on (owner, Nov 28): the longer session's times
+    const result = await getBookingProvider().getAvailability({ bundleId: p.data.bundle, babyCount: p.data.babies, from: p.data.from, to: p.data.to, film: params.get("film") === "1" || undefined }, true);
     return NextResponse.json({ days: result }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     if (err instanceof BookingError) return NextResponse.json({ error: err.message }, { status: err.status });

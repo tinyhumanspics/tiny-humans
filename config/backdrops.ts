@@ -38,11 +38,21 @@ export const OFFERED_BACKDROP_IDS = OFFERED_BACKDROPS.map((b) => b.id) as [Backd
 /** Saved picks without the ones not offered any more (they choose again when they reopen their picks). */
 export const offeredOnly = (ids: readonly string[]) => ids.filter((id) => OFFERED_BACKDROPS.some((b) => b.id === id));
 
-/** How many backdrops a bundle gets: one per setup/montaje in its localized details, at least 1, at most 3. */
+/** A bundle whose details say "No backdrops" / "Sin fondos" (Tiny Life at Home, owner Nov 28: candid, no posed setups). */
+const NO_BACKDROPS = /\bno\s+backdrops?\b|\bsin\s+fondos?\b/i;
+
+/**
+ * How many backdrops a bundle gets: one per setup/montaje in its localized details, at least 1, at most 3; 0 for a
+ * bundle without backdrops (nothing to pick, no backdrop asks).
+ */
 export function setupsOf(texts: (string | null | undefined)[]): number {
+  if (texts.some((t) => t && NO_BACKDROPS.test(t))) return 0;
   for (const t of texts) {
     const n = Number(t?.match(/(\d+)\s*(?:set-?ups?|montajes?)/i)?.[1]);
     if (n > 0) return Math.min(n, 3);
   }
   return 1;
 }
+
+/** A candid at-home session (no backdrops): its own wording in the emails and pages, listed after the newborn bundles. */
+export const isLifestyle = (texts: (string | null | undefined)[]) => setupsOf(texts) === 0;
