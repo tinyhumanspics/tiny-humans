@@ -147,3 +147,50 @@ test("each lead lists every email the family got and whether it reached them (ow
   await expect(list.nth(3)).toContainText("“We got your request” email");
   await expect(list.nth(3)).toContainText("sent before delivery tracking");
 });
+
+test("View details opens the family's folder: only that lead; Back or ← All leads returns to the list (owner, Nov 29)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome" && testInfo.project.name !== "iphone-safari", "Computer + phone cover the owner area");
+  const { noDepositLead, signedInAdmin } = await import("./fixtures/admin");
+  await signedInAdmin(page);
+  const families = Array.from({ length: 6 }, (_, i): Lead => ({ ...noDepositLead, reference: `TH-2026120${i}-FLDR`, parentName: `Family ${"ABCDEF"[i]}` }));
+  await page.route("**/api/admin/leads?*", (route) =>
+    route.fulfill({ json: { leads: families, counts: { all: 6, pending: 0, confirmed: 6, rescheduled: 0, cancelled: 0, completed: 0, past: 6, not_paid: 0 }, total: 6, money: { unpaidCount: 0 } } satisfies LeadList }),
+  );
+  await page.goto("/admin/leads");
+  const family = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  await expect(family("Family F")).toBeVisible();
+
+  // open Family E: only its card, everything shown; no tabs, no other families
+  await family("Family E").getByRole("button", { name: "View details" }).scrollIntoViewIfNeeded();
+  const listY = await page.evaluate(() => window.scrollY);
+  await family("Family E").getByRole("button", { name: "View details" }).click();
+  await expect(page).toHaveURL(/\/admin\/leads\?lead=TH-20261204-FLDR&tab=confirmed$/);
+  await expect(page.getByRole("region", { name: "Family E: lead folder" })).toBeVisible();
+  await expect(page.getByText("Emails sent to Family", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete Lead" })).toBeVisible();
+  await expect(page.getByText("Family D")).toHaveCount(0);
+  await expect(page.getByText("Family F")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Filter leads" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "View details" })).toHaveCount(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // the phone's Back closes it
+  await page.goBack();
+  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(family("Family A")).toBeVisible();
+  await expect(family("Family F")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete Lead" })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(listY); // back where the owner was
+
+  // "← All leads" too; a reload inside a folder keeps it open, on its tab (here Past)
+  await page.getByRole("button", { name: "Past (6)" }).click();
+  await family("Family B").getByRole("button", { name: "View details" }).click();
+  await expect(page).toHaveURL(/\?lead=TH-20261201-FLDR&tab=past$/);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Family B: lead folder" })).toBeVisible();
+  await expect(page.getByText("Family A")).toHaveCount(0);
+  await page.getByRole("button", { name: "← All leads" }).first().click();
+  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(family("Family A")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Past (6)" })).toHaveAttribute("aria-pressed", "true");
+});

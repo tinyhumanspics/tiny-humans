@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import AdminDialog from "./AdminDialog";
 import type { AdminApi } from "@/lib/admin/client";
 import type { EmailStatus, Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, SentEmail } from "@/lib/leads/types";
@@ -164,8 +164,44 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   const [data, setData] = useState<LeadList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  // "View details" opens the family's folder: only their card, nothing else to scroll past (owner, Nov 29).
+  // It gets its own address (?lead=…&tab=…), so the phone's Back closes it and a reload keeps it open.
+  const [folder, setFolder] = useState<Lead | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  const listScroll = useRef(0); // where the list was, to come back to the same family
+  const pushedFolder = useRef(false);
+  const arrivalRef = useRef<string | null>(null);
+  const openFolder = (lead: Lead) => {
+    listScroll.current = window.scrollY;
+    window.history.pushState({ leadFolder: lead.reference }, "", `${window.location.pathname}?lead=${encodeURIComponent(lead.reference)}&tab=${filter}`);
+    pushedFolder.current = true;
+    setFolder(lead);
+  };
+  const closeFolder = () => {
+    if (pushedFolder.current) return window.history.back(); // the popstate below shows the list
+    window.history.replaceState(null, "", window.location.pathname);
+    setFolder(null);
+  };
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    arrivalRef.current = q.get("lead");
+    const tab = FILTERS.find((f) => f.id === q.get("tab"));
+    if (arrivalRef.current && tab) setFilter(tab.id);
+    const onPop = () => {
+      pushedFolder.current = false;
+      setFolder(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  // a folder opens at its top; the list comes back where it was
+  const folderRef = folder?.reference ?? null;
+  const shownRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (shownRef.current === folderRef) return;
+    shownRef.current = folderRef;
+    window.scrollTo(0, folderRef ? 0 : listScroll.current);
+  }, [folderRef]);
 
   // back from the iPad ("Next →" on the thank-you screen): say it's saved, then tidy the address bar
   useEffect(() => {
@@ -187,6 +223,16 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
         const res = await api.listLeads(f, offset);
         if (request !== latestRequest.current) return;
         setData((prev) => (offset && prev ? { ...res, leads: [...prev.leads, ...res.leads] } : res));
+        // the open folder shows the newest copy; a lead that left this list (now Completed, say) stays as it was saved
+        setFolder((f) => (f && res.leads.find((l) => l.reference === f.reference)) || f);
+        // arriving on ?lead=… (a reload, or Back from the shoot folder): open it when it is in its tab's list
+        const arrival = arrivalRef.current;
+        arrivalRef.current = null;
+        if (arrival) {
+          const found = res.leads.find((l) => l.reference === arrival);
+          if (found) setFolder(found);
+          else window.history.replaceState(null, "", window.location.pathname);
+        }
       } catch (e) {
         if (request !== latestRequest.current) return;
         setError(e instanceof Error ? e.message : "Couldn't load leads.");
@@ -203,13 +249,14 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   }, [filter, load]);
 
   const onDeleted = () => {
-    setOpen(null);
+    closeFolder();
     void load(filter);
   };
 
   const today = todayInZone(bookingRules.timeZone);
   // a lead marked "Completed" (or taken back) moves section: reload the list and counts
   const onCompleted = (lead: Lead) => {
+    setFolder((f) => (f?.reference === lead.reference ? lead : f));
     void load(filter);
     const back = (lead.status === "confirmed" || lead.status === "rescheduled") && lead.sessionDate < addDaysKey(today, -PAST_AFTER_DAYS) ? "Past" : STATUS_LABEL[lead.status];
     setSavedNote(lead.completedAt ? `${lead.parentName} moved to Completed.` : `${lead.parentName} moved back to ${back}.`);
@@ -222,9 +269,9 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   };
 
   const onCancelled = (lead: Lead) => {
-    // refresh counts + list so the cancellation shows immediately
+    // refresh counts + list so the cancellation shows immediately; the folder shows the saved lead meanwhile
+    setFolder(lead);
     void load(filter);
-    setOpen(lead.reference);
   };
 
   // Confirmed / Rescheduled: the coming sessions on top, the ones whose date passed under "Date passed" (owner, Nov 19)
@@ -233,9 +280,29 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   const upcoming = split ? leads.filter((l) => l.sessionDate >= today) : leads;
   const passed = split ? leads.filter((l) => l.sessionDate < today) : [];
   const card = (lead: Lead) => (
-    <LeadCard key={lead.reference} lead={lead} api={api} open={open === lead.reference} onToggle={() => setOpen(open === lead.reference ? null : lead.reference)} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
+    <LeadCard key={lead.reference} lead={lead} api={api} onOpen={() => openFolder(lead)} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
       onReminded={filter === "not_paid" ? onReminded : undefined} />
   );
+
+  if (folder) {
+    const back = (
+      <button type="button" className={cn(styles.linkButton, styles.folderBack, "chalk-soft")} onClick={closeFolder}>
+        ← All leads
+      </button>
+    );
+    return (
+      <section className={styles.section} aria-label={`${folder.parentName}: lead folder`}>
+        {back}
+        {savedNote && <p className={cn(styles.ok, "chalk-soft")} role="status">{savedNote}</p>}
+        {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}
+        <ul className={styles.leadList}>
+          <LeadCard key={folder.reference} lead={folder} api={api} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
+            onReminded={filter === "not_paid" ? onReminded : undefined} />
+        </ul>
+        {back}
+      </section>
+    );
+  }
 
   return (
     <section className={styles.section} aria-label="Leads">
@@ -292,7 +359,9 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   );
 }
 
-function LeadCard({ lead, api, open, onToggle, onCancelled, onCompleted, onDeleted, onReminded }: { lead: Lead; api: AdminApi; open: boolean; onToggle: () => void; onCancelled: (l: Lead) => void; onCompleted: (l: Lead) => void; onDeleted: () => void; onReminded?: () => void }) {
+/** A lead in the list (with "View details"), or opened as its folder (no onOpen: everything shown). */
+function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onReminded }: { lead: Lead; api: AdminApi; onOpen?: () => void; onCancelled: (l: Lead) => void; onCompleted: (l: Lead) => void; onDeleted: () => void; onReminded?: () => void }) {
+  const open = !onOpen;
   const { photos } = useSiteSettings();
   const [completing, setCompleting] = useState(false);
   const [completeErr, setCompleteErr] = useState<string | null>(null);
@@ -464,9 +533,11 @@ function LeadCard({ lead, api, open, onToggle, onCancelled, onCompleted, onDelet
           Cancelled on {when(lead.cancellation.at)}: “{lead.cancellation.reason}”
         </p>
       )}
-      <button type="button" className={cn(styles.linkButton, "chalk-soft")} aria-expanded={open} onClick={onToggle}>
-        {open ? "Hide details" : "View details"}
-      </button>
+      {onOpen && (
+        <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={onOpen}>
+          View details
+        </button>
+      )}
       {open && (
         <div className={styles.leadDetails}>
           <dl>

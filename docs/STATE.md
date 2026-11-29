@@ -1,4 +1,4 @@
-# State (Nov 29, 2026: Tiny Life at Home + its add-on live; brief 05b built)
+# State (Nov 29, 2026: Tiny Life at Home + add-on live; brief 05b built)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -9,16 +9,16 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   Wooden retired; Blue Aura navy; darkGreen = Sage. Release v3: BTS photos (no faces), Yes/No on each choice
   (all answered), signed before we leave.
   Pricing: Quick changes (save all). Edits in 3–5 days (was 72 h). Bundle cards: same height, 4 in a row
-  from 1280 px (wider than the column), 2 × 2 from 700 px; bigger label.
+  ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=).
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops ("No backdrops" feature → setupsOf 0), last, "New" till
   badge_ends_on; film + photos in 5 days; own release (film); after paying: family name, people (+$75 over 5),
   who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review. 30 free mi, then $1.50/mi.
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
-- Pay link (#22): the $50 first; after paying, the same page asks home + ages (required) + backdrops, each a form;
+- Pay link (#22): the $50 first; after paying, the same page asks home + ages (required) + backdrops;
   saves rebuild the Outlook event; owner email/text name the new order.
   Reminders ask for home + ages (button to the link) until saved.
-- Every Lead carries `lead_source` ("website" / "booking_link"): CAPI, Pixel and the CAPI log line.
+- Leads carry `lead_source` (website / booking_link) to CAPI, Pixel and the CAPI log line.
 
 ## Next
 - 05b acceptance: measure the 4 first screens at 390 × 664 (10% Christmas Offer till Dec 21).
