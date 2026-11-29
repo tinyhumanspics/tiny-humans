@@ -29,3 +29,18 @@
   text-decoration-style: wavy;
   text-underline-offset: 5px;
 }
+
+/* Every card the same height; four bundles (owner, Nov 29, layout A): two by two from 700 px, one row of four from
+   1280 px, wider than the page column */
+@media (min-width: 700px) {
+  .grid { align-items: stretch; grid-auto-rows: 1fr; }
+  .grid:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 540px)); justify-content: center; gap: 28px; }
+}
+@media (min-width: 1280px) {
+  .grid:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(1400px, 100vw - 48px);
+    margin-inline: calc((100% - min(1400px, 100vw - 48px)) / 2);
+    gap: 24px;
+  }
+}

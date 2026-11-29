@@ -70,8 +70,6 @@
 /* 5. bundles + what every session includes */
 .bundles { display: grid; gap: clamp(30px, 4vw, 40px); align-items: start; }
 @media (min-width: 900px) { .bundles { grid-template-columns: repeat(3, minmax(0, 380px)); justify-content: center; gap: 28px; } }
-/* four bundles (with Tiny Life at Home): two by two, never one card alone on a row */
-@media (min-width: 900px) { .bundles:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 380px)); } }
 .includes { max-width: 760px; margin: clamp(30px, 5vw, 48px) auto 0; padding: clamp(22px, 3.4vw, 30px); rotate: -0.4deg; display: grid; gap: 10px; }
 .includes p { margin: 0; }
 .includes b, .meet b { font-weight: 400; font-family: var(--font-chalk); color: var(--sun-yellow); }
@@ -157,4 +155,21 @@
   .animate .priceLine,
   .animate .proof,
   .animate .textUs { animation: none; }
+}
+
+/* Four bundles (owner, Nov 29, layout A): the same height, two by two from 700 px, one row of four from 1280 px, wider
+   than the page column so the cards keep their width */
+@media (min-width: 700px) {
+  .bundles { align-items: stretch; }
+  .bundles > * { display: flex; flex-direction: column; }
+  .bundles > * > * { flex: 1; }
+  .bundles:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 540px)); justify-content: center; grid-auto-rows: 1fr; gap: 28px; }
+}
+@media (min-width: 1280px) {
+  .bundles:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(1400px, 100vw - 48px);
+    margin-inline: calc((100% - min(1400px, 100vw - 48px)) / 2);
+    gap: 24px;
+  }
 }

@@ -59,11 +59,14 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
       <ChalkBox className={styles.box} seed={40 + index * 7} wobble={3.4} strokeWidth={2.8}>
         <ChalkDoodle name={doodle} size={34} color={index === 1 ? "var(--accent-2)" : "var(--accent)"} className={styles.doodle} />
         <div className={cn(styles.content, "chalk")}>
-          {badge && (
+          {badge ? (
             <p className={styles.badge}>
-              <ChalkDoodle grain={false} name="heart" size={18} color="var(--cloud-blue)" fill="var(--cloud-blue)" strokeWidth={2} />
+              <ChalkDoodle grain={false} name="heart" size={22} color="var(--cloud-blue)" fill="var(--cloud-blue)" strokeWidth={2} />
               {badge}
             </p>
+          ) : (
+            // side by side, every card keeps the label's line, so the names and prices line up (owner, Nov 29)
+            <p className={cn(styles.badge, styles.badgeSpace)} aria-hidden="true">&nbsp;</p>
           )}
           <Name id={titleId} className={styles.name}>{bundle.name}</Name>
           {offer ? (

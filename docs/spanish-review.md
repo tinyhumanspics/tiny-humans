@@ -3,6 +3,45 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: Tiny Life at Home (bundle, add-on, family form, release)
+
+The bundle's own Spanish is in /admin → Pricing → Tiny Life at Home (Spanish): name "Tiny Life at Home" (brand), label
+"Nuevo", looks "Sesión en casa: tu bebé, papá, mamá y hermanos, tal como son, en tu propio hogar.", features "Hasta 2
+horas", "Bebé + papá, mamá y hermanos", "Sin fondos y sin poses", "25 fotos espontáneas", "Una película corta de 30 a 60
+segundos". The Tiny Life photo release (lib/waiver/text.ts, `LIFESTYLE_ES`): title "Autorización de fotos y videos de
+Tiny Life at Home", the tiny movie choice "Tu película corta, o clips cortos de ella, en Instagram y Facebook de Tiny
+Humans: publicaciones, Stories y Reels", intro and fine print.
+
+| Key | English | Spanish |
+|---|---|---|
+| `landing.offer.lifestyle` | {bundle}: no backdrops, no posing. Your {photos} candid photos and your tiny movie arrive within 5 days, in a download link. | {bundle}: sin fondos y sin poses. Tus {photos} fotos espontáneas y tu película corta llegan dentro de 5 días, en un enlace de descarga. |
+| `bookingRequest.when.film` | Add Tiny Life at Home moments: +{minutes} min, +{photos} candid photos and a 25–35 second tiny movie of your day, +{price} | Agrega momentos Tiny Life at Home: +{minutes} min, +{photos} fotos espontáneas y una película corta de 25 a 35 segundos de tu día, +{price} |
+| `bookingRequest.sent.stepLifestyle` | We come to your home with our cameras: no backdrops, no posing. | Vamos a tu casa con nuestras cámaras: sin fondos y sin poses. |
+| `bookingFlow.confirmation.arrivalLifestyle` | We arrive a few minutes before your session to get our cameras ready. Your session time stays the same. | Llegamos unos minutos antes de tu sesión para preparar nuestras cámaras. La hora de tu sesión no cambia. |
+| `bookingFlow.depositReturn.paidTextLifestyle` | A few quick things so we come ready: your home address, your baby's age, your family name and who's joining. | Unas cositas para llegar preparados: la dirección de tu casa, la edad de tu bebé, el nombre de tu familia y quiénes nos acompañan. |
+| `bookingFlow.depositReturn.familyName` | Your family name for the tiny movie | El nombre de tu familia para la película |
+| `bookingFlow.depositReturn.familyNameHint` | For example: The Morales Family | Por ejemplo: La Familia Morales |
+| `bookingFlow.depositReturn.howMany` | How many people in the photos and the tiny movie, counting baby? | ¿Cuántas personas en las fotos y la película, contando a tu bebé? |
+| `bookingFlow.depositReturn.whoJoining` | Who's joining? (optional) | ¿Quiénes los acompañan? (opcional) |
+| `bookingFlow.depositReturn.joiningCount` | {count} of {included} people, counting baby. Each extra person is +{price}, paid after your session. | {count} de {included} personas, contando a tu bebé. Cada persona extra es +{price}, que se paga después de tu sesión. |
+| `bookingFlow.depositReturn.joiningExtra` | {count} people, counting baby: {extra} extra × {price} = {total}, added to what you pay after your session. | {count} personas, contando a tu bebé: {extra} extra × {price} = {total}, que se suma a lo que pagas después de tu sesión. |
+| `bookingFlow.depositReturn.joiningFull` | That's the most for one session. For a bigger group, text us at {phone}. | Es el máximo para una sesión. Para un grupo más grande, escríbenos al {phone}. |
+| `bookingFlow.depositReturn.joiningSaved` | {count} people, counting baby | {count} personas, contando a tu bebé |
+| `emails.requestReceived.stepLifestyle` | We come with our cameras. | Vamos con nuestras cámaras. |
+| `emails.confirmation.filmNext` | Your 25–35 second tiny movie arrives within 5 days of your session, in a download link we email you. | Tu película corta de 25 a 35 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo. |
+| `emails.common.filmAddon` | Tiny Life at Home moments | Momentos Tiny Life at Home |
+| `deposit.stripe.filmAddon` | Tiny Life at Home moments | Momentos Tiny Life at Home |
+| `emails.lifestyle.next.0` | On the day, we follow your family at home, with no backdrops and no posing. You just enjoy your time together. | Ese día acompañamos a tu familia en casa, sin fondos y sin poses. Ustedes solo disfrutan su tiempo juntos. |
+| `emails.lifestyle.next.1` | At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK. | Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso. |
+| `emails.lifestyle.next.2` | Within 5 days of your session, you get your {count} candid photos and your tiny movie in a download link we email you. | Dentro de los 5 días después de tu sesión recibes tus {count} fotos espontáneas y tu película corta en un enlace de descarga que te enviamos por correo. |
+| `emails.lifestyle.nextPaidLast` | The rest is paid after your session, by card, with a secure link we email you. | El resto se paga después de tu sesión, con tarjeta, con un enlace seguro que te enviamos por correo. |
+| `emails.lifestyle.reminderIntro` | Your session starts {day} at {time}. We come with our cameras and follow your family at home: no backdrops, no posing. | Tu sesión empieza el {day} a las {time}. Llegamos con nuestras cámaras y acompañamos a tu familia en casa: sin fondos y sin poses. |
+| `emails.lifestyle.arrive.0` | We arrive a few minutes early and wash our hands before we start. Your session time stays the same. Nothing to prepare: just be yourselves. | Llegamos unos minutos antes y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia. No tienes que preparar nada: solo sean ustedes mismos. |
+| `emails.lifestyle.arrive.1` | Before we leave, we'll ask you to sign our short photo and video release on our iPad. On it, you choose where we may share your photos and your tiny movie, if anywhere. Nothing is posted without your OK. | Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso. |
+| `emails.lifestyle.prepareText` | Add your home address and your baby's name, so we arrive ready. | Agrega la dirección de tu casa y el nombre de tu bebé, así llegamos preparados. |
+| `bundlesPage.section.subtitle` | Simple packages, all at your home. We bring the studio to you. | Paquetes sencillos, todos en tu hogar. Nosotros llevamos el estudio. |
+| `bookingFlow.depositReturn.groups` | Parents, Siblings, Grandparents, Other family | Papá y mamá, Hermanos, Abuelos, Otros familiares |
+
 ## Owner, Nov 29, 2026: edited photos within 3–5 days (was 72 hours)
 
 | Key | English | Spanish |

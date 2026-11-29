@@ -17,10 +17,6 @@
 .card:hover { transform: rotate(var(--tilt)) scale(1.012); }
 .card:hover .box { --chalkbox-opacity: 1; }
 
-@media (min-width: 900px) {
-  .featured { margin-top: -14px; }
-  .revealWrap { height: 100%; }
-}
 
 .doodle { position: absolute; top: -14px; right: 18px; rotate: 12deg; }
 /* while an offer runs, its sticker is the card's decoration: the corner drawing would sit under it (the Spanish sticker
@@ -35,9 +31,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-family: var(--font-chalk);
-  font-size: 1.1rem;
+  /* bigger since Nov 29 (owner: the "New" label), "Most loved" with it */
+  font-size: clamp(1.35rem, 1.2rem + 0.6vw, 1.6rem);
   color: var(--cloud-blue);
   rotate: -3deg;
 }
@@ -118,3 +115,15 @@
 /* a little smaller than a regular price (owner, Nov 10: "$134.10" with cents read too big next to the chalk) */
 .offerPrice { color: var(--sun-yellow); font-size: 0.82em; }
 .offerEnds { margin: -6px 0 6px; font-size: 1.02rem; color: var(--cloud-blue); }
+
+/* Side by side (700 px+, owner Nov 29), every card is the same height with its button at the bottom; every card keeps the
+   label's line (an empty one when it has no label), so the names and prices line up */
+.badgeSpace { visibility: hidden; }
+@media (max-width: 699px) { .badgeSpace { display: none; } }
+@media (min-width: 700px) {
+  .revealWrap { height: 100%; display: flex; flex-direction: column; }
+  .card { flex: 1; display: flex; flex-direction: column; }
+  .box { flex: 1; }
+  .featured,
+  .card.hasOffer { margin-top: 0; }
+}
