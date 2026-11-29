@@ -89,12 +89,12 @@ describe("photo waiver: the words", () => {
     expect(a).toBe(b);
   });
 
-  test("v2's wording is pinned: changing it needs a new WAIVER_VERSION", () => {
+  test("v3's wording is pinned (a Yes or No on each choice): changing it needs a new WAIVER_VERSION", () => {
     // If this fails because the wording changed on purpose: bump WAIVER_VERSION in lib/waiver/text.ts, then update
     // the fingerprint here. Older signatures keep the text they were signed with either way.
     const words = JSON.stringify([waiverWords("en"), waiverWords("es")]);
-    expect(WAIVER_VERSION).toBe("Photo and video release v2 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"b9de09c051ab0f48"`);
+    expect(WAIVER_VERSION).toBe("Photo and video release v3 (draft, Nov 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"b1c1a8290229e81a"`);
   });
 
   test("Photo use on the lead and the owner summary", () => {

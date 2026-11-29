@@ -63,6 +63,15 @@ async function fakeWaiver(page: Page, context: WaiverContext = CONTEXT) {
   return posted;
 }
 
+/** Every choice gets a Yes or a No (owner, Nov 29: no tick boxes): Yes for the ones starting with `yes`, No for the rest. */
+async function answer(page: Page, yes: string[], [Y, N] = ["Yes", "No"]) {
+  const groups = page.getByRole("radiogroup");
+  for (const g of await groups.all()) {
+    const words = await page.locator(`#${await g.getAttribute("aria-labelledby")}`).innerText();
+    await g.getByText(yes.some((y) => words.startsWith(y)) ? Y : N, { exact: true }).click();
+  }
+}
+
 async function sign(page: Page, label = "Sign here with your finger") {
   const pad = page.getByRole("img", { name: label });
   await pad.scrollIntoViewIfNeeded();
@@ -90,12 +99,15 @@ test("the parent reads, chooses, signs and taps Done; the owners tap Next back t
   const done = page.getByRole("button", { name: "Done: keep our photos private" });
   await expect(done).toHaveAttribute("aria-disabled", "true");
   await done.click({ force: true }); // "not ready" for screen readers, but a tap still says what's missing
-  await expect(page.getByText('To finish: your name, tick "I agree", your signature.')).toBeVisible();
+  await expect(page.getByText('To finish: a Yes or No on each choice, your name, tick "I agree", your signature.')).toBeVisible();
   expect(posted).toEqual([]);
 
-  await page.getByLabel("Our website and online portfolio (tinyhumans.photography)").check();
-  await page.getByLabel("Ads for Tiny Humans on Instagram and Facebook").check();
-  await page.getByLabel("OK to use Sofia's first name in captions").check();
+  // a Yes or No on each: "Yes to all" answers every place Yes; a No changes one back
+  await expect(page.getByRole("radiogroup")).toHaveCount(7);
+  await page.getByRole("button", { name: "Yes to all" }).click();
+  await expect(page.getByRole("radio", { name: "Yes", checked: true })).toHaveCount(6);
+  await answer(page, ["Our website", "Ads for Tiny Humans", "OK to use Sofia's first name"]);
+  await expect(page.getByRole("radio", { name: "No", checked: true })).toHaveCount(4);
   await page.getByLabel("Your full name").fill("Maria Morales");
   await page.getByLabel("I've read this and I agree.").check();
   await sign(page);
@@ -135,8 +147,7 @@ test("Our Family Story gets the family release: everyone in the photos, their fi
   await expect(page.getByText("Your tiny movie", { exact: false })).toHaveCount(0);
   await expect(page.getByText("Your little one: Sofia · Also in the photos: Maria (Mom), Leo (Brother), Grandma · The Morales family · Mon, Nov 16")).toBeVisible();
   await expect(page.getByText("For the other people in the photos, I confirm that each adult agreed to this release", { exact: false })).toBeVisible();
-  await page.getByLabel("Our website and online portfolio (tinyhumans.photography)").check();
-  await page.getByLabel("OK to use first names in captions (Sofia, Maria and Leo)").check();
+  await answer(page, ["Our website", "OK to use first names"]);
   await page.getByLabel("Your full name").fill("Maria Morales");
   await page.getByLabel("I've read this and I agree.").check();
   await sign(page);
@@ -156,8 +167,8 @@ test("Tiny Life at Home gets its own release: the tiny movie on Instagram, behin
   await page.goto(`/admin/waiver/${REF}`);
   await expect(page.getByRole("heading", { name: "Tiny Life at Home photo and video release", level: 1 })).toBeVisible();
   await expect(page.getByText("including our tiny movie of the day", { exact: false })).toBeVisible();
-  await page.getByLabel("Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels").check();
-  await page.getByLabel("Behind-the-scenes photos (we don't show your faces, only the setup we create)").check();
+  await page.getByRole("radiogroup", { name: "Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels" }).getByText("Yes", { exact: true }).click();
+  await answer(page, ["Your tiny movie", "Behind-the-scenes photos"]);
   await page.getByLabel("Your full name").fill("Maria Morales");
   await page.getByLabel("I've read this and I agree.").check();
   await sign(page);
@@ -170,13 +181,15 @@ test("Tiny Life at Home gets its own release: the tiny movie on Instagram, behin
   await expect(page.getByText("Tu película corta, o clips cortos de ella, en Instagram y Facebook de Tiny Humans", { exact: false })).toBeVisible();
 });
 
-test("Español: the whole form switches; nothing ticked keeps photos private", async ({ page }) => {
+test("Español: the whole form switches; No on every choice keeps photos private", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   const posted = await fakeWaiver(page);
   await page.goto(`/admin/waiver/${REF}`);
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("heading", { name: "Autorización de fotos y videos", level: 1 })).toBeVisible();
   await expect(page.getByText("Tu pequeño: Sofia · Familia Morales", { exact: false })).toBeVisible();
+  await expect(page.getByText("Si respondes No a todas, tus fotos se quedan privadas.")).toBeVisible();
+  await answer(page, [], ["Sí", "No"]);
   await page.getByLabel("Tu nombre completo").fill("María Morales");
   await page.getByText("Tutor legal", { exact: true }).click();
   await page.getByLabel("Lo leí y estoy de acuerdo.").check();
@@ -199,19 +212,21 @@ test("Cancel takes two taps and goes back to Leads without saving", async ({ pag
   expect(posted).toEqual([]);
 });
 
-test("the signed copy: ✓/✗ on every choice, the signature, when, version and language", async ({ page }) => {
+test("the signed copy: Yes or No on every choice (nothing crossed out), the signature, when, version and language", async ({ page }) => {
   await page.route(`**/api/admin/waiver/${SIGNED.id}`, (route) => route.fulfill({ json: { waiver: SIGNED } }));
   await page.goto(`/admin/waiver/signed/${SIGNED.id}`);
   await expect(page.getByText("Signed waiver · Maria Morales")).toBeVisible();
   await expect(page.getByText(`${REF} · Website, IG + FB, BTS videos`)).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Yes: Our website and online portfolio" })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "No: Ads for Tiny Humans" })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Yes: OK to use Sofia's first name" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Our website and online portfolio" })).toHaveText(/portfolio \(tinyhumans\.photography\)Yes$/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Ads for Tiny Humans" })).toHaveText(/FacebookNo$/);
+  await expect(page.getByRole("listitem").filter({ hasText: "OK to use Sofia's first name" })).toHaveText(/captionsYes$/);
+  await expect(page.getByText("Ads for Tiny Humans on Instagram and Facebook")).not.toHaveCSS("text-decoration-line", "line-through");
   await expect(page.getByRole("img", { name: "Signature of Maria Morales" })).toBeVisible();
   await expect(page.getByText(`Nov 16, 2026, 10:42 AM (Miami time) · ${WAIVER_VERSION} · Signed in English`, { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
   // read-only: nothing on the page can change it
   await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();

@@ -5,7 +5,7 @@ import css from "./Waiver.module.css";
 /**
  * The cream "paper" of the photo and video release, drawn from a text snapshot: the signing screen builds the
  * snapshot from the current wording, the signed copy shows the one stored with the signature. `choices` and
- * `you` are the parts that differ (tick boxes vs ✓/✗).
+ * `you` are the parts that differ (Yes | No buttons vs Yes / No tags).
  */
 export default function WaiverPaper({ snapshot, choices, firstName, you }: { snapshot: WaiverSnapshot; choices: ReactNode; firstName: ReactNode; you: ReactNode }) {
   return (
@@ -41,16 +41,33 @@ export default function WaiverPaper({ snapshot, choices, firstName, you }: { sna
   );
 }
 
-/** A choice on the signed copy: ✓ for yes, ✗ for no (with the words, so it reads without the marks). */
-export function Mark({ on, children, lang = "en" }: { on: boolean; children: ReactNode; lang?: "en" | "es" }) {
-  const [yes, no] = lang === "es" ? ["Sí: ", "No: "] : ["Yes: ", "No: "];
+/**
+ * A choice on the signing screen: the words, then Yes | No (owner, Nov 29: no tick boxes, so the signed copy reads
+ * Yes / No). Starts unanswered; `missing` outlines it after the parent taps Done without answering.
+ */
+export function YesNo({ id, value, onChange, yes, no, missing = false, children }: { id: string; value: boolean | undefined; onChange: (on: boolean) => void; yes: string; no: string; missing?: boolean; children: ReactNode }) {
   return (
-    <li className={on ? css.choiceOn : css.choiceOff}>
-      <span className={css.mark} aria-hidden="true">{on ? "✓" : "✗"}</span>
-      <span>
-        <span className={css.srOnly}>{on ? yes : no}</span>
-        {children}
+    <li className={missing ? `${css.answer} ${css.answerMissing}` : css.answer}>
+      <span id={id} className={css.answerText}>{children}</span>
+      <span role="radiogroup" aria-labelledby={id} className={css.yesNo}>
+        {([true, false] as const).map((on) => (
+          <label key={String(on)} className={value !== on ? css.yesNoOff : on ? css.yesOn : css.noOn}>
+            <input type="radio" name={id} className={css.srOnly} checked={value === on} onChange={() => onChange(on)} />
+            {on ? yes : no}
+          </label>
+        ))}
       </span>
+    </li>
+  );
+}
+
+/** A choice on the signed copy: the words, then a Yes or No tag (owner, Nov 29: no ✓/✗ or crossed-out lines). */
+export function Mark({ on, children, lang = "en" }: { on: boolean; children: ReactNode; lang?: "en" | "es" }) {
+  const [yes, no] = lang === "es" ? ["Sí", "No"] : ["Yes", "No"];
+  return (
+    <li className={css.answer}>
+      <span className={css.answerText}>{children}</span>
+      <span className={on ? css.yesTag : css.noTag}>{on ? yes : no}</span>
     </li>
   );
 }

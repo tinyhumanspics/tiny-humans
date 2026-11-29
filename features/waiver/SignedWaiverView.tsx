@@ -11,7 +11,7 @@ import css from "./Waiver.module.css";
 const stamp = (iso: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }).format(new Date(iso));
 
 /**
- * /admin/waiver/signed/[id]: a signed release, read-only — the words the parent read, ✓/✗ on every choice, the
+ * /admin/waiver/signed/[id]: a signed release, read-only — the words the parent read, Yes or No on every choice, the
  * name, relationship, signature, when, version and language. "Print or save as PDF" uses the browser's print.
  */
 export default function SignedWaiverView({ id }: { id: string }) {
@@ -65,14 +65,14 @@ export default function SignedWaiverView({ id }: { id: string }) {
               choices={
                 <ul className={css.choices}>
                   {s.uses.map((u) => (
-                    <Mark key={u.key} on={waiver.uses[u.key]}>{u.label}</Mark>
+                    <Mark key={u.key} on={waiver.uses[u.key]} lang={s.language}>{u.label}</Mark>
                   ))}
                 </ul>
               }
               firstName={
                 s.firstName && (
                   <ul className={css.choices}>
-                    <Mark on={waiver.firstNameOk}>{s.firstName.label}</Mark>
+                    <Mark on={waiver.firstNameOk} lang={s.language}>{s.firstName.label}</Mark>
                   </ul>
                 )
               }
@@ -84,7 +84,7 @@ export default function SignedWaiverView({ id }: { id: string }) {
                     <b>{s.labels.relationship}:</b> {waiver.relationship === "guardian" ? s.labels.guardian : s.labels.parent}
                   </p>
                   <ul className={css.choices}>
-                    <Mark on>{s.labels.agree}</Mark>
+                    <Mark on lang={s.language}>{s.labels.agree}</Mark>
                   </ul>
                   <div className={css.signedBox}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL from the database, not an optimizable file */}

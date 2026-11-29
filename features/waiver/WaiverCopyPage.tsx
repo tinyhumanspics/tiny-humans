@@ -35,7 +35,7 @@ export function WaiverCopyInvalid() {
 
 /**
  * /waiver?w=…&s=…: the parent's own copy of the release they signed (owner, Nov 11), linked from the copy we email.
- * The exact words they signed (the stored snapshot), ✓/✗ on each choice, their signature and when, in the language
+ * The exact words they signed (the stored snapshot), Yes or No on each choice, their signature and when, in the language
  * they signed in; "Print or save as PDF" uses the browser.
  */
 export default function WaiverCopyPage({ waiver: w }: { waiver: SignedWaiver }) {

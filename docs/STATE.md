@@ -6,14 +6,14 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–29): intro each home load; Shoots: Signature poses, Family photos; bundle looks on cards + /book;
   prop ideas; dashboard For/During month, Coming up buttons (Shoot day → day sheet), email problems list. Cream +
-  Wooden retired; Blue Aura navy; darkGreen = Sage. Release v2 + BTS photos (no faces), signed before we leave.
+  Wooden retired; Blue Aura navy; darkGreen = Sage. Release v3: BTS photos (no faces), Yes/No on each choice
+  (all answered), signed before we leave.
   Pricing: Quick changes (save all). Edits in 3–5 days (was 72 h). Bundle cards: same height, 4 in a row
   from 1280 px (wider than the column), 2 × 2 from 700 px; bigger label.
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops ("No backdrops" feature → setupsOf 0), last, "New" till
   badge_ends_on; film + photos in 5 days; own release (film); after paying: family name, people (+$75 over 5),
   who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
-- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
-  /es price line: "Traslado gratis hasta 30 millas…" (30 free mi, then $1.50/mi).
+- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review. 30 free mi, then $1.50/mi.
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): the $50 first; after paying, the same page asks home + ages (required) + backdrops, each a form;
   saves rebuild the Outlook event; owner email/text name the new order.

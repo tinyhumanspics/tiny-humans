@@ -3,6 +3,12 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 29, 2026: the photo release asks Yes or No on every choice
+
+In lib/waiver/text.ts (`ES`, `FAMILY_ES`, `LIFESTYLE_ES`): the buttons "Sí" / "No"; under the choices "Si respondes No a
+todas, tus fotos se quedan privadas."; what's missing "un Sí o un No en cada opción"; the fine print now says "solo en los
+lugares donde respondí Sí arriba" (was "que marqué").
+
 ## Owner, Nov 29, 2026: Tiny Life at Home (bundle, add-on, family form, release)
 
 The bundle's own Spanish is in /admin → Pricing → Tiny Life at Home (Spanish): name "Tiny Life at Home" (brand), label

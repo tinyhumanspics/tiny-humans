@@ -52,12 +52,15 @@ describe("family photo release", () => {
     expect(waiverKindOf("Family photo and video release v1 (draft, Nov 2026)")).toBe("family");
     expect(waiverKindOf("Photo and video release v1 (draft, Nov 2026)")).toBe("baby");
     expect(sig.safeParse("Family photo and video release v1 (draft, Nov 2026)").success).toBe(false);
+    // v2 signatures (tick boxes, until Nov 29) too
+    expect(waiverKindOf("Family photo and video release v2 (draft, Nov 2026)")).toBe("family");
+    expect(sig.safeParse("Family photo and video release v2 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v2's family wording is pinned: changing it needs a new FAMILY_WAIVER_VERSION", () => {
+  test("v3's family wording is pinned (a Yes or No on each choice): changing it needs a new FAMILY_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "family"), waiverWords("es", "family")]);
-    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v2 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"abb5fd95e18a1837"`);
+    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v3 (draft, Nov 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"57d0e2dc01b97f9d"`);
   });
 });
 
@@ -81,11 +84,14 @@ describe("the Tiny Life at Home release (owner, Nov 28): the family release plus
     expect(waiverVersionFor("lifestyle")).toBe(LIFESTYLE_WAIVER_VERSION);
     expect(signSchema.shape.version.safeParse(LIFESTYLE_WAIVER_VERSION).success).toBe(true);
     expect(usesSummary({ film: true, btsPhotos: true })).toBe("BTS photos, Tiny movie");
+    // v1 (tick boxes, Nov 28–29) stays Tiny Life, but a v1 form can't be submitted now
+    expect(waiverKindOf("Tiny Life at Home photo and video release v1 (draft, Nov 2026)")).toBe("lifestyle");
+    expect(signSchema.shape.version.safeParse("Tiny Life at Home photo and video release v1 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v1's Tiny Life wording is pinned: changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
+  test("v2's Tiny Life wording is pinned (a Yes or No on each choice): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "lifestyle"), waiverWords("es", "lifestyle")]);
-    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v1 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"f6ea35d90db77e28"`);
+    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v2 (draft, Nov 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"8762912fe8fad44a"`);
   });
 });

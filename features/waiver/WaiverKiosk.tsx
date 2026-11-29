@@ -8,10 +8,11 @@ import { waiverApi, WaiverApiError } from "@/lib/waiver/client";
 import { fillWords, waiverSnapshot, waiverVersionFor, waiverWords, WAIVER_USES, type WaiverLanguage, type WaiverUse, type WaiverUses } from "@/lib/waiver/text";
 import type { WaiverContext } from "@/lib/waiver/types";
 import SignaturePad, { type SignaturePadHandle } from "./SignaturePad";
-import WaiverPaper from "./WaiverPaper";
+import WaiverPaper, { YesNo } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
-const NONE = Object.fromEntries(WAIVER_USES.map((k) => [k, false])) as WaiverUses;
+/** Each choice starts unanswered: the parent taps Yes or No on every one (owner, Nov 29). */
+type Answers = Partial<Record<WaiverUse, boolean>>;
 /** A signature needs more than a dot or a tap. */
 const MIN_INK = 12;
 
@@ -25,8 +26,8 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
   const [ctx, setCtx] = useState<WaiverContext | null>(null);
   const [problem, setProblem] = useState<{ kind: "signedOut" | "notReady" | "error"; text: string } | null>(null);
   const [lang, setLang] = useState<WaiverLanguage>("en");
-  const [uses, setUses] = useState<WaiverUses>(NONE);
-  const [firstNameOk, setFirstNameOk] = useState(false);
+  const [uses, setUses] = useState<Answers>({});
+  const [firstNameOk, setFirstNameOk] = useState<boolean | undefined>(undefined);
   const [name, setName] = useState("");
   const [rel, setRel] = useState<"parent" | "guardian">("parent");
   const [agree, setAgree] = useState(false);
@@ -85,7 +86,8 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
   }
 
   const nothing = !WAIVER_USES.some((k) => uses[k]);
-  const missing = [name.trim().length < 2 && words.mName, !agree && words.mAgree, ink < MIN_INK && words.mSign].filter((m): m is string => Boolean(m));
+  const unanswered = snapshot.uses.some((u) => uses[u.key] === undefined) || (snapshot.firstName !== null && firstNameOk === undefined);
+  const missing = [unanswered && words.mChoices, name.trim().length < 2 && words.mName, !agree && words.mAgree, ink < MIN_INK && words.mSign].filter((m): m is string => Boolean(m));
 
   if (ctx.status === "cancelled") {
     return (
@@ -146,8 +148,8 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
         reference: ctx.reference,
         version: waiverVersionFor(ctx.kind),
         language: lang,
-        uses,
-        firstNameOk: snapshot.firstName ? firstNameOk : false,
+        uses: Object.fromEntries(WAIVER_USES.map((k) => [k, uses[k] === true])) as WaiverUses,
+        firstNameOk: snapshot.firstName ? firstNameOk === true : false,
         signerName: name.trim(),
         relationship: rel,
         agree: true,
@@ -185,17 +187,14 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
           snapshot={snapshot}
           choices={
             <>
-              <button type="button" className={css.paperButton} onClick={() => setUses({ ...NONE, ...Object.fromEntries(snapshot.uses.map((u) => [u.key, true])) })}>
+              <button type="button" className={css.paperButton} onClick={() => setUses(Object.fromEntries(snapshot.uses.map((u) => [u.key, true])))}>
                 {words.yesAll}
               </button>
               <ul className={css.choices}>
                 {snapshot.uses.map((u) => (
-                  <li key={u.key}>
-                    <label className={css.choice}>
-                      <input type="checkbox" className={css.tick} checked={uses[u.key]} onChange={(e) => setUse(u.key, e.target.checked)} />
-                      <span>{u.label}</span>
-                    </label>
-                  </li>
+                  <YesNo key={u.key} id={`w-use-${u.key}`} value={uses[u.key]} onChange={(on) => setUse(u.key, on)} yes={words.yes} no={words.no} missing={tried && uses[u.key] === undefined}>
+                    {u.label}
+                  </YesNo>
                 ))}
               </ul>
               <p className={css.paperHint}>{snapshot.noneHint}</p>
@@ -204,12 +203,9 @@ export default function WaiverKiosk({ reference }: { reference: string }) {
           firstName={
             snapshot.firstName && (
               <ul className={css.choices}>
-                <li>
-                  <label className={css.choice}>
-                    <input type="checkbox" className={css.tick} checked={firstNameOk} onChange={(e) => setFirstNameOk(e.target.checked)} />
-                    <span>{snapshot.firstName.label}</span>
-                  </label>
-                </li>
+                <YesNo id="w-first-name" value={firstNameOk} onChange={setFirstNameOk} yes={words.yes} no={words.no} missing={tried && firstNameOk === undefined}>
+                  {snapshot.firstName.label}
+                </YesNo>
               </ul>
             )
           }
