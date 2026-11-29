@@ -923,7 +923,7 @@ function sessionBlock(s, i) {
   return `<section class="session" id="s-${s.id}" data-tabsec>
     <p class="kicker">${s.kind === "styled" ? "No booking" : "Shoot " + (i + 1)} · ${fmt(s.start)}${s.kind === "booking" ? " to " + fmt(s.end) : ""}</p>
     <h2 class="sessName">${esc(s.family)}</h2>
-    <p class="addr">${s.city ? esc(s.city) + ` · <a href="https://maps.google.com/?q=${encodeURIComponent(s.city)}" target="_blank" rel="noopener">Map</a>` : ""}${b ? " · " + esc(b.name) : ""}${s.ref ? ` · <span class="ref">${esc(s.ref)}</span>` : ""}</p>
+    <p class="addr">${s.city ? esc(s.city) + ` · <a href="https://maps.apple.com/?q=${encodeURIComponent(s.city)}" target="_blank" rel="noopener">Map</a>` : ""}${b ? " · " + esc(b.name) : ""}${s.ref ? ` · <span class="ref">${esc(s.ref)}</span>` : ""}</p>
     ${waiverLine(s)}
     ${s.backdrops.length ? `<div class="swatches" aria-label="Backdrops they picked">${s.backdrops.map((x) => `<span class="sw"><i style="background:${BACKDROPS[x].color}"></i>${BACKDROPS[x].name}</span>`).join("")}</div>` : ""}
     ${s.said || s.pick ? `<div class="note"><h3 class="noteH">${s.kind === "styled" ? "The idea" : "What the family asked for"}</h3>${s.said ? `<p>${esc(s.said)}</p>` : ""}

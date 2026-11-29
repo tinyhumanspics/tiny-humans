@@ -64,7 +64,7 @@ const MORALES: ShootDetail = {
     notes: "Sofia sleeps best right after her 9:00 feed.",
     address: "1500 Bay Rd, Miami Beach, FL 33139",
     city: "Miami Beach",
-    mapUrl: "https://www.google.com/maps/search/?api=1&query=1500%20Bay%20Rd",
+    mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd",
     deposit: null,
   },
   inspoTitle: "Inspo for Sofia",

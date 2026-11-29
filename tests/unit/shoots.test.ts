@@ -13,7 +13,7 @@ import {
 } from "@/lib/shoots/from-bookings";
 import { bookingKeyOf, daySheetHref, referenceOfKey } from "@/lib/shoots/keys";
 import { clock, dayLabel, inspoCounts, plural, todayMiami, tomorrowMiami } from "@/lib/shoots/format";
-import { normalizeLink, platformOf } from "@/lib/shoots/links";
+import { mapHref, mapsHref, normalizeLink, platformOf } from "@/lib/shoots/links";
 import { DEFAULT_BRING_SECTIONS, linesOf } from "@/lib/shoots/lists";
 import { sunsetOn } from "@/lib/shoots/sunset";
 import { addonKey, backdropKey, bringLists, dayKeys, extraKey, hashText, inspoKey, progressOf, sectionItemKey, TICK_KEY } from "@/lib/shoots/ticks";
@@ -82,7 +82,7 @@ describe("shoots: what a booking feeds in", () => {
       babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)" }],
       backdrops: [{ id: "cream", name: "Cream", color: "#efe3cc" }],
       notes: "Sofia sleeps best right after her 9:00 feed.",
-      mapUrl: "https://www.google.com/maps/search/?api=1&query=1500%20Bay%20Rd%2C%20Miami%20Beach%2C%20FL%2033139",
+      mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd%2C%20Miami%20Beach%2C%20FL%2033139",
       deposit: { status: "paid", amountCents: 5000 },
     });
     expect(bundleLine(f)).toBe("Our Little Story · 2 h · 2 backdrops");
@@ -162,6 +162,13 @@ describe("shoots: folder view", () => {
     const d = shootDetail(null, { id: IDS[0], kind: "styled", date: "2026-11-19", startTime: "15:00", place: "Our place", title: "First Christmas set test", tabLabel: "Christmas set", said: null, confirm: [], bringExtra: [] }, []);
     expect(d).toMatchObject({ key: IDS[0], kind: "styled", bundleLine: null, inspoTitle: "Inspo for the set", whoLine: "No baby: just the set", place: "Our place", said: "" });
     expect([{ start: null, title: "B" }, { start: "13:00", title: "A" }, { start: "09:00", title: "C" }].sort(byStart).map((s) => s.title)).toEqual(["C", "A", "B"]);
+  });
+});
+
+describe("shoots: map links open Apple Maps (owner, Nov 29)", () => {
+  test("directions to a home, and a plain map pin", () => {
+    expect(mapsHref("1500 Bay Rd, Miami Beach, FL 33139")).toBe("https://maps.apple.com/?daddr=1500%20Bay%20Rd%2C%20Miami%20Beach%2C%20FL%2033139");
+    expect(mapHref("Miami Beach")).toBe("https://maps.apple.com/?q=Miami%20Beach");
   });
 });
 

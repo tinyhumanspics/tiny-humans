@@ -50,11 +50,10 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from the English on save (owner marketing text, never family data) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases: never edited or deleted (new words = new version); sibling bundles get the family one; v2 + BTS photos (no faces); v3 Yes/No on each (11-29) · owner
+- 2026-11-11 · Signed releases: never edited or deleted (new words = new version); sibling bundles get the family one; v2 BTS, no faces; v3 Yes/No (11-29) · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-13 · Customer wording never says we're shooting elsewhere; a closed day is "not available" · owner
-- 2026-11-19 · Leads open on Confirmed; Past after 10 days; emails log · owner
-- 2026-11-19 · DMs: prefilled booking link · owner
+- 2026-11-19 · Leads open on Confirmed; Past after 10 days; emails log; DMs: prefilled booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
 - 2026-11-20 · Day-before "Before we arrive"; photo extras (RAW too); edits in 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
@@ -64,5 +63,6 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-25 · Reminders: looks, backdrop ask; dashboard For/During month · owner
 - 2026-11-21 · Seasonal boxes cut (#26), /admin one 11-28 · Carlos
 - 2026-11-29 · Tiny Life: no backdrops, last, "New" 30 d, own release; add-on +45 min; >5 people +$75 · owner
+- 2026-11-29 · Directions/Map links: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at session end (11-28) · owner

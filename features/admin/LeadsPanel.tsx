@@ -1076,8 +1076,6 @@ function DepositLinkPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi;
   );
 }
 
-/** Google Maps search link (opens the Maps app on a phone): https://developers.google.com/maps/documentation/urls/get-started */
-
 /** Payment: status + the booking's payment link (never expires) to text, copy or email — before or after the session. */
 function PaymentPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onUpdated: (l: Lead) => void }) {
   const p = lead.after!.payment;

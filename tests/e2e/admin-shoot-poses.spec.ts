@@ -117,7 +117,7 @@ const shoot: ShootDetail = {
     durationMinutes: 120, parentName: "Maria Morales", defaultTitle: "The Morales family", defaultTabLabel: "Morales", bundleName: "Our Little Story",
     backdropsAllowed: 2, people: "Baby only", siblings: false, babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)", gender: null }], family: [],
     backdrops: [], addons: [], pick: null, notes: null,
-    address: "1500 Bay Rd, Miami Beach, FL 33139", city: "Miami Beach", mapUrl: "https://www.google.com/maps/search/?api=1&query=1500%20Bay%20Rd", deposit: null,
+    address: "1500 Bay Rd, Miami Beach, FL 33139", city: "Miami Beach", mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd", deposit: null,
   },
   inspoTitle: "Inspo for Sofia", whoLine: "Sofia, newborn (0–2 weeks)", said: "", saidFromBooking: false,
   confirm: [], autoConfirm: [], bringExtra: [], inspo: [], sections: [],

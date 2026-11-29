@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "@/features/admin/Admin.module.css";
 import { cn } from "@/lib/cn";
 import { clock, dayParts, plural } from "@/lib/shoots/format";
+import { mapHref } from "@/lib/shoots/links";
 import { daySectionId as sectionId } from "@/lib/shoots/keys";
 import { inspoKey, poseKey, progressOf } from "@/lib/shoots/ticks";
 import type { BringLine, InspoItem, ShootDetail, SignaturePose } from "@/lib/shoots/types";
@@ -217,7 +218,7 @@ function ShootBlock({
   onView: (photos: LightboxPhoto[], index: number, keyOf?: (photoId: string) => string) => void;
 }) {
   const b = s.booking;
-  const mapUrl = b?.mapUrl ?? (s.place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.place)}` : null);
+  const mapUrl = b?.mapUrl ?? (s.place ? mapHref(s.place) : null);
   // twins and family shoots: everyone listed, and the shots in sections by who's in them
   const people = peopleOf(b);
   const sectionsFor = (items: InspoItem[]) => (picksWho(people) && items.some((i) => i.who.length) ? groupByWho(items, people) : null);

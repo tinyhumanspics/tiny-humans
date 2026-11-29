@@ -40,5 +40,11 @@ export function platformOf(link: string): string | null {
   return PLATFORMS.find(([re]) => re.test(host))?.[1] ?? host;
 }
 
-/** Google Maps search link (opens the Maps app on a phone), as in /admin → Leads. */
-export const mapsHref = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+/**
+ * Apple Maps directions to an address (owner, Nov 29: Apple Maps, not Google): the https form opens the Maps app on an
+ * iPhone and maps.apple.com on a computer. https://developer.apple.com/library/archive/featuredarticles/iPhoneURLScheme_Reference/MapLinks/MapLinks.html
+ */
+export const mapsHref = (address: string) => `https://maps.apple.com/?daddr=${encodeURIComponent(address)}`;
+
+/** Apple Maps pin for a place, no route (a plain "Map" link). */
+export const mapHref = (place: string) => `https://maps.apple.com/?q=${encodeURIComponent(place)}`;
