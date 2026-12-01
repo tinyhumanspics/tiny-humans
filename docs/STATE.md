@@ -1,25 +1,24 @@
-# State (Nov 29, 2026: Tiny Life at Home + add-on live; brief 05b built)
+# State (Nov 30, 2026: reviews slide 2 at a time; travel stays ZIP-only)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
-- Owner (Nov 23–29): intro each home load; Shoots: Signature poses, Family photos; bundle looks on cards + /book;
+- Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks on cards + /book;
   prop ideas; dashboard For/During month, Coming up buttons, email problems list. Cream +
   Wooden retired; Blue Aura navy; darkGreen = Sage. Release v3: BTS photos (no faces), Yes/No on each
   choice, signed before we leave; Terms + Privacy promise it (nothing posted without consent).
-  Pricing: Quick changes (save all). Edits in 3–5 days (was 72 h). Bundle cards: same height, 4 in a row
-  ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=); "Email the extras link"
-  (reopens the page); "New release to sign" link (/waiver/sign) when the release changed since they signed (keep it).
-  Directions / Map links open Apple Maps.
+  Pricing: Quick changes (save all). Edits in 3–5 days. Bundle cards: same height, 4 in a row
+  ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=); "Email the extras link";
+  "New release to sign" link (/waiver/sign) when the release changed since they signed (keep it). Apple Maps links.
+- Reviews (home, /es, ad page): 2 per slide (stacked on phones), swipe or arrows + dots; 6 newest picked.
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops (feature → setupsOf 0), last, "New" till
-  badge_ends_on; film + photos in 5 days; own release; after paying: family name, people (+$75 over 5),
-  who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
-- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review. 30 free mi, then $1.50/mi.
+  badge_ends_on; film + photos in 5 days; own release; after paying: family name, people (+$75 over 5), who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
+- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
+- Travel: ZIP estimate only (owner won't show a map service's logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): $50 first; then the same page asks home + ages (required) + backdrops; saves rebuild
-  the Outlook event; owner email/text name the new order. Reminders ask for home + ages until saved.
-- Leads carry `lead_source` (website / booking_link) to CAPI, Pixel and its log line.
+  the Outlook event. Reminders ask for home + ages until saved.
 
 ## Next
 - 05b acceptance: measure the 4 first screens at 390 × 664 (10% Christmas Offer till Dec 21).
@@ -30,8 +29,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   4–9 px to spare, re-measure after copy or bundle changes.
 
 ## Waiting on owner (Carlos)
-- Adrian, /admin → Pricing (05b owner steps 1–2): new bundle prices/hours/photos; Spanish features.
-- Spanish review: docs/spanish-review.md (Adrian or Alondra), newest first.
+- Adrian: /admin → Availability → Travel: Free miles 25 → 20, Save. /admin → Pricing (05b steps 1–2).
+- Spanish review: docs/spanish-review.md, newest first.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Dec 10 booking's address: their link/Prepare page, or an /admin "Edit address" (owner picks).
