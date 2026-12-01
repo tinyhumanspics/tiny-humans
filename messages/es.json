@@ -1357,7 +1357,12 @@
     "rating": "Calificación: {rating} de 5",
     "signature": "— {name}",
     "more": "Leer más",
-    "less": "Ver menos"
+    "less": "Ver menos",
+    "carousel": "carrusel",
+    "slide": "diapositiva",
+    "slideOf": "{n} de {total}",
+    "previous": "Reseñas anteriores",
+    "next": "Más reseñas"
   },
   "pay": {
     "reserved": {

@@ -2,25 +2,72 @@
    side padding. */
 .section { padding-top: clamp(56px, 9vw, 110px); }
 
-/* Centered rows: 1 card per row on phones, 2 on tablets, 3 on desktops (2 + 2 for four reviews). Cards don't grow,
-   so a short last row keeps the same card width and sits in the middle. */
-.list {
+/* Slides of two reviews (owner, Nov 30): side by side from 700 px, stacked on phones. With more than two reviews the
+   slides sit in one row that swipes sideways, one slide at a time; arrows and dots below move between them. The row
+   takes the height of the slide on screen (set in Reviews.tsx). The slide padding keeps the tilted chalk frames from
+   being clipped by the row's edges. */
+.track {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar { display: none; }
+.slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: clamp(26px, 3.4vw, 36px);
+  padding: 8px 6px 10px;
 }
-.item { flex: 0 1 100%; max-width: 620px; }
+@media (prefers-reduced-motion: no-preference) {
+  .track { transition: height 0.3s ease; }
+}
+.item { width: 100%; max-width: 620px; }
 @media (min-width: 700px) {
-  .item { flex-basis: calc(50% - 18px); }
-  .list[data-count="1"] .item { flex-basis: 100%; }
+  .slide { flex-direction: row; align-items: stretch; justify-content: center; }
+  .slide[data-count="2"] .item { flex: 1 1 0; }
 }
-@media (min-width: 1024px) {
-  .list:not([data-count="1"], [data-count="2"], [data-count="4"]) .item { flex-basis: calc(33.333% - 24px); max-width: none; }
+
+.controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--chalk-white);
+  cursor: pointer;
 }
+.arrow:hover:not(:disabled) { color: var(--sun-yellow); }
+.arrow:disabled { opacity: 0.25; cursor: default; }
+.dots { display: flex; }
+.dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.dot span { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--chalk-muted); }
+.dot[aria-current="true"] span { background: var(--sun-yellow); border-color: var(--sun-yellow); }
+.arrow:focus-visible,
+.dot:focus-visible { outline: 2px solid var(--sun-yellow); outline-offset: 2px; border-radius: 8px; }
 
 /* a little hand-pinned tilt, like the photographers' box */
 .card { height: 100%; padding: 24px 24px 22px; rotate: 0.4deg; --chalkbox-opacity: 0.8; }

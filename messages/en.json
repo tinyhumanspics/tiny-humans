@@ -1357,7 +1357,12 @@
     "rating": "Rated {rating} out of 5",
     "signature": "— {name}",
     "more": "Read more",
-    "less": "Show less"
+    "less": "Show less",
+    "carousel": "carousel",
+    "slide": "slide",
+    "slideOf": "{n} of {total}",
+    "previous": "Previous reviews",
+    "next": "More reviews"
   },
   "pay": {
     "reserved": {

@@ -3,6 +3,15 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Nov 30, 2026: reviews slider buttons (home page, ad page)
+
+| Key | English | Spanish |
+|---|---|---|
+| `reviewsSection.next` | More reviews | Más reseñas |
+| `reviewsSection.previous` | Previous reviews | Reseñas anteriores |
+| `reviewsSection.slideOf` | {n} of {total} | {n} de {total} |
+| `reviewsSection.carousel`, `.slide` (screen readers only) | carousel, slide | carrusel, diapositiva |
+
 ## Owner, Nov 29, 2026: Terms and Privacy promise the photo release (legal wording, owner-approved)
 
 | Key | Spanish |
