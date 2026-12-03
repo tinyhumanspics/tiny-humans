@@ -3,7 +3,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Booking path
 - 2026-11-14 · One booking path: /book (+ /es); every page, ad, menu and "Not born yet?" link goes there · Carlos
-- 2026-11-14 · /book: When (day + time or due date; bundle preselected; twins) → Your details (name, mobile, email, ZIP; consent unticked) → Request sent · Carlos
+- 2026-11-14 · /book: When (day + time or due date; bundle preselected; twins) → details (name, mobile, email, ZIP; consent unticked) → sent · Carlos
 - 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
 - 2026-11-14 · A "Baby is here" request holds its slot 12 h; once confirmed, the 48 h hold and pay link take over · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, the parent chooses a refund or a later session · Carlos
@@ -16,14 +16,14 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Delete what the new path leaves unused · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
 - 2026-11-14 · "Questions? Text us" (sms:): a secondary link that fires Contact, not a booking path · Carlos
-- 2026-11-21 · /book bundles: radio group, a row each on phones, "Most loved" badge on the border; screen 2 is a form · Carlos
+- 2026-11-21 · /book bundles: radio rows on phones, "Most loved" badge on the border; screen 2 a form · Carlos
 - 2026-11-21 · Ad page: no menu (plain logo, EN | ES only); no eyebrows on public pages · Carlos
 
 ## Tracking
 - 2026-11-14 · Meta's checkout-start event retired: nothing fires when /book opens · Carlos
 - 2026-11-14 · Lead fires when a request is saved (browser + CAPI, shared event_id, once per person per 30 d); optimized for · Carlos
-- 2026-11-14 · Requests save full attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA); bookings link to it · Carlos
-- 2026-11-14 · Schedule = the booking event: pay-link deposit paid or owner marks booked; reuses request match data · Carlos
+- 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA); bookings link to it · Carlos
+- 2026-11-14 · Schedule = booking: pay-link deposit paid or owner marks booked; reuses request match data · Carlos
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
 
 ## Offer
@@ -40,7 +40,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
-- 2026-11-14 · Admin: 5 screens (Today/This week, Requests, Availability, Prices, Settings + theme picker) · Carlos
+- 2026-11-14 · Admin: 5 screens (Today/Week, Requests, Availability, Prices, Settings + theme) · Carlos
 - 2026-11-14 · Tailwind v4 migration, tokens first, after the cuts · Carlos
 - 2026-11-14 · Texting stays manual until a business line, carrier registration and lawyer-OK consent · Carlos
 - 2026-11-14 · Spanish stays live; fix the /es defects · Carlos
@@ -67,4 +67,5 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-29 · Tiny Life: no backdrops, last, "New" 30 d, own release; add-on +45 min; >5 people +$75 · owner
 - 2026-11-29 · Directions/Map links: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
-- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release signed at the end (11-28), in Terms + Privacy (11-29) · owner
+- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release at the end (11-28), in Terms + Privacy (11-29) · owner
+- 2026-12-03 · Top photo 3:2 everywhere, /admin preview too · owner

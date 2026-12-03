@@ -1,4 +1,4 @@
-# State (Nov 30, 2026: reviews slide 2 at a time; travel stays ZIP-only)
+# State (Dec 3, 2026: top photo 3:2 on every screen)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -14,7 +14,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Reviews (home, /es, ad page): 2 per slide (stacked on phones), swipe or arrows + dots; 6 newest picked.
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops (feature → setupsOf 0), last, "New" till
   badge_ends_on; film + photos in 5 days; own release; after paying: family name, people (+$75 over 5), who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
-- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 200 px photo, 2-line review.
+- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2 everywhere.
 - Travel: ZIP estimate only (owner won't show a map service's logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): $50 first; then the same page asks home + ages (required) + backdrops; saves rebuild
@@ -25,11 +25,11 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Then wait for Carlos's updated brief 06 (+ pre-render/page speed).
 
 ## First phone screen at 390 × 664 (iPhone WebKit, production)
-- Nov 24: /book month header ~750 from the menu, ~640 from a card. Ad page 660 (/es) / 660; /book 655 / 635:
-  4–9 px to spare, re-measure after copy or bundle changes.
+- Nov 24: /book month header ~750 from the menu, ~640 from a card; /book 655 / 635: re-measure after changes.
+- Dec 3: 3:2 photo (260 px): first screen ends after the price line (owner OK).
 
 ## Waiting on owner (Carlos)
-- Adrian: /admin → Availability → Travel: Free miles 25 → 20, Save. /admin → Pricing (05b steps 1–2).
+- Adrian: /admin → Pricing (05b steps 1–2).
 - Spanish review: docs/spanish-review.md, newest first.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
