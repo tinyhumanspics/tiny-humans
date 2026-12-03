@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
  * picture, where it comes from, a few tags and one button. "Edit" opens everything else in a dialog: replace, remove,
  * the section tools (`children`), the words under/for the photo and their Spanish (filled in for the owner).
  */
-export default function MediaSlot({ name, groupLabel, custom, inherited, inheritedLabel, inheritedNote, note, round, builtIn, busy, onReplace, onReset, onDetails, resetLabel = "Use built-in picture", captions = true, spanishLive = false, tags, children }: {
+export default function MediaSlot({ name, groupLabel, custom, inherited, inheritedLabel, inheritedNote, note, round, wide, builtIn, busy, onReplace, onReset, onDetails, resetLabel = "Use built-in picture", captions = true, spanishLive = false, tags, children }: {
   name: string; groupLabel: string; custom: PortfolioPhoto | null; builtIn: PortfolioPhoto | null; busy: boolean;
   /** The Original theme's picture for this slot (shown when this theme has none). */
   inherited?: PortfolioPhoto | null; inheritedLabel?: string;
@@ -21,6 +21,8 @@ export default function MediaSlot({ name, groupLabel, custom, inherited, inherit
   inheritedNote?: string;
   /** Round preview (the email shows this photo as a circle). */
   round?: boolean;
+  /** 3:2 preview (the big top photo shows in that shape on every screen). */
+  wide?: boolean;
   onReplace: (e: ChangeEvent<HTMLInputElement>) => void; onReset: () => void; onDetails: (p: PortfolioPhoto) => void; resetLabel?: string;
   /** Show the caption field (pictures in "Little moments" show a caption under the photo). */
   captions?: boolean;
@@ -40,7 +42,7 @@ export default function MediaSlot({ name, groupLabel, custom, inherited, inherit
   return (
     <div className={styles.slot}>
       <p className={cn(styles.slotName, "chalk-soft")}>{name}</p>
-      <div className={cn(styles.slotThumb, round && styles.slotThumbRound)}>
+      <div className={cn(styles.slotThumb, round && styles.slotThumbRound, wide && styles.slotThumbWide)}>
         {shown ? <Image src={shown.src} alt={shown.alt} fill sizes="220px" style={{ objectFit: "cover" }} unoptimized={shown.src.startsWith("data:")} /> : null}
         {busy && <span className={cn(styles.slotBusy, "chalk-soft")}>Saving…</span>}
       </div>
@@ -59,7 +61,7 @@ export default function MediaSlot({ name, groupLabel, custom, inherited, inherit
       {open && shown && (
         <AdminDialog labelledBy={`${id}-t`} onClose={() => setOpen(false)} busy={busy}>
           <PhotoEditor
-            titleId={`${id}-t`} heading={`${groupLabel} · ${name}`} photo={shown} source={source} round={round} busy={busy} captions={captions}
+            titleId={`${id}-t`} heading={`${groupLabel} · ${name}`} photo={shown} source={source} round={round} wide={wide} busy={busy} captions={captions}
             canRemove={Boolean(custom)} resetLabel={resetLabel} groupLabel={groupLabel} name={name}
             onReplace={onReplace} onReset={() => { onReset(); setOpen(false); }}
             onSave={(p) => { onDetails(p); setOpen(false); }} onClose={() => setOpen(false)}>
@@ -72,8 +74,8 @@ export default function MediaSlot({ name, groupLabel, custom, inherited, inherit
 }
 
 /** The Edit dialog's content: the picture and its buttons, the section tools, then the words (English + Spanish). */
-function PhotoEditor({ titleId, heading, photo, source, round, busy, captions, canRemove, resetLabel, groupLabel, name, onReplace, onReset, onSave, onClose, children }: {
-  titleId: string; heading: string; photo: PortfolioPhoto; source: string; round?: boolean; busy: boolean; captions: boolean;
+function PhotoEditor({ titleId, heading, photo, source, round, wide, busy, captions, canRemove, resetLabel, groupLabel, name, onReplace, onReset, onSave, onClose, children }: {
+  titleId: string; heading: string; photo: PortfolioPhoto; source: string; round?: boolean; wide?: boolean; busy: boolean; captions: boolean;
   canRemove: boolean; resetLabel: string; groupLabel: string; name: string;
   onReplace: (e: ChangeEvent<HTMLInputElement>) => void; onReset: () => void; onSave: (p: PortfolioPhoto) => void; onClose: () => void; children?: ReactNode;
 }) {
@@ -89,7 +91,7 @@ function PhotoEditor({ titleId, heading, photo, source, round, busy, captions, c
     <div className={styles.photoEditor}>
       <h3 id={titleId} className={cn(styles.h3, "chalk")}>{heading}</h3>
       <div className={styles.photoEditorTop}>
-        <div className={cn(styles.photoEditorThumb, round && styles.slotThumbRound)}>
+        <div className={cn(styles.photoEditorThumb, round && styles.slotThumbRound, wide && styles.slotThumbWide)}>
           <Image src={photo.src} alt={photo.alt} fill sizes="240px" style={{ objectFit: "cover" }} unoptimized={photo.src.startsWith("data:")} />
         </div>
         <div className={styles.photoEditorButtons}>

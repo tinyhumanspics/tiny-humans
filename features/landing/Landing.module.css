@@ -6,13 +6,15 @@
 .text b { font-weight: 400; font-family: var(--font-chalk); color: var(--sun-yellow); }
 .centerCta { display: flex; justify-content: center; margin-top: 28px; }
 
-/* 1. hero: the photo first on phones (full width), beside the words on wide screens */
+/* 1. hero: the photo first on phones (full width), beside the words on wide screens. One 3:2 frame (a camera photo's
+   shape) on every screen (owner, Dec 3): the whole photo shows, and a computer shows the same crop as a phone. */
 .hero { padding: clamp(12px, 3vw, 48px) 0 0; }
 .heroGrid { display: grid; gap: 18px; align-items: center; }
-@media (min-width: 900px) { .heroGrid { grid-template-columns: 1fr 1.05fr; gap: 48px; } }
+@media (min-width: 900px) { .heroGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; } }
+@media (min-width: 1200px) { .heroGrid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
 .heroPhoto { position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: var(--chalkboard-dark); }
 @media (max-width: 899px) { .heroPhoto { margin-inline: calc(var(--gutter) * -1); border-radius: 0; } }
-@media (min-width: 900px) { .heroPhoto { order: 2; aspect-ratio: 4 / 5; } }
+@media (min-width: 900px) { .heroPhoto { order: 2; } }
 .heroImg { object-fit: cover; }
 .heroCopy { position: relative; }
 /* room on the right for the chalk drawing that sketches in beside this line (never on the letters) */
@@ -28,12 +30,11 @@
 .textUs { margin: 12px 0 0; font-size: 1.05rem; }
 .textLink { color: var(--cloud-blue); text-decoration: underline; text-decoration-style: wavy; text-underline-offset: 4px; }
 
-/* phones: a 200 px photo strip and tight spacing, so the photo, title, hero line, "Check dates", the price line and the
-   review excerpt fit the first screen at 390 × 664 (brief 05b). After the rules above so it wins. */
+/* phones: tight spacing, so the photo, title, hero line, "Check dates" and the price line fit the first screen at
+   390 × 664 (brief 05b; the photo grew from a 200 px strip to 3:2, owner Dec 3). After the rules above so it wins. */
 @media (max-width: 639px) {
   .hero { padding-top: 0; }
   .heroGrid { gap: 10px; }
-  .heroPhoto { aspect-ratio: auto; height: 200px; }
   .sub { margin-top: 8px; font-size: 1rem; line-height: 1.4; }
   .actions { margin-top: 12px; }
   .priceLine { margin-top: 8px; font-size: 0.95rem; line-height: 1.35; }

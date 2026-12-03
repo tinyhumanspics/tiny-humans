@@ -182,7 +182,7 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
 }
 
 function FixedPlaceholderGroup({ definition, kind, photos, inherited, inheritedNotes, inheritedLabel, themeId, busy, replace, setSlot }: {
-  definition: { label: string; where: string; slots: string[]; order?: number[] };
+  definition: { label: string; where: string; slots: string[]; order?: number[]; wide?: number[] };
   kind: "landing" | "about";
   photos: (PortfolioPhoto | null)[];
   /** The Original theme's pictures (shown in empty slots of other themes). */
@@ -208,6 +208,7 @@ function FixedPlaceholderGroup({ definition, kind, photos, inherited, inheritedN
             inheritedLabel={inheritedLabel}
             inheritedNote={inheritedNotes?.[i]}
             builtIn={null}
+            wide={definition.wide?.includes(i)}
             busy={busy === `${kind}-${i}`}
             onReplace={(e) => replace([kind, i], photos[i] ?? null, `${definition.label} · ${definition.slots[i]}`, e)}
             onReset={() => setSlot([kind, i], null, `${definition.label} · ${definition.slots[i]} removed. ${inheritedNotes?.[i] ? `${inheritedNotes[i]} again.` : inherited?.[i] ? `The ${inheritedLabel} theme's picture is showing again.` : "The placeholder is showing again."}`)}

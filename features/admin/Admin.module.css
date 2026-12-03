@@ -456,6 +456,9 @@
 .codeActions { display: flex; flex-wrap: wrap; gap: 6px; }
 a.smallButton { text-decoration: none; display: inline-flex; align-items: center; }
 .slotThumbRound { aspect-ratio: 1; max-width: 180px; border-radius: 50%; }
+/* the big top photo: the 3:2 frame the home page and the ad page show it in */
+.slotThumbWide { aspect-ratio: 3 / 2; }
+.photoEditorThumb.slotThumbWide { width: 225px; aspect-ratio: 3 / 2; }
 
 /* sign-in: Face ID / Touch ID (passkeys) */
 .loginOr { margin: 14px 0 0; text-align: center; color: var(--chalk-muted); font-size: 1rem; }

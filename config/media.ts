@@ -15,10 +15,12 @@ export const MEDIA_GROUPS = {
   },
   landing: {
     label: "Home Page and Ad Page",
-    where: `The same photos show on the home page and the ad page (/home-sweet-home): the big photo at the top (a real in-home newborn photo; a family's photo only with their signed release), one next to “${en.landing.why.title}” and one in “${en.landing.meet.title}”. Until you add one, the top photo is the first photo picked for the ad page in “Little moments”, and the other two use the matching About Us photo (“Behind the scenes”, “Adrian & Alondra”).`,
+    where: `The same photos show on the home page and the ad page (/home-sweet-home): the big photo at the top (a real in-home newborn photo; a family's photo only with their signed release; phones and computers show it in the same 3:2 shape as its preview here), one next to “${en.landing.why.title}” and one in “${en.landing.meet.title}”. Until you add one, the top photo is the first photo picked for the ad page in “Little moments”, and the other two use the matching About Us photo (“Behind the scenes”, “Adrian & Alondra”).`,
     // saved choices keep their place (index); `order` is how /admin lists them (the big top photo first)
     slots: ["Why at home", "Who's coming", "Big top photo"],
     order: [2, 0, 1],
+    /** Slots previewed in the 3:2 frame the site shows them in (the big top photo, owner Dec 3). */
+    wide: [2],
   },
   about: {
     label: "About Us Page",
