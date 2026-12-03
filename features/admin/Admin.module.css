@@ -402,7 +402,17 @@
 .sectionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .sectionTitle { margin: 0; font-family: var(--font-chalk); font-weight: 400; font-size: 1.35rem; color: var(--sun-yellow); overflow-wrap: anywhere; }
 .sectionActions { display: flex; flex-wrap: wrap; gap: 8px; }
-.slotTools { display: flex; gap: 8px; }
+.slotTools { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Little Moments: drag a picture by the handle in its top corner (mouse or finger) to a new place (owner, Dec 3) */
+.sortItem { position: relative; min-width: 0; }
+.dragHandle { position: absolute; top: -8px; right: -8px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; color: var(--sun-yellow); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dragHandle svg { width: 30px; height: 34px; padding: 6px 8px; fill: currentColor; border-radius: 8px; background: var(--chalkboard-dark); border: 1.5px solid color-mix(in srgb, var(--sun-yellow) 70%, transparent); }
+.dragHandle:hover svg { background: color-mix(in srgb, var(--sun-yellow) 22%, var(--chalkboard-dark)); }
+.dragHandleOff { opacity: 0.35; cursor: default; }
+/* the picture being carried: a solid lifted card above the others */
+.sortDragging { z-index: 10; cursor: grabbing; border-radius: 12px; background: var(--chalkboard-dark); box-shadow: 0 0 0 10px var(--chalkboard-dark), 0 18px 36px 10px rgba(0, 0, 0, 0.55); }
+.sortDragging .dragHandle { cursor: grabbing; }
+.sortTarget { outline: 3px dashed var(--sun-yellow); outline-offset: 5px; border-radius: 10px; }
 .slotTools > button { min-width: 44px; padding: 6px 10px; }
 .boxPick { margin: 0; min-height: 44px; display: flex; align-items: center; color: var(--sun-yellow); font-family: var(--font-chalk); font-size: 1.1rem; }
 .slotWarning { margin: 0; font-size: 0.95rem; }

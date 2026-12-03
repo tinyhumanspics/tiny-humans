@@ -34,7 +34,7 @@ export const MEDIA_GROUPS = {
   },
   sections: {
     label: "Portfolio Page (Little Moments)",
-    where: `The babies' photos on the Portfolio page (/portfolio), in this order. Families tap one to see it whole and can use it as the inspiration for their session. The ones you put “on the ad page” also show on the home page and the ad page.`,
+    where: `The babies' photos on the Portfolio page (/portfolio), in this order: new pictures go first (newest to oldest) until you move them. Families tap one to see it whole and can use it as the inspiration for their session. The ones you put “on the ad page” also show on the home page and the ad page.`,
     maxSections: 10,
     maxPhotos: 12,
     /** Pictures that can be picked for the ad landing page's gallery. */
