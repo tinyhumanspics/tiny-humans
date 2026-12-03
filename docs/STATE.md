@@ -1,4 +1,4 @@
-# State (Dec 3, 2026: top photo 3:2 on every screen)
+# State (Dec 3, 2026: top photo 3:2; photos newest first)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -12,10 +12,11 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=); "Email the extras link";
   "New release to sign" link (/waiver/sign) when the release changed since they signed (keep it). Apple Maps links.
 - Reviews (home, /es, ad page): 2 per slide (stacked on phones), swipe or arrows + dots; 6 newest picked.
+- /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops (feature → setupsOf 0), last, "New" till
   badge_ends_on; film + photos in 5 days; own release; after paying: family name, people (+$75 over 5), who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
-- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2 everywhere.
-- Travel: ZIP estimate only (owner won't show a map service's logo); brief 3 shelved: plan/shelved/*.patch.
+- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
+- Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): $50 first; then the same page asks home + ages (required) + backdrops; saves rebuild
   the Outlook event. Reminders ask for home + ages until saved.

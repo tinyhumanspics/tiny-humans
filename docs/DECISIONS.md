@@ -6,7 +6,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · /book: When (day + time or due date; bundle preselected; twins) → details (name, mobile, email, ZIP; consent unticked) → sent · Carlos
 - 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
 - 2026-11-14 · A "Baby is here" request holds its slot 12 h; once confirmed, the 48 h hold and pay link take over · Carlos
-- 2026-11-14 · Due-date $50: if the session can't happen, the parent chooses a refund or a later session · Carlos
+- 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
 - 2026-11-14 · /quick and /due-date (+ /es) retired, no redirects, code deleted · Carlos
 - 2026-11-15 · Due-date deposits pay at /pay?d=; Not born yet → /book?when=due · brief 04
 - 2026-11-21 · Ad page, home and /bundles: the same bundles (on in /admin), cheapest first · brief 05
@@ -29,7 +29,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 ## Offer
 - 2026-11-14 · Focus: in-home newborn sessions, bookable by due date; milestones later, for existing families · Carlos
 - 2026-11-14 · Three newborn tiers, middle "Most loved"; prices, hours, setups, photos in /admin; no % discounts · Carlos
-- 2026-11-14 · Service area: Miami first; travel across Florida to Orlando, fee shown before paying · Carlos
+- 2026-11-14 · Service area: Miami first; travel to Orlando, fee shown before paying · Carlos
 - 2026-11-29 · Travel fee: ZIP estimate only (map services need their logo); brief 3 shelved · owner
 - 2026-10-06 · Free return visit if the baby can't settle · owner
 - 2026-10-06 · FAQ safety: warm room, clean hands, no unsupported poses (composites), parent at arm's reach, no fragrance · owner
@@ -42,9 +42,9 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
 - 2026-11-14 · Admin: 5 screens (Today/Week, Requests, Availability, Prices, Settings + theme) · Carlos
 - 2026-11-14 · Tailwind v4 migration, tokens first, after the cuts · Carlos
-- 2026-11-14 · Texting stays manual until a business line, carrier registration and lawyer-OK consent · Carlos
+- 2026-11-14 · Texting manual until a business line, carrier registration and lawyer-OK consent · Carlos
 - 2026-11-14 · Spanish stays live; fix the /es defects · Carlos
-- 2026-11-14 · Seasonal themes: one data entry each (colors, logo overlay, hero photo), switched by hand · Carlos
+- 2026-11-14 · Seasonal themes: one data entry each (colors, logo, hero photo), switched by hand · Carlos
 - 2026-11-14 · Migrations run in the production build; a failure stops the deploy · brief 01
 - 2026-11-14 · Failure alerts + daily health email → ALERT_EMAIL (support@) · owner
 - 2026-10-15 · /admin: chalkboard design, no light/dark mode, no site footer (Nov 24) · owner
@@ -68,4 +68,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-29 · Directions/Map links: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-approved (no lawyer); release at the end (11-28), in Terms + Privacy (11-29) · owner
-- 2026-12-03 · Top photo 3:2 everywhere, /admin preview too · owner
+- 2026-12-03 · Top photo 3:2 everywhere; Little Moments newest first, drag to reorder · owner
