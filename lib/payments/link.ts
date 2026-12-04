@@ -62,6 +62,18 @@ export function extrasUrl(reference: string, locale: AppLocale = "en"): string |
 export const verifyExtrasLink = (reference: string, signature: string) => verify("extras-link:v1", reference, signature);
 
 /**
+ * The review form from the family's gallery (brief 09, owner OK Dec 4): /review?b=<booking reference>&s=<signature>,
+ * the "Loved your session?" card. The gallery email keeps its own one-time link (?t=); both open the same form. Its
+ * own purpose, so no other link opens it. A path: the gallery page links to it on the same site.
+ */
+export function reviewLinkPath(reference: string, locale: AppLocale = "en"): string | null {
+  if (!secret()) return null;
+  return `${localePath("/review", locale)}?${new URLSearchParams({ b: reference, s: signFor("review-link:v1", reference) })}`;
+}
+
+export const verifyReviewLink = (reference: string, signature: string) => verify("review-link:v1", reference, signature);
+
+/**
  * The parent's own copy of their signed photo and video release (owner, Nov 11): /waiver?w=<release id>&s=<signature>,
  * linked from the copy we email when they sign. Signed like the links above (its own purpose), so nobody can open
  * another family's release; it never expires.

@@ -10,6 +10,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   stage: "new",
   limit: { owner: null, bundle: 20, extras: 0, total: 20, full: false },
   watermark: true,
+  finalWatermark: true,
   sneakPeekSentAt: null,
   picksSentAt: null,
   picks: [],
@@ -202,4 +203,37 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
   await expect(page.getByRole("status")).toHaveText("Sent: their extra photos are ready.");
   await expect(page.getByText("Last sent Dec 6, 2026.", { exact: false })).toBeVisible();
   expect(sent).toEqual([{ reference: lead.reference, action: "deliver", email: true, cover: "F2", note: "Enjoy!" }, { reference: lead.reference, action: "extras-ready" }]);
+});
+
+test("3 · Deliver: the watermark until they pay (on by default), and a closed gallery says so with no buttons", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const finished = [{ id: "F1", name: "Mateo-1.jpg" }];
+  const fin = (deliveredAt: string | null, closesAt: string | null) => ({ count: 1, webUrl: null, photos: finished, coverId: null, note: null, deliveredAt, closesAt, extrasReadyAt: null, pending: 0 });
+  const editing = gallery({ stage: "editing", final: fin(null, null) });
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { on: boolean };
+    sent.push(body);
+    return route.fulfill({ json: { view: made(true, 36, { ...editing, finalWatermark: body.on }), lead } });
+  });
+  await openCard(page, made(true, 36, editing));
+  const mark = page.getByRole("checkbox", { name: "Watermark until they pay" });
+  await expect(mark).toBeChecked();
+  // the switch follows the server's answer (a controlled checkbox), so click rather than uncheck
+  await mark.click();
+  await expect(page.getByRole("status")).toHaveText("Watermark off: their photos show clean (downloads still wait until they pay).");
+  await expect(mark).not.toBeChecked();
+  expect(sent).toEqual([{ reference: lead.reference, action: "final-watermark", on: false }]);
+});
+
+test("3 · Deliver: a closed gallery (day 90) says when it closed, with nothing left to press", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const closed = gallery({ stage: "closed", final: { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt: null, pending: 0 } });
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await openCard(page, made(true, 36, closed));
+  await expect(page.getByText('Closed Mar 4, 2027 (90 days after Dec 4, 2026). They see "This gallery is closed" and how to reach you.')).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Watermark until they pay" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Email them: your extra photos are ready" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toHaveCount(0);
 });

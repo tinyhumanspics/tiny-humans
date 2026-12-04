@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb, isDatabaseConfigured } from "@/lib/db/client";
 import { bookings, reviews, type Booking, type Review } from "@/lib/db/schema";
+import { verifyReviewLink } from "@/lib/payments/link";
 import { AFTER_KINDS, findByEmailLink } from "@/lib/booking/after-session";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { internalNewReviewEmail } from "@/lib/email";
@@ -48,7 +49,7 @@ export async function getPublicReviews(): Promise<PublicReview[]> {
   }
 }
 
-/** Reviews families send from the link in the gallery email; kept per booking, picked for the website in /admin. */
+/** Reviews families send from the link in the gallery email (or their gallery's review card); kept per booking, picked for the website in /admin. */
 export interface ReviewInput {
   rating: number;
   body: string;
@@ -63,13 +64,21 @@ export const suggestedName = (parentName: string) => {
   return last ? `${first} ${last[0].toUpperCase()}.` : first;
 };
 
-async function bookingFor(token: string): Promise<Booking | null> {
-  const row = await findByEmailLink(token, [AFTER_KINDS.gallery]);
+/** Which link opened the form: the gallery email's one-time token, or the gallery's signed link (booking + signature). */
+export type ReviewKey = { token: string } | { reference: string; signature: string };
+
+async function bookingFor(key: ReviewKey): Promise<Booking | null> {
+  let row: Booking | null = null;
+  if ("token" in key) row = await findByEmailLink(key.token, [AFTER_KINDS.gallery]);
+  else if (verifyReviewLink(key.reference, key.signature)) {
+    const [hit] = await getDb().select().from(bookings).where(eq(bookings.bookingReference, key.reference)).limit(1);
+    row = hit ?? null;
+  }
   return row && row.status !== "cancelled" ? row : null;
 }
 
-export async function getReviewForm(token: string) {
-  const row = await bookingFor(token);
+export async function getReviewForm(key: ReviewKey) {
+  const row = await bookingFor(key);
   if (!row) return null;
   const [existing] = await getDb().select().from(reviews).where(eq(reviews.bookingId, row.id)).limit(1);
   return {
@@ -80,8 +89,8 @@ export async function getReviewForm(token: string) {
 }
 
 /** Saves (or updates) the family's review, then tells the studio. Returns false for an unknown link. */
-export async function saveReview(token: string, input: ReviewInput): Promise<boolean> {
-  const row = await bookingFor(token);
+export async function saveReview(key: ReviewKey, input: ReviewInput): Promise<boolean> {
+  const row = await bookingFor(key);
   if (!row) return false;
   const db = getDb();
   const [before] = await db.select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, row.id)).limit(1);

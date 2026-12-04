@@ -36,7 +36,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-12-04 · Own gallery replaces Pixieset (09, Settings switch): "Baby <name>" folders; deliver = Finished pictures, 90 d, downloads once paid · owner
+- 2026-12-04 · Own gallery replaces Pixieset (09): "Baby <name>" folders; Finished pictures, 90 d, paid downloads, logo till paid, review card · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos

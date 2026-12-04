@@ -4134,6 +4134,13 @@
           "notNull": true,
           "default": true
         },
+        "final_watermark": {
+          "name": "final_watermark",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "cover_item_id": {
           "name": "cover_item_id",
           "type": "text",

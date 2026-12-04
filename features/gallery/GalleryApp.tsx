@@ -246,6 +246,18 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   }, [id, locale]);
 
   if (!g) return error ? <Notice text={error} /> : <p className={cn(styles.loading, "chalk-soft")}>{m.loading}</p>;
+  if (g.stage === "closed")
+    return (
+      <section className={cn("container", styles.page)}>
+        <h1 className={cn(styles.title, "chalk")}>{g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily}</h1>
+        <p className={cn(styles.lead, "chalk-soft")}>{m.subClosed}</p>
+        <ChalkBox className={styles.msg} seed={53} wobble={2.4} strokeWidth={2.4}>
+          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.closedH}</h2>
+          <p>{fill(m.closedP, { date: g.closedOn ? new Date(g.closedOn).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" }) : "", email: site.contact.email ?? "" })}</p>
+        </ChalkBox>
+        <button type="button" className={styles.textLink} onClick={onSignOut}>{m.out}</button>
+      </section>
+    );
   if (g.final && !adding) return <Final g={g} final={g.final} m={m} locale={locale} onChange={setG} onAddMore={() => (setAdding(true), setTab("all"), scrollTo({ top: 0 }))} onSignOut={onSignOut} onSignedOut={onSignedOut} />;
 
   const sent = new Set(g.sent);

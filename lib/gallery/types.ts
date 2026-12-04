@@ -25,6 +25,8 @@ export interface AdminGalleryView {
   /** "Photos they can choose": the owner's number (null = the bundle's), the bundle's, extra photos bought, the total. */
   limit: { owner: number | null; bundle: number | null; extras: number; total: number; full: boolean };
   watermark: boolean;
+  /** "Watermark until they pay" in "3 · Deliver": the logo on the finished photos while the balance isn't paid. */
+  finalWatermark: boolean;
   sneakPeekSentAt: string | null;
   picksSentAt: string | null;
   /** Their picks (sent ones can't change until the owner unlocks them). */
@@ -81,6 +83,8 @@ export interface FamilyGalleryItem {
 export interface FamilyGallery {
   id: string;
   stage: FamilyStage;
+  /** When it closed (day 90 after delivery); only for a closed gallery, which shows no photos. */
+  closedOn: string | null;
   babyName: string | null;
   /** The parent's first name. */
   parentName: string;
@@ -116,6 +120,8 @@ export interface FamilyFinal {
   closesAt: string | null;
   /** Downloads unlock once paid. */
   paid: boolean;
+  /** The photos carry the logo (not paid yet, and the owner's switch is on): their URLs ask for the marked copy. */
+  marked: boolean;
   /** "Pay my balance" (the booking's payment page) while unpaid. */
   payUrl: string | null;
   favorites: string[];
@@ -125,6 +131,8 @@ export interface FamilyFinal {
   pendingHours: number | null;
   /** "Share with family": the view-only link while it's on. */
   link: string | null;
+  /** "Loved your session?": the booking's review form (signed link), and whether they already left a review. */
+  review: { url: string; done: boolean } | null;
 }
 
 /** /g/<token>: grandparents and family, view only. */
@@ -138,6 +146,8 @@ export type FamilyLinkView =
       note: string | null;
       coverId: string | null;
       closesAt: string | null;
+      /** Not paid yet (and the owner's switch is on): the photos carry the logo. */
+      marked: boolean;
       photos: { id: string; section: string | null }[];
       sections: string[];
     };

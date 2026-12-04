@@ -1,4 +1,4 @@
-# State (Dec 4, 2026: brief 09 sessions 1–3 on its branch)
+# State (Dec 4, 2026: brief 09 sessions 1–4 on its branch)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -19,23 +19,23 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
 ## In progress: brief 09 client gallery (branch feat/client-gallery, local, not pushed)
-- Sessions 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked
-  sneak peek, hearts up to the limit (+ extras), send → Their picks + owner email; card boxes.
-- Session 3 (0054): "3 · Deliver" from Finished pictures (cover, note, 90 days); final page: hearts, downloads
-  once paid, Share with family (/g/<token>, view only); "extras ready" email.
-- Next: session 4 (day-90 close, 7-day reminder, closed page, Terms). Preview: claude.ai/artifact/WeYgtR9K5CtB45dyLDJGim
+- 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked sneak peek,
+  hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
+  final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid
+  (Deliver switch), review card (/review?b=&s=), cron: "closes in 7 days" + day-90 close, Terms promise.
+- Next: owner reviews (claude.ai/artifact/X6k9PLVZpMTo2hn3tjsVLZ, :3100), then "push". Terms date = push day.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.
 
 ## Waiting on owner (Carlos)
 - Brief 09 at push: GALLERY_SESSION_SECRET in Vercel; OneDrive test = Make it now on a card.
-  Final-page review card (needs a signed review link): owner OK?
+  "Open 30 more days" button after day 90: owner OK?
 - Adrian: /admin → Pricing (05b steps 1–2).
-- Spanish review: docs/spanish-review.md, newest first.
+- Spanish review: docs/spanish-review.md.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
-- Dec 10 booking's address: their link/Prepare page, or an /admin "Edit address" (owner picks).
+- Dec 10 booking's address: their link/Prepare page, or an /admin "Edit address".
 - Policy words ("your baby sets the pace" in hero subs) → brief 06.
 - plan/OWNER-ACTIONS.md 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
 

@@ -5,7 +5,7 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", babyName: "Mateo", parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
+const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
   const state = { signedIn: false, picks: [] as string[], sent: false, bodies: [] as unknown[] };
@@ -130,11 +130,13 @@ const final: NonNullable<FamilyGallery["final"]> = {
   pending: 0,
   pendingHours: 72,
   link: null,
+  marked: true,
+  review: { url: "/review?b=TH-20261203-5925&s=signature", done: false },
 };
 
 async function deliveredServer(page: Page, paid: boolean) {
   const state = { favorites: [] as string[], link: null as string | null, downloads: [] as string[][] };
-  const delivered = () => ({ ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
+  const delivered = () => ({ ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "final" }] } }));
   await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: delivered() } }));
@@ -177,6 +179,11 @@ test("delivered, not paid yet: the cover and note, Pay my balance, downloads wai
 
   const wall = page.getByRole("list", { name: "Your photos" });
   await expect(wall.getByRole("listitem")).toHaveCount(3);
+  // not paid yet: every photo asks for the copy with the logo (owner, Dec 4)
+  await expect(wall.locator("img").first()).toHaveAttribute("src", /&w=1$/);
+  // "Loved your session?" (the review form, signed link)
+  await expect(page.getByRole("heading", { name: "Loved your session?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Leave a review" })).toHaveAttribute("href", "/review?b=TH-20261203-5925&s=signature");
   await page.getByRole("button", { name: "Favorite 1", exact: true }).click();
   await expect(page.getByRole("button", { name: "Favorite 1", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("tab", { name: "Favorites (1)" }).click();
@@ -217,6 +224,9 @@ test("delivered and paid: computers download one photo or a zip of the selected;
   await page.goto("/gallery");
   await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Pay my balance" })).toHaveCount(0);
+  // paid: clean photos (new URLs, so no marked copy comes from the browser's cache)
+  await expect(page.getByRole("list", { name: "Your photos" }).locator("img")).toHaveCount(3);
+  await expect(page.locator('img[src*="w=1"]')).toHaveCount(0);
   if (phone) {
     await page.getByRole("button", { name: "Save all to my phone" }).click();
     const sheet = page.getByRole("dialog", { name: "Save to your phone" });
@@ -250,4 +260,41 @@ test("a family link that was turned off (or never made) says so, and isn't index
   await expect(page.getByText("This link was turned off by the family.")).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator("#meta-pixel")).toHaveCount(0);
+});
+
+test("after day 90 the gallery is closed: no photos, the date and how to reach us", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "android-chrome", "Two browsers cover a message page");
+  const photoRequests: string[] = [];
+  await page.route("**/api/gallery/photo/**", (route) => (photoRequests.push(route.request().url()), route.fulfill({ status: 409, json: { error: "closed" } })));
+  await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "closed" }] } }));
+  await page.route(`**/api/gallery/${item.id}?*`, (route) =>
+    route.fulfill({ json: { gallery: { ...peek, stage: "closed", closedOn: "2027-03-04T18:00:00.000Z", limit: 0, choosing: false, photos: [], sections: [], final: null } } }),
+  );
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This gallery is closed" })).toBeVisible();
+  await expect(page.getByText("It closed on March 4, 2027. Need a photo? Write to us at hello@tinyhumans.photography.")).toBeVisible();
+  await expect(page.locator('img[src*="/api/gallery/photo/"]')).toHaveCount(0);
+  expect(photoRequests).toEqual([]);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Send my code" })).toBeVisible();
+});
+
+test("the gallery's review card opens the review form with its signed link (b + s), not the email's token", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "android-chrome", "Two browsers cover the form");
+  const asked: string[] = [];
+  const posted: unknown[] = [];
+  await page.route("**/api/review*", (route) => {
+    if (route.request().method() === "POST") return (posted.push(route.request().postDataJSON()), route.fulfill({ json: { ok: true } }));
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({ json: { firstName: "Maria", suggestedName: "Maria L.", review: null } });
+  });
+  await page.goto("/review?b=TH-20261203-5925&s=signature");
+  await expect(page.getByRole("heading", { name: "Maria, how was your session?" })).toBeVisible();
+  expect(asked).toEqual(["?b=TH-20261203-5925&s=signature"]);
+  await page.getByRole("radio", { name: "5 stars" }).check({ force: true });
+  await page.getByLabel("Tell us about your session").fill("Adrian and Alondra were wonderful.");
+  await page.getByRole("button", { name: "Send my review" }).click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toEqual({ b: "TH-20261203-5925", s: "signature", rating: 5, body: "Adrian and Alondra were wonderful.", displayName: "Maria L.", consentPublic: false });
 });

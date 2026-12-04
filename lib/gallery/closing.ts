@@ -1,0 +1,17 @@
+/** How long a delivered gallery stays open (brief 09) and when the "closes in 7 days" email goes out. No server imports. */
+
+/** The gallery stays open this long after the first delivery. */
+export const OPEN_DAYS = 90;
+/** "Your gallery closes in 7 days": sent once, this long before it closes. */
+export const REMIND_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+export const closesAtFor = (deliveredAt: Date) => new Date(deliveredAt.getTime() + OPEN_DAYS * DAY_MS);
+/** The moment from which the reminder is due for a gallery closing at `closesAt`. */
+export const remindFrom = (now: Date) => new Date(now.getTime() + REMIND_DAYS * DAY_MS);
+
+/**
+ * Closed: day 90 after delivery has passed (the daily check also marks it "closed"). No photos, downloads or changes
+ * after that, on the family's page and on the family link.
+ */
+export const isClosed = (g: { stage: string; closesAt: Date | null }, now = new Date()) => g.stage === "closed" || (g.stage === "final" && g.closesAt != null && g.closesAt <= now);

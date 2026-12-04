@@ -76,7 +76,8 @@ export default function Final({
   const favSeq = useRef(0);
   const favs = new Set(favList);
   const shown = f.photos.filter((p) => tab === "all" || (tab === "favorites" ? favs.has(p.id) : p.section === tab));
-  const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}`;
+  // w=1 while the photos carry the logo (not paid yet): after paying, new URLs, so no marked copy comes from the cache
+  const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}${f.marked ? "&w=1" : ""}`;
   const more = Math.max(0, g.limit - g.sent.length);
   const babyTitle = g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily;
   const label = (k: "dlAll" | "dlSel" | "dlOne") => (phone ? m[`${k}P`] : m[k]);
@@ -255,6 +256,16 @@ export default function Final({
           <h3 className={cn(styles.boxTitle, "chalk-soft")}>{m.noFavH}</h3>
           <p>{m.noFav}</p>
         </div>
+      )}
+
+      {f.review && (
+        <ChalkBox className={cn(styles.msg, styles.reviewCard)} seed={55} wobble={2.4} strokeWidth={2.4}>
+          <div>
+            <h2 className={cn(styles.boxTitle, "chalk-soft")}>{f.review.done ? m.rvDoneH : m.rvH}</h2>
+            <p>{f.review.done ? m.rvDoneP : m.rvP}</p>
+          </div>
+          <ChalkButton variant={f.review.done ? "outline" : "solid"} seed={19} href={f.review.url}>{f.review.done ? m.rvDoneB : m.rvB}</ChalkButton>
+        </ChalkBox>
       )}
 
       {lightbox !== null && shown[lightbox] && (

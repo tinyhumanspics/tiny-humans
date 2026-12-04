@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { sneakPeekEmail } from "@/emails/AfterSession";
 import { extrasReadyEmail } from "@/emails/ExtrasReady";
+import { galleryClosingEmail } from "@/emails/GalleryClosing";
 import { galleryCodeEmail } from "@/emails/GalleryCode";
 import { internalPicksInEmail } from "@/emails/Internal";
 
@@ -46,5 +47,22 @@ describe("client gallery emails (brief 09)", () => {
     expect(es.subject).not.toBe(en.subject);
     expect(es.text).toContain("Maria");
     expect(es.text).toContain("https://www.tinyhumans.photography/es/gallery");
+  });
+
+  test("closes in 7 days: the date, the gallery button, and the pay button only while they owe", async () => {
+    const base = { parentName: "Maria Lopez", date: "March 4, 2027", galleryUrl: "https://www.tinyhumans.photography/gallery", themeId: "default", images: "inline" as const };
+    const paid = await galleryClosingEmail({ ...base, pay: null });
+    expect(paid.subject).toBe("Your Tiny Humans gallery closes in 7 days");
+    expect(paid.text).toContain("Save your photos, Maria");
+    expect(paid.text).toContain("Your gallery closes on March 4, 2027. Download your photos before then.");
+    expect(paid.text).toContain("Open your gallery: https://www.tinyhumans.photography/gallery");
+    expect(paid.html).toContain('href="https://www.tinyhumans.photography/gallery"');
+    expect(paid.text).not.toContain("Still to pay");
+    const owing = await galleryClosingEmail({ ...base, pay: { amountCents: 14900, url: "https://www.tinyhumans.photography/pay?b=TH-1&s=x" } });
+    expect(owing.text).toContain("Still to pay: $149.");
+    expect(owing.html).toContain('href="https://www.tinyhumans.photography/pay?b=TH-1&amp;s=x"');
+    const es = await galleryClosingEmail({ ...base, date: "4 de marzo de 2027", galleryUrl: "https://www.tinyhumans.photography/es/gallery", pay: null, themeId: "christmas", locale: "es" });
+    expect(es.subject).toBe("Tu galería de Tiny Humans cierra en 7 días");
+    expect(es.text).toContain("Tu galería cierra el 4 de marzo de 2027.");
   });
 });

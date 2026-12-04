@@ -43,6 +43,7 @@ const EMAIL_NAMES: Record<string, string> = {
   resend_extras_paid: "photo extras thank-you",
   resend_gallery_code: "gallery sign-in code",
   resend_gallery_extras: "“extra photos are ready” email",
+  resend_gallery_closing: "“gallery closes in 7 days” email",
   resend_extras_link: "extras link email",
   resend_due_reserved: "due date reserved email",
   resend_due_deposit_reminder: "due date deposit email",

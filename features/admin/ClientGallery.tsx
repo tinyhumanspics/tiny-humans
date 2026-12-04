@@ -180,6 +180,7 @@ export function ClientGalleryBoxes({
   const hasFolder = f?.state === "made" || f?.state === "linked";
   const fin = g?.final;
   const delivered = Boolean(fin?.deliveredAt);
+  const closed = g?.stage === "closed";
   const finalDirty = Boolean(fin && ((cover ?? null) !== (fin.coverId ?? fin.photos[0]?.id ?? null) || famNote.trim() !== (fin.note ?? "")));
   const deliverWithEmail = () =>
     galleryEmail.send(async () => {
@@ -393,10 +394,20 @@ export function ClientGalleryBoxes({
             </>
           )}
           <p className={cn(styles.hintSmall, "chalk-soft")}>{balanceLine(g.balance)}</p>
+          {!closed && (
+            <label className={styles.toggle}>
+              <input type="checkbox" checked={g.finalWatermark} disabled={busy !== null} onChange={(e) => run("final-watermark", () => api.galleryAction(lead.reference, { action: "final-watermark", on: e.target.checked }), e.target.checked ? "Watermark on: until they pay, their photos show your logo in the middle." : "Watermark off: their photos show clean (downloads still wait until they pay).")} />
+              <span className="chalk-soft">Watermark until they pay</span>
+            </label>
+          )}
           <p className={cn(styles.hintSmall, "chalk-soft")}>
-            {delivered && fin.closesAt ? `✓ Delivered ${day(fin.deliveredAt!)}. Open until ${day(fin.closesAt)} (90 days).` : "Open 90 days after you deliver."}
+            {closed && fin.closesAt
+              ? `Closed ${day(fin.closesAt)} (90 days after ${day(fin.deliveredAt!)}). They see "This gallery is closed" and how to reach you.`
+              : delivered && fin.closesAt
+                ? `✓ Delivered ${day(fin.deliveredAt!)}. Open until ${day(fin.closesAt)} (90 days). The reminder email goes out 7 days before.`
+                : "Open 90 days after you deliver, with a reminder email 7 days before it closes."}
           </p>
-          {!delivered ? (
+          {closed ? null : !delivered ? (
             <p className={styles.contactActions}>
               <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={() => run("deliver", () => api.galleryAction(lead.reference, { action: "deliver", email: false, cover, note: famNote }), "Delivered without an email: their gallery shows the finished photos.")}>
                 {busy === "deliver" ? "Saving…" : "Save without emailing"}

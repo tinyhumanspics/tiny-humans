@@ -90,8 +90,10 @@
 .from::before { content: "— "; }
 .finList { margin: 0; padding-left: 1.1em; color: var(--chalk-muted); }
 .finList li + li { margin-top: 6px; }
-.payBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-.msg.payBar p { margin: 0; }
+.payBar, .reviewCard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.msg.payBar p, .msg.reviewCard p { margin: 0; }
+/* "Loved your session?" under the photos */
+.msg.reviewCard { margin-top: 30px; }
 /* downloads before the balance is paid: they still answer, with the "unlock" note */
 .locked { opacity: 0.55; }
 .tools { position: absolute; right: 18px; bottom: 18px; z-index: 3; display: flex; gap: 8px; }

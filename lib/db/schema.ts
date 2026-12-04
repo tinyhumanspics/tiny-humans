@@ -1364,6 +1364,8 @@ export const galleries = pgTable(
     folderTriedAt: timestamp("folder_tried_at", { withTimezone: true }),
     pickLimit: integer("pick_limit"),
     watermark: boolean("watermark").notNull().default(true),
+    /** Finished photos get the logo in the middle until the balance is paid (owner, Dec 4: a switch in "3 · Deliver"). */
+    finalWatermark: boolean("final_watermark").notNull().default(true),
     coverItemId: text("cover_item_id"),
     note: text("note"),
     sneakPeekSentAt: timestamp("sneak_peek_sent_at", { withTimezone: true }),

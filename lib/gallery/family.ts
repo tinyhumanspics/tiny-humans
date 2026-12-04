@@ -7,18 +7,19 @@ import { localePath } from "@/i18n/path";
 import { balanceDueCents, isPaid } from "@/lib/booking/after-session";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { getDb } from "@/lib/db/client";
-import { bookings, galleries, galleryFavorites, galleryPicks, photoExtraOrders, type Booking, type GalleryRow } from "@/lib/db/schema";
+import { bookings, galleries, galleryFavorites, galleryPicks, photoExtraOrders, reviews, type Booking, type GalleryRow } from "@/lib/db/schema";
 import { galleryCodeEmail, internalPicksInEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { log } from "@/lib/log";
 import { reportFailure } from "@/lib/monitoring/report";
-import { bookingPayUrl, extrasUrl } from "@/lib/payments/link";
+import { bookingPayUrl, extrasUrl, reviewLinkPath } from "@/lib/payments/link";
 import { boughtFrom, whatsLeft } from "@/lib/photo-extras/math";
 import { getExtrasSettings } from "@/lib/photo-extras/server";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { emailHashOf, newCode } from "./auth";
 import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, type DrivePhoto } from "./drive";
+import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { pendingExtras, pickLimit, stillToChoose, type PickLimit } from "./limit";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
@@ -28,7 +29,8 @@ import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } fr
  * family's OneDrive "Sneak peek" folder and its subfolders), choosing and sending picks. Every call checks that the
  * gallery belongs to the signed-in email. Photos never leave OneDrive: the browser gets our own photo URLs only.
  */
-const OPEN_STAGES = ["peek", "editing", "final"] as const;
+/** A closed gallery can still sign in: the family sees "This gallery is closed" (and how to reach us). */
+const SIGN_IN_STAGES = ["peek", "editing", "final", "closed"] as const;
 /** The same hash as emailHashOf(), computed by the database from bookings.email. */
 const emailHashSql = sql`encode(sha256(convert_to(lower(trim(${bookings.email})), 'UTF8')), 'hex')`;
 
@@ -44,19 +46,22 @@ async function rowsFor(emailHash: string): Promise<{ g: GalleryRow; b: Booking }
     .select({ g: galleries, b: bookings })
     .from(galleries)
     .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
-    .where(and(sql`${emailHashSql} = ${emailHash}`, inArray(galleries.stage, [...OPEN_STAGES])))
+    .where(and(sql`${emailHashSql} = ${emailHash}`, inArray(galleries.stage, [...SIGN_IN_STAGES])))
     .orderBy(sql`${bookings.sessionDate} desc`);
 }
+
+/** The gallery as the family sees it now: "closed" once its 90 days are over, even before the daily check ran. */
+const asNow = (g: GalleryRow): GalleryRow => (isClosed(g) ? { ...g, stage: "closed" } : g);
 
 async function owned(emailHash: string, galleryId: string): Promise<{ g: GalleryRow; b: Booking }> {
   if (!/^[0-9a-f-]{36}$/.test(galleryId)) throw new GalleryError("not_found");
   const hit = (await rowsFor(emailHash)).find((r) => r.g.id === galleryId);
   if (!hit) throw new GalleryError("not_found");
-  return hit;
+  return { g: asNow(hit.g), b: hit.b };
 }
 
 export async function galleriesFor(emailHash: string): Promise<FamilyGalleryItem[]> {
-  return (await rowsFor(emailHash)).map(({ g, b }) => ({ id: g.id, babyName: b.babyName?.trim() || null, sessionDate: b.sessionDate, stage: g.stage as FamilyGalleryItem["stage"] }));
+  return (await rowsFor(emailHash)).map(({ g, b }) => ({ id: g.id, babyName: b.babyName?.trim() || null, sessionDate: b.sessionDate, stage: asNow(g).stage as FamilyGalleryItem["stage"] }));
 }
 
 /** "Send my code": emails a code when this email has an open gallery. Says nothing either way (no one can test emails). */
@@ -107,6 +112,16 @@ export async function paidUp(b: Booking): Promise<boolean> {
   return (await balanceDueCents(b)) <= 0 || (await isPaid(b.id));
 }
 
+/**
+ * Finished photos get the logo in the middle while the balance isn't paid (owner, Dec 4), unless the owner switched
+ * it off in "3 · Deliver". `asked`: the page asked for the marked copy (its photo URLs carry w=1 while unpaid, so the
+ * browser never shows a cached marked copy after they pay); more marking is always safe, so then nothing is checked.
+ */
+async function markFinal(g: GalleryRow, b: Booking, asked: boolean): Promise<boolean> {
+  if (!g.finalWatermark) return false;
+  return asked || !(await paidUp(b));
+}
+
 /** The family link: its secret comes from the gallery and the link's number (only its hash is saved). */
 const linkSecret = () => process.env.GALLERY_SESSION_SECRET ?? "";
 const linkUrlOf = (g: GalleryRow, locale: AppLocale) => (g.familyTokenHash && g.familyLinkVersion ? `${site.url.replace(/\/$/, "")}${localePath(`/g/${linkToken(linkSecret(), g.id, g.familyLinkVersion)}`, locale)}` : null);
@@ -129,7 +144,14 @@ async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | nu
 
 /** The delivered gallery: finished photos, the cover and note, open until, paid or not, favorites, the family link. */
 async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale): Promise<FamilyFinal> {
-  const [photos, paid, favs, extras] = await Promise.all([finalPhotos(g), paidUp(b), getDb().select({ itemId: galleryFavorites.itemId }).from(galleryFavorites).where(eq(galleryFavorites.galleryId, g.id)), getExtrasSettings()]);
+  const [photos, paid, favs, extras, reviewed] = await Promise.all([
+    finalPhotos(g),
+    paidUp(b),
+    getDb().select({ itemId: galleryFavorites.itemId }).from(galleryFavorites).where(eq(galleryFavorites.galleryId, g.id)),
+    getExtrasSettings(),
+    getDb().select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, b.id)).limit(1),
+  ]);
+  const reviewUrl = reviewLinkPath(b.bookingReference, locale);
   return {
     photos: photos.map((p) => ({ id: p.id, section: p.section })),
     sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
@@ -137,25 +159,28 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
     note: g.note,
     closesAt: g.closesAt?.toISOString() ?? null,
     paid,
+    marked: g.finalWatermark && !paid,
     payUrl: paid ? null : bookingPayUrl(b.bookingReference, locale),
     favorites: favs.map((f) => f.itemId).filter((id) => photos.some((p) => p.id === id)),
     pending: pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]),
     pendingHours: extras?.extrasDeliveryHours ?? null,
     link: linkUrlOf(g, locale),
+    review: reviewUrl ? { url: reviewUrl, done: reviewed.length > 0 } : null,
   };
 }
 
 export async function familyGallery(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
   const { g, b } = await owned(emailHash, galleryId);
+  const who = { id: g.id, babyName: b.babyName?.trim() || null, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
+  if (g.stage === "closed") {
+    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, final: null };
+  }
   const [limit, photos, picks, extrasLink] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale)]);
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
-    id: g.id,
+    ...who,
     stage: g.stage as FamilyGallery["stage"],
-    babyName: b.babyName?.trim() || null,
-    parentName: b.parentName.split(" ")[0],
-    sessionDate: b.sessionDate,
-    bundleName: b.packageName,
+    closedOn: null,
     limit: limit.total,
     full: limit.full,
     choosing: choosing(g, limit, picks.length),
@@ -171,7 +196,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
 /** A heart on a finished photo (their favorites). */
 export async function setFavorite(emailHash: string, galleryId: string, itemId: string, on: boolean): Promise<string[]> {
   const { g } = await owned(emailHash, galleryId);
-  if (!delivered(g)) throw new GalleryError("closed");
+  if (g.stage !== "final") throw new GalleryError("closed");
   const db = getDb();
   if (on) {
     const photo = (await finalPhotos(g)).find((p) => p.id === itemId);
@@ -197,15 +222,22 @@ export async function setFamilyLink(emailHash: string, galleryId: string, on: bo
   return linkUrlOf(row, locale);
 }
 
-/** /g/<token>: what grandparents see. View only: the finished photos while the gallery is open. */
-export async function familyLinkView(token: string, now = new Date()): Promise<FamilyLinkView> {
+/** The gallery behind a family link, or why it doesn't open (off, closed, not delivered yet). */
+async function linkHit(token: string, now: Date): Promise<{ g: GalleryRow; b: Booking } | { state: "off" | "closed" | "wait" }> {
   if (!looksLikeToken(token)) return { state: "off" };
   const [hit] = await getDb().select({ g: galleries, b: bookings }).from(galleries).innerJoin(bookings, eq(bookings.id, galleries.bookingId)).where(eq(galleries.familyTokenHash, tokenHash(token))).limit(1);
   if (!hit) return { state: "off" };
+  if (isClosed(hit.g, now)) return { state: "closed" };
+  if (hit.g.stage !== "final") return { state: "wait" };
+  return hit;
+}
+
+/** /g/<token>: what grandparents see. View only: the finished photos while the gallery is open. */
+export async function familyLinkView(token: string, now = new Date()): Promise<FamilyLinkView> {
+  const hit = await linkHit(token, now);
+  if ("state" in hit) return hit;
   const { g, b } = hit;
-  if (g.stage === "closed" || (g.closesAt && g.closesAt <= now)) return { state: "closed" };
-  if (g.stage !== "final") return { state: "wait" };
-  const photos = await finalPhotos(g);
+  const [photos, marked] = await Promise.all([finalPhotos(g), markFinal(g, b, false)]);
   const last = b.parentName.trim().split(/\s+/);
   return {
     state: "ok",
@@ -214,21 +246,23 @@ export async function familyLinkView(token: string, now = new Date()): Promise<F
     note: g.note,
     coverId: photos.some((p) => p.id === g.coverItemId) ? g.coverItemId : (photos[0]?.id ?? null),
     closesAt: g.closesAt?.toISOString() ?? null,
+    marked,
     photos: photos.map((p) => ({ id: p.id, section: p.section })),
     sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
   };
 }
 
-/** A photo on the family link: only that gallery's finished photos, while the link works. */
-export async function linkPhoto(token: string, itemId: string): Promise<void> {
-  const view = await familyLinkView(token);
-  if (view.state !== "ok" || !view.photos.some((p) => p.id === itemId)) throw new GalleryError("photo");
+/** A photo on the family link: only that gallery's finished photos, while the link works. Marked while unpaid. */
+export async function linkPhoto(token: string, itemId: string, asked: boolean): Promise<{ watermark: boolean }> {
+  const hit = await linkHit(token, new Date());
+  if ("state" in hit || !(await finalPhotos(hit.g)).some((p) => p.id === itemId)) throw new GalleryError("photo");
+  return { watermark: await markFinal(hit.g, hit.b, asked) };
 }
 
 /** Full-size files to save (one, selected or all): paid families only, their own finished photos only. */
 export async function downloadsFor(emailHash: string, galleryId: string, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
   const { g, b } = await owned(emailHash, galleryId);
-  if (!delivered(g) || g.stage === "closed" || (g.closesAt && g.closesAt <= new Date())) throw new GalleryError("closed");
+  if (g.stage !== "final") throw new GalleryError("closed");
   if (!(await paidUp(b))) throw new GalleryError("unpaid");
   const photos = await finalPhotos(g);
   const wanted = photos.filter((p) => itemIds.includes(p.id)).slice(0, 200);
@@ -239,6 +273,7 @@ export async function downloadsFor(emailHash: string, galleryId: string, itemIds
 /** Choose or unchoose one photo (a sent pick stays). Returns their picks. */
 export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<string[]> {
   const { g, b } = await owned(emailHash, galleryId);
+  if (g.stage === "closed") throw new GalleryError("closed");
   const db = getDb();
   const [limit, picks] = await Promise.all([limitFor(b, g), picksOf(g.id)]);
   const mine = picks.find((p) => p.itemId === itemId);
@@ -272,6 +307,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   const db = getDb();
   const [limit, picks] = await Promise.all([limitFor(b, g), picksOf(g.id)]);
   const fresh = picks.filter((p) => !p.sentAt);
+  if (g.stage === "closed") throw new GalleryError("closed");
   if (!fresh.length) throw new GalleryError("none");
   if (limit.full) throw new GalleryError("closed");
   if (picks.length > limit.total) throw new GalleryError("full");
@@ -324,11 +360,14 @@ export async function afterPicks(galleryId: string, b: Booking, itemIds: string[
   }
 }
 
-/** For a photo request: is this item one of this family's sneak peek photos? With the gallery's watermark switch. */
-export async function familyPhoto(emailHash: string, galleryId: string, itemId: string): Promise<{ watermark: boolean }> {
-  const { g } = await owned(emailHash, galleryId);
-  // a finished photo (after delivery): never watermarked
-  if (delivered(g) && (await finalPhotos(g)).some((p) => p.id === itemId)) return { watermark: false };
+/**
+ * For a photo request: is this item one of this family's photos, and how is it marked? Sneak peek: the logo +
+ * "SNEAK PEEK" (the gallery's switch). Finished: the logo alone while unpaid (see markFinal). None once closed.
+ */
+export async function familyPhoto(emailHash: string, galleryId: string, itemId: string, asked: boolean): Promise<{ watermark: boolean; final: boolean }> {
+  const { g, b } = await owned(emailHash, galleryId);
+  if (g.stage === "closed") throw new GalleryError("closed");
+  if (delivered(g) && (await finalPhotos(g)).some((p) => p.id === itemId)) return { watermark: await markFinal(g, b, asked), final: true };
   if (!(await peekPhotos(g)).some((p) => p.id === itemId)) throw new GalleryError("photo");
-  return { watermark: g.watermark };
+  return { watermark: g.watermark, final: false };
 }

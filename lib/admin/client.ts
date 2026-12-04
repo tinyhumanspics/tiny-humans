@@ -130,7 +130,7 @@ export interface AdminApi {
     reference: string,
     action:
       | { action: "limit"; value: number | null }
-      | { action: "watermark"; on: boolean }
+      | { action: "watermark" | "final-watermark"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
       | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" },

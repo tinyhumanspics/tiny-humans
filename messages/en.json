@@ -1198,6 +1198,15 @@
       "button": "View your gallery",
       "buttonText": "View your gallery: {url}"
     },
+    "galleryClosing": {
+      "subject": "Your Tiny Humans gallery closes in 7 days",
+      "preheader": "Your gallery closes on {date}. Download your photos before then.",
+      "eyebrow": "7 days left",
+      "title": "Save your photos, {name}",
+      "body": "Your gallery closes on {date}. Download your photos before then.",
+      "button": "Open your gallery",
+      "buttonText": "Open your gallery: {url}"
+    },
     "extrasPaid": {
       "subject": "Your photo extras are on their way, {name}!",
       "preheader": "Here's what you added and when it arrives.",
@@ -1359,6 +1368,15 @@
     "noteFrom": "Adrian & Alondra",
     "openTil": "Your gallery is open until {date}. Download your copies before then.",
     "promise": "Not in love with an edit? Tell us within 7 days of delivery and we'll re-edit it for free.",
+    "subClosed": "This gallery is closed.",
+    "closedH": "This gallery is closed",
+    "closedP": "It closed on {date}. Need a photo? Write to us at {email}.",
+    "rvH": "Loved your session?",
+    "rvP": "A short review helps other new parents find us. It means the world to our little family.",
+    "rvB": "Leave a review",
+    "rvDoneH": "Thank you for your review!",
+    "rvDoneP": "It means the world to our little family. You can change it any time.",
+    "rvDoneB": "Edit my review",
     "payH": "Your photos are here",
     "payP": "Look through them now. Downloads unlock as soon as your balance is paid.",
     "payB": "Pay my balance",
@@ -1826,8 +1844,8 @@
     },
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "November 29, 2026",
-      "lastUpdatedIso": "2026-11-29",
+      "lastUpdated": "December 4, 2026",
+      "lastUpdatedIso": "2026-12-04",
       "intro": "These terms explain how booking and sessions work with Tiny Humans, a newborn and baby photography studio in Miami, Florida. By using our website or booking a session, you agree to them. If anything is unclear, please ask before you book.",
       "sections": [
         {
@@ -1858,7 +1876,7 @@
         {
           "id": "photos",
           "heading": "Your photos",
-          "body": ["We carefully choose and edit your photos and deliver them through a private online gallery. The number of edited photos depends on your package. After your session you can add more photos: extra edited photos, your full gallery color-corrected and retouched, or your unedited files, at the prices shown on your add-on page. Unedited files are delivered exactly as taken, without our color correction or retouching, so they don't represent our finished work: please don't tag or credit Tiny Humans on them. Add-ons are paid by card and can't be refunded once delivered."]
+          "body": ["We carefully choose and edit your photos and deliver them through a private online gallery. The number of edited photos depends on your package. After your session you can add more photos: extra edited photos, your full gallery color-corrected and retouched, or your unedited files, at the prices shown on your add-on page. Unedited files are delivered exactly as taken, without our color correction or retouching, so they don't represent our finished work: please don't tag or credit Tiny Humans on them. Add-ons are paid by card and can't be refunded once delivered.", "Not in love with an edit? Tell us within 7 days of delivery and we'll re-edit it for free."]
         },
         {
           "id": "copyright",

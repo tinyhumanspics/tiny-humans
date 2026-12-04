@@ -36,4 +36,19 @@ describe("the sneak peek watermark (brief 09)", () => {
     expect(en.equals(es)).toBe(false);
     expect(en.equals(xmas)).toBe(false);
   }, 30_000);
+
+  test("finished photos not paid yet: the logo alone (no SNEAK PEEK), still in the middle", async () => {
+    const { plain, watermark } = await import("@/lib/gallery/watermark");
+    const photo = readFileSync("public/portfolio/basket-nap.jpg");
+    const [peek, logo, clean] = await Promise.all([watermark(photo, "default", "en"), watermark(photo, "default", "en", false), plain(photo)]);
+    expect(logo.equals(peek)).toBe(false);
+    // the language only changes the words, so the logo-only mark is the same in Spanish
+    expect((await watermark(photo, "default", "es", false)).equals(logo)).toBe(true);
+    const m = await sharp(logo).metadata();
+    const short = Math.min(m.width!, m.height!);
+    const sunX = Math.round(m.width! / 2 - short * 0.1);
+    const sunY = Math.round(m.height! / 2 - short * 0.12);
+    expect(far(await pixel(logo, sunX, sunY), await pixel(clean, sunX, sunY))).toBe(true);
+    expect(far(await pixel(logo, 5, 5), await pixel(clean, 5, 5))).toBe(false);
+  }, 30_000);
 });

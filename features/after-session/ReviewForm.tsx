@@ -16,11 +16,17 @@ import { scrollBehavior } from "@/lib/scroll";
 type View = "loading" | "invalid" | "form" | "done";
 type Field = "rating" | "body" | "name";
 
-/** /review?t=… (link in the gallery email): a short review form; saved with the booking for the owner in /admin. */
+/**
+ * /review?t=… (link in the gallery email) or /review?b=…&s=… (the review card in their gallery): a short review form;
+ * saved with the booking for the owner in /admin.
+ */
 export default function ReviewForm({ locale = "en", messages = en.review }: { locale?: AppLocale; messages?: typeof en.review }) {
   const m = messages;
-  const token = useSearchParams().get("t") ?? "";
-  const [view, setView] = useState<View>(token ? "loading" : "invalid");
+  const q = useSearchParams();
+  // the gallery email's one-time token, or the gallery's signed link
+  const [t, b, s] = [q.get("t"), q.get("b"), q.get("s")];
+  const linkQuery = t ? new URLSearchParams({ token: t }).toString() : b && s ? new URLSearchParams({ b, s }).toString() : "";
+  const [view, setView] = useState<View>(linkQuery ? "loading" : "invalid");
   const [firstName, setFirstName] = useState("");
   const [updating, setUpdating] = useState(false);
   const [rating, setRating] = useState(0);
@@ -31,8 +37,8 @@ export default function ReviewForm({ locale = "en", messages = en.review }: { lo
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!token) return;
-    fetch(`/api/review?token=${encodeURIComponent(token)}`, { cache: "no-store" })
+    if (!linkQuery) return;
+    fetch(`/api/review?${linkQuery}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error();
         const data = (await res.json()) as { firstName: string; suggestedName: string; review: { rating: number; body: string; displayName: string; consentPublic: boolean } | null };
@@ -47,7 +53,7 @@ export default function ReviewForm({ locale = "en", messages = en.review }: { lo
         setView("form");
       })
       .catch(() => setView("invalid"));
-  }, [token]);
+  }, [linkQuery]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,7 +68,7 @@ export default function ReviewForm({ locale = "en", messages = en.review }: { lo
     }
     setBusy(true);
     try {
-      const res = await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, rating, body: body.trim(), displayName: displayName.trim(), consentPublic: consent }) });
+      const res = await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(new URLSearchParams(linkQuery)), rating, body: body.trim(), displayName: displayName.trim(), consentPublic: consent }) });
       if (res.status === 404) return setView("invalid");
       if (!res.ok) throw new Error(m.errors.failed);
       setView("done");

@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, lt, ne, or } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { bookingBabies, bookings, galleries, gallerySettings, type Booking, type GalleryRow } from "@/lib/db/schema";
 import { log } from "@/lib/log";
@@ -10,13 +10,15 @@ import { site } from "@/config/site";
 import { localePath } from "@/i18n/path";
 import { balanceDueCents, isPaid, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
 import { BookingError } from "@/lib/booking/errors";
-import { extrasReadyEmail } from "@/lib/email";
+import { extrasReadyEmail, galleryClosingEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
+import { bookingPayUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, getFolder, listClientFolders, listPhotos, renameFolder, type DrivePhoto } from "./drive";
-import { forgetPhotos, limitFor, peekPhotos } from "./family";
+import { closesAtFor, isClosed, remindFrom } from "./closing";
+import { forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
@@ -267,9 +269,10 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
       pending: g.deliveredAt ? pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]) : 0,
     },
     balance: { dueCents, paid },
-    stage: g.stage as AdminGalleryView["stage"],
+    stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full },
     watermark: g.watermark,
+    finalWatermark: g.finalWatermark,
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
     picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt) })),
@@ -293,6 +296,12 @@ export async function setPickLimit(row: Booking, value: number | null): Promise<
 export async function setWatermark(row: Booking, on: boolean): Promise<void> {
   const g = await needGallery(row);
   await getDb().update(galleries).set({ watermark: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** "Watermark until they pay" in "3 · Deliver" (owner, Dec 4): the logo on the finished photos while unpaid. */
+export async function setFinalWatermark(row: Booking, on: boolean): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ finalWatermark: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
 /** The family's gallery page, in their language. */
@@ -334,9 +343,6 @@ export async function copyPicksAgain(row: Booking): Promise<void> {
   await copyInto(picks.id, sent.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
 }
 
-/** The gallery stays open this long after delivery (brief 09), with a reminder 7 days before it closes. */
-export const OPEN_DAYS = 90;
-
 /** The cover and note the owner typed: a cover must be one of the finished photos (none = the first one). */
 async function finalDetails(g: GalleryRow, cover: string | null, note: string) {
   const photos = g.finalFolderId ? await listPhotos(g.finalFolderId) : [];
@@ -355,7 +361,7 @@ export async function deliverGallery(row: Booking, o: { email: boolean; cover: s
   const details = await finalDetails(g, o.cover, o.note);
   const now = new Date();
   const deliveredAt = g.deliveredAt ?? now;
-  const closesAt = g.closesAt ?? new Date(deliveredAt.getTime() + OPEN_DAYS * 86_400_000);
+  const closesAt = g.closesAt ?? closesAtFor(deliveredAt);
   await getDb()
     .update(galleries)
     .set({ ...details, stage: g.stage === "closed" ? "closed" : "final", deliveredAt, closesAt, updatedAt: now })
@@ -392,4 +398,72 @@ export async function emailExtrasReady(row: Booking): Promise<void> {
   await sendEmail({ scope: "resend.gallery_extras", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-extras/${g.id}/${now.getTime()}`, reference: row.bookingReference });
   await getDb().update(galleries).set({ extrasReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
+}
+
+/** "January 2, 2027" / "2 de enero de 2027" (Miami time). */
+const longDate = (d: Date, locale: string) => d.toLocaleDateString(locale === "es" ? "es-US" : "en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
+
+/**
+ * The daily check (brief 09, from the reminders cron): "Your gallery closes in 7 days" to each delivered family, once
+ * (closing_reminder_sent_at; a failed send is tried again the next day), then galleries past day 90 become "closed".
+ * Returns booking references only. Never throws.
+ */
+export async function sweepGalleries(now = new Date(), dryRun = false): Promise<{ reminded: string[]; closed: string[]; failed: string[] }> {
+  const out = { reminded: [] as string[], closed: [] as string[], failed: [] as string[] };
+  if (!isDatabaseConfigured()) return out;
+  const db = getDb();
+  try {
+    const due = await db
+      .select({ g: galleries, b: bookings })
+      .from(galleries)
+      .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
+      .where(and(eq(galleries.stage, "final"), isNull(galleries.closingReminderSentAt), gt(galleries.closesAt, now), lte(galleries.closesAt, remindFrom(now)), ne(bookings.status, "cancelled")))
+      .orderBy(asc(galleries.closesAt))
+      .limit(50);
+    const themeId = due.length && !dryRun ? await getSiteSettings().then((s) => s.themeId).catch(() => "default") : "default";
+    for (const { g, b } of due) {
+      if (dryRun) {
+        out.reminded.push(b.bookingReference);
+        continue;
+      }
+      // claim it, so two runs at once never send it twice
+      const [claimed] = await db.update(galleries).set({ closingReminderSentAt: now }).where(and(eq(galleries.id, g.id), isNull(galleries.closingReminderSentAt))).returning({ id: galleries.id });
+      if (!claimed) continue;
+      try {
+        const unpaid = !(await paidUp(b));
+        const payUrl = unpaid ? bookingPayUrl(b.bookingReference, b.locale) : null;
+        const mail = await galleryClosingEmail({
+          parentName: b.parentName,
+          date: longDate(g.closesAt!, b.locale),
+          galleryUrl: galleryUrlFor(b),
+          pay: payUrl ? { amountCents: await balanceDueCents(b), url: payUrl } : null,
+          themeId,
+          locale: b.locale,
+        });
+        await sendEmail({ scope: "resend.gallery_closing", to: b.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-closing/${g.id}`, reference: b.bookingReference });
+        out.reminded.push(b.bookingReference);
+      } catch (err) {
+        await db.update(galleries).set({ closingReminderSentAt: null }).where(eq(galleries.id, g.id)).catch(() => undefined);
+        log.error("gallery", "Closing reminder not sent", { error: err as Error, reference: b.bookingReference });
+        await reportFailure("email", "A \"gallery closes in 7 days\" email wasn't sent (tried again tomorrow).", { severity: "error", ref: b.bookingReference });
+        out.failed.push(b.bookingReference);
+      }
+    }
+    const ended = and(eq(galleries.stage, "final"), lte(galleries.closesAt, now));
+    const closed = dryRun
+      ? await db.select({ reference: bookings.bookingReference }).from(galleries).innerJoin(bookings, eq(bookings.id, galleries.bookingId)).where(ended)
+      : await db
+          .update(galleries)
+          .set({ stage: "closed", updatedAt: now })
+          .from(bookings)
+          .where(and(ended, eq(bookings.id, galleries.bookingId)))
+          .returning({ reference: bookings.bookingReference });
+    out.closed = closed.map((r) => r.reference);
+  } catch (err) {
+    if (!isMissingTable(err)) {
+      log.error("gallery", "Gallery closing check failed", { error: err as Error });
+      await reportFailure("cron", `The gallery closing check failed (${driveProblem(err)})`);
+    }
+  }
+  return out;
 }

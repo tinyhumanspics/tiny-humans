@@ -3,6 +3,26 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 4, 2026: client gallery (brief 09, session 4): the closed gallery, the review card, "closes in 7 days", the Terms promise
+
+| Key | English | Spanish |
+|---|---|---|
+| `gallery.subClosed` | This gallery is closed. | Esta galería está cerrada. |
+| `gallery.closedH` | This gallery is closed | Esta galería está cerrada |
+| `gallery.closedP` | It closed on {date}. Need a photo? Write to us at {email}. | Cerró el {date}. ¿Necesitas una foto? Escríbenos a {email}. |
+| `gallery.rvH` | Loved your session? | ¿Te encantó la sesión? |
+| `gallery.rvP` | A short review helps other new parents find us. It means the world to our little family. | Una reseña corta ayuda a otros papás a encontrarnos. Para nuestra familia vale muchísimo. |
+| `gallery.rvB` | Leave a review | Dejar una reseña |
+| `gallery.rvDoneH` | Thank you for your review! | ¡Gracias por tu reseña! |
+| `gallery.rvDoneP` | It means the world to our little family. You can change it any time. | Para nuestra familia vale muchísimo. Puedes cambiarla cuando quieras. |
+| `gallery.rvDoneB` | Edit my review | Editar mi reseña |
+| `emails.galleryClosing.subject` | Your Tiny Humans gallery closes in 7 days | Tu galería de Tiny Humans cierra en 7 días |
+| `emails.galleryClosing.preheader / body` | Your gallery closes on {date}. Download your photos before then. | Tu galería cierra el {date}. Descarga tus fotos antes de esa fecha. |
+| `emails.galleryClosing.eyebrow` | 7 days left | Quedan 7 días |
+| `emails.galleryClosing.title` | Save your photos, {name} | Guarda tus fotos, {name} |
+| `emails.galleryClosing.button` | Open your gallery | Ver tu galería |
+| `legal.terms (Your photos)` | Not in love with an edit? Tell us within 7 days of delivery and we'll re-edit it for free. | ¿Alguna edición no te encanta? Dinos en los 7 días después de la entrega y la volvemos a editar gratis. |
+
 ## Owner, Dec 4, 2026: client gallery (brief 09, session 3): the delivered gallery, Share with family, the family link page, the "extra photos are ready" email
 
 | Key | English | Spanish |

@@ -42,7 +42,8 @@ export default function FamilyLink({
     );
   }
   const shown = view.photos.filter((p) => tab === "all" || p.section === tab);
-  const src = (id: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(id)}?t=${encodeURIComponent(token)}&size=${size}&l=${locale}`;
+  // w=1 while the photos carry the logo (the family hasn't paid yet)
+  const src = (id: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(id)}?t=${encodeURIComponent(token)}&size=${size}&l=${locale}${view.marked ? "&w=1" : ""}`;
   const until = view.closesAt ? new Date(view.closesAt).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" }) : null;
   const noSave = (e: React.SyntheticEvent) => e.preventDefault();
   return (
