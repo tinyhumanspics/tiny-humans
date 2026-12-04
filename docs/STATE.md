@@ -1,35 +1,36 @@
-# State (Dec 3, 2026: top photo 3:2; photos newest first)
+# State (Dec 3, 2026: brief 09 session 1 on its branch)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
-- Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks on cards + /book;
-  prop ideas; dashboard For/During month, Coming up buttons, email problems list. Cream +
-  Wooden retired; Blue Aura navy; darkGreen = Sage. Release v3: BTS photos (no faces), Yes/No on each
-  choice, signed before we leave; Terms + Privacy promise it (nothing posted without consent).
+- Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
+  dashboard For/During month, Coming up, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
+  Release v3: BTS (no faces), Yes/No each, signed before we leave; Terms + Privacy promise it.
   Pricing: Quick changes (save all). Edits in 3–5 days. Bundle cards: same height, 4 in a row
   ≥ 1280 px, 2 × 2 ≥ 700 px. Leads: View details = the family's folder (?lead=&tab=); "Email the extras link";
   "New release to sign" link (/waiver/sign) when the release changed since they signed (keep it). Apple Maps links.
 - Reviews (home, /es, ad page): 2 per slide (stacked on phones), swipe or arrows + dots; 6 newest picked.
 - /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
 - Tiny Life at Home (Nov 29): 4th bundle, no backdrops (feature → setupsOf 0), last, "New" till
-  badge_ends_on; film + photos in 5 days; own release; after paying: family name, people (+$75 over 5), who's joining. Add-on `film` on newborn bundles: +$199, +45 min (calendar), +10 photos; /admin Pricing edits it.
+  badge_ends_on; film + photos in 5 days; own release; family name, people (+$75 over 5). Add-on `film`: +$199,
+  +45 min, +10 photos (/admin Pricing).
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form. Help line: "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): $50 first; then the same page asks home + ages (required) + backdrops; saves rebuild
   the Outlook event. Reminders ask for home + ages until saved.
 
-## Next
-- 05b acceptance: measure the 4 first screens at 390 × 664 (10% Christmas Offer till Dec 21).
-- Then wait for Carlos's updated brief 06 (+ pre-render/page speed).
+## In progress: brief 09 client gallery (branch feat/client-gallery, local only, not pushed)
+- Session 1: tables (0053), OneDrive folders on confirmation ("Baby <name>", else parent's name;
+  renamed once the baby's name is saved), daily retry, card folder boxes, Settings switch (off).
+- Next: session 2 (login, sneak peek). Preview: claude.ai/artifact/4SGdE3vdYDrF3CwPJoFXWC
 
-## First phone screen at 390 × 664 (iPhone WebKit, production)
-- Nov 24: /book month header ~750 from the menu, ~640 from a card; /book 655 / 635: re-measure after changes.
-- Dec 3: 3:2 photo (260 px): first screen ends after the price line (owner OK).
+## Next on main
+- 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.
 
 ## Waiting on owner (Carlos)
+- Brief 09: real OneDrive test (keys here, or OK to push the branch); folders while the switch is off?
 - Adrian: /admin → Pricing (05b steps 1–2).
 - Spanish review: docs/spanish-review.md, newest first.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo

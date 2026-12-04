@@ -14,6 +14,7 @@ import { findPhoto, useSiteSettings } from "@/components/providers/SiteSettingsP
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import RescheduleFlow from "@/features/booking/RescheduleFlow";
 import DueDatesPanel from "./DueDatesPanel";
+import { ClientGalleryBoxes } from "./ClientGallery";
 import { DepositReminder, NOT_PAID_INTRO, NotPaidDueList } from "./NotPaid";
 import { mapsHref } from "@/lib/shoots/links";
 import { smsHref, telHref } from "./contact-links";
@@ -748,6 +749,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           <dd className="chalk-soft">{a.gallery ? sentLine(a.gallery) : "Not sent yet"}</dd>
         </div>
       </dl>
+      <ClientGalleryBoxes lead={lead} api={api} />
       {canRetry(a.sessionDone) && a.canSend && (
           <div className={styles.adminReschedule}>
             <label htmlFor={`${id}-peek`} className={cn(styles.label, "chalk-soft")}>Pixieset sneak peek link</label>

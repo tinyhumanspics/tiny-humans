@@ -25,6 +25,7 @@ import PricingPanel from "./PricingPanel";
 import QuotesBooking from "./QuotesBooking";
 import RequestsPanel from "./RequestsPanel";
 import AdminMenu from "./AdminMenu";
+import { GallerySwitch } from "./ClientGallery";
 import { ADMIN_NAV, type AdminSection } from "./nav";
 import { addPasskey, listPasskeys, passkeySignInAvailable, passkeysSupported, removePasskey, signInWithPasskey, signOutOtherDevices, type PasskeyList } from "@/lib/admin/passkeys-client";
 import styles from "./Admin.module.css";
@@ -113,6 +114,7 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
         {section === "theme" && <ThemePanel settings={settings} onSave={save} />}
         {section === "settings" && spanishStatus && (
           <SettingsPanel
+            api={api}
             storageReady={storageReady}
             spanishStatus={spanishStatus}
             onSetSpanishPublication={setSpanishPublication}
@@ -202,11 +204,13 @@ function Dashboard({ api, settings }: { api: ReturnType<typeof getAdminApi>; set
 /* ---------------- settings ---------------- */
 
 function SettingsPanel({
+  api,
   storageReady,
   spanishStatus,
   onSetSpanishPublication,
   onSignOut,
 }: {
+  api: ReturnType<typeof getAdminApi>;
   storageReady: boolean;
   spanishStatus: SpanishPublicationStatus;
   onSetSpanishPublication: (enabled: boolean) => Promise<SpanishPublicationStatus>;
@@ -233,6 +237,7 @@ function SettingsPanel({
 
   return (
     <section className={styles.section} aria-label="Settings">
+      <GallerySwitch api={api} />
       <h2 className={cn(styles.h2, "chalk")}>Spanish website</h2>
       <ChalkBox className={styles.publicationCard} seed={965} wobble={2.2} strokeWidth={2.2} color={spanishStatus.published ? "var(--sun-yellow)" : "var(--chalk-white)"}>
         <div className={styles.publicationHead}>

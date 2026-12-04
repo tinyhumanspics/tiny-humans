@@ -7,6 +7,7 @@ import { babyAgeOptions, bookingRules, FAMILY_INCLUDED_PEOPLE } from "@/config/b
 import { ownerRulesOf, slotsForDay } from "@/lib/booking/availability";
 import { manageTokenFor } from "@/lib/booking/cancel-token";
 import { confirmBookingRow } from "@/lib/booking/confirm";
+import { scheduleFolderName } from "@/lib/gallery/server";
 import { formatLongDate, formatTimeLabel } from "@/lib/booking/dates";
 import { detailsFromRow, homeOf } from "@/lib/booking/details";
 import { BookingError } from "@/lib/booking/errors";
@@ -248,6 +249,8 @@ export async function saveLinkHome(
       ),
     );
     if (names[0] !== before[0].name || ages[0] !== before[0].age) await db.update(bookings).set({ babyName: names[0] || null, babyAge: ages[0], updatedAt: new Date() }).where(eq(bookings.id, row.id));
+    // their OneDrive folder was named after the parent until now (brief 09): "Baby <name>" once it's in
+    if (names.some((n, i) => n !== before[i].name)) scheduleFolderName(row.id);
     await saveBabyGenders(row.id, before.map((b) => b.gender), before.map((b, i) => babies[i]?.gender ?? b.gender));
   }
   // a session with a tiny movie (owner, Nov 28): the family name, how many people (babies counted) and who's joining;

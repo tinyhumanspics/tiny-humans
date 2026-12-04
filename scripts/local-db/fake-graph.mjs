@@ -1,7 +1,10 @@
-// Fake Microsoft Graph for local development (calendar only). Never used on Vercel.
+// Fake Microsoft Graph for local development (calendar + a small OneDrive). Never used on Vercel.
 // .env.local: MICROSOFT_TENANT_ID=local MICROSOFT_CLIENT_ID=local MICROSOFT_CLIENT_SECRET=local
 //             MICROSOFT_GRAPH_BASE_URL=http://localhost:4545/v1.0 MICROSOFT_LOGIN_BASE_URL=http://localhost:4545
 // Events live in memory. GET /_events lists them; touch scripts/local-db/.graph-down to simulate an outage.
+// OneDrive (brief 09): folders and files in memory. GET /_drive lists every path; POST /_drive/files
+// {"folder": "Tiny Humans/Clients/Baby David", "count": 36} adds sample photos (making the folders); touch
+// scripts/local-db/.drive-denied to answer like OneDrive without the Files.ReadWrite.All permission (403).
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +27,55 @@ const send = (res, status, data) => {
   res.end(data === undefined ? "" : JSON.stringify(data));
 };
 
+// --- OneDrive: id -> { id, name, parentId, folder, mimeType } ---
+const items = new Map([["root", { id: "root", name: "root", parentId: null, folder: true }]]);
+const kids = (parentId) => [...items.values()].filter((i) => i.parentId === parentId);
+const childNamed = (parentId, name) => kids(parentId).find((i) => i.name.toLowerCase() === name.toLowerCase());
+const pathOf = (i) => (i.parentId === null ? "" : `${pathOf(items.get(i.parentId))}/${i.name}`.replace(/^\//, ""));
+const asJson = (i) => ({
+  id: i.id,
+  name: i.name,
+  webUrl: `https://onedrive.local/${encodeURI(pathOf(i))}`,
+  parentReference: { id: i.parentId },
+  ...(i.folder ? { folder: { childCount: kids(i.id).length } } : { file: { mimeType: i.mimeType } }),
+});
+const addItem = (parentId, name, folder, mimeType) => {
+  const i = { id: randomUUID().replace(/-/g, "").toUpperCase(), name, parentId, folder, mimeType };
+  items.set(i.id, i);
+  return i;
+};
+const ensurePath = (path) => path.split("/").filter(Boolean).reduce((parent, name) => (childNamed(parent.id, name) ?? addItem(parent.id, name, true)), items.get("root"));
+const notFound = (res) => send(res, 404, { error: { code: "itemNotFound", message: "not found" } });
+
+function drive(req, res, rest, body) {
+  if (fs.existsSync(path.join(here, ".drive-denied"))) return send(res, 403, { error: { code: "accessDenied", message: "denied" } });
+  // <item>:/<name>  (root:/A/B or items/ID:/Name)
+  const byPath = rest.match(/^(root|items\/([^/:]+)):\/(.+)$/);
+  if (byPath && req.method === "GET") {
+    let cur = byPath[1] === "root" ? items.get("root") : items.get(decodeURIComponent(byPath[2]));
+    for (const seg of byPath[3].split("/").map(decodeURIComponent)) cur = cur && childNamed(cur.id, seg);
+    return cur ? send(res, 200, asJson(cur)) : notFound(res);
+  }
+  const m = rest.match(/^(root|items\/([^/]+))(\/children)?$/);
+  if (!m) return notFound(res);
+  const item = m[1] === "root" ? items.get("root") : items.get(decodeURIComponent(m[2]));
+  if (!item) return notFound(res);
+  if (m[3] && req.method === "POST") {
+    const b = JSON.parse(body || "{}");
+    if (childNamed(item.id, b.name)) return send(res, 409, { error: { code: "nameAlreadyExists", message: "exists" } });
+    return send(res, 201, asJson(addItem(item.id, b.name, Boolean(b.folder), "image/jpeg")));
+  }
+  if (m[3]) return send(res, 200, { value: kids(item.id).map(asJson) });
+  if (req.method === "PATCH") {
+    const b = JSON.parse(body || "{}");
+    const other = b.name && childNamed(item.parentId, b.name);
+    if (other && other.id !== item.id) return send(res, 409, { error: { code: "nameAlreadyExists", message: "exists" } });
+    if (b.name) item.name = b.name;
+    return send(res, 200, asJson(item));
+  }
+  return send(res, 200, asJson(item));
+}
+
 http
   .createServer(async (req, res) => {
     let body = "";
@@ -32,6 +84,16 @@ http
     if (fs.existsSync(path.join(here, ".graph-down"))) return send(res, 503, { error: { code: "ServiceUnavailable", message: "simulated outage" } });
     if (url.pathname.endsWith("/oauth2/v2.0/token")) return send(res, 200, { access_token: "local-token", expires_in: 3600 });
     if (url.pathname === "/_events") return send(res, 200, [...events.values()]);
+    if (url.pathname === "/_drive" && req.method === "GET") return send(res, 200, [...items.values()].filter((i) => i.id !== "root").map((i) => `${pathOf(i)}${i.folder ? "/" : ""}`).sort());
+    if (url.pathname === "/_drive/files" && req.method === "POST") {
+      const b = JSON.parse(body || "{}");
+      const folder = ensurePath(String(b.folder ?? ""));
+      const n = Math.min(500, Number(b.count) || 0);
+      for (let k = 1; k <= n; k++) addItem(folder.id, `IMG_${String(4000 + k).padStart(4, "0")}.jpg`, false, "image/jpeg");
+      return send(res, 201, asJson(folder));
+    }
+    const d = url.pathname.match(/^\/v1\.0\/users\/[^/]+\/drive\/(.+)$/);
+    if (d) return drive(req, res, d[1], body);
     const m = url.pathname.match(/^\/v1\.0\/users\/[^/]+\/(calendarView|events)(?:\/([^/]+))?$/);
     if (!m) return send(res, 404, { error: { code: "NotFound", message: url.pathname } });
     const [, kind, id] = m;

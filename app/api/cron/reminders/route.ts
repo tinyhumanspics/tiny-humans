@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { runReminders } from "@/lib/booking/reminders";
+import { retryClientFolders } from "@/lib/gallery/server";
 import { sweepDeposits } from "@/lib/deposit/flow";
 import { sweepDueDeposits } from "@/lib/due-date/server";
 import { log } from "@/lib/log";
@@ -14,7 +15,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
  * GET: daily session reminders (Vercel Cron, see vercel.json; Vercel sends `Authorization: Bearer $CRON_SECRET`), after
- * settling any deposit a missed Stripe webhook left waiting.
+ * settling any deposit a missed Stripe webhook left waiting, then retrying client folders OneDrive refused.
  * `?dryRun=1` lists which bookings are due without sending. The response holds booking references only.
  */
 export async function GET(req: Request) {
@@ -33,7 +34,9 @@ export async function GET(req: Request) {
     // "Not born yet" payment pages that closed unpaid (the automatic email), if a webhook was missed
     const dueDeposits = dryRun ? undefined : await sweepDueDeposits(new Date(), 50);
     const result = await runReminders({ secret, dryRun, now: at ? new Date(at) : undefined });
-    return NextResponse.json({ ...result, deposits, dueDeposits }, { headers: NO_STORE });
+    // families whose OneDrive folder failed when they were confirmed (brief 09): try again
+    const clientFolders = dryRun ? undefined : await retryClientFolders(new Date());
+    return NextResponse.json({ ...result, deposits, dueDeposits, clientFolders }, { headers: NO_STORE });
   } catch (err) {
     log.error("reminders", "Reminder run failed", { error: err as Error });
     await reportFailure("cron", `Daily reminders and deposit checks failed (${errorCode(err)})`);

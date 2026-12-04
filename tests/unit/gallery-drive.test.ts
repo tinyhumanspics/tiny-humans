@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+/* A tiny OneDrive in memory behind graphFetch: folders by parent, 409 when a name is taken. */
+type Item = { id: string; name: string; parentId: string; folder?: object; file?: { mimeType: string } };
+const items = new Map<string, Item>();
+let n = 0;
+let denied = false;
+const calls: string[] = [];
+
+vi.mock("@/lib/microsoft/graph", () => {
+  class GraphError extends Error {
+    constructor(readonly status: number, readonly code?: string, message = "graph") {
+      super(message);
+    }
+  }
+  const json = (i: Item) => ({ id: i.id, name: i.name, webUrl: `https://od/${i.id}`, parentReference: { id: i.parentId }, ...(i.folder ? { folder: {} } : { file: i.file }) });
+  const kids = (p: string) => [...items.values()].filter((i) => i.parentId === p);
+  return {
+    GraphError,
+    graphFetch: async (url: string, init: { method?: string; body?: string } = {}) => {
+      calls.push(`${init.method ?? "GET"} ${url.split("?")[0]}`);
+      if (denied) throw new GraphError(403, "accessDenied");
+      const path = url.split("?")[0].replace(/^\/users\/[^/]+\/drive\//, "");
+      const byName = path.match(/^(root|items\/([^/:]+)):\/(.+)$/);
+      if (byName) {
+        const parent = byName[1] === "root" ? "root" : decodeURIComponent(byName[2]);
+        const hit = kids(parent).find((i) => i.name === decodeURIComponent(byName[3]));
+        if (!hit) throw new GraphError(404, "itemNotFound");
+        return json(hit);
+      }
+      const m = path.match(/^(root|items\/([^/]+))(\/children)?$/)!;
+      const id = m[1] === "root" ? "root" : decodeURIComponent(m[2]);
+      if (id !== "root" && !items.has(id)) throw new GraphError(404, "itemNotFound");
+      if (m[3] && init.method === "POST") {
+        const b = JSON.parse(init.body!);
+        if (kids(id).some((i) => i.name === b.name)) throw new GraphError(409, "nameAlreadyExists");
+        const it: Item = { id: `F${++n}`, name: b.name, parentId: id, folder: {} };
+        items.set(it.id, it);
+        return json(it);
+      }
+      if (m[3]) return { value: kids(id).map(json) };
+      const it = items.get(id);
+      if (!it) throw new GraphError(404, "itemNotFound");
+      return json(it);
+    },
+  };
+});
+vi.mock("@/lib/microsoft/auth", () => ({ GraphAuthError: class extends Error {} }));
+vi.mock("@/lib/microsoft/config", () => ({ microsoftConfig: () => ({ mailbox: "hello@tinyhumans.photography" }) }));
+
+const add = (name: string, parentId: string, file?: string) => {
+  const it: Item = { id: `F${++n}`, name, parentId, ...(file ? { file: { mimeType: file } } : { folder: {} }) };
+  items.set(it.id, it);
+  return it.id;
+};
+const pathOf = (id: string): string => {
+  const it = items.get(id)!;
+  return it.parentId === "root" ? it.name : `${pathOf(it.parentId)}/${it.name}`;
+};
+
+beforeEach(() => {
+  items.clear();
+  calls.length = 0;
+  denied = false;
+  vi.resetModules();
+});
+
+describe("OneDrive client folders", () => {
+  test("makes Tiny Humans/Clients the first time, then the family's folder with its two folders", async () => {
+    const { createClientFolders } = await import("@/lib/gallery/drive");
+    const f = await createClientFolders("Baby Mateo");
+    expect(pathOf(f.client.id)).toBe("Tiny Humans/Clients/Baby Mateo");
+    expect(pathOf(f.peek.id)).toBe("Tiny Humans/Clients/Baby Mateo/Sneak peek");
+    expect(pathOf(f.final.id)).toBe("Tiny Humans/Clients/Baby Mateo/Finished pictures");
+    expect(f.client.webUrl).toMatch(/^https:\/\/od\//);
+    expect(calls.every((c) => c.includes("/users/hello%40tinyhumans.photography/drive/"))).toBe(true);
+  });
+
+  test("a taken name becomes Baby Mateo 2; an existing Clients folder is used as it is", async () => {
+    const th = add("Tiny Humans", "root");
+    const clients = add("Clients", th);
+    add("Baby Mateo", clients);
+    const { createClientFolders } = await import("@/lib/gallery/drive");
+    const f = await createClientFolders("Baby Mateo");
+    expect(f.client.name).toBe("Baby Mateo 2");
+    expect([...items.values()].filter((i) => i.name === "Clients")).toHaveLength(1);
+  });
+
+  test("linking a hand-made folder adds only the missing folders inside", async () => {
+    const th = add("Tiny Humans", "root");
+    const clients = add("Clients", th);
+    const david = add("Baby David", clients);
+    const peek = add("Sneak peek", david);
+    const { ensureSubfolders, listClientFolders } = await import("@/lib/gallery/drive");
+    const { peek: p, final } = await ensureSubfolders(david);
+    expect(p.id).toBe(peek);
+    expect(pathOf(final.id)).toBe("Tiny Humans/Clients/Baby David/Finished pictures");
+    add("Baby Ana", clients);
+    add("notes.txt", clients, "text/plain");
+    expect((await listClientFolders()).map((x) => x.name)).toEqual(["Baby Ana", "Baby David"]);
+  });
+
+  test("counts photos (and photos in section folders), not other files", async () => {
+    const peek = add("Sneak peek", "root");
+    for (let i = 0; i < 3; i++) add(`IMG_${i}.jpg`, peek, "image/jpeg");
+    add("IMG_9.HEIC", peek, "application/octet-stream");
+    add("notes.txt", peek, "text/plain");
+    const fam = add("Family", peek);
+    add("IMG_10.jpg", fam, "image/jpeg");
+    const { countImages } = await import("@/lib/gallery/drive");
+    expect(await countImages(peek)).toBe(5);
+  });
+
+  test("without the permission the owner reads what to fix", async () => {
+    denied = true;
+    const { createClientFolders, driveProblem } = await import("@/lib/gallery/drive");
+    const err = await createClientFolders("Baby Mateo").catch((e: unknown) => e);
+    expect(driveProblem(err)).toBe("The website isn't allowed into OneDrive (Entra: Files.ReadWrite.All + Grant admin consent).");
+  });
+});
+
+describe("when the Clients folder disappears", () => {
+  test("finds or makes it again instead of failing until the site restarts", async () => {
+    const { createClientFolders } = await import("@/lib/gallery/drive");
+    await createClientFolders("Baby Ana");
+    items.clear(); // the owner deleted Tiny Humans (or OneDrive was reset)
+    const f = await createClientFolders("Baby Leo");
+    expect(pathOf(f.client.id)).toBe("Tiny Humans/Clients/Baby Leo");
+  });
+});

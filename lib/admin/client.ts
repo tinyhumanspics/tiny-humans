@@ -16,6 +16,7 @@ import type { QuoteResult } from "@/lib/quotes/types";
 import type { DueReservationRow } from "@/lib/due-date/types";
 import type { RequestConfirmed, RequestListItem } from "@/lib/requests/types";
 import type { BookingLinkInput, BookingLinkMade } from "@/lib/booking-links/types";
+import type { ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
 
 /** /admin → Leads → Due dates. `ready` false = migration 0026 not run yet. */
 export interface DueList {
@@ -112,6 +113,18 @@ export interface AdminApi {
   declineRequest(id: string, email: boolean): Promise<{ emailed: boolean; emailError?: string }>;
   /** Requests: "Delete", for good (tests). */
   deleteRequest(id: string): Promise<void>;
+  /* client gallery (brief 09) */
+  /** Settings: the "Client gallery" switch. */
+  getGallerySwitch(): Promise<{ enabled: boolean; databaseConfigured: boolean }>;
+  setGallerySwitch(enabled: boolean): Promise<{ enabled: boolean; databaseConfigured: boolean }>;
+  /** A family's OneDrive folder and sneak peek photo count. */
+  clientGallery(reference: string): Promise<ClientGalleryView>;
+  /** "Make it now": the family's folders. */
+  makeClientFolder(reference: string): Promise<ClientGalleryView>;
+  /** "Change folder": use an existing Tiny Humans/Clients folder. */
+  linkClientFolder(reference: string, folderId: string): Promise<ClientGalleryView>;
+  /** The folders in Tiny Humans/Clients. */
+  clientFolders(): Promise<ClientFolderChoice[]>;
 }
 
 async function json<T>(res: Response): Promise<T> {
@@ -223,6 +236,14 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/payment-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-delivered", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, orderId, delivered }) }))).lead,
+  getGallerySwitch: async () => json(await fetch("/api/admin/client-gallery/settings", { cache: "no-store" })),
+  setGallerySwitch: async (enabled) => json(await fetch("/api/admin/client-gallery/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) })),
+  clientGallery: async (reference) => (await json<{ view: ClientGalleryView }>(await fetch(`/api/admin/client-gallery?reference=${encodeURIComponent(reference)}`, { cache: "no-store" }))).view,
+  makeClientFolder: async (reference) =>
+    (await json<{ view: ClientGalleryView }>(await fetch("/api/admin/client-gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, action: "make" }) }))).view,
+  linkClientFolder: async (reference, folderId) =>
+    (await json<{ view: ClientGalleryView }>(await fetch("/api/admin/client-gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, action: "link", folderId }) }))).view,
+  clientFolders: async () => (await json<{ folders: ClientFolderChoice[] }>(await fetch("/api/admin/client-gallery/folders", { cache: "no-store" }))).folders,
 };
 
 export function getAdminApi(): AdminApi {

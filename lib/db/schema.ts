@@ -1323,3 +1323,106 @@ export const bookingLinks = pgTable(
 );
 
 export type BookingLinkRow = typeof bookingLinks.$inferSelect;
+
+/**
+ * Client gallery (brief 09) on/off, /admin → Settings (owner): off = today's Pixieset fields on the card and nothing
+ * changes for families. Client folders are made on booking confirmation either way. One row.
+ */
+export const gallerySettings = pgTable(
+  "gallery_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    enabled: boolean("enabled").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("gallery_settings_single_row", sql`${t.id} = 1`)],
+);
+
+/**
+ * A family's photos (brief 09): their OneDrive folders (item ids, never paths: the owner can rename folders) and where
+ * their gallery stands. Made when the booking is confirmed (folders first; stage "new" until the sneak peek is sent).
+ * Photos stay in OneDrive; nothing is copied anywhere else.
+ * - folder_source: "made" (on confirmation or "Make it now") or "linked" (an existing Clients/* folder the owner chose).
+ * - folder_error / folder_tried_at: the last failed attempt (retried by the daily cron and "Make it now"); also a short
+ *   lease so two confirmations at once make one folder.
+ * - pick_limit: the owner's number ("Photos they can choose"; null = the bundle's photos). Extra photos bought are
+ *   added on top when it's read.
+ */
+export const galleries = pgTable(
+  "galleries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
+    stage: text("stage").notNull().default("new"),
+    clientFolderId: text("client_folder_id"),
+    peekFolderId: text("peek_folder_id"),
+    finalFolderId: text("final_folder_id"),
+    picksFolderId: text("picks_folder_id"),
+    folderName: text("folder_name"),
+    folderSource: text("folder_source"),
+    folderError: text("folder_error"),
+    folderTriedAt: timestamp("folder_tried_at", { withTimezone: true }),
+    pickLimit: integer("pick_limit"),
+    watermark: boolean("watermark").notNull().default(true),
+    coverItemId: text("cover_item_id"),
+    note: text("note"),
+    sneakPeekSentAt: timestamp("sneak_peek_sent_at", { withTimezone: true }),
+    picksSentAt: timestamp("picks_sent_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    closesAt: timestamp("closes_at", { withTimezone: true }),
+    closingReminderSentAt: timestamp("closing_reminder_sent_at", { withTimezone: true }),
+    familyTokenHash: text("family_token_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("galleries_booking_idx").on(t.bookingId),
+    uniqueIndex("galleries_family_token_idx").on(t.familyTokenHash),
+    index("galleries_folder_retry_idx").on(t.folderTriedAt).where(sql`${t.clientFolderId} is null`),
+    check("galleries_stage_check", sql`${t.stage} in ('new', 'peek', 'editing', 'final', 'closed')`),
+    check("galleries_folder_source_check", sql`${t.folderSource} is null or ${t.folderSource} in ('made', 'linked')`),
+    check("galleries_pick_limit_check", sql`${t.pickLimit} is null or ${t.pickLimit} between 1 and 500`),
+  ],
+);
+
+export type GalleryRow = typeof galleries.$inferSelect;
+
+/** The sneak peek photos a family chose (OneDrive item ids). sent_at: once sent they can't change (extra rounds add more). */
+export const galleryPicks = pgTable(
+  "gallery_picks",
+  {
+    galleryId: uuid("gallery_id").notNull().references(() => galleries.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    fileName: text("file_name").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.galleryId, t.itemId] })],
+);
+
+/** Hearts on the final photos (the family's own list). */
+export const galleryFavorites = pgTable(
+  "gallery_favorites",
+  {
+    galleryId: uuid("gallery_id").notNull().references(() => galleries.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    fileName: text("file_name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.galleryId, t.itemId] })],
+);
+
+/** Gallery sign-in codes: hashes only, 10 minutes, 5 tries. */
+export const galleryLoginCodes = pgTable(
+  "gallery_login_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    emailHash: text("email_hash").notNull(),
+    codeHash: text("code_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("gallery_login_codes_email_idx").on(t.emailHash, t.createdAt)],
+);

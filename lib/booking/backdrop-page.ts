@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { bookingAccess, bookingBabies, bookingConsents, bookings, type Booking } from "@/lib/db/schema";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { internalBackdropEmail } from "@/lib/email";
+import { scheduleFolderName } from "@/lib/gallery/server";
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { updateCalendarEventBody } from "@/lib/microsoft/calendar";
@@ -132,6 +133,8 @@ export async function saveBackdropsWithToken(token: string, input: PrepareInput)
     if (names.join("\n") !== old.babyNames.join("\n")) {
       await Promise.all(names.map((name, position) => db.update(bookingBabies).set({ name: name || null }).where(and(eq(bookingBabies.bookingId, row.id), eq(bookingBabies.position, position)))));
       [row] = await db.update(bookings).set({ babyName: names[0] || null, updatedAt: new Date() }).where(eq(bookings.id, row.id)).returning();
+      // their OneDrive folder was named after the parent until now (brief 09): "Baby <name>" once it's in
+      scheduleFolderName(row.id);
       changed = true;
     }
   }

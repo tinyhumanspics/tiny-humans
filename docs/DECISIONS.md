@@ -3,7 +3,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Booking path
 - 2026-11-14 · One booking path: /book (+ /es); every page, ad, menu and "Not born yet?" link goes there · Carlos
-- 2026-11-14 · /book: When (day + time or due date; bundle preselected; twins) → details (name, mobile, email, ZIP; consent unticked) → sent · Carlos
+- 2026-11-14 · /book: when (day + time or due date) → details (name, mobile, email, ZIP; consent unticked) → sent · Carlos
 - 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
 - 2026-11-14 · A "Baby is here" request holds its slot 12 h; once confirmed, the 48 h hold and pay link take over · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
@@ -16,7 +16,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Delete what the new path leaves unused · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
 - 2026-11-14 · "Questions? Text us" (sms:): a secondary link that fires Contact, not a booking path · Carlos
-- 2026-11-21 · /book bundles: radio rows on phones, "Most loved" badge on the border; screen 2 a form · Carlos
+- 2026-11-21 · /book: bundle radio rows, "Most loved" on the border; screen 2 a form · Carlos
 - 2026-11-21 · Ad page: no menu (plain logo, EN | ES only); no eyebrows on public pages · Carlos
 
 ## Tracking
@@ -36,7 +36,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-10-07 · Galleries and prints: Pixieset · owner
+- 2026-12-03 · Own client gallery replaces Pixieset (brief 09; Settings switch); folders: "Baby <name>", else parent's name · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
@@ -67,5 +67,5 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-29 · Tiny Life: no backdrops, last, "New" 30 d, own release; add-on +45 min; >5 people +$75 · owner
 - 2026-11-29 · Directions/Map links: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
-- 2026-11-14 · "Text me" wording owner-approved (no lawyer); release at the end (11-28), in Terms + Privacy (11-29) · owner
+- 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2 everywhere; Little Moments newest first, drag to reorder · owner

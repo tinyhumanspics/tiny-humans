@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db/client";
 import { bookings, type Booking } from "@/lib/db/schema";
 import { bookingConfirmationEmail, internalNewBookingEmail } from "@/lib/email";
 import { EmailSendError, emailConfig, sendEmail } from "@/lib/email/resend";
+import { scheduleClientFolders } from "@/lib/gallery/server";
 import { log } from "@/lib/log";
 import { GraphAuthError } from "@/lib/microsoft/auth";
 import { createCalendarEvent, deleteCalendarEvent } from "@/lib/microsoft/calendar";
@@ -70,6 +71,9 @@ export async function confirmBookingRow(row: Booking, details: BookingDetails, o
     await deleteCalendarEvent(eventId).catch((e) => log.error("booking.outlook", "Rollback event delete failed", { error: e }));
     throw new BookingError("server_error", friendly.server);
   }
+
+  // the family's OneDrive folders (brief 09), once the response has gone out: OneDrive never blocks a booking
+  scheduleClientFolders(row.id);
 
   // Emails via Resend: the customer confirmation and the internal "new booking" notification. Emails follow the
   // website theme active right now (e.g. Christmas).

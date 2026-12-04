@@ -4,7 +4,7 @@ import { bookingRules } from "@/config/booking";
  * Failure log (brief 01): what can fail silently, how the owner hears about it, and the daily health report.
  * Pure (no database, no email): unit tested. lib/monitoring/server.ts saves rows and sends the emails.
  */
-export const AREAS = ["stripe_webhook", "booking", "graph", "email", "meta_capi", "api", "cron"] as const;
+export const AREAS = ["stripe_webhook", "booking", "graph", "onedrive", "email", "meta_capi", "api", "cron"] as const;
 export type Area = (typeof AREAS)[number];
 /** critical = emails the owner right away (at most once per area per hour); error/warning wait for the daily report. */
 export type Severity = "critical" | "error" | "warning";
@@ -13,6 +13,7 @@ export const AREA_LABEL: Record<Area, string> = {
   stripe_webhook: "Stripe payments (webhook)",
   booking: "Booking or request creation",
   graph: "Outlook calendar (Microsoft)",
+  onedrive: "Client folders (OneDrive)",
   email: "Emails (Resend)",
   meta_capi: "Meta Conversions API",
   api: "Website server error",
@@ -24,6 +25,7 @@ export const AREA_ACTION: Record<Area, string> = {
   stripe_webhook: "Payments may not show as paid in /admin. Check Stripe → Developers → Webhooks → Event deliveries.",
   booking: "A family may not have been able to book. Check /admin → Leads and your Outlook calendar.",
   graph: "Check that new sessions still appear in Outlook. If Microsoft sign-in fails, the Entra client secret may have expired.",
+  onedrive: "A family's OneDrive folder wasn't made. Their card in /admin → Leads shows why, with \"Make it now\". The daily check tries again.",
   email: "Some emails may not have reached families. Check resend.com → Emails.",
   meta_capi: "Meta may be missing booking events. Check Events Manager.",
   api: "Part of the website answered with an error.",
