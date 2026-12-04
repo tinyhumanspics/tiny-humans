@@ -14,6 +14,7 @@ export { sneakPeekEmail } from "@/emails/AfterSession";
 export { photoExtrasPaidEmail } from "@/emails/PhotoExtrasPaid";
 export { galleryDeliveredEmail } from "@/emails/GalleryDelivered";
 export { galleryCodeEmail } from "@/emails/GalleryCode";
+export { extrasReadyEmail } from "@/emails/ExtrasReady";
 export { paymentLinkEmail } from "@/emails/PaymentLink";
 export { depositAbandonedEmail } from "@/emails/DepositAbandoned";
 export { depositLinkEmail } from "@/emails/DepositLink";

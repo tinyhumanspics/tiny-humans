@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { AdminApi } from "@/lib/admin/client";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
 import type { Lead } from "@/lib/leads/types";
+import { formatMoney } from "@/lib/pricing/engine";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import styles from "./Admin.module.css";
@@ -68,6 +69,12 @@ export function GallerySwitch({ api }: { api: AdminApi }) {
 
 const photos = (n: number) => (n === 0 ? "No photos yet. Drop the sneak peek pictures in this folder." : `${n} ${n === 1 ? "photo" : "photos"} found`);
 
+function balanceLine(b: AdminGalleryView["balance"]): string {
+  if (b.paid || b.dueCents <= 0) return b.paid ? "Balance: Paid. Downloads are open." : "Nothing left to pay. Downloads are open.";
+  const due = formatMoney(b.dueCents);
+  return `Balance: not paid yet (${due}). They can look now; downloads unlock when they pay. The email adds a ${due} payment button.`;
+}
+
 function limitHint(l: AdminGalleryView["limit"]): string {
   if (l.full) return "They bought the full gallery: you edit every photo in Sneak peek, and they don't choose.";
   if (l.extras) return `${l.total - l.extras} + ${l.extras} extra ${l.extras === 1 ? "photo" : "photos"} they bought = ${l.total}. Extra photos they buy are always added on top of your number.`;
@@ -76,9 +83,10 @@ function limitHint(l: AdminGalleryView["limit"]): string {
 
 /**
  * The family's card, "After the Session": their OneDrive folder; with the switch on, the sneak peek (folder, photo
- * count, how many they can choose, the watermark, "Email the sneak peek") and their picks. `peek` is the card's own
- * send flow (its "the session hasn't happened yet" check and its error line); `onMode` tells the card to hide the
- * Pixieset sneak peek box; `onLead` refreshes the card after an action.
+ * count, how many they can choose, the watermark, "Email the sneak peek"), their picks and "3 · Deliver". `peek` and
+ * `galleryEmail` are the card's own send flows (its "the session hasn't happened yet" check and its error line);
+ * `onMode` tells the card to hide the Pixieset boxes; `onLead` refreshes the card after an action. A family whose
+ * sneak peek already went out with a Pixieset link finishes on Pixieset (owner, Dec 4: nobody gets half of each).
  */
 export function ClientGalleryBoxes({
   lead,
@@ -86,12 +94,14 @@ export function ClientGalleryBoxes({
   onMode,
   onLead,
   peek,
+  galleryEmail,
 }: {
   lead: Lead;
   api: AdminApi;
   onMode: (galleryMode: boolean) => void;
   onLead: (lead: Lead) => void;
   peek: { can: boolean; busy: boolean; send: (fn: () => Promise<Lead>) => void };
+  galleryEmail: { can: boolean; busy: boolean; send: (fn: () => Promise<Lead>) => void };
 }) {
   const [view, setView] = useState<ClientGalleryView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -101,13 +111,21 @@ export function ClientGalleryBoxes({
   const [picked, setPicked] = useState("");
   const [picking, setPicking] = useState(false);
   const [limitText, setLimitText] = useState("");
+  const [cover, setCover] = useState<string | null>(null);
+  const [famNote, setFamNote] = useState("");
   const id = `folder-${lead.reference}`;
+  // their sneak peek went out with a Pixieset link (before the switch was on): they finish on Pixieset
+  const onPixieset = (v: ClientGalleryView) => Boolean(lead.after?.sessionDone?.status === "sent" && v.gallery && !v.gallery.sneakPeekSentAt);
 
   const show = (v: ClientGalleryView) => {
     setView(v);
     setLimitText(v.gallery?.limit.owner != null ? String(v.gallery.limit.owner) : "");
-    onMode(Boolean(v.enabled && v.gallery && (v.folder.state === "made" || v.folder.state === "linked")));
+    setCover(v.gallery?.final.coverId ?? v.gallery?.final.photos[0]?.id ?? null);
+    setFamNote(v.gallery?.final.note ?? "");
+    onMode(Boolean(v.enabled && v.gallery && (v.folder.state === "made" || v.folder.state === "linked") && !onPixieset(v)));
   };
+  /** After a send that failed half way (delivered, email not sent), the card still shows what happened. */
+  const refresh = () => api.clientGallery(lead.reference).then(show, () => undefined);
   useEffect(() => {
     let live = true;
     api
@@ -157,8 +175,29 @@ export function ClientGalleryBoxes({
   };
 
   const f = view?.folder;
-  const g = view?.gallery ?? null;
+  const pixieset = view ? onPixieset(view) : false;
+  const g = pixieset ? null : (view?.gallery ?? null);
   const hasFolder = f?.state === "made" || f?.state === "linked";
+  const fin = g?.final;
+  const delivered = Boolean(fin?.deliveredAt);
+  const finalDirty = Boolean(fin && ((cover ?? null) !== (fin.coverId ?? fin.photos[0]?.id ?? null) || famNote.trim() !== (fin.note ?? "")));
+  const deliverWithEmail = () =>
+    galleryEmail.send(async () => {
+      try {
+        const r = await api.galleryAction(lead.reference, { action: "deliver", email: true, cover, note: famNote });
+        show(r.view);
+        return r.lead;
+      } catch (e) {
+        await refresh();
+        throw e;
+      }
+    });
+  const emailAgain = () =>
+    galleryEmail.send(async () => {
+      const r = await api.galleryAction(lead.reference, { action: "email-gallery" });
+      show(r.view);
+      return r.lead;
+    });
   const sent = g?.picks.filter((p) => p.sent) ?? [];
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
   const limitDirty = (limitText.trim() || null) !== (g?.limit.owner != null ? String(g.limit.owner) : null);
@@ -205,7 +244,10 @@ export function ClientGalleryBoxes({
         {f && hasFolder && f.error && <p className={cn(styles.hintSmall, "chalk-soft")}>{f.error}</p>}
       </div>
 
-      {view?.enabled && (
+      {view?.enabled && pixieset && (
+        <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek went out with a Pixieset link, so they finish on Pixieset (the boxes below).</p>
+      )}
+      {view?.enabled && !pixieset && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>1 · Sneak peek</p>
           <p className={cn(styles.leadMeta, "chalk-soft")}>{hasFolder ? `Folder: Clients/${f!.name}/Sneak peek` : "No folder yet."}</p>
@@ -315,6 +357,77 @@ export function ClientGalleryBoxes({
             </button>
           </p>
           <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop.</p>
+        </div>
+      )}
+
+      {view?.enabled && hasFolder && g && fin && g.stage !== "new" && (
+        <div className={styles.adminReschedule}>
+          <p className={cn(styles.h3, "chalk-soft")}>3 · Deliver</p>
+          <p className={cn(styles.leadMeta, "chalk-soft")}>
+            Folder: Clients/{f!.name}/Finished pictures · {fin.count == null ? "couldn't count the photos" : fin.count === 1 ? "1 photo found" : `${fin.count} photos found`}
+          </p>
+          {fin.webUrl && (
+            <p className={styles.contactActions}>
+              <a className={styles.smallButton} href={fin.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>
+            </p>
+          )}
+          {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>Export the edited photos (JPG) into Finished pictures; they show up here.</p>}
+          {!g.limit.full && fin.count != null && fin.count > 0 && fin.count < sent.length && (
+            <p className={cn(styles.error, "chalk-soft")}>They picked {sent.length}; {fin.count} {fin.count === 1 ? "is" : "are"} in Finished pictures. You can still deliver.</p>
+          )}
+          {fin.photos.length > 0 && (
+            <>
+              <p className={cn(styles.label, "chalk-soft")}>Cover photo</p>
+              <div className={styles.slotTags} role="group" aria-label="Cover photo">
+                {fin.photos.map((p) => (
+                  <button key={p.id} type="button" className={cn(styles.coverPick, cover === p.id && styles.coverPicked)} aria-pressed={cover === p.id} aria-label={`Use ${p.name} as the cover`} onClick={() => setCover(p.id)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a private OneDrive thumbnail, owner only */}
+                    <img className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}`} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+              <label htmlFor={`${id}-note`} className={cn(styles.label, "chalk-soft")}>
+                Note for the family <span className={styles.optional}>(optional)</span>
+              </label>
+              <textarea id={`${id}-note`} className={cn(styles.input, styles.reasonInput)} rows={3} maxLength={1000} placeholder="Shows on top of their gallery, signed Adrian & Alondra." value={famNote} onChange={(e) => setFamNote(e.target.value)} />
+            </>
+          )}
+          <p className={cn(styles.hintSmall, "chalk-soft")}>{balanceLine(g.balance)}</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>
+            {delivered && fin.closesAt ? `✓ Delivered ${day(fin.deliveredAt!)}. Open until ${day(fin.closesAt)} (90 days).` : "Open 90 days after you deliver."}
+          </p>
+          {!delivered ? (
+            <p className={styles.contactActions}>
+              <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={() => run("deliver", () => api.galleryAction(lead.reference, { action: "deliver", email: false, cover, note: famNote }), "Delivered without an email: their gallery shows the finished photos.")}>
+                {busy === "deliver" ? "Saving…" : "Save without emailing"}
+              </button>
+              <button type="button" className={cn(styles.smallButton, styles.primarySmall)} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={deliverWithEmail}>
+                {galleryEmail.busy ? "Delivering…" : "Deliver and email the family"}
+              </button>
+            </p>
+          ) : (
+            <>
+              <p className={styles.contactActions}>
+                {finalDirty && (
+                  <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("save", () => api.galleryAction(lead.reference, { action: "save-final", cover, note: famNote }), "Saved: their gallery shows the new cover and note.")}>
+                    {busy === "save" ? "Saving…" : "Save changes"}
+                  </button>
+                )}
+                {galleryEmail.can && (
+                  <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy} onClick={emailAgain}>
+                    {galleryEmail.busy ? "Sending…" : lead.after?.gallery ? "Try again: email the family" : "Email the family"}
+                  </button>
+                )}
+                <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("extras", () => api.galleryAction(lead.reference, { action: "extras-ready" }), "Sent: their extra photos are ready.")}>
+                  {busy === "extras" ? "Sending…" : "Email them: your extra photos are ready"}
+                </button>
+              </p>
+              <p className={cn(styles.hintSmall, "chalk-soft")}>
+                {fin.pending ? `They sent ${fin.pending} extra ${fin.pending === 1 ? "photo" : "photos"} to edit. ` : ""}After you add extra photos to Finished pictures, they show up in their gallery; this button tells them.
+                {fin.extrasReadyAt ? ` Last sent ${day(fin.extrasReadyAt)}.` : ""}
+              </p>
+            </>
+          )}
         </div>
       )}
       {note && (

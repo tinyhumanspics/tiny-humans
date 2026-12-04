@@ -1,0 +1,399 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
+import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
+import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
+import type { AppLocale } from "@/i18n/config";
+import { cn } from "@/lib/cn";
+import { fill } from "@/lib/email/messages";
+import type { FamilyFinal, FamilyGallery } from "@/lib/gallery/types";
+import en from "@/messages/en.json";
+import Lightbox from "./Lightbox";
+import { downloadEach, downloadZip, toFiles, uniqueNames, useTouchFirst, type SaveFile } from "./save";
+import styles from "./Gallery.module.css";
+
+type M = typeof en.gallery;
+const TAPES = ["yellow", "blue", "white"] as const;
+const BATCH = 10;
+const dateLong = (iso: string, locale: AppLocale) => new Date(iso).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
+
+/**
+ * The delivered gallery (brief 09, session 3): the cover and the owner's note, how long it's open, the happiness
+ * promise, "Pay my balance" while unpaid (downloads unlock once paid), the finished photos with hearts (favorites),
+ * Save to my phone / Download, Share with family. Extra photos bought later are chosen on the sneak peek page.
+ */
+export default function Final({
+  g,
+  final: f,
+  m,
+  locale,
+  onChange,
+  onAddMore,
+  onSignOut,
+  onSignedOut,
+}: {
+  g: FamilyGallery;
+  final: FamilyFinal;
+  m: M;
+  locale: AppLocale;
+  onChange: (g: FamilyGallery) => void;
+  onAddMore: () => void;
+  onSignOut: () => void;
+  onSignedOut: () => void;
+}) {
+  const [tab, setTab] = useState("all");
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [saving, setSaving] = useState<SaveFile[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const phone = useTouchFirst();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const say = (text: string) => {
+    setToast(text);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), 4000);
+  };
+  const call = async (url: string, init: RequestInit) => {
+    const res = await fetch(url, { ...init, headers: { "content-type": "application/json" } });
+    if (res.status === 401) {
+      onSignedOut();
+      throw new Error("signed_out");
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data as { error?: string }).error ?? "generic");
+    return data;
+  };
+  const fail = (e: unknown) => (e as Error).message === "unpaid" ? say(m.tLock) : (e as Error).message !== "signed_out" && say(m.generic);
+
+  // hearts live here: each tap shows at once; only the newest answer from the server sets the list (fast taps)
+  const [favList, setFavList] = useState(f.favorites);
+  const favSeq = useRef(0);
+  const favs = new Set(favList);
+  const shown = f.photos.filter((p) => tab === "all" || (tab === "favorites" ? favs.has(p.id) : p.section === tab));
+  const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}`;
+  const more = Math.max(0, g.limit - g.sent.length);
+  const babyTitle = g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily;
+  const label = (k: "dlAll" | "dlSel" | "dlOne") => (phone ? m[`${k}P`] : m[k]);
+
+  const favorite = async (pid: string) => {
+    const on = !favs.has(pid);
+    const flip = (list: string[], add: boolean) => (add ? [...list.filter((x) => x !== pid), pid] : list.filter((x) => x !== pid));
+    setFavList((list) => flip(list, on));
+    const mine = ++favSeq.current;
+    try {
+      const d = (await call(`/api/gallery/${g.id}/favorites`, { method: "PUT", body: JSON.stringify({ itemId: pid, on }) })) as { favorites: string[] };
+      if (mine === favSeq.current) setFavList(d.favorites);
+    } catch (e) {
+      setFavList((list) => flip(list, !on));
+      fail(e);
+    }
+  };
+
+  /** One, selected or all: phones get the share menu (Save to Photos), computers a download (several = one zip). */
+  const save = async (ids: string[]) => {
+    if (!f.paid) return say(m.tLock);
+    if (!ids.length) return say(m.noSel);
+    setBusy(true);
+    try {
+      const { files } = (await call(`/api/gallery/${g.id}/downloads`, { method: "POST", body: JSON.stringify({ itemIds: ids }) })) as { files: SaveFile[] };
+      if (phone) setSaving(files);
+      else if (files.length === 1) {
+        downloadEach(await toFiles(files));
+        say(m.dlStarted);
+      } else {
+        say(m.zipping);
+        await downloadZip(files, `${m.zipName} - ${g.babyName ? `Baby ${g.babyName}` : g.parentName}`);
+        say(m.dlStarted);
+      }
+    } catch (e) {
+      if ((e as Error).message === "unpaid" || (e as Error).message === "signed_out") fail(e);
+      else say(m.dlFail);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const steps = m.steps.map((s, i) => ({ s, state: i === 2 ? "on" : "done" }));
+  const cover = f.coverId;
+
+  return (
+    <section className={cn("container", styles.page)}>
+      <div className={styles.head}>
+        <div>
+          <h1 className={cn(styles.title, "chalk")}>{babyTitle}</h1>
+          <p className={cn(styles.lead, "chalk-soft")}>{m.subFinal}</p>
+          <p className={styles.meta}>
+            <span>{fill(m.metaFinal, { n: String(f.photos.length) })}</span>
+            <span>{fill(m.date, { date: new Date(`${g.sessionDate}T12:00:00`).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }) })}</span>
+            <span>{g.bundleName}</span>
+          </p>
+          <ol className={styles.steps}>
+            {steps.map((x) => (
+              <li key={x.s} className={styles[x.state]} aria-current={x.state === "on" ? "step" : undefined}>
+                {x.state === "done" ? "✓ " : ""}
+                {x.s}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className={styles.actions}>
+          <ChalkButton variant="outline" seed={15} onClick={() => (setSelecting(!selecting), setSelected([]))}>{selecting ? m.done : m.select}</ChalkButton>
+          <ChalkButton variant="outline" seed={16} onClick={() => setSharing(true)}>{m.share}</ChalkButton>
+          <ChalkButton variant="solid" seed={17} className={f.paid ? undefined : styles.locked} onClick={() => void save(f.photos.map((p) => p.id))} disabled={busy}>
+            {label("dlAll")}
+          </ChalkButton>
+        </div>
+      </div>
+
+      <ChalkBox className={styles.msg} seed={51} wobble={2.4} strokeWidth={2.4}>
+        <div className={styles.fin}>
+          {cover && (
+            <ChalkBox className={cn(styles.frame, styles.cover)} seed={52} wobble={2.4} strokeWidth={2.4}>
+              <span className={cn(styles.tape, styles.yellow)} aria-hidden="true" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL */}
+              <img src={photoUrl(cover, "web")} alt="" className={cn(styles.photo, f.paid && styles.canSave)} />
+            </ChalkBox>
+          )}
+          <div>
+            <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.finalH}</h2>
+            {f.note && (
+              <>
+                <p className={styles.quote}>{f.note}</p>
+                <p className={styles.from}>{m.noteFrom}</p>
+              </>
+            )}
+            <ul className={styles.finList}>
+              {f.closesAt && <li>{fill(m.openTil, { date: dateLong(f.closesAt, locale) })}</li>}
+              <li>{m.promise}</li>
+            </ul>
+          </div>
+        </div>
+      </ChalkBox>
+
+      {!f.paid && f.payUrl && (
+        <ChalkBox className={cn(styles.msg, styles.payBar)} seed={54} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
+          <div>
+            <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.payH}</h2>
+            <p>{m.payP}</p>
+          </div>
+          <ChalkButton variant="solid" seed={18} href={f.payUrl}>{m.payB}</ChalkButton>
+        </ChalkBox>
+      )}
+
+      {f.pending > 0 && (
+        <ChalkBox className={styles.msg} seed={59} wobble={2.4} strokeWidth={2.4}>
+          <p>{f.pending === 1 ? fill(m.pendPOne, { h: String(f.pendingHours ?? 72) }) : fill(m.pendP, { n: String(f.pending), h: String(f.pendingHours ?? 72) })}</p>
+        </ChalkBox>
+      )}
+      {g.choosing && more > 0 && (
+        <ChalkBox className={styles.msg} seed={57} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
+          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{more === 1 ? m.moreHOne : fill(m.moreH, { n: String(more) })}</h2>
+          <p>{m.subMore}</p>
+          <ChalkButton variant="solid" seed={58} onClick={onAddMore}>{m.moreB}</ChalkButton>
+        </ChalkBox>
+      )}
+
+      <div className={styles.tabs} role="tablist">
+        {["all", ...f.sections, "favorites"].map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {t === "all" ? m.all : t === "favorites" ? `${m.favorites}${favList.length ? ` (${favList.length})` : ""}` : t}
+          </button>
+        ))}
+      </div>
+      <div className={styles.bar}>
+        {selecting && (
+          <>
+            <span>{fill(m.picked, { n: String(selected.length) })}</span>
+            <ChalkButton variant="outline" seed={20} onClick={() => void save(selected)} disabled={busy}>{label("dlSel")}</ChalkButton>
+          </>
+        )}
+        <span className={styles.sp} />
+        <button type="button" className={styles.textLink} onClick={onSignOut}>{m.out}</button>
+      </div>
+
+      {shown.length ? (
+        <ul className={styles.wall} aria-label={m.metaTitle}>
+          {shown.map((p, i) => {
+            const n = i + 1;
+            const sel = selected.includes(p.id);
+            return (
+              <li key={p.id} className={cn(styles.tile, sel && styles.selected)}>
+                <ChalkBox className={styles.frame} seed={100 + i} wobble={2.4} strokeWidth={2.4}>
+                  <span className={cn(styles.tape, styles[TAPES[i % 3]])} aria-hidden="true" />
+                  {selecting && <span className={styles.pickBox} aria-hidden="true" />}
+                  <button
+                    type="button"
+                    className={styles.openPhoto}
+                    aria-label={fill(m.openPhoto, { n: String(n) })}
+                    aria-pressed={selecting ? sel : undefined}
+                    onClick={() => (selecting ? setSelected(sel ? selected.filter((x) => x !== p.id) : [...selected, p.id]) : setLightbox(i))}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL */}
+                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={cn(styles.photo, f.paid && styles.canSave)} onContextMenu={f.paid ? undefined : (e) => e.preventDefault()} draggable={f.paid} />
+                  </button>
+                  <div className={styles.tools}>
+                    <button type="button" className={cn(styles.icon, favs.has(p.id) && styles.faved)} aria-pressed={favs.has(p.id)} aria-label={`${m.favorite} ${n}`} onClick={() => void favorite(p.id)}>
+                      <ChalkDoodle name="heart" size={24} strokeWidth={3} grain={false} />
+                    </button>
+                    <button type="button" className={cn(styles.icon, !f.paid && styles.locked)} aria-label={`${label("dlOne")} ${n}`} onClick={() => void save([p.id])}>
+                      <ChalkDoodle name="download" size={24} strokeWidth={3} grain={false} />
+                    </button>
+                  </div>
+                </ChalkBox>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className={styles.empty}>
+          <h3 className={cn(styles.boxTitle, "chalk-soft")}>{m.noFavH}</h3>
+          <p>{m.noFav}</p>
+        </div>
+      )}
+
+      {lightbox !== null && shown[lightbox] && (
+        <Lightbox
+          label={fill(m.openPhoto, { n: String(lightbox + 1) })}
+          back={m.back}
+          prev={m.prev}
+          next={m.next}
+          index={lightbox}
+          count={shown.length}
+          src={photoUrl(shown[lightbox].id, "view")}
+          canSave={f.paid}
+          onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
+          onClose={() => setLightbox(null)}
+        >
+          <button type="button" className={cn(styles.lbLike, favs.has(shown[lightbox].id) && styles.lbLiked)} aria-pressed={favs.has(shown[lightbox].id)} onClick={() => void favorite(shown[lightbox].id)}>
+            <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
+            <span>{m.favorite}</span>
+          </button>
+          <button type="button" className={cn(styles.lbLike, styles.lbSave, !f.paid && styles.locked)} onClick={() => void save([shown[lightbox].id])} disabled={busy}>
+            <ChalkDoodle name="download" size={26} strokeWidth={3} grain={false} />
+            <span>{label("dlOne")}</span>
+          </button>
+        </Lightbox>
+      )}
+
+      {sharing && <ShareDialog g={g} f={f} m={m} locale={locale} call={call} onChange={onChange} onClose={() => setSharing(false)} say={say} />}
+      {saving && <SaveSheet files={saving} m={m} onClose={() => setSaving(null)} say={say} />}
+      {createPortal(<p className={cn(styles.toast, toast && styles.toastOn, lightbox !== null && styles.toastHigh)} role="status" aria-live="polite">{toast}</p>, document.body)}
+    </section>
+  );
+}
+
+/** "Share with family": the view-only link (Copy), a new one (the old one stops working), or off. */
+function ShareDialog({ g, f, m, locale, call, onChange, onClose, say }: { g: FamilyGallery; f: FamilyFinal; m: M; locale: AppLocale; call: (url: string, init: RequestInit) => Promise<unknown>; onChange: (g: FamilyGallery) => void; onClose: () => void; say: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const set = async (on: boolean) => {
+    setBusy(true);
+    try {
+      const d = (await call(`/api/gallery/${g.id}/link`, { method: "POST", body: JSON.stringify({ on, locale }) })) as { link: string | null };
+      onChange({ ...g, final: { ...f, link: d.link } });
+      say(!on ? m.linkOff : f.link ? m.linkNew : m.linkMade);
+    } catch {
+      say(m.generic);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(f.link ?? "");
+      say(m.copied);
+    } catch {
+      say(f.link ?? "");
+    }
+  };
+  return createPortal(
+    <div className={styles.dialogBack} role="presentation" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="share-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+        <ChalkBox className={styles.dlg} seed={37} wobble={2.4} strokeWidth={2.4}>
+          <h2 id="share-title" className={cn(styles.boxTitle, "chalk-soft")}>{m.shH}</h2>
+          <p>{m.shP}</p>
+          {f.link ? (
+            <div className={styles.shareLink}>
+              <input className={styles.input} readOnly value={f.link} aria-label={m.shH} onFocus={(e) => e.target.select()} />
+              <ChalkButton variant="solid" seed={38} onClick={() => void copy()}>{m.copy}</ChalkButton>
+            </div>
+          ) : (
+            <p className={styles.hint}>{m.linkIsOff}</p>
+          )}
+          <div className={styles.dlgRow}>
+            <ChalkButton variant="outline" seed={39} onClick={() => void set(true)} disabled={busy}>{f.link ? m.newLink : m.makeLink}</ChalkButton>
+            {f.link && <ChalkButton variant="outline" seed={41} onClick={() => void set(false)} disabled={busy}>{m.offLink}</ChalkButton>}
+            <ChalkButton variant="outline" seed={40} onClick={onClose}>{m.closeDlg}</ChalkButton>
+          </div>
+        </ChalkBox>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Phones: the photos go to the share menu 10 at a time. Each group is fetched first, so the tap on "Save photos 1–10"
+ * opens the menu at once (phones only open it straight from a tap). Without a share menu: plain downloads.
+ */
+function SaveSheet({ files, m, onClose, say }: { files: SaveFile[]; m: M; onClose: () => void; say: (t: string) => void }) {
+  const list = uniqueNames(files);
+  const [batch, setBatch] = useState(0);
+  const [got, setGot] = useState<{ batch: number; files: File[] } | null>(null);
+  const ready = got?.batch === batch ? got.files : null;
+  const a = batch * BATCH;
+  const b = Math.min(list.length, a + BATCH);
+  useEffect(() => {
+    let live = true;
+    toFiles(list.slice(a, b))
+      .then((files) => live && setGot({ batch, files }))
+      .catch(() => {
+        if (!live) return;
+        say(m.dlFail);
+        onClose();
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one group at a time
+  }, [batch]);
+  const go = async () => {
+    if (!ready) return;
+    const next = () => (b < list.length ? setBatch(batch + 1) : (say(m.saveDone), onClose()));
+    if (navigator.canShare?.({ files: ready })) {
+      try {
+        await navigator.share({ files: ready });
+        next();
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+        downloadEach(ready);
+        next();
+      }
+    } else {
+      downloadEach(ready);
+      next();
+    }
+  };
+  return createPortal(
+    <div className={styles.dialogBack} role="presentation" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="save-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+        <ChalkBox className={styles.dlg} seed={63} wobble={2.4} strokeWidth={2.4}>
+          <h2 id="save-title" className={cn(styles.boxTitle, "chalk-soft")}>{m.saveH}</h2>
+          <p>{m.saveP}</p>
+          <div className={styles.dlgRow}>
+            <ChalkButton variant="outline" seed={64} onClick={onClose}>{m.closeDlg}</ChalkButton>
+            <ChalkButton variant="solid" seed={65} onClick={() => void go()} disabled={!ready}>
+              {!ready ? fill(m.savePrep, { a: String(a + 1), b: String(b) }) : list.length === 1 ? m.saveBtnOne : fill(m.saveBtn, { a: String(a + 1), b: String(b) })}
+            </ChalkButton>
+          </div>
+        </ChalkBox>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -31,6 +31,23 @@ export interface AdminGalleryView {
   picks: { id: string; name: string; sent: boolean }[];
   /** OneDrive → <family>/Their picks: its link and how many photos are in it (null until the first picks). */
   picksFolder: { webUrl: string | null; count: number | null } | null;
+  /** "3 · Deliver": the Finished pictures folder now, the cover and note, and once delivered, when it closes. */
+  final: {
+    /** Photos in Finished pictures (null when OneDrive didn't answer). */
+    count: number | null;
+    webUrl: string | null;
+    /** For picking the cover (the first 60). */
+    photos: { id: string; name: string }[];
+    coverId: string | null;
+    note: string | null;
+    deliveredAt: string | null;
+    closesAt: string | null;
+    extrasReadyAt: string | null;
+    /** Extra photos they sent after delivery that aren't marked ready yet. */
+    pending: number;
+  };
+  /** What they still owe after the deposit (0 = nothing), and whether the session payment went through. */
+  balance: { dueCents: number; paid: boolean };
 }
 
 export interface ClientGalleryView {
@@ -83,4 +100,44 @@ export interface FamilyGallery {
   sent: string[];
   /** "Want more than N? Add photos" (the photo extras page), while it offers something. */
   extrasUrl: string | null;
+  /** After the owner delivered: the finished photos and everything around them. */
+  final: FamilyFinal | null;
 }
+
+/** The delivered gallery (brief 09, session 3). */
+export interface FamilyFinal {
+  /** The owner's exported photos (OneDrive "Finished pictures"), A to Z, with their section (subfolder). */
+  photos: { id: string; section: string | null }[];
+  sections: string[];
+  /** The cover the owner picked (the first photo when none). */
+  coverId: string | null;
+  /** The owner's note, signed "Adrian & Alondra". */
+  note: string | null;
+  closesAt: string | null;
+  /** Downloads unlock once paid. */
+  paid: boolean;
+  /** "Pay my balance" (the booking's payment page) while unpaid. */
+  payUrl: string | null;
+  favorites: string[];
+  /** Extra photos they sent after delivery that the owner hasn't marked ready yet. */
+  pending: number;
+  /** When extra photos arrive after delivery (Photo extras settings), for "They show up here within N hours". */
+  pendingHours: number | null;
+  /** "Share with family": the view-only link while it's on. */
+  link: string | null;
+}
+
+/** /g/<token>: grandparents and family, view only. */
+export type FamilyLinkView =
+  | { state: "off" | "closed" | "wait" }
+  | {
+      state: "ok";
+      babyName: string | null;
+      /** The parents' last name ("The Lopez family shared…"), when we have it. */
+      familyName: string | null;
+      note: string | null;
+      coverId: string | null;
+      closesAt: string | null;
+      photos: { id: string; section: string | null }[];
+      sections: string[];
+    };

@@ -773,6 +773,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
         onMode={setGalleryMode}
         onLead={onUpdated}
         peek={{ can: canRetry(a.sessionDone) && a.canSend, busy: busy === "done", send: (fn) => sendOrConfirm("done", fn) }}
+        galleryEmail={{ can: canRetry(a.gallery), busy: busy === "gallery", send: (fn) => sendOrConfirm("gallery", fn) }}
       />
       {!galleryMode && canRetry(a.sessionDone) && a.canSend && (
           <div className={styles.adminReschedule}>
@@ -789,7 +790,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
             </button>
           </div>
       )}
-      {a.sessionDone?.status === "sent" && canRetry(a.gallery) && (
+      {!galleryMode && a.sessionDone?.status === "sent" && canRetry(a.gallery) && (
         <div className={styles.adminReschedule}>
           <label htmlFor={`${id}-gallery`} className={cn(styles.label, "chalk-soft")}>Final gallery link (optional)</label>
           <input id={`${id}-gallery`} className={styles.input} type="url" inputMode="url" placeholder="https://…" value={galleryUrl} onChange={(e) => setGalleryUrl(e.target.value)} />

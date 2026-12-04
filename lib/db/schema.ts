@@ -1372,6 +1372,10 @@ export const galleries = pgTable(
     closesAt: timestamp("closes_at", { withTimezone: true }),
     closingReminderSentAt: timestamp("closing_reminder_sent_at", { withTimezone: true }),
     familyTokenHash: text("family_token_hash"),
+    /** The family link's number: "Make a new link" counts up, so an old link never works again (null = never made). */
+    familyLinkVersion: integer("family_link_version"),
+    /** "Email them: your extra photos are ready" (owner, Dec 4): extra picks sent before this are done. */
+    extrasReadyAt: timestamp("extras_ready_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

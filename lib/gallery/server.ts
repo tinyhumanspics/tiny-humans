@@ -8,12 +8,16 @@ import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
 import { site } from "@/config/site";
 import { localePath } from "@/i18n/path";
-import { sendSneakPeekEmail } from "@/lib/booking/after-session";
+import { balanceDueCents, isPaid, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
+import { BookingError } from "@/lib/booking/errors";
+import { extrasReadyEmail } from "@/lib/email";
+import { emailConfig, sendEmail } from "@/lib/email/resend";
+import { getSiteSettings } from "@/lib/settings/server";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, getFolder, listClientFolders, renameFolder } from "./drive";
-import { limitFor, peekPhotos } from "./family";
-import { bundlePhotos } from "./limit";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, getFolder, listClientFolders, listPhotos, renameFolder, type DrivePhoto } from "./drive";
+import { forgetPhotos, limitFor, peekPhotos } from "./family";
+import { bundlePhotos, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -232,14 +236,37 @@ export async function clientGalleryView(row: Booking): Promise<ClientGalleryView
 }
 
 /** The gallery part of the card: the number they can choose, the watermark switch, their picks and Their picks. */
+/** Finished pictures right now (the owner may have just exported into it): never from the families' cache. */
+const finishedNow = (g: GalleryRow): Promise<DrivePhoto[] | null> => (g.finalFolderId && isMicrosoftConfigured() ? listPhotos(g.finalFolderId).catch(() => null) : Promise.resolve(null));
+
 async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
-  const [limit, terms, picks] = await Promise.all([limitFor(row, g), termsFor([row.id]), getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id)).orderBy(asc(galleryPicks.createdAt))]);
+  const [limit, terms, picks, finished, finalFolder, dueCents, paid] = await Promise.all([
+    limitFor(row, g),
+    termsFor([row.id]),
+    getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id)).orderBy(asc(galleryPicks.createdAt)),
+    finishedNow(g),
+    g.finalFolderId && isMicrosoftConfigured() ? getFolder(g.finalFolderId).catch(() => null) : null,
+    balanceDueCents(row),
+    isPaid(row.id),
+  ]);
   let picksFolder: AdminGalleryView["picksFolder"] = null;
   if (g.picksFolderId && isMicrosoftConfigured()) {
     const f = await getFolder(g.picksFolderId).catch(() => null);
     picksFolder = { webUrl: f?.webUrl ?? null, count: f ? await countImages(f.id).catch(() => null) : null };
   }
   return {
+    final: {
+      count: finished?.length ?? null,
+      webUrl: finalFolder?.webUrl ?? null,
+      photos: (finished ?? []).slice(0, 60).map((p) => ({ id: p.id, name: p.name })),
+      coverId: g.coverItemId,
+      note: g.note,
+      deliveredAt: g.deliveredAt?.toISOString() ?? null,
+      closesAt: g.closesAt?.toISOString() ?? null,
+      extrasReadyAt: g.extrasReadyAt?.toISOString() ?? null,
+      pending: g.deliveredAt ? pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]) : 0,
+    },
+    balance: { dueCents, paid },
     stage: g.stage as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full },
     watermark: g.watermark,
@@ -305,4 +332,64 @@ export async function copyPicksAgain(row: Booking): Promise<void> {
   if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
   const photos = await peekPhotos(g);
   await copyInto(picks.id, sent.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
+}
+
+/** The gallery stays open this long after delivery (brief 09), with a reminder 7 days before it closes. */
+export const OPEN_DAYS = 90;
+
+/** The cover and note the owner typed: a cover must be one of the finished photos (none = the first one). */
+async function finalDetails(g: GalleryRow, cover: string | null, note: string) {
+  const photos = g.finalFolderId ? await listPhotos(g.finalFolderId) : [];
+  if (!photos.length) throw new GalleryInputError("Finished pictures is empty: export the edited photos into it first.");
+  return { coverItemId: cover && photos.some((p) => p.id === cover) ? cover : null, note: note.trim().slice(0, 1000) || null };
+}
+
+/**
+ * "Deliver" (owner, Dec 4: the owner exports the edited photos into Finished pictures, no links): the gallery shows
+ * the finished photos, open 90 days from the first delivery. With `email`, the gallery email the owner sends today
+ * (review, referral, pay button while unpaid, "Want more photos?") goes out, opening /gallery, with no PIN.
+ */
+export async function deliverGallery(row: Booking, o: { email: boolean; cover: string | null; note: string }): Promise<void> {
+  if (!(await galleryEnabled())) throw new GalleryInputError("Turn the client gallery on in Settings first.");
+  const g = await needGallery(row);
+  const details = await finalDetails(g, o.cover, o.note);
+  const now = new Date();
+  const deliveredAt = g.deliveredAt ?? now;
+  const closesAt = g.closesAt ?? new Date(deliveredAt.getTime() + OPEN_DAYS * 86_400_000);
+  await getDb()
+    .update(galleries)
+    .set({ ...details, stage: g.stage === "closed" ? "closed" : "final", deliveredAt, closesAt, updatedAt: now })
+    .where(eq(galleries.id, g.id));
+  forgetPhotos(g.id);
+  if (o.email) await emailGallery(row, true);
+}
+
+/** The gallery email (again, if it failed): the email the owner sends today, now opening their gallery. */
+export async function emailGallery(row: Booking, justDelivered = false): Promise<void> {
+  try {
+    await sendGalleryEmail(row, galleryUrlFor(row));
+  } catch (err) {
+    const why = err instanceof BookingError ? err.message : "The email wasn't sent.";
+    throw new GalleryInputError(justDelivered ? `Delivered: their gallery is open. ${why}` : why);
+  }
+}
+
+/** "Save changes" after delivery: the cover and the note. */
+export async function saveFinal(row: Booking, o: { cover: string | null; note: string }): Promise<void> {
+  const g = await needGallery(row);
+  if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
+  await getDb().update(galleries).set({ ...(await finalDetails(g, o.cover, o.note)), updatedAt: new Date() }).where(eq(galleries.id, g.id));
+  forgetPhotos(g.id);
+}
+
+/** "Email them: your extra photos are ready" (owner, Dec 4): after adding extra photos to Finished pictures. */
+export async function emailExtrasReady(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
+  const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
+  const mail = await extrasReadyEmail({ parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
+  const now = new Date();
+  await sendEmail({ scope: "resend.gallery_extras", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-extras/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+  await getDb().update(galleries).set({ extrasReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
+  forgetPhotos(g.id);
 }

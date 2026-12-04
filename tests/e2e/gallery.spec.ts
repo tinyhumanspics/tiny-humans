@@ -5,7 +5,7 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", babyName: "Mateo", parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null };
+const peek: FamilyGallery = { id: item.id, stage: "peek", babyName: "Mateo", parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
   const state = { signedIn: false, picks: [] as string[], sent: false, bodies: [] as unknown[] };
@@ -114,4 +114,140 @@ test("one email with two galleries picks one; Sign out goes back to the email bo
   await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Send my code" })).toBeVisible();
+});
+
+// Session 3: the delivered gallery. The cover and note, open until, the promise; while unpaid "Pay my balance" and
+// downloads say they unlock; hearts (Favorites); Share with family; paid: download (computers) or the save sheet (phones).
+const final: NonNullable<FamilyGallery["final"]> = {
+  photos: [{ id: "E1", section: null }, { id: "E2", section: null }, { id: "E3", section: "Family" }],
+  sections: ["Family"],
+  coverId: "E2",
+  note: "Mateo slept through the whole session. Enjoy!",
+  closesAt: "2027-03-04T17:00:00.000Z",
+  paid: false,
+  payUrl: "/pay?b=TH-20261203-5925&s=secret",
+  favorites: [],
+  pending: 0,
+  pendingHours: 72,
+  link: null,
+};
+
+async function deliveredServer(page: Page, paid: boolean) {
+  const state = { favorites: [] as string[], link: null as string | null, downloads: [] as string[][] };
+  const delivered = () => ({ ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
+  await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "final" }] } }));
+  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: delivered() } }));
+  await page.route(`**/api/gallery/${item.id}/favorites`, (route) => {
+    const { itemId, on } = route.request().postDataJSON() as { itemId: string; on: boolean };
+    state.favorites = on ? [...state.favorites, itemId] : state.favorites.filter((x) => x !== itemId);
+    return route.fulfill({ json: { favorites: state.favorites } });
+  });
+  await page.route(`**/api/gallery/${item.id}/link`, (route) => {
+    const { on } = route.request().postDataJSON() as { on: boolean };
+    state.link = on ? `http://localhost:3100/g/${state.link ? "B" : "A"}${"x".repeat(31)}` : null;
+    return route.fulfill({ json: { link: state.link } });
+  });
+  await page.route(`**/api/gallery/${item.id}/downloads`, (route) => {
+    const { itemIds } = route.request().postDataJSON() as { itemIds: string[] };
+    state.downloads.push(itemIds);
+    if (!paid) return route.fulfill({ status: 402, json: { error: "unpaid" } });
+    return route.fulfill({ json: { files: itemIds.map((id) => ({ id, name: `Mateo-${id}.jpg`, url: `/__file/${id}.jpg` })) } });
+  });
+  await page.route("**/__file/*", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  return state;
+}
+
+test("delivered, not paid yet: the cover and note, Pay my balance, downloads wait; hearts and Share with family work", async ({ page }, testInfo) => {
+  const phone = testInfo.project.name !== "desktop-chrome";
+  const server = await deliveredServer(page, false);
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
+  await expect(page.getByText("Your edited photos are ready. Download them and share with family.")).toBeVisible();
+  await expect(page.getByText("3 edited photos")).toBeVisible();
+  await expect(page.getByText("Mateo slept through the whole session. Enjoy!")).toBeVisible();
+  await expect(page.getByText("Your gallery is open until March 4, 2027. Download your copies before then.")).toBeVisible();
+  await expect(page.getByText("Not in love with an edit?", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pay my balance" })).toHaveAttribute("href", "/pay?b=TH-20261203-5925&s=secret");
+  await expect(page.locator("#meta-pixel")).toHaveCount(0);
+
+  await page.getByRole("button", { name: phone ? "Save all to my phone" : "Download all" }).click();
+  await expect(page.getByText("Downloads unlock once your balance is paid.")).toBeVisible();
+  expect(server.downloads).toEqual([]);
+
+  const wall = page.getByRole("list", { name: "Your photos" });
+  await expect(wall.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("button", { name: "Favorite 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Favorite 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Favorites (1)" }).click();
+  await expect(wall.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("tab", { name: "Family" }).click();
+  await expect(wall.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("tab", { name: "All" }).click();
+
+  // full screen: back to all photos, the heart and Download under the photo
+  await page.getByRole("button", { name: "Open photo 2", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "Open photo 2" });
+  await viewer.getByRole("button", { name: "Favorite" }).click();
+  await expect(viewer.getByRole("button", { name: "Favorite" })).toHaveAttribute("aria-pressed", "true");
+  await viewer.getByRole("button", { name: phone ? "Save to my phone" : "Download" }).click();
+  await expect(page.getByText("Downloads unlock once your balance is paid.")).toBeVisible();
+  await viewer.getByRole("button", { name: "All photos" }).click();
+  await expect(page.getByRole("tab", { name: "Favorites (2)" })).toBeVisible();
+  expect(server.favorites).toEqual(["E1", "E2"]);
+
+  // Share with family: make a link, then a new one, then off
+  await page.getByRole("button", { name: "Share with family" }).click();
+  const share = page.getByRole("dialog", { name: "Share with family" });
+  await expect(share.getByText("The link is off.")).toBeVisible();
+  await share.getByRole("button", { name: "Make a link" }).click();
+  await expect(share.getByRole("textbox")).toHaveValue(/\/g\/Ax{31}$/);
+  await expect(page.getByText("Link made. Copy it and send it to your family.")).toBeVisible();
+  await share.getByRole("button", { name: "Make a new link" }).click();
+  await expect(share.getByRole("textbox")).toHaveValue(/\/g\/Bx{31}$/);
+  await share.getByRole("button", { name: "Turn the link off" }).click();
+  await expect(share.getByText("The link is off.")).toBeVisible();
+  await share.getByRole("button", { name: "Close" }).click();
+  await expect(share).toHaveCount(0);
+});
+
+test("delivered and paid: computers download one photo or a zip of the selected; phones get the save sheet", async ({ page }, testInfo) => {
+  const phone = testInfo.project.name !== "desktop-chrome";
+  const server = await deliveredServer(page, true);
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pay my balance" })).toHaveCount(0);
+  if (phone) {
+    await page.getByRole("button", { name: "Save all to my phone" }).click();
+    const sheet = page.getByRole("dialog", { name: "Save to your phone" });
+    await expect(sheet.getByRole("button", { name: "Save photos 1–3" })).toBeEnabled();
+    expect(server.downloads).toEqual([["E1", "E2", "E3"]]);
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+    return;
+  }
+  const one = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download 1", exact: true }).click();
+  expect((await one).suggestedFilename()).toBe("Mateo-E1.jpg");
+  await expect(page.getByText("Your download started.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("button", { name: "Open photo 2", exact: true }).click();
+  await page.getByRole("button", { name: "Open photo 3", exact: true }).click();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  const zip = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download selected" }).click();
+  expect((await zip).suggestedFilename()).toBe("Tiny Humans photos - Baby Mateo.zip");
+  expect(server.downloads).toEqual([["E1"], ["E2", "E3"]]);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("2 selected")).toHaveCount(0);
+});
+
+test("a family link that was turned off (or never made) says so, and isn't indexed or measured", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "android-chrome", "Two browsers cover a static page");
+  await page.goto(`/g/${"Z".repeat(32)}`);
+  await expect(page.getByRole("heading", { name: "Family photos" })).toBeVisible();
+  await expect(page.getByText("This link was turned off by the family.")).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator("#meta-pixel")).toHaveCount(0);
 });

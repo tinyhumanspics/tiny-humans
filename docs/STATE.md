@@ -1,4 +1,4 @@
-# State (Dec 3, 2026: brief 09 sessions 1–2 on its branch)
+# State (Dec 4, 2026: brief 09 sessions 1–3 on its branch)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -9,28 +9,28 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   Release v3: BTS (no faces), Yes/No each, signed before we leave; Terms + Privacy promise it.
   Pricing: Quick changes. Edits in 3–5 days. Bundle cards: same height. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed (keep it).
-- Reviews (home, /es, ad page): 2 per slide, swipe or arrows + dots; 6 newest picked.
+- Reviews slider (home, /es, ad page): 2 per slide, 6 newest.
 - /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
-- Tiny Life at Home (Nov 29): 4th bundle, no backdrops (feature → setupsOf 0), last, "New" till
-  badge_ends_on; film + photos in 5 days; own release; family name, people (+$75 over 5). Add-on `film`: +$199,
-  +45 min, +10 photos (/admin Pricing).
+- Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
+  5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos (/admin Pricing).
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form; "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
-## In progress: brief 09 client gallery (branch feat/client-gallery, local only, not pushed)
-- Session 1: tables (0053), OneDrive folders on confirmation ("Baby <name>", else parent's name;
-  renamed once the baby's name is saved), daily retry, card folder boxes, Settings switch (off).
-- Session 2: /gallery (+/es) email + code login, sneak peek (sharp watermark, live theme), hearts up to the
-  limit (+ extras), send → OneDrive Their picks + owner email; card: number, watermark, sneak peek, picks.
-- Next: session 3 (deliver + final). Preview: claude.ai/artifact/ToNR2mofDNVXQBGVLU1GrZ
+## In progress: brief 09 client gallery (branch feat/client-gallery, local, not pushed)
+- Sessions 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked
+  sneak peek, hearts up to the limit (+ extras), send → Their picks + owner email; card boxes.
+- Session 3 (0054): "3 · Deliver" from Finished pictures (cover, note, 90 days); final page: hearts, downloads
+  once paid, Share with family (/g/<token>, view only); "extras ready" email.
+- Next: session 4 (day-90 close, 7-day reminder, closed page, Terms). Preview: claude.ai/artifact/WeYgtR9K5CtB45dyLDJGim
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.
 
 ## Waiting on owner (Carlos)
 - Brief 09 at push: GALLERY_SESSION_SECRET in Vercel; OneDrive test = Make it now on a card.
+  Final-page review card (needs a signed review link): owner OK?
 - Adrian: /admin → Pricing (05b steps 1–2).
 - Spanish review: docs/spanish-review.md, newest first.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
@@ -41,7 +41,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
 - Request bookings: location_address "FL 33139" (homeOf), baby_age "". CSS modules until brief 07.
-- Pay-link bookings confirm before the home is saved: the confirmation email shows its "Prepare" block (no ages).
+- Pay-link bookings confirm before the home is saved: the email shows its "Prepare" block (no ages).
 - Database-only objects: bookings.blocked_until + bookings_no_overlap (0015), waiver trigger (0023),
   shoot_inspo.who (0025), shoot_sections + shoot_inspo.section_id (0033). Never `drizzle-kit push`.
 - Migrations: `npm run db:generate`, add-only, safe twice (drops: owner OK + `-- destructive-ok:`).

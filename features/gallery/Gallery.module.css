@@ -81,6 +81,33 @@
 .chosen .choose svg path { fill: currentColor; }
 .empty { padding: 48px 10px; text-align: center; color: var(--chalk-muted); }
 
+/* the delivered gallery (session 3) */
+.fin { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: clamp(16px, 3vw, 28px); align-items: center; }
+@media (max-width: 560px) { .fin { grid-template-columns: 1fr; } }
+.cover { max-width: 220px; rotate: -2deg; }
+.msg .quote { margin: 8px 0 4px; font-family: var(--font-hand); font-size: 1.35rem; line-height: 1.35; color: var(--chalk-white); white-space: pre-line; }
+.msg .from { margin: 0 0 12px; font-family: var(--font-chalk); font-size: 1.15rem; }
+.from::before { content: "— "; }
+.finList { margin: 0; padding-left: 1.1em; color: var(--chalk-muted); }
+.finList li + li { margin-top: 6px; }
+.payBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.msg.payBar p { margin: 0; }
+/* downloads before the balance is paid: they still answer, with the "unlock" note */
+.locked { opacity: 0.55; }
+.tools { position: absolute; right: 18px; bottom: 18px; z-index: 3; display: flex; gap: 8px; }
+@media (max-width: 560px) { .tools { right: 10px; bottom: 10px; gap: 6px; } .tools .icon { width: 40px; height: 40px; } }
+.icon.faved { background: var(--heart); color: #fff; }
+.icon.faved svg path { fill: currentColor; }
+.pickBox { position: absolute; top: 18px; left: 18px; z-index: 3; width: 30px; height: 30px; border: 2.5px solid var(--chalk-white); border-radius: 8px 6px 9px 7px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); pointer-events: none; }
+@media (max-width: 560px) { .pickBox { top: 10px; left: 10px; } }
+.selected .frame { background: color-mix(in srgb, var(--sun-yellow) 40%, var(--chalkboard-dark)); }
+.selected .pickBox { border-color: var(--sun-yellow); background: var(--sun-yellow); }
+.selected .pickBox::after { content: ""; position: absolute; left: 8px; top: 3px; width: 8px; height: 14px; border: solid var(--chalkboard-dark); border-width: 0 3px 3px 0; rotate: 45deg; }
+/* paid: long-press "Save to Photos" works again on phones */
+.photo.canSave, .lbImg.canSave { -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.shareLink { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+.shareLink .input { font-family: inherit; font-size: 1rem; }
+
 /* the send dialog */
 .dialogBack { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.72); }
 .dialog { width: min(460px, 100%); }
@@ -89,7 +116,7 @@
 .dlgRow { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 
 /* full screen view */
-.lightbox { position: fixed; inset: 0; z-index: 85; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: color-mix(in srgb, var(--chalkboard-dark) 96%, black); color: var(--chalk-white); }
+.lightbox { position: fixed; inset: 0; z-index: 85; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: color-mix(in srgb, var(--chalkboard-dark) 96%, black); color: var(--chalk-white); }
 .lbBar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); font-size: 1.05rem; color: var(--chalk-muted); }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--chalkboard-dark) 82%, transparent); color: var(--chalk-white); cursor: pointer; }
 .lbStage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 64px; overflow: hidden; touch-action: pan-y; }
@@ -103,7 +130,9 @@
 .lbBottom { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px 0; }
 .lbStep { display: none; }
 @media (max-width: 560px) { .lbStep { display: grid; } }
-.lbLike { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border: 2.5px solid var(--chalk-white); border-radius: 14px 10px 13px 11px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); color: var(--chalk-white); font-family: var(--font-chalk); font-size: 1.35rem; cursor: pointer; }
+.lbLike { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border: 2.5px solid var(--chalk-white); border-radius: 14px 10px 13px 11px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); color: var(--chalk-white); font-family: var(--font-chalk); font-size: 1.35rem; white-space: nowrap; cursor: pointer; }
+/* phones, delivered photos: ← Favorite → on one row, "Save to my phone" full width under it */
+@media (max-width: 560px) { .lbBottom { flex-wrap: wrap; gap: 10px 14px; } .lbSave { order: 1; flex-basis: 100%; justify-content: center; } }
 .lbLiked { border-color: var(--heart); background: var(--heart); color: #fff; }
 .lbLiked svg path { fill: currentColor; }
 .lbFoot { margin: 0; padding: 8px 16px max(12px, env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 1rem; color: var(--chalk-muted); }

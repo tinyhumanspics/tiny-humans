@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, copyPicksAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailSneakPeek, linkClientFolder, makeClientFoldersNow, saveFinal, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
 
@@ -19,6 +19,10 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("sneak-peek") }),
   z.object({ reference, action: z.literal("unlock") }),
   z.object({ reference, action: z.literal("copy") }),
+  z.object({ reference, action: z.literal("deliver"), email: z.boolean(), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
+  z.object({ reference, action: z.literal("save-final"), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
+  z.object({ reference, action: z.literal("email-gallery") }),
+  z.object({ reference, action: z.literal("extras-ready") }),
 ]);
 
 async function guard() {
@@ -52,7 +56,8 @@ export async function GET(req: Request) {
 
 /**
  * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
- * choose", the watermark switch, "Email the sneak peek", "Unlock picks" and "Copy again" (into Their picks).
+ * choose", the watermark switch, "Email the sneak peek", "Unlock picks", "Copy again" (into Their picks), and delivery:
+ * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again, "your extra photos are ready".
  */
 export async function POST(req: Request) {
   const denied = await guard();
@@ -69,7 +74,11 @@ export async function POST(req: Request) {
     else if (a.action === "watermark") await setWatermark(row, a.on);
     else if (a.action === "sneak-peek") await emailSneakPeek(row);
     else if (a.action === "unlock") await unlockPicks(row);
-    else await copyPicksAgain(row);
+    else if (a.action === "copy") await copyPicksAgain(row);
+    else if (a.action === "deliver") await deliverGallery(row, a);
+    else if (a.action === "save-final") await saveFinal(row, a);
+    else if (a.action === "email-gallery") await emailGallery(row);
+    else await emailExtrasReady(row);
     return NextResponse.json({ view: await clientGalleryView(row), lead: await getLead(row.bookingReference) });
   } catch (err) {
     return failed(err);

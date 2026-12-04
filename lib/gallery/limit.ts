@@ -33,3 +33,12 @@ export function pickLimit(o: { ownerNumber: number | null; bundleLabel: string |
 export function stillToChoose(limit: PickLimit, chosen: number): number {
   return limit.full ? 0 : Math.max(0, limit.total - chosen);
 }
+
+/**
+ * After delivery: extra picks sent since the gallery was delivered or the owner last said "your extra photos are
+ * ready" (the family sees "being edited, here within N hours" until then).
+ */
+export function pendingExtras(picks: { sentAt: Date | null }[], marks: (Date | null)[]): number {
+  const since = Math.max(0, ...marks.map((d) => d?.getTime() ?? 0));
+  return picks.filter((p) => p.sentAt && p.sentAt.getTime() > since).length;
+}

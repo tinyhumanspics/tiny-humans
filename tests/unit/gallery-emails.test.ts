@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { sneakPeekEmail } from "@/emails/AfterSession";
+import { extrasReadyEmail } from "@/emails/ExtrasReady";
 import { galleryCodeEmail } from "@/emails/GalleryCode";
 import { internalPicksInEmail } from "@/emails/Internal";
 
@@ -33,5 +34,17 @@ describe("client gallery emails (brief 09)", () => {
     expect(mail.text).toContain("- Tap the heart on your 25 favorite photos.\n");
     expect(mail.text).not.toContain("includes 25 edited photos");
     expect(mail.text).toContain("https://www.tinyhumans.photography/gallery");
+  });
+
+  test("your extra photos are ready (owner, Dec 4): the gallery button, in the family's language", async () => {
+    const en = await extrasReadyEmail({ parentName: "Maria Lopez", galleryUrl: "https://www.tinyhumans.photography/gallery", themeId: "default", images: "inline" });
+    expect(en.subject).toBe("Your extra photos are ready, Maria!");
+    expect(en.text).toContain("Your extra photos are here, Maria");
+    expect(en.text).toContain("https://www.tinyhumans.photography/gallery");
+    expect(en.html).toContain('href="https://www.tinyhumans.photography/gallery"');
+    const es = await extrasReadyEmail({ parentName: "Maria Lopez", galleryUrl: "https://www.tinyhumans.photography/es/gallery", themeId: "christmas", locale: "es", images: "inline" });
+    expect(es.subject).not.toBe(en.subject);
+    expect(es.text).toContain("Maria");
+    expect(es.text).toContain("https://www.tinyhumans.photography/es/gallery");
   });
 });

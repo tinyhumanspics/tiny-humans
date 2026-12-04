@@ -208,6 +208,17 @@ export async function thumbnailBytes(itemId: string, size: "medium" | "large" | 
   return Buffer.from(await img.arrayBuffer());
 }
 
+/**
+ * A finished photo's full-size file: OneDrive's short-lived, pre-authenticated download address (a browser can fetch it
+ * directly, no sign-in, for about an hour). Only for families who paid, only their own finished photos.
+ */
+export async function downloadUrl(itemId: string): Promise<{ name: string; url: string }> {
+  const item = await graphFetch<RawItem & { "@microsoft.graph.downloadUrl"?: string }>(`${drive()}/items/${encodeURIComponent(itemId)}?select=id,name,@microsoft.graph.downloadUrl`, { scope: SCOPE });
+  const url = item["@microsoft.graph.downloadUrl"];
+  if (!url) throw new GraphError(404, "noDownloadUrl", "No download address for this item");
+  return { name: item.name, url };
+}
+
 /** The name a pick gets in Their picks: a photo from a section folder says which ("Family - IMG_4001.jpg"). */
 export const copyName = (p: { name: string; section: string | null }) => (p.section ? `${p.section} - ${p.name}` : p.name);
 

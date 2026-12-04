@@ -25,6 +25,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.0",
     "@vercel/speed-insights": "^2.0.0",
+    "client-zip": "^2.6.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.3",
     "next": "16.4.5",

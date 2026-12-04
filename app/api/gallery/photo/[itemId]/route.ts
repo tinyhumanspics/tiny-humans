@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { appLocale } from "@/i18n/config";
 import { thumbnailBytes } from "@/lib/gallery/drive";
-import { familyPhoto } from "@/lib/gallery/family";
+import { familyPhoto, linkPhoto } from "@/lib/gallery/family";
 import { failed, guard } from "@/lib/gallery/http";
 import { plain, watermark } from "@/lib/gallery/watermark";
 import { getSiteSettings } from "@/lib/settings/server";
@@ -9,16 +9,20 @@ import { getSiteSettings } from "@/lib/settings/server";
 export const dynamic = "force-dynamic";
 
 /**
- * A sneak peek photo for the signed-in family: OneDrive's resized copy ("web" for the wall, "view" for full screen)
- * with the live season's watermark printed in. The browser never gets a OneDrive link. Private cache only.
+ * A photo for the signed-in family (or, with ?t=, for the family link): OneDrive's resized copy ("web" for the wall,
+ * "view" for full screen). Sneak peek photos get the live season's watermark printed in; finished photos never do.
+ * The browser never gets a OneDrive link here. Private cache only.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ itemId: string }> }) {
-  const { hash, res } = await guard(req, "galleryPhoto");
-  if (res) return res;
   const q = new URL(req.url).searchParams;
+  const token = q.get("t");
+  const { hash, res } = await guard(req, "galleryPhoto", !token);
+  if (res) return res;
   try {
     const itemId = (await params).itemId;
-    const { watermark: wm } = await familyPhoto(hash!, q.get("g") ?? "", itemId);
+    let wm = false;
+    if (token) await linkPhoto(token, itemId);
+    else wm = (await familyPhoto(hash!, q.get("g") ?? "", itemId)).watermark;
     const bytes = await thumbnailBytes(itemId, q.get("size") === "view" ? "c1600x1600" : "large");
     const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
     const out = wm ? await watermark(bytes, themeId, appLocale(q.get("l"))) : await plain(bytes);

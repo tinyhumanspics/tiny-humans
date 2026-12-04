@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import Final from "./Final";
+import Lightbox from "./Lightbox";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
@@ -244,6 +246,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   }, [id, locale]);
 
   if (!g) return error ? <Notice text={error} /> : <p className={cn(styles.loading, "chalk-soft")}>{m.loading}</p>;
+  if (g.final && !adding) return <Final g={g} final={g.final} m={m} locale={locale} onChange={setG} onAddMore={() => (setAdding(true), setTab("all"), scrollTo({ top: 0 }))} onSignOut={onSignOut} onSignedOut={onSignedOut} />;
 
   const sent = new Set(g.sent);
   const picks = new Set(g.picks);
@@ -303,7 +306,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         <div>
           <h1 className={cn(styles.title, "chalk")}>{g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily}</h1>
           <p className={cn(styles.lead, "chalk-soft")}>
-            {picking ? (adding ? m.subMore : fill(m.subPeek, { n: String(g.limit) })) : g.full && g.stage !== "final" ? m.subFull : g.stage === "editing" ? m.subEdit : m.readyP}
+            {picking ? (adding ? m.subMore : fill(m.subPeek, { n: String(g.limit) })) : g.full ? m.subFull : m.subEdit}
           </p>
           <p className={styles.meta}>
             <span>{fill(m.metaPeek, { n: String(g.photos.length) })}</span>
@@ -333,7 +336,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         )}
       </div>
 
-      {!picking && g.full && g.stage !== "final" && (
+      {!picking && g.full && (
         <ChalkBox className={styles.msg} seed={50} wobble={2.4} strokeWidth={2.4}>
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.fullH}</h2>
           <p>{fill(m.fullP, { n: String(g.photos.length) })}</p>
@@ -343,12 +346,6 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         <ChalkBox className={styles.msg} seed={50} wobble={2.4} strokeWidth={2.4}>
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.editH}</h2>
           <p>{m.editP}</p>
-        </ChalkBox>
-      )}
-      {!picking && g.stage === "final" && (
-        <ChalkBox className={styles.msg} seed={51} wobble={2.4} strokeWidth={2.4}>
-          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.readyH}</h2>
-          <p>{m.readyP}</p>
         </ChalkBox>
       )}
       {!picking && g.choosing && g.stage !== "peek" && more > 0 && (
@@ -414,16 +411,24 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
 
       {lightbox !== null && shown[lightbox] && (
         <Lightbox
-          m={m}
+          label={fill(m.openPhoto, { n: String(lightbox + 1) })}
+          back={m.back}
+          prev={m.prev}
+          next={m.next}
           index={lightbox}
           count={shown.length}
           src={photoUrl(shown[lightbox].id, "view")}
-          chosen={picks.has(shown[lightbox].id)}
-          canChoose={picking}
-          onChoose={() => toggle(shown[lightbox].id)}
+          foot={m.notEdited}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
           onClose={() => setLightbox(null)}
-        />
+        >
+          {picking && (
+            <button type="button" className={cn(styles.lbLike, picks.has(shown[lightbox].id) && styles.lbLiked)} aria-pressed={picks.has(shown[lightbox].id)} onClick={() => toggle(shown[lightbox].id)}>
+              <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
+              <span>{picks.has(shown[lightbox].id) ? m.chosenTag : m.choose}</span>
+            </button>
+          )}
+        </Lightbox>
       )}
 
       {/* the dialog, the full-screen view and the message sit on <body>, above the site's header */}
@@ -445,71 +450,5 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         )}
       {createPortal(<p className={cn(styles.toast, toast && styles.toastOn, lightbox !== null && styles.toastHigh)} role="status" aria-live="polite">{toast}</p>, document.body)}
     </section>
-  );
-}
-
-function Lightbox({ m, index, count, src, chosen, canChoose, onChoose, onMove, onClose }: { m: M; index: number; count: number; src: string; chosen: boolean; canChoose: boolean; onChoose: () => void; onMove: (d: number) => void; onClose: () => void }) {
-  const start = useRef<number | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") onMove(-1);
-      if (e.key === "ArrowRight") onMove(1);
-    };
-    document.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-    };
-  }, [onClose, onMove]);
-  return createPortal(
-    <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label={fill(m.openPhoto, { n: String(index + 1) })}>
-      <div className={styles.lbBar}>
-        <button ref={closeRef} type="button" className={styles.lbBack} onClick={onClose}>
-          <ChalkDoodle name="arrowLeft" size={24} strokeWidth={3} grain={false} />
-          <span>{m.back}</span>
-        </button>
-        <span className={styles.sp} />
-        <span>{`${index + 1} / ${count}`}</span>
-      </div>
-      <div
-        className={styles.lbStage}
-        onPointerDown={(e) => (start.current = e.clientX)}
-        onPointerUp={(e) => {
-          if (start.current !== null && Math.abs(e.clientX - start.current) > 50) onMove(e.clientX < start.current ? 1 : -1);
-          start.current = null;
-        }}
-      >
-        <button type="button" className={cn(styles.lbNav, styles.lbPrev)} aria-label={m.prev} onClick={() => onMove(-1)}>
-          <ChalkDoodle name="arrowLeft" size={26} strokeWidth={3} />
-        </button>
-        {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL (watermarked by the server) */}
-        <img src={src} alt="" className={styles.lbImg} onContextMenu={(e) => e.preventDefault()} draggable={false} />
-        <button type="button" className={cn(styles.lbNav, styles.lbNext)} aria-label={m.next} onClick={() => onMove(1)}>
-          <ChalkDoodle name="arrowRight" size={26} strokeWidth={3} />
-        </button>
-      </div>
-      {/* under the photo: the heart (owner, Dec 4), with previous / next beside it on phones */}
-      <div className={styles.lbBottom}>
-        <button type="button" className={cn(styles.icon, styles.lbStep)} aria-label={m.prev} onClick={() => onMove(-1)}>
-          <ChalkDoodle name="arrowLeft" size={24} strokeWidth={3} grain={false} />
-        </button>
-        {canChoose && (
-          <button type="button" className={cn(styles.lbLike, chosen && styles.lbLiked)} aria-pressed={chosen} onClick={onChoose}>
-            <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
-            <span>{chosen ? m.chosenTag : m.choose}</span>
-          </button>
-        )}
-        <button type="button" className={cn(styles.icon, styles.lbStep)} aria-label={m.next} onClick={() => onMove(1)}>
-          <ChalkDoodle name="arrowRight" size={24} strokeWidth={3} grain={false} />
-        </button>
-      </div>
-      <p className={styles.lbFoot}>{m.notEdited}</p>
-    </div>,
-    document.body,
   );
 }

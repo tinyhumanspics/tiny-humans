@@ -9,7 +9,7 @@ import { GalleryError } from "./family";
 /** Shared by the /api/gallery routes: never cached, never indexed, no referrer. */
 export const NO_STORE = { "cache-control": "no-store", "x-robots-tag": "noindex" };
 
-const status: Record<GalleryError["code"], number> = { not_found: 404, closed: 409, full: 409, sent: 409, none: 400, photo: 404 };
+const status: Record<GalleryError["code"], number> = { not_found: 404, closed: 409, full: 409, sent: 409, none: 400, photo: 404, unpaid: 402 };
 
 /** Rate limit + setup checks; then the signed-in email hash (null = not signed in: 401). */
 export async function guard(req: Request, rule: RuleName, needsSession = true): Promise<{ hash: string | null; res?: NextResponse }> {

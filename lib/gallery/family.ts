@@ -3,22 +3,25 @@ import { after } from "next/server";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
+import { localePath } from "@/i18n/path";
+import { balanceDueCents, isPaid } from "@/lib/booking/after-session";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { getDb } from "@/lib/db/client";
-import { bookings, galleries, galleryPicks, photoExtraOrders, type Booking, type GalleryRow } from "@/lib/db/schema";
+import { bookings, galleries, galleryFavorites, galleryPicks, photoExtraOrders, type Booking, type GalleryRow } from "@/lib/db/schema";
 import { galleryCodeEmail, internalPicksInEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { log } from "@/lib/log";
 import { reportFailure } from "@/lib/monitoring/report";
-import { extrasUrl } from "@/lib/payments/link";
+import { bookingPayUrl, extrasUrl } from "@/lib/payments/link";
 import { boughtFrom, whatsLeft } from "@/lib/photo-extras/math";
 import { getExtrasSettings } from "@/lib/photo-extras/server";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { emailHashOf, newCode } from "./auth";
-import { copyInto, copyName, driveProblem, ensurePicksFolder, listPhotos, type DrivePhoto } from "./drive";
-import { pickLimit, stillToChoose, type PickLimit } from "./limit";
-import type { FamilyGallery, FamilyGalleryItem } from "./types";
+import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, type DrivePhoto } from "./drive";
+import { looksLikeToken, linkToken, tokenHash } from "./link";
+import { pendingExtras, pickLimit, stillToChoose, type PickLimit } from "./limit";
+import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
 /**
  * The family's gallery (brief 09), server side: which galleries an email can open, the sneak peek photos (from the
@@ -30,7 +33,7 @@ const OPEN_STAGES = ["peek", "editing", "final"] as const;
 const emailHashSql = sql`encode(sha256(convert_to(lower(trim(${bookings.email})), 'UTF8')), 'hex')`;
 
 export class GalleryError extends Error {
-  constructor(readonly code: "not_found" | "closed" | "full" | "sent" | "none" | "photo") {
+  constructor(readonly code: "not_found" | "closed" | "full" | "sent" | "none" | "photo" | "unpaid") {
     super(code);
   }
 }
@@ -80,14 +83,33 @@ export async function limitFor(b: Booking, g: GalleryRow): Promise<PickLimit> {
 
 /** The sneak peek photos, read from OneDrive at most once a minute per gallery (each photo request checks this list). */
 const photoCache = new Map<string, { at: number; photos: DrivePhoto[] }>();
-export async function peekPhotos(g: GalleryRow): Promise<DrivePhoto[]> {
-  if (!g.peekFolderId) return [];
-  const hit = photoCache.get(g.id);
+async function cached(key: string, folderId: string | null): Promise<DrivePhoto[]> {
+  if (!folderId) return [];
+  const hit = photoCache.get(key);
   if (hit && Date.now() - hit.at < 60_000) return hit.photos;
-  const photos = await listPhotos(g.peekFolderId);
-  photoCache.set(g.id, { at: Date.now(), photos });
+  const photos = await listPhotos(folderId);
+  photoCache.set(key, { at: Date.now(), photos });
   return photos;
 }
+export const peekPhotos = (g: GalleryRow) => cached(`${g.id}:peek`, g.peekFolderId);
+/** The owner just changed something (delivered, saved): read the folders again on the next request. */
+export function forgetPhotos(galleryId: string): void {
+  photoCache.delete(`${galleryId}:peek`);
+  photoCache.delete(`${galleryId}:final`);
+}
+/** The edited photos: the family's OneDrive "Finished pictures" folder (and its subfolders), as the owner exports them. */
+export const finalPhotos = (g: GalleryRow) => cached(`${g.id}:final`, g.finalFolderId);
+
+const delivered = (g: GalleryRow) => g.stage === "final" || g.stage === "closed";
+
+/** Paid in full: nothing left to pay, or the session payment went through. Downloads unlock then. */
+export async function paidUp(b: Booking): Promise<boolean> {
+  return (await balanceDueCents(b)) <= 0 || (await isPaid(b.id));
+}
+
+/** The family link: its secret comes from the gallery and the link's number (only its hash is saved). */
+const linkSecret = () => process.env.GALLERY_SESSION_SECRET ?? "";
+const linkUrlOf = (g: GalleryRow, locale: AppLocale) => (g.familyTokenHash && g.familyLinkVersion ? `${site.url.replace(/\/$/, "")}${localePath(`/g/${linkToken(linkSecret(), g.id, g.familyLinkVersion)}`, locale)}` : null);
 
 async function picksOf(galleryId: string) {
   return getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, galleryId)).orderBy(asc(galleryPicks.createdAt));
@@ -103,6 +125,24 @@ async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | nu
   const orders = await getDb().select({ lines: photoExtraOrders.lines }).from(photoExtraOrders).where(and(eq(photoExtraOrders.bookingId, b.id), eq(photoExtraOrders.status, "paid")));
   const left = whatsLeft(settings, boughtFrom(orders.map((o) => ({ lines: o.lines as ExtraLine[] }))));
   return left.extrasLeft > 0 || left.canFull ? extrasUrl(b.bookingReference, locale) : null;
+}
+
+/** The delivered gallery: finished photos, the cover and note, open until, paid or not, favorites, the family link. */
+async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale): Promise<FamilyFinal> {
+  const [photos, paid, favs, extras] = await Promise.all([finalPhotos(g), paidUp(b), getDb().select({ itemId: galleryFavorites.itemId }).from(galleryFavorites).where(eq(galleryFavorites.galleryId, g.id)), getExtrasSettings()]);
+  return {
+    photos: photos.map((p) => ({ id: p.id, section: p.section })),
+    sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
+    coverId: photos.some((p) => p.id === g.coverItemId) ? g.coverItemId : (photos[0]?.id ?? null),
+    note: g.note,
+    closesAt: g.closesAt?.toISOString() ?? null,
+    paid,
+    payUrl: paid ? null : bookingPayUrl(b.bookingReference, locale),
+    favorites: favs.map((f) => f.itemId).filter((id) => photos.some((p) => p.id === id)),
+    pending: pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]),
+    pendingHours: extras?.extrasDeliveryHours ?? null,
+    link: linkUrlOf(g, locale),
+  };
 }
 
 export async function familyGallery(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
@@ -124,7 +164,76 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
     picks: picks.map((p) => p.itemId),
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
     extrasUrl: extrasLink,
+    final: delivered(g) ? await finalOf(g, b, picks, locale) : null,
   };
+}
+
+/** A heart on a finished photo (their favorites). */
+export async function setFavorite(emailHash: string, galleryId: string, itemId: string, on: boolean): Promise<string[]> {
+  const { g } = await owned(emailHash, galleryId);
+  if (!delivered(g)) throw new GalleryError("closed");
+  const db = getDb();
+  if (on) {
+    const photo = (await finalPhotos(g)).find((p) => p.id === itemId);
+    if (!photo) throw new GalleryError("photo");
+    await db.insert(galleryFavorites).values({ galleryId: g.id, itemId, fileName: photo.name }).onConflictDoNothing();
+  } else {
+    await db.delete(galleryFavorites).where(and(eq(galleryFavorites.galleryId, g.id), eq(galleryFavorites.itemId, itemId)));
+  }
+  return (await db.select({ itemId: galleryFavorites.itemId }).from(galleryFavorites).where(eq(galleryFavorites.galleryId, g.id))).map((f) => f.itemId);
+}
+
+/** "Make a new link" (the old one stops working) or "Turn the link off". Returns the link while it's on. */
+export async function setFamilyLink(emailHash: string, galleryId: string, on: boolean, locale: AppLocale): Promise<string | null> {
+  const { g } = await owned(emailHash, galleryId);
+  if (g.stage !== "final") throw new GalleryError("closed");
+  const db = getDb();
+  if (!on) {
+    await db.update(galleries).set({ familyTokenHash: null, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+    return null;
+  }
+  const version = (g.familyLinkVersion ?? 0) + 1;
+  const [row] = await db.update(galleries).set({ familyLinkVersion: version, familyTokenHash: tokenHash(linkToken(linkSecret(), g.id, version)), updatedAt: new Date() }).where(eq(galleries.id, g.id)).returning();
+  return linkUrlOf(row, locale);
+}
+
+/** /g/<token>: what grandparents see. View only: the finished photos while the gallery is open. */
+export async function familyLinkView(token: string, now = new Date()): Promise<FamilyLinkView> {
+  if (!looksLikeToken(token)) return { state: "off" };
+  const [hit] = await getDb().select({ g: galleries, b: bookings }).from(galleries).innerJoin(bookings, eq(bookings.id, galleries.bookingId)).where(eq(galleries.familyTokenHash, tokenHash(token))).limit(1);
+  if (!hit) return { state: "off" };
+  const { g, b } = hit;
+  if (g.stage === "closed" || (g.closesAt && g.closesAt <= now)) return { state: "closed" };
+  if (g.stage !== "final") return { state: "wait" };
+  const photos = await finalPhotos(g);
+  const last = b.parentName.trim().split(/\s+/);
+  return {
+    state: "ok",
+    babyName: b.babyName?.trim() || null,
+    familyName: last.length > 1 ? last[last.length - 1] : null,
+    note: g.note,
+    coverId: photos.some((p) => p.id === g.coverItemId) ? g.coverItemId : (photos[0]?.id ?? null),
+    closesAt: g.closesAt?.toISOString() ?? null,
+    photos: photos.map((p) => ({ id: p.id, section: p.section })),
+    sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
+  };
+}
+
+/** A photo on the family link: only that gallery's finished photos, while the link works. */
+export async function linkPhoto(token: string, itemId: string): Promise<void> {
+  const view = await familyLinkView(token);
+  if (view.state !== "ok" || !view.photos.some((p) => p.id === itemId)) throw new GalleryError("photo");
+}
+
+/** Full-size files to save (one, selected or all): paid families only, their own finished photos only. */
+export async function downloadsFor(emailHash: string, galleryId: string, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
+  const { g, b } = await owned(emailHash, galleryId);
+  if (!delivered(g) || g.stage === "closed" || (g.closesAt && g.closesAt <= new Date())) throw new GalleryError("closed");
+  if (!(await paidUp(b))) throw new GalleryError("unpaid");
+  const photos = await finalPhotos(g);
+  const wanted = photos.filter((p) => itemIds.includes(p.id)).slice(0, 200);
+  if (!wanted.length) throw new GalleryError("photo");
+  return Promise.all(wanted.map(async (p) => ({ id: p.id, ...(await downloadUrl(p.id)) })));
 }
 
 /** Choose or unchoose one photo (a sent pick stays). Returns their picks. */
@@ -218,6 +327,8 @@ export async function afterPicks(galleryId: string, b: Booking, itemIds: string[
 /** For a photo request: is this item one of this family's sneak peek photos? With the gallery's watermark switch. */
 export async function familyPhoto(emailHash: string, galleryId: string, itemId: string): Promise<{ watermark: boolean }> {
   const { g } = await owned(emailHash, galleryId);
+  // a finished photo (after delivery): never watermarked
+  if (delivered(g) && (await finalPhotos(g)).some((p) => p.id === itemId)) return { watermark: false };
   if (!(await peekPhotos(g)).some((p) => p.id === itemId)) throw new GalleryError("photo");
   return { watermark: g.watermark };
 }

@@ -14,6 +14,8 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   picksSentAt: null,
   picks: [],
   picksFolder: null,
+  final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
+  balance: { dueCents: 14900, paid: false },
   ...over,
 });
 const made = (enabled: boolean, count = 36, g: AdminGalleryView | null = gallery()): ClientGalleryView => ({
@@ -162,4 +164,42 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   await expect(page.getByRole("status")).toHaveText("Picks unlocked. They can change them and send again.");
   await expect(page.getByRole("button", { name: "Unlock picks" })).toBeDisabled();
   expect(sent).toEqual(["copy", "unlock"]);
+});
+
+test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and note, deliver with the email, then extras ready", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true }));
+  const finished = [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }];
+  const base = { stage: "editing" as const, picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false } };
+  const editing = gallery({ ...base, final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 } });
+  const deliveredAt = "2026-12-04T18:00:00.000Z";
+  const done = (extrasReadyAt: string | null) =>
+    gallery({ ...base, stage: "final", final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F2", note: "Enjoy!", deliveredAt, closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt, pending: extrasReadyAt ? 0 : 1 } });
+  const emailed = { ...lead, after: { ...lead.after!, gallery: { status: "sent" as const, at: deliveredAt, error: null } }, gallery: { stage: "final" as const, picksAt: base.picksSentAt } };
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { action: string };
+    sent.push(body);
+    if (body.action === "deliver") return route.fulfill({ json: { view: made(true, 36, done(null)), lead: emailed } });
+    return route.fulfill({ json: { view: made(true, 36, done("2026-12-06T15:00:00.000Z")), lead: emailed } });
+  });
+  await openCard(page, made(true, 36, editing));
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: sent.length ? { ...list, leads: [emailed] } : list }));
+  await expect(page.getByText("3 · Deliver")).toBeVisible();
+  await expect(page.getByText("Folder: Clients/Baby Mateo/Finished pictures · 2 photos found")).toBeVisible();
+  // (the family folder and Sneak peek have their own "Open in OneDrive" above)
+  await expect(page.getByRole("link", { name: "Open in OneDrive" }).last()).toHaveAttribute("href", "https://onedrive.example/finished");
+  await expect(page.getByText("They picked 3; 2 are in Finished pictures. You can still deliver.")).toBeVisible();
+  await expect(page.getByText("Balance: not paid yet ($149). They can look now; downloads unlock when they pay.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Use Mateo-2.jpg as the cover" }).click();
+  await expect(page.getByRole("button", { name: "Use Mateo-2.jpg as the cover" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Note for the family").fill("Enjoy!");
+  await page.getByRole("button", { name: "Deliver and email the family" }).click();
+  await expect(page.getByText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027 (90 days).")).toBeVisible();
+  await expect(page.getByText("They sent 1 extra photo to edit.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Email them: your extra photos are ready" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sent: their extra photos are ready.");
+  await expect(page.getByText("Last sent Dec 6, 2026.", { exact: false })).toBeVisible();
+  expect(sent).toEqual([{ reference: lead.reference, action: "deliver", email: true, cover: "F2", note: "Enjoy!" }, { reference: lead.reference, action: "extras-ready" }]);
 });

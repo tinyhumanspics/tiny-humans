@@ -89,7 +89,8 @@ describe("no Pixel on pages whose links carry a secret token", () => {
   });
 
   it("the client gallery (a family's own photos, brief 09): no Pixel and no page analytics", () => {
-    for (const path of ["/gallery", "/es/gallery"]) expect(pixelAllowed(path, ""), path).toBe(false);
+    for (const path of ["/gallery", "/es/gallery", "/g/abc123", "/es/g/abc123"]) expect(pixelAllowed(path, ""), path).toBe(false);
+    expect(safeAnalyticsUrl("https://www.tinyhumans.photography/g/abc123")).toBeNull();
     expect(safeAnalyticsUrl("https://www.tinyhumans.photography/gallery")).toBeNull();
     expect(safeAnalyticsUrl("https://www.tinyhumans.photography/es/gallery")).toBeNull();
     expect(safeAnalyticsUrl("https://www.tinyhumans.photography/galleryx")).not.toBeNull();

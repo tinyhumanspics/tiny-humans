@@ -14,8 +14,8 @@ export function safeAnalyticsUrl(raw: string): string | null {
     return null;
   }
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return null;
-  // the client gallery (brief 09): a family's own photos, never measured
-  if (/^(\/es)?\/gallery(\/|$)/.test(url.pathname)) return null;
+  // the client gallery and its family links (brief 09): a family's own photos, never measured
+  if (/^(\/es)?\/(gallery|g)(\/|$)/.test(url.pathname)) return null;
   for (const key of [...url.searchParams.keys()]) if (!KEEP.has(key)) url.searchParams.delete(key);
   url.hash = "";
   return url.toString();
@@ -27,7 +27,7 @@ export function safeAnalyticsUrl(raw: string): string | null {
  * booking links) and the client gallery (brief 09: a family's own photos): the Meta Pixel is never loaded or called
  * there, so a token can't reach Meta in a page URL (brief 03).
  */
-const TOKEN_PATHS = ["/pay", "/cancel", "/reschedule", "/backdrop", "/review", "/waiver", "/gallery"];
+const TOKEN_PATHS = ["/pay", "/cancel", "/reschedule", "/backdrop", "/review", "/waiver", "/gallery", "/g"];
 const TOKEN_PARAMS = ["t", "k", "s", "token", "deposit", "due", "link", "d", "w", "b"];
 
 export function pixelAllowed(pathname: string, search = ""): boolean {

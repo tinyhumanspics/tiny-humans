@@ -3,6 +3,77 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 4, 2026: client gallery (brief 09, session 3): the delivered gallery, Share with family, the family link page, the "extra photos are ready" email
+
+| Key | English | Spanish |
+|---|---|---|
+| `gallery.subFinal` | Your edited photos are ready. Download them and share with family. | Tus fotos editadas ya están listas. Descárgalas y compártelas con la familia. |
+| `gallery.metaFinal` | {n} edited photos | {n} fotos editadas |
+| `gallery.finalH` | Your photos are ready | Tus fotos están listas |
+| `gallery.noteFrom` | Adrian & Alondra | Adrian y Alondra |
+| `gallery.openTil` | Your gallery is open until {date}. Download your copies before then. | Tu galería está abierta hasta el {date}. Descarga tus fotos antes de esa fecha. |
+| `gallery.promise` | Not in love with an edit? Tell us within 7 days of delivery and we'll re-edit it for free. | ¿Alguna edición no te encanta? Dinos en los 7 días después de la entrega y la volvemos a editar gratis. |
+| `gallery.payH` | Your photos are here | Tus fotos ya están aquí |
+| `gallery.payP` | Look through them now. Downloads unlock as soon as your balance is paid. | Míralas ahora. Las descargas se activan en cuanto pagues tu saldo. |
+| `gallery.payB` | Pay my balance | Pagar mi saldo |
+| `gallery.tLock` | Downloads unlock once your balance is paid. | Las descargas se activan cuando pagues tu saldo. |
+| `gallery.pendP` | Your {n} extra photos are being edited. They show up here within {h} hours. | Estamos editando tus {n} fotos extra. Aparecen aquí dentro de {h} horas. |
+| `gallery.pendPOne` | Your extra photo is being edited. It shows up here within {h} hours. | Estamos editando tu foto extra. Aparece aquí dentro de {h} horas. |
+| `gallery.select` | Select | Elegir |
+| `gallery.done` | Done | Listo |
+| `gallery.picked` | {n} selected | {n} elegidas |
+| `gallery.noSel` | Tap photos to select them first. | Primero toca las fotos para elegirlas. |
+| `gallery.favorite` | Favorite | Favorita |
+| `gallery.favorites` | Favorites | Favoritas |
+| `gallery.noFavH` | Nothing here yet | Aquí no hay nada todavía |
+| `gallery.noFav` | Tap the heart on any photo and it shows up here. | Toca el corazón en cualquier foto y aparecerá aquí. |
+| `gallery.dlAll` | Download all | Descargar todas |
+| `gallery.dlSel` | Download selected | Descargar elegidas |
+| `gallery.dlOne` | Download | Descargar |
+| `gallery.dlAllP` | Save all to my phone | Guardar todas en mi teléfono |
+| `gallery.dlSelP` | Save to my phone | Guardar en mi teléfono |
+| `gallery.dlOneP` | Save to my phone | Guardar en mi teléfono |
+| `gallery.zipping` | Getting your download ready… | Preparando tu descarga… |
+| `gallery.zipName` | Tiny Humans photos | Fotos de Tiny Humans |
+| `gallery.dlStarted` | Your download started. | Tu descarga empezó. |
+| `gallery.dlFail` | The download didn't work. Please try again. | La descarga no funcionó. Inténtalo de nuevo. |
+| `gallery.saveH` | Save to your phone | Guardar en tu teléfono |
+| `gallery.saveP` | Your phone's share menu opens: tap Save and they go into your Photos app. | Se abre el menú de compartir de tu teléfono: toca Guardar y van a tu app de Fotos. |
+| `gallery.savePrep` | Getting photos {a}–{b} ready… | Preparando las fotos {a}–{b}… |
+| `gallery.saveBtn` | Save photos {a}–{b} | Guardar las fotos {a}–{b} |
+| `gallery.saveBtnOne` | Save this photo | Guardar esta foto |
+| `gallery.saveDone` | Done. Check your Photos app. | Listo. Revisa tu app de Fotos. |
+| `gallery.share` | Share with family | Compartir con la familia |
+| `gallery.shH` | Share with family | Compartir con la familia |
+| `gallery.shP` | Grandparents and family can see the final photos with this link. They can't download, and the link stops working when the gallery closes. | Los abuelos y la familia pueden ver las fotos finales con este enlace. No pueden descargarlas y el enlace deja de funcionar cuando cierra la galería. |
+| `gallery.copy` | Copy | Copiar |
+| `gallery.copied` | Link copied. | Enlace copiado. |
+| `gallery.makeLink` | Make a link | Crear un enlace |
+| `gallery.newLink` | Make a new link | Crear un enlace nuevo |
+| `gallery.offLink` | Turn the link off | Desactivar el enlace |
+| `gallery.linkNew` | New link made. The old one stopped working. | Enlace nuevo listo. El anterior dejó de funcionar. |
+| `gallery.linkMade` | Link made. Copy it and send it to your family. | Enlace listo. Cópialo y envíaselo a tu familia. |
+| `gallery.linkOff` | The link is off. Make a new one any time. | El enlace está desactivado. Puedes crear uno nuevo cuando quieras. |
+| `gallery.linkIsOff` | The link is off. | El enlace está desactivado. |
+| `gallery.closeDlg` | Close | Cerrar |
+| `familyLink.metaTitle` | Family photos | Fotos de la familia |
+| `familyLink.title` | Baby {name}'s photos | Las fotos del bebé {name} |
+| `familyLink.titleNoName` | Family photos | Fotos de la familia |
+| `familyLink.sub` | The {family} family shared these photos with you. View only. | La familia {family} compartió estas fotos contigo. Solo para ver. |
+| `familyLink.subNoName` | These photos were shared with you. View only. | Compartieron estas fotos contigo. Solo para ver. |
+| `familyLink.meta` | {n} photos · open until {date} | {n} fotos · abierta hasta el {date} |
+| `familyLink.wait` | These photos aren't ready yet. Check back soon. | Estas fotos todavía no están listas. Vuelve pronto. |
+| `familyLink.closed` | This link stopped working because the gallery closed. | Este enlace dejó de funcionar porque la galería cerró. |
+| `familyLink.off` | This link was turned off by the family. | La familia desactivó este enlace. |
+| `familyLink.all` | All | Todas |
+| `emails.extrasReady.subject` | Your extra photos are ready, {name}! | ¡Tus fotos extra están listas, {name}! |
+| `emails.extrasReady.preheader` | We added them to your gallery. | Las agregamos a tu galería. |
+| `emails.extrasReady.eyebrow` | Your gallery | Tu galería |
+| `emails.extrasReady.title` | Your extra photos are here, {name} | Ya están tus fotos extra, {name} |
+| `emails.extrasReady.intro` | We added your extra edited photos to your gallery. Take a look! | Agregamos tus fotos extra editadas a tu galería. ¡Échales un vistazo! |
+| `emails.extrasReady.button` | View your gallery | Ver tu galería |
+| `emails.extrasReady.buttonText` | View your gallery: {url} | Ver tu galería: {url} |
+
 ## Owner, Dec 3, 2026: client gallery (brief 09, session 2): the gallery page, the sign-in code email, the sneak peek email line
 
 | Key | English | Spanish |

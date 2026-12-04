@@ -1,6 +1,8 @@
 /** Hand-drawn chalk doodle shapes (SVG path data). */
 export const doodleShapes = {
   star: { viewBox: "0 0 48 48", paths: ["M24 5 L29 18 L43 18.5 L32 27 L36 41 L24 33 L12.5 41.5 L16.5 27.5 L5 19 L19 18 Z"] },
+  // the client gallery's Save / Download (brief 09)
+  download: { viewBox: "0 0 48 48", paths: ["M24 7 C24.5 16 23.5 25 24 33", "M14 24 C18 27 21 30 24 33 C27 30 30 27 34 24", "M9 40 C19 39.5 29 40.5 39 40"] },
   heart: { viewBox: "0 0 48 48", paths: ["M24 40 C14 32 6 26 6.5 17 C7 10 14 6.5 19 9 C21.5 10.3 23 12.5 24 15 C25.3 12 27.5 9.5 31 8.5 C37 7 42.5 11.5 41.5 18.5 C40.5 26 33 32 24.5 40.5"] },
   sparkle: { viewBox: "0 0 48 48", paths: ["M24 6 C25 17 27 21 42 24 C27 27 25 31 24 42 C23 31 21 27 6 24 C21 21 23 17 24 6 Z"] },
   check: { viewBox: "0 0 48 48", paths: ["M8 26 C12 29 15 33 18 38 C24 26 31 17 42 9"] },

@@ -59,7 +59,7 @@ export async function findByEmailLink(token: string, kinds: AfterKind[]): Promis
   return hit?.booking ?? null;
 }
 
-async function isPaid(bookingId: string): Promise<boolean> {
+export async function isPaid(bookingId: string): Promise<boolean> {
   const [p] = await getDb().select({ status: bookingPayments.status }).from(bookingPayments).where(eq(bookingPayments.bookingId, bookingId)).limit(1);
   return p?.status === "paid";
 }

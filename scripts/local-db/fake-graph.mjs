@@ -97,6 +97,10 @@ function drive(req, res, rest, body) {
     if (b.name) item.name = b.name;
     return send(res, 200, asJson(item));
   }
+  // a file's pre-authenticated download address, like OneDrive's (served below with CORS, as Graph documents)
+  if (!item.folder && (new URL(req.url, "http://x").searchParams.get("select") ?? "").includes("downloadUrl")) {
+    return send(res, 200, { ...asJson(item), "@microsoft.graph.downloadUrl": `http://localhost:${PORT}/_file/${item.id}` });
+  }
   return send(res, 200, asJson(item));
 }
 
@@ -108,6 +112,11 @@ http
     if (fs.existsSync(path.join(here, ".graph-down"))) return send(res, 503, { error: { code: "ServiceUnavailable", message: "simulated outage" } });
     if (url.pathname.endsWith("/oauth2/v2.0/token")) return send(res, 200, { access_token: "local-token", expires_in: 3600 });
     if (url.pathname === "/_events") return send(res, 200, [...events.values()]);
+    if (url.pathname.startsWith("/_file/")) {
+      const it = items.get(url.pathname.slice(7));
+      res.writeHead(200, { "content-type": "image/jpeg", "access-control-allow-origin": "*", "content-disposition": `attachment; filename="${it?.name ?? "photo.jpg"}"` });
+      return res.end(fs.readFileSync(sampleFor(url.pathname.slice(7))));
+    }
     if (url.pathname.startsWith("/_thumb/")) {
       res.writeHead(200, { "content-type": "image/jpeg" });
       return res.end(fs.readFileSync(sampleFor(url.pathname.slice(8))));

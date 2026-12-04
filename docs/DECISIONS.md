@@ -15,7 +15,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-22 · Pay link: the $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
 - 2026-11-14 · Delete what the new path leaves unused · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
-- 2026-11-14 · "Questions? Text us" (sms:): a secondary link that fires Contact, not a booking path · Carlos
+- 2026-11-14 · "Questions? Text us" (sms:): secondary, fires Contact, not a booking path · Carlos
 - 2026-11-21 · /book: bundle radio rows, "Most loved" on the border; screen 2 a form · Carlos
 - 2026-11-21 · Ad page: no menu (plain logo, EN | ES only); no eyebrows on public pages · Carlos
 
@@ -27,7 +27,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
 
 ## Offer
-- 2026-11-14 · Focus: in-home newborn sessions, bookable by due date; milestones later, for existing families · Carlos
+- 2026-11-14 · Focus: in-home newborns, bookable by due date; milestones later, for existing families · Carlos
 - 2026-11-14 · Three newborn tiers, middle "Most loved"; prices, hours, setups, photos in /admin; no % discounts · Carlos
 - 2026-11-14 · Service area: Miami first; travel to Orlando, fee shown before paying · Carlos
 - 2026-11-29 · Travel fee: ZIP estimate only (map services need their logo); brief 3 shelved · owner
@@ -36,7 +36,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-12-03 · Own client gallery replaces Pixieset (brief 09; Settings switch); folders: "Baby <name>", else parent's name · owner
+- 2026-12-04 · Own gallery replaces Pixieset (09, Settings switch): "Baby <name>" folders; deliver = Finished pictures, 90 d, downloads once paid · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos

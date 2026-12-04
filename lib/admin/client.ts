@@ -125,8 +125,16 @@ export interface AdminApi {
   linkClientFolder(reference: string, folderId: string): Promise<ClientGalleryView>;
   /** The folders in Tiny Humans/Clients. */
   clientFolders(): Promise<ClientFolderChoice[]>;
-  /** A family's gallery: "Photos they can choose" (null = the bundle's), watermark, sneak peek email, unlock, copy again. */
-  galleryAction(reference: string, action: { action: "limit"; value: number | null } | { action: "watermark"; on: boolean } | { action: "sneak-peek" | "unlock" | "copy" }): Promise<{ view: ClientGalleryView; lead: Lead }>;
+  /** A family's gallery: "Photos they can choose" (null = the bundle's), watermark, sneak peek email, unlock, copy again, deliver. */
+  galleryAction(
+    reference: string,
+    action:
+      | { action: "limit"; value: number | null }
+      | { action: "watermark"; on: boolean }
+      | { action: "deliver"; email: boolean; cover: string | null; note: string }
+      | { action: "save-final"; cover: string | null; note: string }
+      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" },
+  ): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }
 
 async function json<T>(res: Response): Promise<T> {

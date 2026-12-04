@@ -1,0 +1,66 @@
+import { useSyncExternalStore } from "react";
+
+/**
+ * Saving finished photos (owner, Dec 3): on a phone the photos go to the phone's own share menu ("Save Image" puts them
+ * in Photos), 10 at a time; on a computer one photo downloads as it is and several come as one zip, made in the
+ * browser (client-zip). The files come straight from OneDrive's short-lived download addresses, which allow this.
+ */
+export interface SaveFile {
+  id: string;
+  name: string;
+  url: string;
+}
+
+const COARSE = "(pointer: coarse)";
+const watchCoarse = (cb: () => void) => {
+  const q = window.matchMedia(COARSE);
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+/** A phone or tablet (touch first): save through the share menu. False while the page is drawn on the server. */
+export const useTouchFirst = () => useSyncExternalStore(watchCoarse, () => window.matchMedia(COARSE).matches, () => false);
+
+/** The same name twice (photos from two section folders): "IMG_1 (2).jpg". */
+export function uniqueNames(files: SaveFile[]): SaveFile[] {
+  const seen = new Map<string, number>();
+  return files.map((f) => {
+    const n = (seen.get(f.name) ?? 0) + 1;
+    seen.set(f.name, n);
+    return n === 1 ? f : { ...f, name: f.name.replace(/(\.[^.]+)?$/, (ext) => ` (${n})${ext}`) };
+  });
+}
+
+export async function toFiles(files: SaveFile[]): Promise<File[]> {
+  return Promise.all(
+    files.map(async (f) => {
+      const res = await fetch(f.url);
+      if (!res.ok) throw new Error(`download ${res.status}`);
+      const blob = await res.blob();
+      return new File([blob], f.name, { type: blob.type || "image/jpeg" });
+    }),
+  );
+}
+
+function saveBlob(blob: Blob, name: string): void {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
+/** Several photos as one zip (one file at a time, so a big gallery never waits on 40 downloads at once). */
+export async function downloadZip(files: SaveFile[], zipName: string): Promise<void> {
+  const { downloadZip: zip } = await import("client-zip");
+  async function* entries() {
+    for (const f of uniqueNames(files)) yield { name: f.name, input: await fetch(f.url) };
+  }
+  saveBlob(await zip(entries()).blob(), `${zipName}.zip`);
+}
+
+/** Without a share menu (or when it refuses): each photo as a plain download. */
+export function downloadEach(files: File[]): void {
+  for (const f of files) saveBlob(f, f.name);
+}
