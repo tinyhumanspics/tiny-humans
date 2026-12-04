@@ -1,15 +1,17 @@
 import "server-only";
 import { after } from "next/server";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, lt, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lte, lt, ne, or } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { bookingBabies, bookings, galleries, gallerySettings, type Booking, type GalleryRow } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
+import { bookingRules } from "@/config/booking";
 import { site } from "@/config/site";
 import { localePath } from "@/i18n/path";
 import { balanceDueCents, isPaid, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
 import { BookingError } from "@/lib/booking/errors";
+import { todayInZone } from "@/lib/booking/timezone";
 import { extrasReadyEmail, galleryClosingEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
@@ -150,19 +152,34 @@ export function scheduleFolderName(bookingId: string): void {
   }
 }
 
-/** The daily check: tries again for confirmed families whose folder failed (never makes folders for older bookings). */
+/**
+ * The daily check: a folder that failed is tried again, and families booked before the client gallery get theirs
+ * before their session (owner, Dec 4: "it does have the baby name so you should be able to create a folder for them"):
+ * every confirmed session from today on that has none. Up to `max` of each per run. Never throws.
+ */
 export async function retryClientFolders(now = new Date(), max = 10): Promise<number> {
   if (!isDatabaseConfigured() || !isMicrosoftConfigured()) return 0;
   try {
-    const rows = await getDb()
-      .select({ bookingId: galleries.bookingId })
-      .from(galleries)
-      .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
-      .where(and(isNull(galleries.clientFolderId), isNotNull(galleries.folderError), inArray(bookings.status, ["confirmed", "rescheduled"])))
-      .orderBy(asc(galleries.folderTriedAt))
-      .limit(max);
-    for (const r of rows) await makeClientFolders(r.bookingId, now);
-    return rows.length;
+    const db = getDb();
+    const active = inArray(bookings.status, ["confirmed", "rescheduled"]);
+    const [failed, missing] = await Promise.all([
+      db
+        .select({ bookingId: galleries.bookingId })
+        .from(galleries)
+        .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
+        .where(and(isNull(galleries.clientFolderId), isNotNull(galleries.folderError), active))
+        .orderBy(asc(galleries.folderTriedAt))
+        .limit(max),
+      db
+        .select({ bookingId: bookings.id })
+        .from(bookings)
+        .leftJoin(galleries, eq(galleries.bookingId, bookings.id))
+        .where(and(isNull(galleries.id), active, gte(bookings.sessionDate, todayInZone(bookingRules.timeZone, now))))
+        .orderBy(asc(bookings.sessionDate))
+        .limit(max),
+    ]);
+    for (const r of [...failed, ...missing]) await makeClientFolders(r.bookingId, now);
+    return failed.length + missing.length;
   } catch (err) {
     if (!isMissingTable(err)) log.error("gallery", "Folder retry failed", { error: err as Error });
     return 0;

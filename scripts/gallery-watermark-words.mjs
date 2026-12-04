@@ -1,6 +1,6 @@
 // The words printed under the logo on sneak peek photos (brief 09): "SNEAK PEEK" (English) and "ADELANTO" (Spanish),
 // white, in the site's chalk font (app/fonts/schoolbell-400.woff2), on a transparent background, trimmed. The
-// watermark (lib/gallery/watermark.ts) colours nothing: it scales these and the live theme's logo layers.
+// watermark (lib/gallery/watermark.ts) scales these and the default logo's layers, all turned white.
 // Usage from the repo root: node scripts/gallery-watermark-words.mjs   (writes lib/gallery/assets/*.png)
 import fs from "node:fs";
 import { chromium } from "@playwright/test";

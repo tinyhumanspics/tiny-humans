@@ -253,6 +253,28 @@ test("delivered and paid: computers download one photo or a zip of the selected;
   await expect(page.getByText("2 selected")).toHaveCount(0);
 });
 
+test("phones: Save to my phone on a full-screen photo opens Save this photo on top of it (owner, Dec 4)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "desktop-chrome", "Phones save through the share menu; computers download straight away");
+  const server = await deliveredServer(page, true);
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
+  await page.getByRole("button", { name: "Open photo 2", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "Open photo 2" });
+  await viewer.getByRole("button", { name: "Save to my phone" }).click();
+  const sheet = page.getByRole("dialog", { name: "Save to your phone" });
+  const button = sheet.getByRole("button", { name: "Save this photo" });
+  await expect(button).toBeEnabled();
+  expect(server.downloads).toEqual([["E2"]]);
+  // on top of the photo: the button can be tapped where it is (nothing covers it)
+  const box = (await button.boundingBox())!;
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="dialog"]')?.getAttribute("aria-labelledby"), { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  expect(hit).toBe("save-title");
+  // Close goes back to the same photo, still full screen
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(viewer).toBeVisible();
+});
+
 test("a family link that was turned off (or never made) says so, and isn't indexed or measured", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "android-chrome", "Two browsers cover a static page");
   await page.goto(`/g/${"Z".repeat(32)}`);

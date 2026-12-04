@@ -4,51 +4,61 @@ import { describe, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const pixel = async (img: Buffer, x: number, y: number) => {
-  const { data, info } = await sharp(img).raw().toBuffer({ resolveWithObject: true });
-  const i = (y * info.width + x) * info.channels;
-  return [data[i], data[i + 1], data[i + 2]];
+/** How a box of the photo changed: the mean and the largest brightening (0–255) between two same-size JPEGs. */
+async function change(a: Buffer, b: Buffer, box: { left: number; top: number; width: number; height: number }) {
+  const [x, y] = await Promise.all([a, b].map((img) => sharp(img).extract(box).raw().toBuffer()));
+  let sum = 0;
+  let up = 0;
+  for (let i = 0; i < x.length; i++) {
+    sum += Math.abs(x[i] - y[i]);
+    up = Math.max(up, x[i] - y[i]);
+  }
+  return { mean: sum / x.length, up };
+}
+const boxes = async (img: Buffer) => {
+  const { width = 0, height = 0 } = await sharp(img).metadata();
+  const short = Math.min(width, height);
+  const half = Math.round(short * 0.21);
+  return {
+    size: [width, height],
+    middle: { left: Math.round(width / 2 - half), top: Math.round(height / 2 - short * 0.06), width: half * 2, height: Math.round(short * 0.12) },
+    corner: { left: 0, top: 0, width: Math.round(short * 0.2), height: Math.round(short * 0.2) },
+    // just outside the mark's width (42% of the short side), at the same height
+    beside: { left: Math.round(width / 2 + short * 0.26), top: Math.round(height / 2 - short * 0.04), width: Math.round(short * 0.1), height: Math.round(short * 0.08) },
+  };
 };
-const far = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))) > 25;
 
-describe("the sneak peek watermark (brief 09)", () => {
-  test("printed into the middle of the photo; the corners stay as they were; same size", async () => {
+describe("the gallery watermark (brief 09; owner, Dec 4: smaller, ~30%, white, never the season's logo)", () => {
+  test("printed into the middle of the photo, soft (about 30% white); the corners and the sides stay as they were", async () => {
     const { plain, watermark } = await import("@/lib/gallery/watermark");
-    const photo = readFileSync("public/portfolio/basket-nap.jpg");
-    const marked = await watermark(photo, "default", "en");
-    const clean = await plain(photo);
-    const m = await sharp(marked).metadata();
-    const c = await sharp(clean).metadata();
-    expect([m.width, m.height]).toEqual([c.width, c.height]);
-    expect(m.format).toBe("jpeg");
-    // the sun sits above the middle: a yellow-ish change there, nothing in the corner
-    const short = Math.min(m.width!, m.height!);
-    const sunX = Math.round(m.width! / 2 - short * 0.1);
-    const sunY = Math.round(m.height! / 2 - short * 0.12);
-    expect(far(await pixel(marked, sunX, sunY), await pixel(clean, sunX, sunY))).toBe(true);
-    expect(far(await pixel(marked, 5, 5), await pixel(clean, 5, 5))).toBe(false);
+    const photo = readFileSync("public/portfolio/family-hands.jpg");
+    const [marked, clean] = await Promise.all([watermark(photo, "en"), plain(photo)]);
+    const b = await boxes(clean);
+    expect((await boxes(marked)).size).toEqual(b.size);
+    expect((await sharp(marked).metadata()).format).toBe("jpeg");
+    const mid = await change(marked, clean, b.middle);
+    expect(mid.mean).toBeGreaterThan(2);
+    // white at ~30% can brighten a pixel by at most ~30% of the way to white (+ JPEG noise)
+    expect(mid.up).toBeLessThan(95);
+    expect((await change(marked, clean, b.corner)).mean).toBeLessThan(1);
+    expect((await change(marked, clean, b.beside)).mean).toBeLessThan(1);
   }, 30_000);
 
-  test("the word follows the language and the logo follows the season", async () => {
+  test("the words follow the language", async () => {
     const { watermark } = await import("@/lib/gallery/watermark");
     const photo = readFileSync("public/portfolio/cloud-wrap.jpg");
-    const [en, es, xmas] = await Promise.all([watermark(photo, "default", "en"), watermark(photo, "default", "es"), watermark(photo, "christmas", "en")]);
+    const [en, es] = await Promise.all([watermark(photo, "en"), watermark(photo, "es")]);
     expect(en.equals(es)).toBe(false);
-    expect(en.equals(xmas)).toBe(false);
   }, 30_000);
 
-  test("finished photos not paid yet: the logo alone (no SNEAK PEEK), still in the middle", async () => {
+  test("finished photos not paid yet: the mark without SNEAK PEEK, the same in both languages", async () => {
     const { plain, watermark } = await import("@/lib/gallery/watermark");
-    const photo = readFileSync("public/portfolio/basket-nap.jpg");
-    const [peek, logo, clean] = await Promise.all([watermark(photo, "default", "en"), watermark(photo, "default", "en", false), plain(photo)]);
-    expect(logo.equals(peek)).toBe(false);
-    // the language only changes the words, so the logo-only mark is the same in Spanish
-    expect((await watermark(photo, "default", "es", false)).equals(logo)).toBe(true);
-    const m = await sharp(logo).metadata();
-    const short = Math.min(m.width!, m.height!);
-    const sunX = Math.round(m.width! / 2 - short * 0.1);
-    const sunY = Math.round(m.height! / 2 - short * 0.12);
-    expect(far(await pixel(logo, sunX, sunY), await pixel(clean, sunX, sunY))).toBe(true);
-    expect(far(await pixel(logo, 5, 5), await pixel(clean, 5, 5))).toBe(false);
+    const photo = readFileSync("public/portfolio/family-hands.jpg");
+    const [peek, alone, clean] = await Promise.all([watermark(photo, "en"), watermark(photo, "en", false), plain(photo)]);
+    expect(alone.equals(peek)).toBe(false);
+    expect((await watermark(photo, "es", false)).equals(alone)).toBe(true);
+    const b = await boxes(clean);
+    expect((await change(alone, clean, b.middle)).mean).toBeGreaterThan(2);
+    expect((await change(alone, clean, b.corner)).mean).toBeLessThan(1);
   }, 30_000);
 });

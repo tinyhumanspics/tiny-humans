@@ -106,9 +106,11 @@ test("Settings: the Client gallery switch is off until the owner turns it on", a
   });
   await page.goto("/admin/settings");
   await expect(page.getByRole("heading", { name: "Client gallery" })).toBeVisible();
-  await expect(page.getByText("Families get Pixieset links, as today.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Off: families get Pixieset")).toBeVisible();
+  await expect(page.getByText("This switch doesn't touch OneDrive", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Turn the client gallery on" }).click();
   await expect(page.getByText("Client gallery is on.")).toBeVisible();
+  await expect(page.getByText("On: families get the new gallery")).toBeVisible();
   await page.getByRole("button", { name: "Turn the client gallery off" }).click();
   await expect(page.getByText("Client gallery is off. Pixieset works as before.")).toBeVisible();
   expect(sent).toEqual([{ enabled: true }, { enabled: false }]);

@@ -9,7 +9,8 @@ import styles from "./Gallery.module.css";
 /**
  * A photo full screen (gallery and family link): "← All photos" back to the wall (owner, Dec 4), the photo with
  * arrows (keys and swipe too), and the actions under it (the heart, Save). On <body>, above the site's header.
- * `canSave`: long-press "Save to Photos" only on a paid family's finished photos.
+ * `canSave`: long-press "Save to Photos" only on a paid family's finished photos. `paused`: a box is open on top
+ * (Save to your phone), so the keys are its own.
  */
 export default function Lightbox({
   label,
@@ -20,6 +21,7 @@ export default function Lightbox({
   count,
   src,
   canSave = false,
+  paused = false,
   foot,
   onMove,
   onClose,
@@ -33,6 +35,7 @@ export default function Lightbox({
   count: number;
   src: string;
   canSave?: boolean;
+  paused?: boolean;
   foot?: string | null;
   onMove: (d: number) => void;
   onClose: () => void;
@@ -41,13 +44,14 @@ export default function Lightbox({
   const start = useRef<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   // the latest handlers, so a re-render (a heart tap) doesn't move the focus back to "All photos"
-  const act = useRef({ onMove, onClose });
+  const act = useRef({ onMove, onClose, paused });
   useEffect(() => {
-    act.current = { onMove, onClose };
+    act.current = { onMove, onClose, paused };
   });
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      if (act.current.paused) return;
       if (e.key === "Escape") act.current.onClose();
       if (e.key === "ArrowLeft") act.current.onMove(-1);
       if (e.key === "ArrowRight") act.current.onMove(1);

@@ -278,6 +278,7 @@ export default function Final({
           count={shown.length}
           src={photoUrl(shown[lightbox].id, "view")}
           canSave={f.paid}
+          paused={saving !== null}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
           onClose={() => setLightbox(null)}
         >
@@ -373,6 +374,11 @@ function SaveSheet({ files, m, onClose, say }: { files: SaveFile[]; m: M; onClos
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one group at a time
   }, [batch]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const go = async () => {
     if (!ready) return;
     const next = () => (b < list.length ? setBatch(batch + 1) : (say(m.saveDone), onClose()));

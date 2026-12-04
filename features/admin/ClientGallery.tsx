@@ -46,11 +46,11 @@ export function GallerySwitch({ api }: { api: AdminApi }) {
       <ChalkBox className={styles.publicationCard} seed={961} wobble={2.2} strokeWidth={2.2} color={on ? "var(--sun-yellow)" : "var(--chalk-white)"}>
         <div className={styles.publicationHead}>
           <div>
-            <p className={cn(styles.publicationState, on ? styles.publicationLive : "", "chalk")}>{state ? (on ? "On" : "Off") : "…"}</p>
+            <p className={cn(styles.publicationState, on ? styles.publicationLive : "", "chalk")}>{state ? (on ? "On: families get the new gallery" : "Off: families get Pixieset") : "…"}</p>
             <p className={cn(styles.hintSmall, "chalk-soft")}>
               {on
-                ? "Families get their photos on tinyhumans.photography/gallery. Families already on Pixieset keep their Pixieset links."
-                : "Families get Pixieset links, as today. Each new booking still gets its folder in OneDrive → Tiny Humans/Clients."}
+                ? "Families get their photos on tinyhumans.photography/gallery. Families already on Pixieset keep their Pixieset links. OneDrive folders work either way."
+                : "Families get Pixieset links, as today. This switch doesn't touch OneDrive: each new booking still gets its folder in Tiny Humans/Clients, and a test family works with it off."}
             </p>
           </div>
           <ChalkButton variant={on ? "outline" : "solid"} onClick={change} disabled={busy || !state?.databaseConfigured} seed={962}>
