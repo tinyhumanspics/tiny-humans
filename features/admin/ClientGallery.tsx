@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
-import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
+import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView, TestFamily } from "@/lib/gallery/types";
 import type { Lead } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
@@ -63,7 +64,90 @@ export function GallerySwitch({ api }: { api: AdminApi }) {
           </p>
         )}
       </ChalkBox>
+      {state?.databaseConfigured && <TestFamilyBox api={api} />}
     </>
+  );
+}
+
+/**
+ * Settings: "Try it with a test family" (owner, Dec 4: try the gallery on the live site with his own email, then delete
+ * it). It works with the switch off; no money, no calendar event, nothing to Meta.
+ */
+function TestFamilyBox({ api }: { api: AdminApi }) {
+  const { bundles } = useCatalog();
+  const active = bundles.filter((b) => b.active !== false);
+  const [family, setFamily] = useState<TestFamily | null | undefined>(undefined);
+  const [firstName, setFirstName] = useState("");
+  const [email, setEmail] = useState("");
+  const [babyName, setBabyName] = useState("Test");
+  const [bundleId, setBundleId] = useState(() => active[0]?.id ?? "");
+  const [locale, setLocale] = useState<"en" | "es">("en");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<Note>(null);
+  useEffect(() => {
+    api.testFamily().then(setFamily, (e: unknown) => setNote({ kind: "error", text: message(e, "Couldn't check for a test family.") }));
+  }, [api]);
+  const make = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNote(null);
+    try {
+      const made = await api.makeTestFamily({ firstName: firstName.trim(), email: email.trim(), babyName: babyName.trim(), bundleId: bundleId || active[0]?.id || "", locale });
+      setFamily(made);
+      setNote({ kind: "ok", text: "Test family made. Its OneDrive folder is being made now." });
+    } catch (err) {
+      setNote({ kind: "error", text: message(err, "Couldn't make it. Please try again.") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ChalkBox className={styles.publicationCard} seed={963} wobble={2.2} strokeWidth={2.2}>
+      <p className={cn(styles.publicationState, "chalk")}>Try it with a test family</p>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>
+        A family with your own email, so you get every email and sign-in code a family gets and see exactly what they see. It works even with the switch off. No money, no calendar event, nothing goes to Meta. Its session shows as yesterday at 5 AM. When you&apos;re done, open it in Leads and press Delete Lead: it&apos;s gone from your records.
+      </p>
+      {family === undefined && !note && <p className={cn(styles.hintSmall, "chalk-soft")}>Checking…</p>}
+      {family && (
+        <p className={cn(styles.leadLine, "chalk-soft")}>
+          ✓ Your test family: {family.parentName}
+          {family.babyName ? ` (Baby ${family.babyName})` : ""} · {family.reference} · {family.email}. Find it in Leads → All.
+        </p>
+      )}
+      {family === null && (
+        <form className={styles.ownerBookForm} onSubmit={make}>
+          <label htmlFor="test-first" className={cn(styles.label, "chalk-soft")}>Your first name</label>
+          <input id="test-first" className={styles.input} autoComplete="given-name" maxLength={60} required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <label htmlFor="test-email" className={cn(styles.label, "chalk-soft")}>Your email</label>
+          <input id="test-email" className={styles.input} type="email" inputMode="email" autoComplete="email" maxLength={200} required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label htmlFor="test-baby" className={cn(styles.label, "chalk-soft")}>Baby&apos;s name</label>
+          <input id="test-baby" className={styles.input} maxLength={60} value={babyName} onChange={(e) => setBabyName(e.target.value)} />
+          <label htmlFor="test-bundle" className={cn(styles.label, "chalk-soft")}>Bundle</label>
+          <select id="test-bundle" className={styles.input} value={bundleId} onChange={(e) => setBundleId(e.target.value)}>
+            {active.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name} · {b.photos} photos
+              </option>
+            ))}
+          </select>
+          <label htmlFor="test-locale" className={cn(styles.label, "chalk-soft")}>Emails and gallery in</label>
+          <select id="test-locale" className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value === "es" ? "es" : "en")}>
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+          </select>
+          <p className={styles.contactActions}>
+            <button type="submit" className={cn(styles.smallButton, styles.primarySmall)} disabled={busy || !active.length}>
+              {busy ? "Making it…" : "Make a test family"}
+            </button>
+          </p>
+        </form>
+      )}
+      {note && (
+        <p className={cn(note.kind === "ok" ? styles.ok : styles.error, "chalk-soft")} role={note.kind === "error" ? "alert" : "status"}>
+          {note.text}
+        </p>
+      )}
+    </ChalkBox>
   );
 }
 
@@ -245,6 +329,17 @@ export function ClientGalleryBoxes({
         {f && hasFolder && f.error && <p className={cn(styles.hintSmall, "chalk-soft")}>{f.error}</p>}
       </div>
 
+      {lead.test && g && (
+        <div className={styles.adminReschedule}>
+          <p className={cn(styles.h3, "chalk-soft")}>Test family</p>
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={g.balance.paid} disabled={busy !== null} onChange={(e) => run("test-paid", () => api.galleryAction(lead.reference, { action: "test-paid", on: e.target.checked }), e.target.checked ? "Pretending they paid: downloads open and the logo comes off." : "Back to not paid.")} />
+            <span className="chalk-soft">Pretend they paid</span>
+          </label>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>No money moves. Don&apos;t press the Pay button in the test emails: that one is a real card payment. When you&apos;re done, press Delete Lead at the bottom of this card.</p>
+        </div>
+      )}
+
       {view?.enabled && pixieset && (
         <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek went out with a Pixieset link, so they finish on Pixieset (the boxes below).</p>
       )}
@@ -402,11 +497,18 @@ export function ClientGalleryBoxes({
           )}
           <p className={cn(styles.hintSmall, "chalk-soft")}>
             {closed && fin.closesAt
-              ? `Closed ${day(fin.closesAt)} (90 days after ${day(fin.deliveredAt!)}). They see "This gallery is closed" and how to reach you.`
+              ? `Closed ${day(fin.closesAt)}. They see "This gallery is closed" and how to reach you.`
               : delivered && fin.closesAt
-                ? `✓ Delivered ${day(fin.deliveredAt!)}. Open until ${day(fin.closesAt)} (90 days). The reminder email goes out 7 days before.`
+                ? `✓ Delivered ${day(fin.deliveredAt!)}. Open until ${day(fin.closesAt)}. The reminder email goes out 7 days before.`
                 : "Open 90 days after you deliver, with a reminder email 7 days before it closes."}
           </p>
+          {delivered && (
+            <p className={styles.contactActions}>
+              <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("more", () => api.galleryAction(lead.reference, { action: "more-days" }), closed ? "Open again for 30 days: they can sign in again. Let them know, or press Email the family." : "30 more days added.")}>
+                {busy === "more" ? "Saving…" : closed ? "Open 30 more days" : "Add 30 more days"}
+              </button>
+            </p>
+          )}
           {closed ? null : !delivered ? (
             <p className={styles.contactActions}>
               <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={() => run("deliver", () => api.galleryAction(lead.reference, { action: "deliver", email: false, cover, note: famNote }), "Delivered without an email: their gallery shows the finished photos.")}>

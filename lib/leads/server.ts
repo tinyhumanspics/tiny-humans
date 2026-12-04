@@ -268,6 +268,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     pricing: (({ bundleId: _b, bundleName: _n, offerEndsOn: _e, note: _x, ...p }) => p)(snapshotOf(r, x.addons.get(r.id))),
     codeCategory: r.discountCode ? x.codeCategories.get(r.discountCode.trim().toUpperCase()) ?? null : null,
     completedAt: x.completions.get(r.id)?.toISOString() ?? null,
+    test: r.isTest,
     sessionDate: r.sessionDate,
     start: time(r.sessionStart, r.timezone),
     end: time(r.sessionEnd, r.timezone),

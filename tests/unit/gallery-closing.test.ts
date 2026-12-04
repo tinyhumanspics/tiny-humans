@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { OPEN_DAYS, closesAtFor, isClosed, remindFrom } from "@/lib/gallery/closing";
+import { MORE_DAYS, OPEN_DAYS, closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "@/lib/gallery/closing";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 
@@ -23,6 +23,22 @@ describe("closing a delivered gallery (brief 09, session 4)", () => {
     expect(isClosed({ stage: "closed", closesAt }, delivered)).toBe(true);
     expect(isClosed({ stage: "editing", closesAt: null }, new Date("2030-01-01T00:00:00Z"))).toBe(false);
     expect(isClosed({ stage: "final", closesAt: null })).toBe(false);
+  });
+});
+
+describe("Open 30 more days (owner, Dec 4)", () => {
+  const now = new Date("2027-03-10T15:00:00.000Z");
+  test("a closed gallery opens for 30 days from today", () => {
+    expect(MORE_DAYS).toBe(30);
+    expect(closesAtAfterMore(new Date("2027-03-04T18:00:00.000Z"), now).toISOString()).toBe("2027-04-09T15:00:00.000Z");
+  });
+  test("an open gallery gets 30 more days on top of its closing date", () => {
+    expect(closesAtAfterMore(new Date("2027-03-20T18:00:00.000Z"), now).toISOString()).toBe("2027-04-19T18:00:00.000Z");
+  });
+  test("pressed twice, it adds 30 more each time; never closed again before today", () => {
+    const once = closesAtAfterMore(new Date("2027-03-04T18:00:00.000Z"), now);
+    expect(closesAtAfterMore(once, now).toISOString()).toBe("2027-05-09T15:00:00.000Z");
+    expect(isClosed({ stage: "final", closesAt: once }, now)).toBe(false);
   });
 });
 

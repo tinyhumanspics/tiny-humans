@@ -108,6 +108,8 @@ export const bookings = pgTable(
     firstTouchAt: timestamp("first_touch_at", { withTimezone: true }),
     /** A booking the owner made for a family who reached out another way (brief 03): see config/booking OWNER_SOURCES. */
     ownerSource: text("owner_source"),
+    /** A test family the owner made to try the client gallery (owner, Dec 4): his own email, no money, no calendar, no Meta; deleted in Leads. */
+    isTest: boolean("is_test").notNull().default(false),
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

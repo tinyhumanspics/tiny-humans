@@ -16,7 +16,7 @@ import type { QuoteResult } from "@/lib/quotes/types";
 import type { DueReservationRow } from "@/lib/due-date/types";
 import type { RequestConfirmed, RequestListItem } from "@/lib/requests/types";
 import type { BookingLinkInput, BookingLinkMade } from "@/lib/booking-links/types";
-import type { ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
+import type { ClientFolderChoice, ClientGalleryView, TestFamily, TestFamilyInput } from "@/lib/gallery/types";
 
 /** /admin → Leads → Due dates. `ready` false = migration 0026 not run yet. */
 export interface DueList {
@@ -117,6 +117,9 @@ export interface AdminApi {
   /** Settings: the "Client gallery" switch. */
   getGallerySwitch(): Promise<{ enabled: boolean; databaseConfigured: boolean }>;
   setGallerySwitch(enabled: boolean): Promise<{ enabled: boolean; databaseConfigured: boolean }>;
+  /** Settings: "Try it with a test family" (owner, Dec 4): the one there is now, and making it. */
+  testFamily(): Promise<TestFamily | null>;
+  makeTestFamily(input: TestFamilyInput): Promise<TestFamily>;
   /** A family's OneDrive folder and sneak peek photo count. */
   clientGallery(reference: string): Promise<ClientGalleryView>;
   /** "Make it now": the family's folders. */
@@ -125,15 +128,18 @@ export interface AdminApi {
   linkClientFolder(reference: string, folderId: string): Promise<ClientGalleryView>;
   /** The folders in Tiny Humans/Clients. */
   clientFolders(): Promise<ClientFolderChoice[]>;
-  /** A family's gallery: "Photos they can choose" (null = the bundle's), watermark, sneak peek email, unlock, copy again, deliver. */
+  /**
+   * A family's gallery: "Photos they can choose" (null = the bundle's), watermark, sneak peek email, unlock, copy again,
+   * deliver, "Open 30 more days", and a test family's "Pretend they paid".
+   */
   galleryAction(
     reference: string,
     action:
       | { action: "limit"; value: number | null }
-      | { action: "watermark" | "final-watermark"; on: boolean }
+      | { action: "watermark" | "final-watermark" | "test-paid"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
-      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" },
+      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "more-days" },
   ): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }
 
@@ -248,6 +254,9 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-delivered", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, orderId, delivered }) }))).lead,
   getGallerySwitch: async () => json(await fetch("/api/admin/client-gallery/settings", { cache: "no-store" })),
   setGallerySwitch: async (enabled) => json(await fetch("/api/admin/client-gallery/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) })),
+  testFamily: async () => (await json<{ family: TestFamily | null }>(await fetch("/api/admin/client-gallery/test", { cache: "no-store" }))).family,
+  makeTestFamily: async (input) =>
+    (await json<{ family: TestFamily }>(await fetch("/api/admin/client-gallery/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }))).family,
   clientGallery: async (reference) => (await json<{ view: ClientGalleryView }>(await fetch(`/api/admin/client-gallery?reference=${encodeURIComponent(reference)}`, { cache: "no-store" }))).view,
   makeClientFolder: async (reference) =>
     (await json<{ view: ClientGalleryView }>(await fetch("/api/admin/client-gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, action: "make" }) }))).view,

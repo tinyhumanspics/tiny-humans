@@ -165,6 +165,8 @@ export interface Lead {
   source: { label: string; campaign: string | null; medium: string | null; content: string | null; term: string | null; landingPath: string | null; referrer: string | null; metaClick: boolean; at: string | null } | null;
   /** When the owner marked it "Completed" (it shows under Completed, not under its status); null = not marked. */
   completedAt?: string | null;
+  /** A test family the owner made in Settings to try the client gallery (owner, Dec 4). */
+  test?: boolean;
   createdAt: string;
 }
 

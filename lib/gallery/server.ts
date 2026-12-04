@@ -17,7 +17,7 @@ import { bookingPayUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, getFolder, listClientFolders, listPhotos, renameFolder, type DrivePhoto } from "./drive";
-import { closesAtFor, isClosed, remindFrom } from "./closing";
+import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
@@ -43,6 +43,9 @@ export async function galleryEnabled(): Promise<boolean> {
     return false;
   }
 }
+
+/** The switch, for one family: a test family (owner, Dec 4) always gets the client gallery, so it can be tried first. */
+const galleryOnFor = async (row: Booking) => row.isTest || (await galleryEnabled());
 
 export async function setGalleryEnabled(enabled: boolean): Promise<boolean> {
   const now = new Date();
@@ -217,7 +220,7 @@ export async function clientFolderChoices(): Promise<ClientFolderChoice[]> {
 /** The family's card: the switch, their folder now (live from OneDrive) and the sneak peek photo count. */
 export async function clientGalleryView(row: Booking): Promise<ClientGalleryView> {
   const connected = isMicrosoftConfigured();
-  const [enabled, g] = await Promise.all([galleryEnabled(), galleryOf(row.id).catch((err) => (isMissingTable(err) ? null : Promise.reject(err)))]);
+  const [enabled, g] = await Promise.all([galleryOnFor(row), galleryOf(row.id).catch((err) => (isMissingTable(err) ? null : Promise.reject(err)))]);
   const gallery = g ? await adminGallery(row, g) : null;
   const base = { enabled, connected, gallery };
   if (!g?.clientFolderId) {
@@ -312,7 +315,7 @@ export const galleryUrlFor = (row: Booking) => `${site.url.replace(/\/$/, "")}${
  * button while unpaid), now opening /gallery; the gallery opens on its sneak peek step.
  */
 export async function emailSneakPeek(row: Booking): Promise<void> {
-  if (!(await galleryEnabled())) throw new GalleryInputError("Turn the client gallery on in Settings first.");
+  if (!(await galleryOnFor(row))) throw new GalleryInputError("Turn the client gallery on in Settings first.");
   const g = await needGallery(row);
   const limit = await limitFor(row, g);
   await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total));
@@ -356,7 +359,7 @@ async function finalDetails(g: GalleryRow, cover: string | null, note: string) {
  * (review, referral, pay button while unpaid, "Want more photos?") goes out, opening /gallery, with no PIN.
  */
 export async function deliverGallery(row: Booking, o: { email: boolean; cover: string | null; note: string }): Promise<void> {
-  if (!(await galleryEnabled())) throw new GalleryInputError("Turn the client gallery on in Settings first.");
+  if (!(await galleryOnFor(row))) throw new GalleryInputError("Turn the client gallery on in Settings first.");
   const g = await needGallery(row);
   const details = await finalDetails(g, o.cover, o.note);
   const now = new Date();
@@ -386,6 +389,18 @@ export async function saveFinal(row: Booking, o: { cover: string | null; note: s
   if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
   await getDb().update(galleries).set({ ...(await finalDetails(g, o.cover, o.note)), updatedAt: new Date() }).where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
+}
+
+/**
+ * "Open 30 more days" (owner, Dec 4): 30 days from today when it already closed, or 30 more on top of the closing
+ * date. They can sign in again (the family link works again too), and the "closes in 7 days" email goes out again
+ * before the new date.
+ */
+export async function openMoreDays(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  if (!g.deliveredAt) throw new GalleryInputError("Deliver their gallery first.");
+  const now = new Date();
+  await getDb().update(galleries).set({ stage: "final", closesAt: closesAtAfterMore(g.closesAt, now), closingReminderSentAt: null, updatedAt: now }).where(eq(galleries.id, g.id));
 }
 
 /** "Email them: your extra photos are ready" (owner, Dec 4): after adding extra photos to Finished pictures. */
@@ -440,7 +455,7 @@ export async function sweepGalleries(now = new Date(), dryRun = false): Promise<
           themeId,
           locale: b.locale,
         });
-        await sendEmail({ scope: "resend.gallery_closing", to: b.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-closing/${g.id}`, reference: b.bookingReference });
+        await sendEmail({ scope: "resend.gallery_closing", to: b.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-closing/${g.id}/${g.closesAt!.toISOString().slice(0, 10)}`, reference: b.bookingReference });
         out.reminded.push(b.bookingReference);
       } catch (err) {
         await db.update(galleries).set({ closingReminderSentAt: null }).where(eq(galleries.id, g.id)).catch(() => undefined);

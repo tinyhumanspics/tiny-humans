@@ -482,6 +482,7 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onRe
             </button>
           )}
           <span className={cn(styles.statusPill, styles[`status_${lead.status}`])}>{statusLabel(lead)}</span>
+          {lead.test && <span className={cn(styles.statusPill, styles.duplicatePill)}>Test family</span>}
           <PaidTag lead={lead} />
           <ExtrasTag lead={lead} />
           <GalleryTag lead={lead} />
@@ -665,7 +666,8 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onRe
             <h3 id={`del-t-${lead.reference}`} className={cn(styles.h3, "chalk")}>Delete this lead permanently?</h3>
             <p id={`del-d-${lead.reference}`} className={cn(styles.muted, "chalk-soft")}>
               This will permanently remove the booking record and cannot be undone. ({lead.parentName}, {lead.reference})
-              {lead.status !== "cancelled" ? " Its Outlook event is removed first; no emails are sent." : ""}
+              {lead.status !== "cancelled" ? (lead.test ? " No emails are sent." : " Its Outlook event is removed first; no emails are sent.") : ""}
+              {lead.gallery ? " Its gallery goes too; its OneDrive folder stays in Tiny Humans/Clients (delete it there if you like)." : ""}
               {lead.deposit?.status === "paid" ? ` Its ${formatMoney(lead.deposit.amountCents)} deposit is refunded to their card.` : ""}
               {lead.deposit?.status === "pending" ? " Its Stripe deposit page is closed first, so it can't be paid anymore." : ""}
             </p>

@@ -1,5 +1,7 @@
 /** Client gallery (brief 09): what the owner area shows. No server imports (used by /admin in the browser). */
 
+import type { AppLocale } from "@/i18n/config";
+
 /**
  * The family's OneDrive folder on their card:
  * "made" on booking confirmation (or "Make it now"), "linked" = an existing Clients/* folder the owner chose,
@@ -151,3 +153,7 @@ export type FamilyLinkView =
       photos: { id: string; section: string | null }[];
       sections: string[];
     };
+
+/** /admin → Settings, "Try it with a test family" (owner, Dec 4): the one test family there is right now. */
+export type TestFamily = { reference: string; parentName: string; email: string; babyName: string | null; locale: AppLocale };
+export type TestFamilyInput = { firstName: string; email: string; babyName: string; bundleId: string; locale: AppLocale };

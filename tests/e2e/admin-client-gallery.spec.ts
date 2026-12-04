@@ -197,7 +197,7 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
   await expect(page.getByRole("button", { name: "Use Mateo-2.jpg as the cover" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Note for the family").fill("Enjoy!");
   await page.getByRole("button", { name: "Deliver and email the family" }).click();
-  await expect(page.getByText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027 (90 days).")).toBeVisible();
+  await expect(page.getByText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027.")).toBeVisible();
   await expect(page.getByText("They sent 1 extra photo to edit.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Email them: your extra photos are ready" }).click();
   await expect(page.getByRole("status")).toHaveText("Sent: their extra photos are ready.");
@@ -227,13 +227,80 @@ test("3 · Deliver: the watermark until they pay (on by default), and a closed g
   expect(sent).toEqual([{ reference: lead.reference, action: "final-watermark", on: false }]);
 });
 
-test("3 · Deliver: a closed gallery (day 90) says when it closed, with nothing left to press", async ({ page }, testInfo) => {
+test("3 · Deliver: a closed gallery (day 90) says when it closed; Open 30 more days opens it again", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
-  const closed = gallery({ stage: "closed", final: { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt: null, pending: 0 } });
+  const fin = (closesAt: string) => ({ count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt, extrasReadyAt: null, pending: 0 });
+  const closed = gallery({ stage: "closed", final: fin("2027-03-04T18:00:00.000Z") });
+  const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { view: made(true, 36, gallery({ stage: "final", final: fin("2027-04-10T18:00:00.000Z") })), lead } });
+  });
   await openCard(page, made(true, 36, closed));
-  await expect(page.getByText('Closed Mar 4, 2027 (90 days after Dec 4, 2026). They see "This gallery is closed" and how to reach you.')).toBeVisible();
+  await expect(page.getByText('Closed Mar 4, 2027. They see "This gallery is closed" and how to reach you.')).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Watermark until they pay" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Email them: your extra photos are ready" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Deliver and email the family" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open 30 more days" }).click();
+  await expect(page.getByRole("status")).toHaveText("Open again for 30 days: they can sign in again. Let them know, or press Email the family.");
+  await expect(page.getByText("✓ Delivered Dec 4, 2026. Open until Apr 10, 2027.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add 30 more days" })).toBeVisible();
+  expect(sent).toEqual([{ reference: lead.reference, action: "more-days" }]);
+});
+
+test("Settings: Try it with a test family makes one with the owner's email, then shows it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await signedInAdmin(page);
+  await page.route("**/api/admin/spanish", (route) => route.fulfill({ json: { enabled: false, published: false, issues: [] } }));
+  await page.route("**/api/admin/client-gallery/settings", (route) => route.fulfill({ json: { enabled: false, databaseConfigured: true } }));
+  const sent: Record<string, string>[] = [];
+  await page.route("**/api/admin/client-gallery/test", (route) => {
+    if (route.request().method() !== "POST") return route.fulfill({ json: { family: null } });
+    const body = route.request().postDataJSON() as Record<string, string>;
+    sent.push(body);
+    return route.fulfill({ json: { family: { reference: "TH-20261204-5555", parentName: body.firstName, email: body.email, babyName: body.babyName, locale: body.locale } } });
+  });
+  await page.goto("/admin/settings");
+  await expect(page.getByText("Try it with a test family")).toBeVisible();
+  await page.getByLabel("Your first name").fill("Adrian");
+  await page.getByLabel("Your email").fill("owner@example.com");
+  await expect(page.getByLabel("Baby's name")).toHaveValue("Test");
+  await page.getByLabel("Emails and gallery in").selectOption("es");
+  await page.getByRole("button", { name: "Make a test family" }).click();
+  await expect(page.getByText("✓ Your test family: Adrian (Baby Test) · TH-20261204-5555 · owner@example.com.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Make a test family" })).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ firstName: "Adrian", email: "owner@example.com", babyName: "Test", locale: "es" });
+  expect(sent[0].bundleId).toBeTruthy();
+});
+
+test("a test family's card: the Test family tag and Pretend they paid", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const testLead: Lead = { ...lead, test: true };
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { on: boolean };
+    sent.push(body);
+    return route.fulfill({ json: { view: made(true, 36, gallery({ balance: { dueCents: body.on ? 0 : 14900, paid: body.on } })), lead: testLead } });
+  });
+  await signedInAdmin(page);
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: { ...list, leads: [testLead] } }));
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 36) } }));
+  await page.goto("/admin/leads");
+  await expect(page.getByText("Test family", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "View details" }).click();
+  const paid = page.getByRole("checkbox", { name: "Pretend they paid" });
+  await expect(paid).not.toBeChecked();
+  await paid.click();
+  await expect(page.getByRole("status")).toHaveText("Pretending they paid: downloads open and the logo comes off.");
+  await expect(paid).toBeChecked();
+  expect(sent).toEqual([{ reference: lead.reference, action: "test-paid", on: true }]);
+});
+
+test("a real family's card has no Pretend they paid", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await openCard(page, made(true, 36));
+  await expect(page.getByText("1 · Sneak peek")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Pretend they paid" })).toHaveCount(0);
 });

@@ -15,3 +15,8 @@ export const remindFrom = (now: Date) => new Date(now.getTime() + REMIND_DAYS * 
  * after that, on the family's page and on the family link.
  */
 export const isClosed = (g: { stage: string; closesAt: Date | null }, now = new Date()) => g.stage === "closed" || (g.stage === "final" && g.closesAt != null && g.closesAt <= now);
+
+/** "Open 30 more days" (owner, Dec 4: just in case a family asks for more time). */
+export const MORE_DAYS = 30;
+/** The new closing date: 30 days from today if it already closed, else 30 days after the current closing date. */
+export const closesAtAfterMore = (closesAt: Date | null, now: Date) => new Date(Math.max(closesAt?.getTime() ?? 0, now.getTime()) + MORE_DAYS * DAY_MS);

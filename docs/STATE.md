@@ -22,15 +22,16 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked sneak peek,
   hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid
-  (Deliver switch), review card (/review?b=&s=), cron: "closes in 7 days" + day-90 close, Terms promise.
-- Next: owner reviews (claude.ai/artifact/X6k9PLVZpMTo2hn3tjsVLZ, :3100), then "push". Terms date = push day.
+  (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
+  0055: test family (Settings), "Open 30 more days".
+- Next: owner OKs claude.ai/artifact/7QoBJrKD5M75yc3iQ5u87N (:3100), "push" (Terms date = push day), live
+  test family, then Dec 13 family (Make it now, switch on).
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.
 
 ## Waiting on owner (Carlos)
-- Brief 09 at push: GALLERY_SESSION_SECRET in Vercel; OneDrive test = Make it now on a card.
-  "Open 30 more days" button after day 90: owner OK?
+- Brief 09 at push: GALLERY_SESSION_SECRET in Vercel.
 - Adrian: /admin → Pricing (05b steps 1–2).
 - Spanish review: docs/spanish-review.md.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
