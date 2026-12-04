@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
@@ -425,8 +426,10 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         />
       )}
 
-      {confirm && (
-        <div className={styles.dialogBack} role="presentation" onClick={() => setConfirm(false)}>
+      {/* the dialog, the full-screen view and the message sit on <body>, above the site's header */}
+      {confirm &&
+        createPortal(
+          <div className={styles.dialogBack} role="presentation" onClick={() => setConfirm(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="send-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
             <ChalkBox className={styles.dlg} seed={31} wobble={2.4} strokeWidth={2.4}>
               <h2 id="send-title" className={cn(styles.boxTitle, "chalk-soft")}>{m.cfH}</h2>
@@ -437,9 +440,10 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
               </div>
             </ChalkBox>
           </div>
-        </div>
-      )}
-      <p className={cn(styles.toast, toast && styles.toastOn)} role="status" aria-live="polite">{toast}</p>
+          </div>,
+          document.body,
+        )}
+      {createPortal(<p className={cn(styles.toast, toast && styles.toastOn, lightbox !== null && styles.toastHigh)} role="status" aria-live="polite">{toast}</p>, document.body)}
     </section>
   );
 }
@@ -462,19 +466,15 @@ function Lightbox({ m, index, count, src, chosen, canChoose, onChoose, onMove, o
       document.body.style.overflow = overflow;
     };
   }, [onClose, onMove]);
-  return (
+  return createPortal(
     <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label={fill(m.openPhoto, { n: String(index + 1) })}>
       <div className={styles.lbBar}>
-        <span>{`${index + 1} / ${count}`}</span>
-        <span className={styles.sp} />
-        {canChoose && (
-          <button type="button" className={cn(styles.icon, chosen && styles.isFav)} aria-pressed={chosen} aria-label={m.choose} onClick={onChoose}>
-            <ChalkDoodle name="heart" size={24} strokeWidth={3} />
-          </button>
-        )}
-        <button ref={closeRef} type="button" className={styles.icon} aria-label={m.close} onClick={onClose}>
-          <ChalkDoodle name="close" size={24} strokeWidth={3} />
+        <button ref={closeRef} type="button" className={styles.lbBack} onClick={onClose}>
+          <ChalkDoodle name="arrowLeft" size={24} strokeWidth={3} grain={false} />
+          <span>{m.back}</span>
         </button>
+        <span className={styles.sp} />
+        <span>{`${index + 1} / ${count}`}</span>
       </div>
       <div
         className={styles.lbStage}
@@ -493,7 +493,23 @@ function Lightbox({ m, index, count, src, chosen, canChoose, onChoose, onMove, o
           <ChalkDoodle name="arrowRight" size={26} strokeWidth={3} />
         </button>
       </div>
+      {/* under the photo: the heart (owner, Dec 4), with previous / next beside it on phones */}
+      <div className={styles.lbBottom}>
+        <button type="button" className={cn(styles.icon, styles.lbStep)} aria-label={m.prev} onClick={() => onMove(-1)}>
+          <ChalkDoodle name="arrowLeft" size={24} strokeWidth={3} grain={false} />
+        </button>
+        {canChoose && (
+          <button type="button" className={cn(styles.lbLike, chosen && styles.lbLiked)} aria-pressed={chosen} onClick={onChoose}>
+            <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
+            <span>{chosen ? m.chosenTag : m.choose}</span>
+          </button>
+        )}
+        <button type="button" className={cn(styles.icon, styles.lbStep)} aria-label={m.next} onClick={() => onMove(1)}>
+          <ChalkDoodle name="arrowRight" size={24} strokeWidth={3} grain={false} />
+        </button>
+      </div>
       <p className={styles.lbFoot}>{m.notEdited}</p>
-    </div>
+    </div>,
+    document.body,
   );
 }

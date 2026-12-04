@@ -72,10 +72,20 @@ test("sign in with the emailed code, choose up to the limit with hearts, and sen
   await expect(wall.getByRole("listitem")).toHaveCount(2);
   await page.getByRole("tab", { name: "All" }).click();
 
-  // full screen: arrows and Escape
+  // full screen (owner, Dec 4): "All photos" goes back; the heart under the photo chooses; arrows and Escape
   await page.getByRole("button", { name: "Open photo 1", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Open photo 1" });
   await expect(viewer.getByText("1 / 6")).toBeVisible();
+  const heart = viewer.getByRole("button", { name: "Chosen" });
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await heart.click();
+  await expect(viewer.getByRole("button", { name: "Choose", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("1 of 2 chosen")).toBeVisible();
+  await viewer.getByRole("button", { name: "Choose", exact: true }).click();
+  await expect(page.getByText("2 of 2 chosen")).toBeVisible();
+  await viewer.getByRole("button", { name: "All photos" }).click();
+  await expect(viewer).toHaveCount(0);
+  await page.getByRole("button", { name: "Open photo 1", exact: true }).click();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("2 / 6")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -89,7 +99,7 @@ test("sign in with the emailed code, choose up to the limit with hearts, and sen
   await expect(wall.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Send my picks" })).toHaveCount(0);
   expect(server.sent).toBe(true);
-  expect(server.picks).toEqual(["P1", "P2"]);
+  expect([...server.picks].sort()).toEqual(["P1", "P2"]);
 });
 
 test("one email with two galleries picks one; Sign out goes back to the email box", async ({ page }, testInfo) => {

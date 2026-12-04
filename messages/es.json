@@ -1315,6 +1315,8 @@
     "mine": "Mis elegidas",
     "choose": "Elegir",
     "sentTag": "Enviada",
+    "chosenTag": "Elegida",
+    "back": "Todas las fotos",
     "openPhoto": "Abrir la foto {n}",
     "notEdited": "Adelanto · todavía sin editar",
     "full": "Ya elegiste las {l}. Quita una para cambiarla, o agrega fotos extra al enviar.",
@@ -1343,8 +1345,7 @@
     "readyP": "Estamos dando los últimos toques a tu galería. Te avisamos por correo apenas esté lista.",
     "out": "Salir",
     "prev": "Foto anterior",
-    "next": "Foto siguiente",
-    "close": "Cerrar"
+    "next": "Foto siguiente"
   },
   "extras": {
     "sms": "¡Hola, {name}! Aquí puedes agregar más fotos de tu sesión: {url}",

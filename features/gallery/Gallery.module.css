@@ -1,11 +1,13 @@
 /* The client gallery (brief 09): the approved preview's look, on the site's theme variables (CSS modules until brief 07). */
 
 .page,
-.door {
-  /* the chosen-photo heart (the preview's pink), the same in every season */
+.door,
+.lightbox {
+  /* the chosen-photo heart (the preview's pink), the same in every season (the full-screen view sits on <body>) */
   --heart: #e84a6f;
-  padding-block: clamp(16px, 3vw, 40px) 48px;
 }
+.page,
+.door { padding-block: clamp(16px, 3vw, 40px) 48px; }
 .loading { padding: 64px 16px; text-align: center; font-family: var(--font-chalk); font-size: 1.4rem; }
 .title { margin: 0; font-family: var(--font-chalk); font-weight: 400; font-size: clamp(2.2rem, 6.6vw, 3.4rem); line-height: 1.06; color: var(--chalk-white); }
 .lead { margin: 10px 0 0; max-width: 46ch; color: var(--chalk-white); font-size: clamp(1.1rem, 3.4vw, 1.3rem); }
@@ -90,16 +92,24 @@
 .lightbox { position: fixed; inset: 0; z-index: 85; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: color-mix(in srgb, var(--chalkboard-dark) 96%, black); color: var(--chalk-white); }
 .lbBar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); font-size: 1.05rem; color: var(--chalk-muted); }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--chalkboard-dark) 82%, transparent); color: var(--chalk-white); cursor: pointer; }
-.isFav { background: var(--heart); color: #fff; }
-.isFav svg path { fill: currentColor; }
-.lbStage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 64px; touch-action: pan-y; }
+.lbStage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 64px; overflow: hidden; touch-action: pan-y; }
 .lbImg { max-width: 100%; max-height: 100%; border-radius: 6px; object-fit: contain; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .lbNav { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 48px; height: 48px; border: 2.5px solid var(--chalk-dim); border-radius: 99px; background: none; color: var(--chalk-white); cursor: pointer; }
 .lbPrev { left: 8px; }
 .lbNext { right: 8px; }
 @media (max-width: 560px) { .lbStage { padding: 0 6px; } .lbNav { display: none; } }
+/* back to the wall (owner, Dec 4: an obvious way out) */
+.lbBack { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border: 2.5px solid var(--chalk-dim); border-radius: 999px; background: color-mix(in srgb, var(--chalkboard-dark) 82%, transparent); color: var(--chalk-white); font-family: var(--font-chalk); font-size: 1.2rem; cursor: pointer; }
+.lbBottom { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px 0; }
+.lbStep { display: none; }
+@media (max-width: 560px) { .lbStep { display: grid; } }
+.lbLike { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border: 2.5px solid var(--chalk-white); border-radius: 14px 10px 13px 11px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); color: var(--chalk-white); font-family: var(--font-chalk); font-size: 1.35rem; cursor: pointer; }
+.lbLiked { border-color: var(--heart); background: var(--heart); color: #fff; }
+.lbLiked svg path { fill: currentColor; }
 .lbFoot { margin: 0; padding: 8px 16px max(12px, env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 1rem; color: var(--chalk-muted); }
 
-.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); z-index: 90; max-width: min(92vw, 520px); margin: 0; padding: 12px 18px; border: 2.5px dashed var(--sun-yellow); border-radius: 12px 8px 11px 9px; background: var(--chalkboard-dark); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: 1.08rem; color: var(--chalk-white); translate: -50% 160px; visibility: hidden; transition: translate 0.3s ease, visibility 0s 0.3s; }
+.toast { pointer-events: none; position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); z-index: 90; max-width: min(92vw, 520px); margin: 0; padding: 12px 18px; border: 2.5px dashed var(--sun-yellow); border-radius: 12px 8px 11px 9px; background: var(--chalkboard-dark); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: 1.08rem; color: var(--chalk-white); translate: -50% 160px; visibility: hidden; transition: translate 0.3s ease, visibility 0s 0.3s; }
 .toastOn { translate: -50% 0; visibility: visible; transition: translate 0.3s ease; }
+/* over the full-screen view: above the heart, never on it */
+.toastHigh { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { .toast, .toastOn { transition: none; } }

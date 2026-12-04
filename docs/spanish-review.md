@@ -54,6 +54,8 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `gallery.mine` | My picks | Mis elegidas |
 | `gallery.choose` | Choose | Elegir |
 | `gallery.sentTag` | Sent | Enviada |
+| `gallery.chosenTag` | Chosen | Elegida |
+| `gallery.back` | All photos | Todas las fotos |
 | `gallery.openPhoto` | Open photo {n} | Abrir la foto {n} |
 | `gallery.notEdited` | Sneak peek · not edited yet | Adelanto · todavía sin editar |
 | `gallery.full` | You've chosen all {l}. Unpick one to swap it, or add extra photos when you send. | Ya elegiste las {l}. Quita una para cambiarla, o agrega fotos extra al enviar. |
@@ -83,7 +85,6 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `gallery.out` | Sign out | Salir |
 | `gallery.prev` | Previous photo | Foto anterior |
 | `gallery.next` | Next photo | Foto siguiente |
-| `gallery.close` | Close | Cerrar |
 | `emails.galleryCode.subject` | Your Tiny Humans code: {code} | Tu código de Tiny Humans: {code} |
 | `emails.galleryCode.preheader` | It works for 10 minutes. | Funciona por 10 minutos. |
 | `emails.galleryCode.eyebrow` | Your photos | Tus fotos |

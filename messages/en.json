@@ -1315,6 +1315,8 @@
     "mine": "My picks",
     "choose": "Choose",
     "sentTag": "Sent",
+    "chosenTag": "Chosen",
+    "back": "All photos",
     "openPhoto": "Open photo {n}",
     "notEdited": "Sneak peek · not edited yet",
     "full": "You've chosen all {l}. Unpick one to swap it, or add extra photos when you send.",
@@ -1343,8 +1345,7 @@
     "readyP": "We're putting the finishing touches on your gallery. We'll email you as soon as it's ready.",
     "out": "Sign out",
     "prev": "Previous photo",
-    "next": "Next photo",
-    "close": "Close"
+    "next": "Next photo"
   },
   "extras": {
     "sms": "Hi {name}! You can add more photos from your session here: {url}",
