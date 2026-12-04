@@ -36,7 +36,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-12-04 · Own gallery (09) is the default (switch on): folders made daily for upcoming, 90 d (+30), white 30% mark till paid · owner
+- 2026-12-04 · Own gallery (09) is the default (switch on): folders made daily for upcoming, 90 d (+30), white 40% mark till paid · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos

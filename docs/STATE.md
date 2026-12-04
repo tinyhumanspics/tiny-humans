@@ -23,7 +23,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid
   (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
-  0055 test family, "Open 30 more days"; 0056 switch on; white 30% mark; daily folders for upcoming sessions.
+  0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
 - Next (owner): live test with a test family; Dec 13 = first real family (its folder comes from the daily check).
 
 ## Next on main

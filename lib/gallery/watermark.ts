@@ -5,7 +5,7 @@ import sharp from "sharp";
 import type { AppLocale } from "@/i18n/config";
 
 /**
- * The gallery watermark (brief 09; owner, Dec 4: smaller, about 30% opacity, never the season's logo): the sun and
+ * The gallery watermark (brief 09; owner, Dec 4: smaller, 40% opacity, never the season's logo): the sun and
  * cloud in white chalk with "Tiny Humans" beside it, and "SNEAK PEEK" / "ADELANTO" under it on the sneak peek. It sits
  * in the middle of the photo (the whole mark ~42% of the photo's short side), with a faint shadow so it still shows on
  * a white blanket. Finished photos get it without the words while the balance isn't paid. It's printed into the image
@@ -14,7 +14,7 @@ import type { AppLocale } from "@/i18n/config";
  */
 const ROOT = process.cwd();
 const SIZE = 0.42;
-const OPACITY = 0.3;
+const OPACITY = 0.4;
 const SHADOW = 0.16;
 
 const marks = new Map<string, Promise<Buffer>>();
