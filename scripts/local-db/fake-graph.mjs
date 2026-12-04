@@ -5,6 +5,7 @@
 // OneDrive (brief 09): folders and files in memory. GET /_drive lists every path; POST /_drive/files
 // {"folder": "Tiny Humans/Clients/Baby David", "count": 36} adds sample photos (making the folders); touch
 // scripts/local-db/.drive-denied to answer like OneDrive without the Files.ReadWrite.All permission (403).
+// Photo thumbnails are the site's own sample pictures (public/portfolio/*.jpg), picked by item id.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -47,6 +48,9 @@ const addItem = (parentId, name, folder, mimeType) => {
 const ensurePath = (path) => path.split("/").filter(Boolean).reduce((parent, name) => (childNamed(parent.id, name) ?? addItem(parent.id, name, true)), items.get("root"));
 const notFound = (res) => send(res, 404, { error: { code: "itemNotFound", message: "not found" } });
 
+const samples = fs.readdirSync(path.join(here, "../../public/portfolio")).filter((f) => f.endsWith(".jpg")).sort();
+const sampleFor = (id) => path.join(here, "../../public/portfolio", samples[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % samples.length]);
+
 function drive(req, res, rest, body) {
   if (fs.existsSync(path.join(here, ".drive-denied"))) return send(res, 403, { error: { code: "accessDenied", message: "denied" } });
   // <item>:/<name>  (root:/A/B or items/ID:/Name)
@@ -55,6 +59,26 @@ function drive(req, res, rest, body) {
     let cur = byPath[1] === "root" ? items.get("root") : items.get(decodeURIComponent(byPath[2]));
     for (const seg of byPath[3].split("/").map(decodeURIComponent)) cur = cur && childNamed(cur.id, seg);
     return cur ? send(res, 200, asJson(cur)) : notFound(res);
+  }
+  const thumbs = rest.match(/^items\/([^/]+)\/thumbnails$/);
+  if (thumbs) {
+    const it = items.get(decodeURIComponent(thumbs[1]));
+    if (!it || it.folder) return notFound(res);
+    const size = new URL(req.url, "http://x").searchParams.get("select") ?? "large";
+    return send(res, 200, { value: [{ id: "0", [size]: { url: `http://localhost:${PORT}/_thumb/${it.id}?s=${size}` } }] });
+  }
+  const copy = rest.match(/^items\/([^/]+)\/copy$/);
+  if (copy && req.method === "POST") {
+    const it = items.get(decodeURIComponent(copy[1]));
+    const b = JSON.parse(body || "{}");
+    const to = items.get(b.parentReference?.id);
+    if (!it || !to) return notFound(res);
+    const name = b.name ?? it.name;
+    const old = childNamed(to.id, name);
+    if (old) items.delete(old.id);
+    addItem(to.id, name, false, it.mimeType);
+    res.writeHead(202, { location: `http://localhost:${PORT}/_monitor` });
+    return res.end();
   }
   const m = rest.match(/^(root|items\/([^/]+))(\/children)?$/);
   if (!m) return notFound(res);
@@ -84,6 +108,10 @@ http
     if (fs.existsSync(path.join(here, ".graph-down"))) return send(res, 503, { error: { code: "ServiceUnavailable", message: "simulated outage" } });
     if (url.pathname.endsWith("/oauth2/v2.0/token")) return send(res, 200, { access_token: "local-token", expires_in: 3600 });
     if (url.pathname === "/_events") return send(res, 200, [...events.values()]);
+    if (url.pathname.startsWith("/_thumb/")) {
+      res.writeHead(200, { "content-type": "image/jpeg" });
+      return res.end(fs.readFileSync(sampleFor(url.pathname.slice(8))));
+    }
     if (url.pathname === "/_drive" && req.method === "GET") return send(res, 200, [...items.values()].filter((i) => i.id !== "root").map((i) => `${pathOf(i)}${i.folder ? "/" : ""}`).sort());
     if (url.pathname === "/_drive/files" && req.method === "POST") {
       const b = JSON.parse(body || "{}");

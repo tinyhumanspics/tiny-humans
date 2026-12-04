@@ -3,6 +3,98 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 3, 2026: client gallery (brief 09, session 2): the gallery page, the sign-in code email, the sneak peek email line
+
+| Key | English | Spanish |
+|---|---|---|
+| `gallery.metaTitle` | Your photos | Tus fotos |
+| `gallery.h1` | Your baby's photos are waiting | Las fotos de tu bebé te esperan |
+| `gallery.sub` | Type the email you booked with. We'll send you a 6-digit code, no password to remember. | Escribe el correo con el que reservaste. Te enviamos un código de 6 números, sin contraseñas. |
+| `gallery.sign` | Open your gallery | Abre tu galería |
+| `gallery.email` | Email | Correo |
+| `gallery.send` | Send my code | Envíame el código |
+| `gallery.sending` | Sending… | Enviando… |
+| `gallery.priv` | Only you and the people you share with can see your photos. | Solo tú y las personas con quienes compartas pueden ver tus fotos. |
+| `gallery.check` | Check your email | Revisa tu correo |
+| `gallery.sent` | If this email has a gallery, we sent a code to | Si este correo tiene una galería, enviamos un código a |
+| `gallery.code` | 6-digit code | Código de 6 números |
+| `gallery.digit` | Digit {n} | Número {n} |
+| `gallery.open` | Open my photos | Ver mis fotos |
+| `gallery.opening` | Opening… | Abriendo… |
+| `gallery.wrong` | Use a different email | Usar otro correo |
+| `gallery.resend` | Send a new code | Enviar otro código |
+| `gallery.resent` | New code sent. | Código nuevo enviado. |
+| `gallery.badEmail` | Please check the email address. | Revisa el correo, por favor. |
+| `gallery.badCode` | That code doesn't match. {n} tries left. | Ese código no coincide. Te quedan {n} intentos. |
+| `gallery.badCodeOne` | That code doesn't match. 1 try left. | Ese código no coincide. Te queda 1 intento. |
+| `gallery.expired` | That code expired. Ask for a new one. | Ese código venció. Pide uno nuevo. |
+| `gallery.locked` | Too many tries. Wait 10 minutes, then ask for a new code. | Demasiados intentos. Espera 10 minutos y pide un código nuevo. |
+| `gallery.slowDown` | Too many tries from here. Please wait a few minutes. | Demasiados intentos desde aquí. Espera unos minutos, por favor. |
+| `gallery.unavailable` | The gallery isn't open right now. Text us at {phone}. | La galería no está abierta en este momento. Escríbenos al {phone}. |
+| `gallery.generic` | Something went wrong. Please try again. | Algo salió mal. Inténtalo de nuevo. |
+| `gallery.loading` | Opening your photos… | Abriendo tus fotos… |
+| `gallery.chooseTitle` | Your galleries | Tus galerías |
+| `gallery.galleryOf` | Baby {name} · {date} | Bebé {name} · {date} |
+| `gallery.galleryOfFamily` | Your session · {date} | Tu sesión · {date} |
+| `gallery.welcome` | Welcome, {name} | Bienvenidos, {name} |
+| `gallery.welcomeFamily` | Welcome | Bienvenidos |
+| `gallery.date` | Session · {date} | Sesión · {date} |
+| `gallery.steps` | 1 · Choose your photos / 2 · We edit them / 3 · Final photos | 1 · Elige tus fotos / 2 · Las editamos / 3 · Fotos finales |
+| `gallery.subPeek` | Here's your sneak peek. Choose your favorite {n} and we'll edit them for you. | Este es el adelanto de tu sesión. Elige tus {n} favoritas y nosotros las editamos. |
+| `gallery.subEdit` | Thank you! We got your picks and we're editing them now. | ¡Gracias! Ya recibimos tus fotos y las estamos editando. |
+| `gallery.subFull` | You have your full gallery. We're editing every photo for you. | Tienes tu galería completa. Estamos editando todas tus fotos. |
+| `gallery.subMore` | You added extra photos. Choose them from your sneak peek. The photos you already sent stay as they are. | Agregaste fotos extra. Elígelas de tu adelanto. Las fotos que ya enviaste se quedan igual. |
+| `gallery.metaPeek` | {n} photos in your sneak peek | {n} fotos en tu adelanto |
+| `gallery.counter` | {n} of {l} chosen | {n} de {l} elegidas |
+| `gallery.sendPicks` | Send my picks | Enviar mis fotos |
+| `gallery.sendMore` | Send my {n} extra picks | Enviar mis {n} fotos extra |
+| `gallery.sendMoreOne` | Send my extra pick | Enviar mi foto extra |
+| `gallery.addPhotos` | Want more than {n}? Add photos | ¿Quieres más de {n}? Agrega fotos |
+| `gallery.all` | All | Todas |
+| `gallery.mine` | My picks | Mis elegidas |
+| `gallery.choose` | Choose | Elegir |
+| `gallery.sentTag` | Sent | Enviada |
+| `gallery.openPhoto` | Open photo {n} | Abrir la foto {n} |
+| `gallery.notEdited` | Sneak peek · not edited yet | Adelanto · todavía sin editar |
+| `gallery.full` | You've chosen all {l}. Unpick one to swap it, or add extra photos when you send. | Ya elegiste las {l}. Quita una para cambiarla, o agrega fotos extra al enviar. |
+| `gallery.lockedPick` | You already sent this one. | Esta ya la enviaste. |
+| `gallery.noPickH` | Nothing here yet | Aquí no hay nada todavía |
+| `gallery.noPick` | Tap Choose on any photo and it shows up here. | Toca Elegir en cualquier foto y aparecerá aquí. |
+| `gallery.noPhotos` | Your sneak peek photos will show up here very soon. | Las fotos de tu adelanto aparecerán aquí muy pronto. |
+| `gallery.cfH` | Send your picks? | ¿Enviar tus fotos? |
+| `gallery.cfAll` | You chose {n} photos. Once you send them we start editing, and you can't change them after that. | Elegiste {n} fotos. Cuando las envíes empezamos a editarlas y ya no se pueden cambiar. |
+| `gallery.cfLess` | You chose {n} of {l}. You can still choose {m} more. Send anyway? | Elegiste {n} de {l}. Todavía puedes elegir {m} más. ¿Enviar de todos modos? |
+| `gallery.cfMore` | You chose {n} extra photos. Once you send them we start editing, and you can't change them after that. | Elegiste {n} fotos extra. Cuando las envíes empezamos a editarlas y ya no se pueden cambiar. |
+| `gallery.cfMoreOne` | You chose 1 extra photo. Once you send it we start editing, and you can't change it after that. | Elegiste 1 foto extra. Cuando la envíes empezamos a editarla y ya no se puede cambiar. |
+| `gallery.cfNone` | Choose at least one photo first. | Primero elige al menos una foto. |
+| `gallery.cfYes` | Yes, send them | Sí, enviarlas |
+| `gallery.cfNo` | Keep choosing | Seguir eligiendo |
+| `gallery.tSent` | Picks sent. Adrian gets an email with your list. | Fotos enviadas. Adrian recibe un correo con tu lista. |
+| `gallery.tSentMore` | Extra picks sent. Adrian gets an email with them. | Fotos extra enviadas. Adrian recibe un correo con ellas. |
+| `gallery.editH` | We're editing your photos | Estamos editando tus fotos |
+| `gallery.editP` | Your edited photos will be ready in 3 to 5 days. We'll email you as soon as they're here. These are the photos you chose: | Tus fotos editadas estarán listas en 3 a 5 días. Te avisamos por correo apenas estén. Estas son las fotos que elegiste: |
+| `gallery.fullH` | You have your full gallery | Tienes tu galería completa |
+| `gallery.fullP` | We're editing all {n} photos, so there's nothing to choose. We'll email you as soon as they're ready. | Estamos editando las {n} fotos, así que no tienes que elegir. Te avisamos por correo apenas estén listas. |
+| `gallery.moreH` | You can choose {n} more photos | Puedes elegir {n} fotos más |
+| `gallery.moreHOne` | You can choose 1 more photo | Puedes elegir 1 foto más |
+| `gallery.moreB` | Choose my extra photos | Elegir mis fotos extra |
+| `gallery.readyH` | Your photos are almost here | Tus fotos ya casi están |
+| `gallery.readyP` | We're putting the finishing touches on your gallery. We'll email you as soon as it's ready. | Estamos dando los últimos toques a tu galería. Te avisamos por correo apenas esté lista. |
+| `gallery.out` | Sign out | Salir |
+| `gallery.prev` | Previous photo | Foto anterior |
+| `gallery.next` | Next photo | Foto siguiente |
+| `gallery.close` | Close | Cerrar |
+| `emails.galleryCode.subject` | Your Tiny Humans code: {code} | Tu código de Tiny Humans: {code} |
+| `emails.galleryCode.preheader` | It works for 10 minutes. | Funciona por 10 minutos. |
+| `emails.galleryCode.eyebrow` | Your photos | Tus fotos |
+| `emails.galleryCode.title` | Here's your code, {name} | Aquí está tu código, {name} |
+| `emails.galleryCode.intro` | Type it on the gallery page to open {baby}'s photos. | Escríbelo en la página de la galería para ver las fotos de {baby}. |
+| `emails.galleryCode.baby` | Baby {name} | bebé {name} |
+| `emails.galleryCode.yourBaby` | your baby | tu bebé |
+| `emails.galleryCode.expires` | It works for 10 minutes. | Funciona por 10 minutos. |
+| `emails.galleryCode.notYou` | Didn't ask for a code? You can ignore this email. Nobody can open your photos without it. | ¿No pediste un código? Puedes ignorar este correo. Nadie puede abrir tus fotos sin él. |
+| `emails.afterSession.pick[1]` | Tap the heart on your {count} favorite photos. | Toca el corazón en tus {count} fotos favoritas. |
+
 ## Owner, Nov 30, 2026: reviews slider buttons (home page, ad page)
 
 | Key | English | Spanish |

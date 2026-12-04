@@ -1,15 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Lead, LeadList } from "@/lib/leads/types";
-import type { ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
+import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
 import { noDepositLead, signedInAdmin } from "./fixtures/admin";
 
 // Client gallery, session 1 (brief 09): the Settings switch and the family's OneDrive folder on their card.
 const lead: Lead = { ...noDepositLead, after: { ...noDepositLead.after!, started: true, ended: true } };
 const list: LeadList = { leads: [lead], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } };
-const made = (enabled: boolean, count = 36): ClientGalleryView => ({
+const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
+  stage: "new",
+  limit: { owner: null, bundle: 20, extras: 0, total: 20, full: false },
+  watermark: true,
+  sneakPeekSentAt: null,
+  picksSentAt: null,
+  picks: [],
+  picksFolder: null,
+  ...over,
+});
+const made = (enabled: boolean, count = 36, g: AdminGalleryView | null = gallery()): ClientGalleryView => ({
   enabled,
   connected: true,
   folder: { state: "made", name: "Baby Mateo", webUrl: "https://onedrive.example/Baby%20Mateo", peek: { webUrl: "https://onedrive.example/Baby%20Mateo/Sneak%20peek", count }, error: null },
+  gallery: g,
 });
 
 async function openCard(page: Page, view: ClientGalleryView) {
@@ -60,7 +71,7 @@ test("switch on: the sneak peek folder, its photo count, and Change folder links
 
 test("a folder OneDrive refused: the reason and Make it now", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
-  const failed: ClientGalleryView = { enabled: false, connected: true, folder: { state: "failed", name: null, webUrl: null, peek: null, error: "The website isn't allowed into OneDrive (Entra: Files.ReadWrite.All + Grant admin consent)." } };
+  const failed: ClientGalleryView = { enabled: false, connected: true, gallery: null, folder: { state: "failed", name: null, webUrl: null, peek: null, error: "The website isn't allowed into OneDrive (Entra: Files.ReadWrite.All + Grant admin consent)." } };
   let calls = 0;
   await page.route("**/api/admin/client-gallery", (route) => {
     calls++;
@@ -98,4 +109,57 @@ test("Settings: the Client gallery switch is off until the owner turns it on", a
   await page.getByRole("button", { name: "Turn the client gallery off" }).click();
   await expect(page.getByText("Client gallery is off. Pixieset works as before.")).toBeVisible();
   expect(sent).toEqual([{ enabled: true }, { enabled: false }]);
+});
+
+test("switch on: the number they can choose, then Email the sneak peek replaces the Pixieset box", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const sent: unknown[] = [];
+  const after = { ...lead.after!, sessionDone: { status: "sent" as const, at: "2026-12-03T17:00:00.000Z", error: null } };
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { action: string; value?: number };
+    sent.push(body);
+    if (body.action === "limit") return route.fulfill({ json: { view: made(true, 36, gallery({ limit: { owner: 25, bundle: 20, extras: 0, total: 25, full: false } })), lead } });
+    return route.fulfill({ json: { view: made(true, 36, gallery({ stage: "peek", sneakPeekSentAt: "2026-12-03T17:00:00.000Z", limit: { owner: 25, bundle: 20, extras: 0, total: 25, full: false } })), lead: { ...lead, after, gallery: { stage: "peek" as const, picksAt: null } } } });
+  });
+  await openCard(page, made(true));
+  // after a send, /admin reloads the list: the fake server answers like the real one
+  const sentLead: Lead = { ...lead, after, gallery: { stage: "peek", picksAt: null } };
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: sent.length >= 2 ? { ...list, leads: [sentLead] } : list }));
+  await expect(page.getByLabel("Pixieset sneak peek link")).toHaveCount(0);
+  await expect(page.getByText("Their bundle's 20.", { exact: false })).toBeVisible();
+  await page.getByLabel("Photos they can choose").fill("25");
+  await expect(page.getByRole("button", { name: "Email the sneak peek" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save the number" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: they can choose 25.");
+  await expect(page.getByText("choose your 25 favorites", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Email the sneak peek" }).click();
+  await expect(page.getByText("✓ Sneak peek emailed Dec 3, 2026.")).toBeVisible();
+  await expect(page.getByText("Sneak peek sent").first()).toBeVisible();
+  await expect(page.locator("dt", { hasText: "Sneak peek email" }).locator("+ dd")).toHaveText(/^Sent /);
+  expect(sent).toEqual([{ reference: lead.reference, action: "limit", value: 25 }, { reference: lead.reference, action: "sneak-peek" }]);
+});
+
+test("their picks: thumbnails, copied into Their picks, Copy again and Unlock picks", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true }));
+  const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false }, picksFolder: { webUrl: "https://onedrive.example/picks", count: 2 } });
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { action: string };
+    sent.push(body.action);
+    const g = body.action === "copy" ? { ...editing, picksFolder: { webUrl: "https://onedrive.example/picks", count: 3 } } : gallery({ stage: "peek", picks: picks.map((p) => ({ ...p, sent: false })), limit: editing.limit, picksFolder: { webUrl: "https://onedrive.example/picks", count: 3 } });
+    return route.fulfill({ json: { view: made(true, 36, g), lead } });
+  });
+  await openCard(page, made(true, 36, editing));
+  await expect(page.getByText("3 of 3 chosen, sent Dec 4, 2026")).toBeVisible();
+  await expect(page.getByRole("img", { name: "IMG_0001.jpg" })).toBeVisible();
+  await expect(page.getByText("2 of 3 copied into OneDrive", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
+  await page.getByRole("button", { name: "Copy again" }).click();
+  await expect(page.getByText("✓ Copied into OneDrive › Clients/Baby Mateo/Their picks")).toBeVisible();
+  await page.getByRole("button", { name: "Unlock picks" }).click();
+  await expect(page.getByRole("status")).toHaveText("Picks unlocked. They can change them and send again.");
+  await expect(page.getByRole("button", { name: "Unlock picks" })).toBeDisabled();
+  expect(sent).toEqual(["copy", "unlock"]);
 });

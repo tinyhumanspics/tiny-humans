@@ -6,9 +6,16 @@ import { bookingBabies, bookings, galleries, gallerySettings, type Booking, type
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
-import { clientsFolder, countImages, createClientFolders, driveProblem, ensureSubfolders, getFolder, listClientFolders, renameFolder } from "./drive";
+import { site } from "@/config/site";
+import { localePath } from "@/i18n/path";
+import { sendSneakPeekEmail } from "@/lib/booking/after-session";
+import { photosLabelOf, termsFor } from "@/lib/booking/terms";
+import { galleryPicks } from "@/lib/db/schema";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, getFolder, listClientFolders, renameFolder } from "./drive";
+import { limitFor, peekPhotos } from "./family";
+import { bundlePhotos } from "./limit";
 import { clientFolderName } from "./names";
-import type { ClientFolderChoice, ClientGalleryView } from "./types";
+import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
 /**
  * Client gallery, server side (brief 09). Session 1: the on/off switch and each family's OneDrive folders, made the
@@ -205,7 +212,8 @@ export async function clientFolderChoices(): Promise<ClientFolderChoice[]> {
 export async function clientGalleryView(row: Booking): Promise<ClientGalleryView> {
   const connected = isMicrosoftConfigured();
   const [enabled, g] = await Promise.all([galleryEnabled(), galleryOf(row.id).catch((err) => (isMissingTable(err) ? null : Promise.reject(err)))]);
-  const base = { enabled, connected };
+  const gallery = g ? await adminGallery(row, g) : null;
+  const base = { enabled, connected, gallery };
   if (!g?.clientFolderId) {
     return { ...base, folder: { state: g?.folderError ? "failed" : "none", name: null, webUrl: null, peek: null, error: g?.folderError ?? null } };
   }
@@ -221,4 +229,80 @@ export async function clientGalleryView(row: Booking): Promise<ClientGalleryView
     log.error("gallery", "Couldn't read the client folder", { error: err as Error, reference: row.bookingReference });
     return { ...base, folder: { state, name: g.folderName, webUrl: null, peek: null, error: driveProblem(err) } };
   }
+}
+
+/** The gallery part of the card: the number they can choose, the watermark switch, their picks and Their picks. */
+async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
+  const [limit, terms, picks] = await Promise.all([limitFor(row, g), termsFor([row.id]), getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id)).orderBy(asc(galleryPicks.createdAt))]);
+  let picksFolder: AdminGalleryView["picksFolder"] = null;
+  if (g.picksFolderId && isMicrosoftConfigured()) {
+    const f = await getFolder(g.picksFolderId).catch(() => null);
+    picksFolder = { webUrl: f?.webUrl ?? null, count: f ? await countImages(f.id).catch(() => null) : null };
+  }
+  return {
+    stage: g.stage as AdminGalleryView["stage"],
+    limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full },
+    watermark: g.watermark,
+    sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
+    picksSentAt: g.picksSentAt?.toISOString() ?? null,
+    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt) })),
+    picksFolder,
+  };
+}
+
+async function needGallery(row: Booking): Promise<GalleryRow> {
+  const g = await galleryOf(row.id);
+  if (!g?.clientFolderId || !g.peekFolderId) throw new GalleryInputError("Their folder isn't there yet: make it (or pick one) first.");
+  return g;
+}
+
+/** "Photos they can choose": the owner's number (null = back to the bundle's). Extra photos bought go on top. */
+export async function setPickLimit(row: Booking, value: number | null): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ pickLimit: value, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** "Watermark in the middle" on this family's sneak peek. */
+export async function setWatermark(row: Booking, on: boolean): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ watermark: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** The family's gallery page, in their language. */
+export const galleryUrlFor = (row: Booking) => `${site.url.replace(/\/$/, "")}${localePath("/gallery", row.locale)}`;
+
+/**
+ * "Email the sneak peek": the email the owner sends today (thank-you, "choose your N favorites", photo extras, the pay
+ * button while unpaid), now opening /gallery; the gallery opens on its sneak peek step.
+ */
+export async function emailSneakPeek(row: Booking): Promise<void> {
+  if (!(await galleryEnabled())) throw new GalleryInputError("Turn the client gallery on in Settings first.");
+  const g = await needGallery(row);
+  const limit = await limitFor(row, g);
+  await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total));
+  const now = new Date();
+  await getDb()
+    .update(galleries)
+    .set({ stage: g.stage === "new" ? "peek" : g.stage, sneakPeekSentAt: now, updatedAt: now })
+    .where(eq(galleries.id, g.id));
+}
+
+/** "Unlock picks": they can change their picks and send them again (nothing in OneDrive is removed). */
+export async function unlockPicks(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  const db = getDb();
+  await db.update(galleryPicks).set({ sentAt: null }).where(eq(galleryPicks.galleryId, g.id));
+  await db.update(galleries).set({ stage: "peek", updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** "Copy again": every sent pick into Their picks (a file already there is replaced). */
+export async function copyPicksAgain(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  const db = getDb();
+  const sent = (await db.select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))).filter((p) => p.sentAt);
+  if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
+  const picks = await ensurePicksFolder(g.clientFolderId!);
+  if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+  const photos = await peekPhotos(g);
+  await copyInto(picks.id, sent.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
 }

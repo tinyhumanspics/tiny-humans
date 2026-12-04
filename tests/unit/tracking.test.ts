@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { attributionFromRequest, isCampaign } from "@/lib/tracking/attribution";
 import { leadPayload, schedulePayload } from "@/lib/tracking/meta-capi";
 import { latestFbc, neutralId, normEmail, normName, normPhoneUS, normZip } from "@/lib/tracking/normalize";
-import { pixelAllowed } from "@/lib/tracking/safe-url";
+import { pixelAllowed, safeAnalyticsUrl } from "@/lib/tracking/safe-url";
 import { claimLead, insertRequest, type NewRequestRow } from "@/lib/requests/store";
 
 // Brief 03: Meta's Lead and Schedule, what each request remembers about where it came from, and no Pixel on token pages.
@@ -86,5 +86,12 @@ describe("no Pixel on pages whose links carry a secret token", () => {
     for (const [path, search] of [["/", ""], ["/book", "?bundle=our-little-story&utm_source=meta&th_ad=1"], ["/es/book", "?bundle=a"], ["/bundles", "?inspiration=p1"], ["/home-sweet-home", "?fbclid=x"]]) {
       expect(pixelAllowed(path, search), `${path}${search}`).toBe(true);
     }
+  });
+
+  it("the client gallery (a family's own photos, brief 09): no Pixel and no page analytics", () => {
+    for (const path of ["/gallery", "/es/gallery"]) expect(pixelAllowed(path, ""), path).toBe(false);
+    expect(safeAnalyticsUrl("https://www.tinyhumans.photography/gallery")).toBeNull();
+    expect(safeAnalyticsUrl("https://www.tinyhumans.photography/es/gallery")).toBeNull();
+    expect(safeAnalyticsUrl("https://www.tinyhumans.photography/galleryx")).not.toBeNull();
   });
 });

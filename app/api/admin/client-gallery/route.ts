@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdmin } from "@/lib/admin/auth";
+import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, linkClientFolder, makeClientFoldersNow } from "@/lib/gallery/server";
-import { getLeadRow } from "@/lib/leads/server";
+import { GalleryInputError, clientGalleryView, copyPicksAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,11 @@ const reference = z.string().trim().min(3).max(40);
 const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("make") }),
   z.object({ reference, action: z.literal("link"), folderId: z.string().trim().min(1).max(200) }),
+  z.object({ reference, action: z.literal("limit"), value: z.number().int().min(1, "At least 1 photo.").max(500, "500 photos at most.").nullable() }),
+  z.object({ reference, action: z.literal("watermark"), on: z.boolean() }),
+  z.object({ reference, action: z.literal("sneak-peek") }),
+  z.object({ reference, action: z.literal("unlock") }),
+  z.object({ reference, action: z.literal("copy") }),
 ]);
 
 async function guard() {
@@ -23,6 +29,7 @@ async function guard() {
 
 const failed = (err: unknown) => {
   if (err instanceof GalleryInputError) return NextResponse.json({ error: err.message }, { status: 400 });
+  if (err instanceof BookingError) return NextResponse.json({ error: err.message }, { status: err.status });
   if (isMissingTable(err)) return NextResponse.json({ error: "The gallery tables aren't there yet: they're added by the next deploy." }, { status: 503 });
   log.error("admin.client-gallery", "Client gallery action failed", { error: err as Error });
   return NextResponse.json({ error: driveProblem(err) }, { status: 502 });
@@ -43,18 +50,27 @@ export async function GET(req: Request) {
   }
 }
 
-/** Owner only: "Make it now" (make the folders) or "Change folder" (use an existing Clients/* folder). */
+/**
+ * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
+ * choose", the watermark switch, "Email the sneak peek", "Unlock picks" and "Copy again" (into Their picks).
+ */
 export async function POST(req: Request) {
   const denied = await guard();
   if (denied) return denied;
   const parsed = action.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Please try again." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Please try again." }, { status: 400 });
   try {
     const row = await getLeadRow(parsed.data.reference);
     if (!row) return NextResponse.json({ error: "Lead not found." }, { status: 404 });
-    if (parsed.data.action === "make") await makeClientFoldersNow(row);
-    else await linkClientFolder(row, parsed.data.folderId);
-    return NextResponse.json({ view: await clientGalleryView(row) });
+    const a = parsed.data;
+    if (a.action === "make") await makeClientFoldersNow(row);
+    else if (a.action === "link") await linkClientFolder(row, a.folderId);
+    else if (a.action === "limit") await setPickLimit(row, a.value);
+    else if (a.action === "watermark") await setWatermark(row, a.on);
+    else if (a.action === "sneak-peek") await emailSneakPeek(row);
+    else if (a.action === "unlock") await unlockPicks(row);
+    else await copyPicksAgain(row);
+    return NextResponse.json({ view: await clientGalleryView(row), lead: await getLead(row.bookingReference) });
   } catch (err) {
     return failed(err);
   }

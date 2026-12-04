@@ -30,6 +30,8 @@ vi.mock("@/lib/microsoft/graph", () => {
         if (!hit) throw new GraphError(404, "itemNotFound");
         return json(hit);
       }
+      const copy = path.match(/^items\/([^/]+)\/copy$/);
+      if (copy) return undefined;
       const m = path.match(/^(root|items\/([^/]+))(\/children)?$/)!;
       const id = m[1] === "root" ? "root" : decodeURIComponent(m[2]);
       if (id !== "root" && !items.has(id)) throw new GraphError(404, "itemNotFound");
@@ -128,5 +130,30 @@ describe("when the Clients folder disappears", () => {
     items.clear(); // the owner deleted Tiny Humans (or OneDrive was reset)
     const f = await createClientFolders("Baby Leo");
     expect(pathOf(f.client.id)).toBe("Tiny Humans/Clients/Baby Leo");
+  });
+});
+
+describe("sneak peek photos and Their picks", () => {
+  test("photos A to Z with their section (subfolder); copies keep the section in the name", async () => {
+    const peek = add("Sneak peek", "root");
+    add("IMG_10.jpg", peek, "image/jpeg");
+    add("IMG_2.jpg", peek, "image/jpeg");
+    const fam = add("Family", peek);
+    add("IMG_2.jpg", fam, "image/jpeg");
+    const { copyName, listPhotos } = await import("@/lib/gallery/drive");
+    const photos = await listPhotos(peek);
+    expect(photos.map((p) => `${p.section ?? "-"}/${p.name}`)).toEqual(["-/IMG_2.jpg", "-/IMG_10.jpg", "Family/IMG_2.jpg"]);
+    expect(photos.map(copyName)).toEqual(["IMG_2.jpg", "IMG_10.jpg", "Family - IMG_2.jpg"]);
+  });
+
+  test("copies go into Their picks inside OneDrive, by name, replacing (Copy again makes no duplicates)", async () => {
+    const client = add("Baby Ana", "root");
+    const photo = add("IMG_1.jpg", client, "image/jpeg");
+    const { copyInto, ensurePicksFolder } = await import("@/lib/gallery/drive");
+    const picks = await ensurePicksFolder(client);
+    expect(pathOf(picks.id)).toBe("Baby Ana/Their picks");
+    expect((await ensurePicksFolder(client)).id).toBe(picks.id);
+    await copyInto(picks.id, [{ id: photo, name: "Family - IMG_1.jpg" }]);
+    expect(calls.filter((c) => c.startsWith("POST") && c.includes(`/items/${photo}/copy`))).toHaveLength(1);
   });
 });

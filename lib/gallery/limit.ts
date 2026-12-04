@@ -1,0 +1,35 @@
+/**
+ * How many sneak peek photos a family can choose (owner, Dec 3): the owner's number on their card ("Photos they can
+ * choose"; their bundle's photo count until the owner types another), plus every extra photo they bought. The full
+ * gallery means nothing to choose (the owner edits every photo). Pure: unit tested.
+ */
+export interface PickLimit {
+  /** The owner's number, or the bundle's photos when the owner didn't type one. */
+  base: number;
+  /** Extra edited photos bought (paid photo extras). */
+  extras: number;
+  /** base + extras. */
+  total: number;
+  /** The full gallery was bought: no choosing. */
+  full: boolean;
+}
+
+/** The bundle's photo count from its label ("20", "20–25": the highest). */
+export function bundlePhotos(label: string | null | undefined): number | null {
+  const nums = (label ?? "").match(/\d+/g)?.map(Number).filter((n) => n > 0) ?? [];
+  return nums.length ? Math.max(...nums) : null;
+}
+
+/** When neither the owner nor the bundle says a number. */
+export const FALLBACK_PICKS = 20;
+
+export function pickLimit(o: { ownerNumber: number | null; bundleLabel: string | null | undefined; extrasBought: number; fullBought: boolean }): PickLimit {
+  const base = o.ownerNumber ?? bundlePhotos(o.bundleLabel) ?? FALLBACK_PICKS;
+  const extras = Math.max(0, o.extrasBought);
+  return { base, extras, total: base + extras, full: o.fullBought };
+}
+
+/** Extra photos bought after the picks were sent: how many more they can choose now (0 = nothing to do). */
+export function stillToChoose(limit: PickLimit, chosen: number): number {
+  return limit.full ? 0 : Math.max(0, limit.total - chosen);
+}

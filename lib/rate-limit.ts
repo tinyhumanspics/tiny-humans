@@ -38,6 +38,12 @@ export const RULES = {
   // photo extras after the session (owner, Nov 20): the page, and opening its payment page
   extrasGet: { limit: 60, windowSec: 600 },
   extrasPost: { limit: 15, windowSec: 600 },
+  // the client gallery (brief 09): codes by email (also capped per email), code checks, the page, picks, and photos
+  // (a sneak peek is ~40 photos, each in two sizes)
+  galleryCode: { limit: 10, windowSec: 3600 },
+  galleryLogin: { limit: 30, windowSec: 600 },
+  gallery: { limit: 300, windowSec: 600 },
+  galleryPhoto: { limit: 1500, windowSec: 600 },
   // anonymous step counts on /book
   funnel: { limit: 60, windowSec: 600 },
   // browser Content-Security-Policy reports (a page with several blocked items sends several)

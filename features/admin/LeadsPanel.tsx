@@ -484,6 +484,7 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onRe
           <span className={cn(styles.statusPill, styles[`status_${lead.status}`])}>{statusLabel(lead)}</span>
           <PaidTag lead={lead} />
           <ExtrasTag lead={lead} />
+          <GalleryTag lead={lead} />
           {duplicate && <span className={cn(styles.statusPill, styles.duplicatePill)}>Possible duplicate</span>}
           {lead.emailProblems?.[0] && <span className={cn(styles.statusPill, styles.unpaidPill)}>{PROBLEM_TAG[lead.emailProblems[0].kind]}</span>}
         </span>
@@ -692,6 +693,15 @@ function PaidTag({ lead }: { lead: Lead }) {
   return deposit ? <span className={cn(styles.statusPill, styles.paidPill)}>Deposit {formatMoney(deposit)}</span> : null;
 }
 
+/** The client gallery's step on the card (brief 09): dashed while the family is choosing or we're editing. */
+const GALLERY_TAG: Partial<Record<NonNullable<Lead["gallery"]>["stage"], string>> = { peek: "Sneak peek sent", editing: "Picks in · editing", final: "Gallery delivered", closed: "Gallery closed" };
+function GalleryTag({ lead }: { lead: Lead }) {
+  const g = lead.gallery;
+  const label = g && GALLERY_TAG[g.stage];
+  if (!label) return null;
+  return <span className={cn(styles.statusPill, g.stage === "peek" || g.stage === "editing" ? styles.extrasOpenPill : styles.extrasPill)}>{label}</span>;
+}
+
 /**
  * Photo extras on the lead card (owner, Nov 20): what the family paid for extras and whether something is still to
  * deliver, or an order they started but didn't pay. Nothing when they haven't bought any.
@@ -720,6 +730,8 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
   const [downloadPin, setDownloadPin] = useState("");
   const [peekUrl, setPeekUrl] = useState("");
   const [favorites, setFavorites] = useState(a.favorites ?? "");
+  // the client gallery is on and this family has one: its boxes replace the Pixieset sneak peek box (brief 09)
+  const [galleryMode, setGalleryMode] = useState(false);
   const run = async (what: string, fn: () => Promise<Lead>) => {
     setBusy(what);
     setErr(null);
@@ -748,9 +760,21 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           <dt className="chalk-soft">Gallery + review email</dt>
           <dd className="chalk-soft">{a.gallery ? sentLine(a.gallery) : "Not sent yet"}</dd>
         </div>
+        {lead.gallery && lead.gallery.stage !== "new" && (
+          <div>
+            <dt className="chalk-soft">Picks</dt>
+            <dd className="chalk-soft">{lead.gallery.picksAt ? `Received ${when(lead.gallery.picksAt)}` : "Not sent yet"}</dd>
+          </div>
+        )}
       </dl>
-      <ClientGalleryBoxes lead={lead} api={api} />
-      {canRetry(a.sessionDone) && a.canSend && (
+      <ClientGalleryBoxes
+        lead={lead}
+        api={api}
+        onMode={setGalleryMode}
+        onLead={onUpdated}
+        peek={{ can: canRetry(a.sessionDone) && a.canSend, busy: busy === "done", send: (fn) => sendOrConfirm("done", fn) }}
+      />
+      {!galleryMode && canRetry(a.sessionDone) && a.canSend && (
           <div className={styles.adminReschedule}>
             <label htmlFor={`${id}-peek`} className={cn(styles.label, "chalk-soft")}>Pixieset sneak peek link</label>
             <input id={`${id}-peek`} className={styles.input} type="url" inputMode="url" placeholder="https://…" value={peekUrl} onChange={(e) => setPeekUrl(e.target.value)} />

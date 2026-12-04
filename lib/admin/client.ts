@@ -125,6 +125,8 @@ export interface AdminApi {
   linkClientFolder(reference: string, folderId: string): Promise<ClientGalleryView>;
   /** The folders in Tiny Humans/Clients. */
   clientFolders(): Promise<ClientFolderChoice[]>;
+  /** A family's gallery: "Photos they can choose" (null = the bundle's), watermark, sneak peek email, unlock, copy again. */
+  galleryAction(reference: string, action: { action: "limit"; value: number | null } | { action: "watermark"; on: boolean } | { action: "sneak-peek" | "unlock" | "copy" }): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }
 
 async function json<T>(res: Response): Promise<T> {
@@ -243,6 +245,7 @@ const httpApi: AdminApi = {
     (await json<{ view: ClientGalleryView }>(await fetch("/api/admin/client-gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, action: "make" }) }))).view,
   linkClientFolder: async (reference, folderId) =>
     (await json<{ view: ClientGalleryView }>(await fetch("/api/admin/client-gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, action: "link", folderId }) }))).view,
+  galleryAction: async (reference, action) => json(await fetch("/api/admin/client-gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, ...action }) })),
   clientFolders: async () => (await json<{ folders: ClientFolderChoice[] }>(await fetch("/api/admin/client-gallery/folders", { cache: "no-store" }))).folders,
 };
 

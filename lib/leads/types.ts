@@ -129,6 +129,8 @@ export interface Lead {
   history: { oldDate: string; oldStart: string; newDate: string; newStart: string; newEnd: string; by: "customer" | "admin"; at: string }[];
   /** Every email sent to the family (booking, its request, its due-date reservation), newest first (owner, Nov 20). */
   sentEmails: LeadEmail[];
+  /** The client gallery (brief 09): its step and when the picks came in; null = no gallery yet; undefined in mock mode. */
+  gallery?: { stage: "new" | "peek" | "editing" | "final" | "closed"; picksAt: string | null } | null;
   /** Photo extras after the session (owner, Nov 20); undefined in mock mode. */
   extras?: {
     /** The family's extras page (null for cancelled or unconfirmed bookings). */

@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: { remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }] },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  // the sneak peek watermark (lib/gallery/watermark.ts) reads the logo layers and the words from disk
+  outputFileTracingIncludes: { "/api/gallery/photo/[itemId]": ["./public/brand/**/*.webp", "./lib/gallery/assets/*.png"] },
 };
 
 export default withNextIntl(nextConfig);

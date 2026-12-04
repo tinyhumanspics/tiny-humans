@@ -12,6 +12,7 @@ import { numberedName } from "./names";
 export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
 export const PEEK_FOLDER = "Sneak peek";
 export const FINAL_FOLDER = "Finished pictures";
+export const PICKS_FOLDER = "Their picks";
 const SCOPE = "gallery.drive";
 
 export interface DriveFolder {
@@ -27,7 +28,7 @@ interface RawItem {
   webUrl?: string;
   folder?: { childCount?: number };
   file?: { mimeType?: string };
-  parentReference?: { id?: string };
+  parentReference?: { id?: string; driveId?: string };
 }
 
 const drive = () => `/users/${encodeURIComponent(microsoftConfig().mailbox)}/drive`;
@@ -67,6 +68,11 @@ async function ensureFolder(parentId: string | "root", name: string): Promise<Ra
   if (found) throw new GraphError(409, "notAFolder", `"${name}" is a file, not a folder`);
   // made by someone else in the meantime: read it again
   return (await createFolder(parentId, name)) ?? (await childByName(parentId, name))!;
+}
+
+/** "Their picks" inside the family's folder (made the first time a family sends picks). */
+export async function ensurePicksFolder(clientFolderId: string): Promise<DriveFolder> {
+  return toFolder(await ensureFolder(clientFolderId, PICKS_FOLDER));
 }
 
 let clientsId: string | null = null;
@@ -166,10 +172,62 @@ const isImage = (i: { name: string; file?: { mimeType?: string } }) => Boolean(i
 
 /** How many photos are in a folder (subfolders count too: the gallery's sections live there). */
 export async function countImages(folderId: string): Promise<number> {
+  return (await listPhotos(folderId)).length;
+}
+
+export interface DrivePhoto {
+  id: string;
+  name: string;
+  /** The subfolder it's in (the gallery's sections: "Baby", "Family"…), or null when it's in the folder itself. */
+  section: string | null;
+}
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" });
+
+/** The photos in a folder and in its subfolders (sections), A to Z by file name; sections in folder-name order. */
+export async function listPhotos(folderId: string): Promise<DrivePhoto[]> {
   const items = await children(folderId);
-  let n = items.filter(isImage).length;
-  for (const sub of items.filter((i) => i.folder).slice(0, 10)) n += (await children(sub.id)).filter(isImage).length;
-  return n;
+  const top = items.filter(isImage).sort(byName).map((i) => ({ id: i.id, name: i.name, section: null }));
+  const subs = items.filter((i) => i.folder).sort(byName).slice(0, 10);
+  const inSubs = await Promise.all(subs.map(async (sub) => (await children(sub.id)).filter(isImage).sort(byName).map((i) => ({ id: i.id, name: i.name, section: sub.name }))));
+  return [...top, ...inSubs.flat()];
+}
+
+/** OneDrive's own resized copy of a photo: "large" (800 px long side, for the wall) or "c1600x1600" (full screen). */
+export async function thumbnailBytes(itemId: string, size: "medium" | "large" | "c1600x1600"): Promise<Buffer> {
+  const res = await graphFetch<{ value: Record<string, { url?: string }>[] }>(`${drive()}/items/${encodeURIComponent(itemId)}/thumbnails?select=${size}`, { scope: SCOPE });
+  const url = res.value?.[0]?.[size]?.url;
+  if (!url) throw new GraphError(404, "noThumbnail", "No thumbnail for this item");
+  let img: Response;
+  try {
+    img = await fetch(url, { cache: "no-store" });
+  } catch {
+    throw new GraphError(0, "NetworkError", "Could not download the thumbnail");
+  }
+  if (!img.ok) throw new GraphError(img.status, "thumbnailDownload", "Could not download the thumbnail");
+  return Buffer.from(await img.arrayBuffer());
+}
+
+/** The name a pick gets in Their picks: a photo from a section folder says which ("Family - IMG_4001.jpg"). */
+export const copyName = (p: { name: string; section: string | null }) => (p.section ? `${p.section} - ${p.name}` : p.name);
+
+/**
+ * Copies photos into a folder (the family's "Their picks"), replacing a file with the same name (so "Copy again" makes
+ * no duplicates). OneDrive does the copy by itself (202 Accepted), inside the same OneDrive: nothing leaves it.
+ */
+export async function copyInto(folderId: string, items: { id: string; name: string }[]): Promise<number> {
+  const target = await graphFetch<RawItem>(`${drive()}/items/${encodeURIComponent(folderId)}?$select=id,parentReference`, { scope: SCOPE });
+  const driveId = target.parentReference?.driveId;
+  let ok = 0;
+  for (const item of items) {
+    await graphFetch(`${drive()}/items/${encodeURIComponent(item.id)}/copy?@microsoft.graph.conflictBehavior=replace`, {
+      method: "POST",
+      scope: SCOPE,
+      body: JSON.stringify({ parentReference: { id: folderId, ...(driveId ? { driveId } : {}) }, name: item.name }),
+    });
+    ok++;
+  }
+  return ok;
 }
 
 /** What the owner reads when OneDrive fails (no customer data, no secrets). */

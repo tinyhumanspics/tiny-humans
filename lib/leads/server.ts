@@ -5,7 +5,7 @@ import { and, count, desc, eq, gte, inArray, lt, lte, ne, notInArray, sql } from
 import { PAST_AFTER_DAYS, bookingRules } from "@/config/booking";
 import { addDaysKey, todayInZone } from "@/lib/booking/timezone";
 import { getDb, isMissingTable } from "@/lib/db/client";
-import { bookingCompletions, bookingConsents, bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookings, dueDateReservations, reviews, type Booking, type BookingAccess, type BookingBackdrops, type BookingConsent, type BookingDeposit, type BookingEmail, type BookingPayment, type BookingTerm, type EmailEvent, type Review, type SentEmailRow } from "@/lib/db/schema";
+import { bookingCompletions, bookingConsents, bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookings, dueDateReservations, galleries, reviews, type Booking, type BookingAccess, type BookingBackdrops, type BookingConsent, type BookingDeposit, type BookingEmail, type BookingPayment, type BookingTerm, type EmailEvent, type Review, type SentEmailRow } from "@/lib/db/schema";
 import { emailEventsFor, emailNameOf, problemsOf, type EmailProblem } from "@/lib/email/delivery";
 import { sentEmailsFor } from "@/lib/email/sent-log";
 import { extrasForBookings, extrasOpenUntil, getExtrasSettings } from "@/lib/photo-extras/server";
@@ -71,6 +71,8 @@ interface Extras {
   extras: Map<string, LeadExtrasOrder[]>;
   /** Days the extras page stays open after an offer (null = extras off or not set up). */
   extrasOpenDays: number | null;
+  /** Booking id → its client gallery step (brief 09; best effort: none before migration 0053). */
+  galleries: Map<string, { stage: string; picksSentAt: Date | null }>;
 }
 
 /**
@@ -124,7 +126,7 @@ async function completions(bookingIds?: string[]): Promise<Map<string, Date>> {
   }
 }
 
-const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null };
+const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map() };
 
 /** Reminder/after-session emails, payments and reviews of these bookings (empty if a table isn't there yet). */
 async function extrasFor(rows: Booking[]): Promise<Extras> {
@@ -136,7 +138,7 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
       log.error("leads", `Could not load ${what}`, { error: err as Error });
       return [] as T[];
     });
-  const [emails, payments, revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, done, catalog, sentEmails, extras, extrasSettings] = await Promise.all([
+  const [emails, payments, revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, done, catalog, sentEmails, extras, extrasSettings, galleryRows] = await Promise.all([
     safe("emails", db.select().from(bookingEmails).where(inArray(bookingEmails.bookingId, bookingIds))),
     safe("payments", db.select().from(bookingPayments).where(inArray(bookingPayments.bookingId, bookingIds))),
     safe("reviews", db.select().from(reviews).where(inArray(reviews.bookingId, bookingIds))),
@@ -157,9 +159,10 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
     sentEmailsByBooking(rows).catch((err) => (log.error("leads", "Could not load sent emails", { error: err as Error }), new Map<string, SentEmailRow[]>())),
     extrasForBookings(bookingIds),
     getExtrasSettings().catch(() => null),
+    safe("galleries", db.select({ bookingId: galleries.bookingId, stage: galleries.stage, picksSentAt: galleries.picksSentAt }).from(galleries).where(inArray(galleries.bookingId, bookingIds))),
   ]);
   const familyBundles = new Map(catalog.map((b) => [b.id, asksFamily(b)]));
-  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null };
+  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])) };
 }
 
 /**
@@ -167,6 +170,12 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
  * the Nov 28 families, who signed v2 on the iPad; kept for every future change). Owner area only.
  */
 const resignUrlOf = (r: Booking, w: WaiverSummary | undefined) => (r.status !== "cancelled" && w?.status === "signed" && isOutdatedRelease(w.version) ? waiverResignUrl(r.bookingReference) : null);
+
+/** The client gallery step on the card (brief 09): its pill and the "Picks" row. */
+function galleryStepOf(r: Booking, x: Extras): Lead["gallery"] {
+  const g = x.galleries.get(r.id);
+  return g ? { stage: g.stage as NonNullable<Lead["gallery"]>["stage"], picksAt: iso(g.picksSentAt) } : null;
+}
 
 const sent = (e: BookingEmail | undefined): SentEmail | null => (e ? { status: e.status as SentEmail["status"], at: iso(e.sentAt ?? e.updatedAt), error: e.error } : null);
 
@@ -276,6 +285,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
       .map((h) => ({ oldDate: localDate(h.oldSessionStart, r.timezone), oldStart: time(h.oldSessionStart, r.timezone), newDate: localDate(h.newSessionStart, r.timezone), newStart: time(h.newSessionStart, r.timezone), newEnd: time(h.newSessionEnd, r.timezone), by: h.rescheduledBy as "customer" | "admin", at: h.createdAt.toISOString() })),
     sentEmails: (x.sentEmails.get(r.id) ?? []).map(leadEmailOf),
     extras: extrasOf(r, x),
+    gallery: galleryStepOf(r, x),
     after: afterOf(r, x),
     deposit: leadDepositOf(r, x),
     emailProblems: problemsOf(r, x.emailEvents).map((e) => ({ kind: e.type as EmailProblem, at: e.occurredAt.toISOString(), email: emailNameOf(e.category), detail: e.detail })),

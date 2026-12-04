@@ -415,3 +415,33 @@ export async function internalPhotoExtrasEmail(p: { reference: string; parentNam
   );
   return { subject: `New photo extras: ${p.reference} — ${p.parentName} (${formatMoney(p.totalCents)})`, html, text: text(["PHOTO EXTRAS PAID", "", `${p.parentName} paid ${formatMoney(p.totalCents)} for photo extras.`], rows), attachments: [] };
 }
+
+/** A family sent their sneak peek picks (brief 09): how many, where they were copied, a link to their card. */
+export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; sentNow: number; sentTotal: number; limit: number; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
+  const first = firstName(p.parentName);
+  const baby = p.babyName?.trim() ? `Baby ${p.babyName.trim()}` : p.parentName;
+  const extra = p.sentTotal > p.sentNow;
+  const rows: [string, string][] = [
+    ["Family", p.parentName],
+    ["Baby", p.babyName?.trim() || "No name yet"],
+    ["Bundle", p.bundleName],
+    ["Picks", `${p.sentTotal} of ${p.limit}${extra ? ` (${p.sentNow} new extra ${p.sentNow === 1 ? "photo" : "photos"})` : ""}`],
+    ["Their picks folder", p.folder],
+    ["Sent", eastern(p.at)],
+    ["Booking reference", p.reference],
+    ["Open their card", p.leadUrl],
+  ];
+  const summary = (
+    <>
+      <b>{p.parentName}</b> sent <b>{p.sentNow}</b> {extra ? "extra " : ""}
+      {p.sentNow === 1 ? "pick" : "picks"} for <b>{baby}</b>. Time to edit!
+    </>
+  );
+  const html = await renderHtml(<InternalLayout banner="PICKS IN" bannerBg={C.blue} bannerFg="#ffffff" summary={summary} rows={rows} footer="Their picks are also on their card in /admin → Leads." />);
+  return {
+    subject: `Picks in: ${p.parentName} chose ${p.sentNow} ${extra ? "extra " : ""}${p.sentNow === 1 ? "photo" : "photos"} (${baby})`,
+    html,
+    text: text(["PICKS IN", "", `${p.parentName} sent ${p.sentNow} ${extra ? "extra " : ""}picks for ${baby}. Their picks are also on their card in /admin → Leads.`, `Reply to reach ${first}.`], rows),
+    attachments: [],
+  };
+}

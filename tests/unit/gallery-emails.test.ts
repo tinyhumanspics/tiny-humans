@@ -1,0 +1,37 @@
+import { describe, expect, test } from "vitest";
+import { sneakPeekEmail } from "@/emails/AfterSession";
+import { galleryCodeEmail } from "@/emails/GalleryCode";
+import { internalPicksInEmail } from "@/emails/Internal";
+
+describe("client gallery emails (brief 09)", () => {
+  test("the sign-in code: in the subject and the body, 10 minutes, in the page's language", async () => {
+    const en = await galleryCodeEmail({ code: "482913", parentName: "Maria Lopez", babyName: "Mateo", themeId: "default", images: "inline" });
+    expect(en.subject).toBe("Your Tiny Humans code: 482913");
+    expect(en.html).toContain("482913");
+    expect(en.text).toContain("Type it on the gallery page to open Baby Mateo's photos.");
+    expect(en.text).toContain("It works for 10 minutes.");
+    const es = await galleryCodeEmail({ code: "482913", parentName: "Maria Lopez", babyName: null, themeId: "christmas", locale: "es", images: "inline" });
+    expect(es.subject).toBe("Tu código de Tiny Humans: 482913");
+    expect(es.text).toContain("Aquí está tu código, Maria");
+    expect(es.text).toContain("las fotos de tu bebé");
+  });
+
+  test("Picks in (to the owner): how many, the folder, extra rounds say so", async () => {
+    const base = { reference: "TH-1", parentName: "Maria Lopez", babyName: "Mateo", bundleName: "Our Little Story", limit: 20, folder: "OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks", leadUrl: "https://example.com/admin/leads?lead=TH-1", at: new Date("2026-12-01T20:14:00Z") };
+    const first = await internalPicksInEmail({ ...base, sentNow: 20, sentTotal: 20 });
+    expect(first.subject).toBe("Picks in: Maria Lopez chose 20 photos (Baby Mateo)");
+    expect(first.text).toContain("Picks: 20 of 20");
+    expect(first.text).toContain("Their picks folder: OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks");
+    const extra = await internalPicksInEmail({ ...base, limit: 26, sentNow: 6, sentTotal: 26 });
+    expect(extra.subject).toBe("Picks in: Maria Lopez chose 6 extra photos (Baby Mateo)");
+    expect(extra.text).toContain("26 of 26 (6 new extra photos)");
+  });
+
+  test("the sneak peek email no longer says what the bundle includes (owner, Dec 3)", async () => {
+    const mail = await sneakPeekEmail({ reference: "TH-1", parentName: "Maria Lopez", babyName: "Mateo", bundleName: "Our Little Story" }, { themeId: "default", galleryUrl: "https://www.tinyhumans.photography/gallery", favorites: "25", amountCents: 0, paid: true, images: "inline" });
+    expect(mail.subject).toBe("Your sneak peek is here, Maria! Choose your 25 favorites");
+    expect(mail.text).toContain("- Tap the heart on your 25 favorite photos.\n");
+    expect(mail.text).not.toContain("includes 25 edited photos");
+    expect(mail.text).toContain("https://www.tinyhumans.photography/gallery");
+  });
+});
