@@ -130,8 +130,8 @@ async function picksOf(galleryId: string) {
   return getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, galleryId)).orderBy(asc(galleryPicks.createdAt));
 }
 
-/** Can they choose right now? The sneak peek step, or extra photos bought after sending. */
-const choosing = (g: GalleryRow, limit: PickLimit, picked: number) => !limit.full && (g.stage === "peek" || ((g.stage === "editing" || g.stage === "final") && stillToChoose(limit, picked) > 0));
+/** Can they choose right now? The sneak peek step, or extra photos bought after sending (not when they chose on Pixieset). */
+const choosing = (g: GalleryRow, limit: PickLimit, picked: number) => !g.finalOnly && !limit.full && (g.stage === "peek" || ((g.stage === "editing" || g.stage === "final") && stillToChoose(limit, picked) > 0));
 
 /** Photo extras: "Want more than N? Add photos", while the page offers something. */
 async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | null> {

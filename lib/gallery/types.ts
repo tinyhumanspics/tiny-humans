@@ -29,6 +29,8 @@ export interface AdminGalleryView {
   watermark: boolean;
   /** "Watermark until they pay" in "3 · Deliver": the logo on the finished photos while the balance isn't paid. */
   finalWatermark: boolean;
+  /** Sneak peek and picks on Pixieset, finished photos here ("Deliver on the new site instead", owner, Dec 5). */
+  finalOnly: boolean;
   sneakPeekSentAt: string | null;
   picksSentAt: string | null;
   /** Their picks (sent ones can't change until the owner unlocks them). */

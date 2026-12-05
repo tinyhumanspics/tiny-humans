@@ -762,7 +762,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           <dt className="chalk-soft">Gallery + review email</dt>
           <dd className="chalk-soft">{a.gallery ? sentLine(a.gallery) : "Not sent yet"}</dd>
         </div>
-        {lead.gallery && lead.gallery.stage !== "new" && (
+        {lead.gallery && (lead.gallery.stage === "peek" || lead.gallery.picksAt) && (
           <div>
             <dt className="chalk-soft">Picks</dt>
             <dd className="chalk-soft">{lead.gallery.picksAt ? `Received ${when(lead.gallery.picksAt)}` : "Not sent yet"}</dd>

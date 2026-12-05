@@ -129,14 +129,14 @@ export interface AdminApi {
   /** The folders in Tiny Humans/Clients. */
   clientFolders(): Promise<ClientFolderChoice[]>;
   /**
-   * A family's gallery: "Photos they can choose" (null = the bundle's), watermark, sneak peek email, unlock, copy again,
-   * deliver, "Open 30 more days", and a test family's "Pretend they paid".
+   * A family's gallery: "Photos they can choose" (null = the bundle's), watermark, "Deliver on the new site instead",
+   * sneak peek email, unlock, copy again, deliver, "Open 30 more days", and a test family's "Pretend they paid".
    */
   galleryAction(
     reference: string,
     action:
       | { action: "limit"; value: number | null }
-      | { action: "watermark" | "final-watermark" | "test-paid"; on: boolean }
+      | { action: "watermark" | "final-watermark" | "final-only" | "test-paid"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
       | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "more-days" },

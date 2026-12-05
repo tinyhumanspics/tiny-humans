@@ -11,6 +11,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   limit: { owner: null, bundle: 20, extras: 0, total: 20, full: false },
   watermark: true,
   finalWatermark: true,
+  finalOnly: false,
   sneakPeekSentAt: null,
   picksSentAt: null,
   picks: [],
@@ -305,4 +306,55 @@ test("a real family's card has no Pretend they paid", async ({ page }, testInfo)
   await openCard(page, made(true, 36));
   await expect(page.getByText("1 · Sneak peek")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Pretend they paid" })).toHaveCount(0);
+});
+
+test("a family whose sneak peek went out on Pixieset: Deliver on the new site instead shows only Deliver, and Back to Pixieset undoes it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const pixieset: Lead = { ...lead, after: { ...lead.after!, sessionDone: { status: "sent", at: "2026-11-20T15:00:00.000Z", error: null } } };
+  const finished = [{ id: "F1", name: "Diana-1.jpg" }, { id: "F2", name: "Diana-2.jpg" }];
+  const fin = (deliveredAt: string | null) => ({ count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, deliveredAt, closesAt: deliveredAt ? "2027-03-05T15:00:00.000Z" : null, extrasReadyAt: null, pending: 0 });
+  const here = (deliveredAt: string | null) => made(true, 0, gallery({ finalOnly: true, stage: deliveredAt ? "final" : "new", final: fin(deliveredAt) }));
+  const sent: { action: string; on?: boolean }[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { action: string; on?: boolean };
+    sent.push(body);
+    const view = body.action === "deliver" ? here("2026-12-05T15:00:00.000Z") : body.on === false ? made(true, 0, gallery({ final: fin(null) })) : here(null);
+    return route.fulfill({ json: { view, lead: pixieset } });
+  });
+  await signedInAdmin(page);
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: { ...list, leads: [pixieset] } }));
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 0, gallery({ final: fin(null) })) } }));
+  await page.goto("/admin/leads");
+  await page.getByRole("button", { name: "View details" }).click();
+
+  // as today: they finish on Pixieset, and the folder box keeps Change folder
+  await expect(page.getByText("Their sneak peek went out with a Pixieset link.", { exact: false })).toBeVisible();
+  await expect(page.getByText("1 · Sneak peek")).toHaveCount(0);
+  await expect(page.getByLabel("Final gallery link (optional)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change folder" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Deliver on the new site instead" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved. Export the edited photos into Finished pictures, then press Deliver below.");
+  await expect(page.getByText("Deliver on the new site", { exact: true })).toBeVisible();
+  await expect(page.getByText("Their sneak peek and picks were on Pixieset, so their gallery shows only the finished photos.")).toBeVisible();
+  await expect(page.getByText("Folder: Clients/Baby Mateo/Finished pictures · 2 photos found")).toBeVisible();
+  await expect(page.getByText("1 · Sneak peek")).toHaveCount(0);
+  await expect(page.getByText("2 · Their picks")).toHaveCount(0);
+  await expect(page.getByLabel("Final gallery link (optional)")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to Pixieset" }).click();
+  await expect(page.getByRole("status")).toHaveText("Back to Pixieset: its boxes are below.");
+  await expect(page.getByLabel("Final gallery link (optional)")).toBeVisible();
+
+  await page.getByRole("button", { name: "Deliver on the new site instead" }).click();
+  await page.getByRole("button", { name: "Save without emailing" }).click();
+  await expect(page.getByText("✓ Delivered Dec 5, 2026. Open until Mar 5, 2027.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back to Pixieset" })).toHaveCount(0);
+  expect(sent).toEqual([
+    { reference: lead.reference, action: "final-only", on: true },
+    { reference: lead.reference, action: "final-only", on: false },
+    { reference: lead.reference, action: "final-only", on: true },
+    { reference: lead.reference, action: "deliver", email: false, cover: "F1", note: "" },
+  ]);
 });

@@ -170,7 +170,8 @@ function limitHint(l: AdminGalleryView["limit"]): string {
  * count, how many they can choose, the watermark, "Email the sneak peek"), their picks and "3 · Deliver". `peek` and
  * `galleryEmail` are the card's own send flows (its "the session hasn't happened yet" check and its error line);
  * `onMode` tells the card to hide the Pixieset boxes; `onLead` refreshes the card after an action. A family whose
- * sneak peek already went out with a Pixieset link finishes on Pixieset (owner, Dec 4: nobody gets half of each).
+ * sneak peek already went out with a Pixieset link finishes on Pixieset (owner, Dec 4: nobody gets half of each), unless
+ * the owner presses "Deliver on the new site instead" (owner, Dec 5): then only "Deliver" shows, and they don't choose.
  */
 export function ClientGalleryBoxes({
   lead,
@@ -198,8 +199,9 @@ export function ClientGalleryBoxes({
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
   const id = `folder-${lead.reference}`;
-  // their sneak peek went out with a Pixieset link (before the switch was on): they finish on Pixieset
-  const onPixieset = (v: ClientGalleryView) => Boolean(lead.after?.sessionDone?.status === "sent" && v.gallery && !v.gallery.sneakPeekSentAt);
+  // their sneak peek went out with a Pixieset link (before the switch was on): they finish on Pixieset, unless the owner
+  // chose to deliver their finished photos here
+  const onPixieset = (v: ClientGalleryView) => Boolean(lead.after?.sessionDone?.status === "sent" && v.gallery && !v.gallery.sneakPeekSentAt && !v.gallery.finalOnly);
 
   const show = (v: ClientGalleryView) => {
     setView(v);
@@ -262,6 +264,9 @@ export function ClientGalleryBoxes({
   const pixieset = view ? onPixieset(view) : false;
   const g = pixieset ? null : (view?.gallery ?? null);
   const hasFolder = f?.state === "made" || f?.state === "linked";
+  const finalOnly = Boolean(g?.finalOnly);
+  // "1 · Sneak peek" holds "Change folder"; without it (Pixieset families, switch off) the folder box does
+  const peekBox = Boolean(view?.enabled && !pixieset && !finalOnly);
   const fin = g?.final;
   const delivered = Boolean(fin?.deliveredAt);
   const closed = g?.stage === "closed";
@@ -283,6 +288,29 @@ export function ClientGalleryBoxes({
       show(r.view);
       return r.lead;
     });
+  const pickButton = view?.connected && (
+    <button type="button" className={styles.smallButton} aria-expanded={picking} aria-controls={`${id}-list`} disabled={busy === "link"} onClick={openPicker}>
+      {hasFolder ? "Change folder" : "Pick a folder"}
+    </button>
+  );
+  const pickList = picking && (
+    <div id={`${id}-list`} className={styles.offerBox} role="radiogroup" aria-label="Their folder in Tiny Humans/Clients">
+      <p className={cn(styles.label, "chalk-soft")}>Tiny Humans/Clients</p>
+      {busy === "list" && <p className={cn(styles.hintSmall, "chalk-soft")}>Loading the folders…</p>}
+      {choices?.length === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>No folders there yet.</p>}
+      {choices?.map((c) => (
+        <label key={c.id} className={styles.toggle}>
+          <input type="radio" name={`${id}-pick`} value={c.id} checked={picked === c.id} onChange={() => setPicked(c.id)} />
+          <span className="chalk-soft">{c.name}</span>
+        </label>
+      ))}
+      <div className={styles.photoBarRight}>
+        <button type="button" className={styles.smallButton} disabled={!picked || busy !== null} onClick={() => run("link", () => api.linkClientFolder(lead.reference, picked), "Folder linked. Sneak peek and Finished pictures are inside it.")}>
+          {busy === "link" ? "Linking…" : "Use this folder"}
+        </button>
+      </div>
+    </div>
+  );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
   const limitDirty = (limitText.trim() || null) !== (g?.limit.owner != null ? String(g.limit.owner) : null);
@@ -300,9 +328,10 @@ export function ClientGalleryBoxes({
               <li><b className="chalk-soft">Finished pictures</b></li>
               {g?.picksFolder && <li><b className="chalk-soft">Their picks</b></li>}
             </ul>
-            {f.webUrl && (
+            {(f.webUrl || (!peekBox && view?.connected)) && (
               <p className={styles.contactActions}>
-                <a className={styles.smallButton} href={f.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>
+                {f.webUrl && <a className={styles.smallButton} href={f.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>}
+                {!peekBox && pickButton}
               </p>
             )}
           </>
@@ -322,11 +351,13 @@ export function ClientGalleryBoxes({
                 <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("make", () => api.makeClientFolder(lead.reference), "Folder made, with Sneak peek and Finished pictures inside.")}>
                   {busy === "make" ? "Making it…" : "Make it now"}
                 </button>
+                {!peekBox && pickButton}
               </p>
             )}
           </>
         )}
         {f && hasFolder && f.error && <p className={cn(styles.hintSmall, "chalk-soft")}>{f.error}</p>}
+        {!peekBox && pickList}
       </div>
 
       {lead.test && g && (
@@ -341,9 +372,17 @@ export function ClientGalleryBoxes({
       )}
 
       {view?.enabled && pixieset && (
-        <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek went out with a Pixieset link, so they finish on Pixieset (the boxes below).</p>
+        <div className={styles.adminReschedule}>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek went out with a Pixieset link. They can finish on Pixieset (the boxes below), or get their finished photos on the new site. They chose on Pixieset, so the new site doesn&apos;t ask them to choose again.</p>
+          <p className={styles.contactActions}>
+            <button type="button" className={styles.smallButton} disabled={busy !== null || !hasFolder} onClick={() => run("final-only", () => api.galleryAction(lead.reference, { action: "final-only", on: true }), "Saved. Export the edited photos into Finished pictures, then press Deliver below.")}>
+              {busy === "final-only" ? "Saving…" : "Deliver on the new site instead"}
+            </button>
+          </p>
+          {!hasFolder && <p className={cn(styles.hintSmall, "chalk-soft")}>Their folder isn&apos;t there yet: make it (or pick one) above first.</p>}
+        </div>
       )}
-      {view?.enabled && !pixieset && (
+      {peekBox && view && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>1 · Sneak peek</p>
           <p className={cn(styles.leadMeta, "chalk-soft")}>{hasFolder ? `Folder: Clients/${f!.name}/Sneak peek` : "No folder yet."}</p>
@@ -351,30 +390,9 @@ export function ClientGalleryBoxes({
             {hasFolder && f!.peek?.webUrl && (
               <a className={styles.smallButton} href={f!.peek.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>
             )}
-            {view.connected && (
-              <button type="button" className={styles.smallButton} aria-expanded={picking} aria-controls={`${id}-list`} disabled={busy === "link"} onClick={openPicker}>
-                {hasFolder ? "Change folder" : "Pick a folder"}
-              </button>
-            )}
+            {pickButton}
           </p>
-          {picking && (
-            <div id={`${id}-list`} className={styles.offerBox} role="radiogroup" aria-label="Their folder in Tiny Humans/Clients">
-              <p className={cn(styles.label, "chalk-soft")}>Tiny Humans/Clients</p>
-              {busy === "list" && <p className={cn(styles.hintSmall, "chalk-soft")}>Loading the folders…</p>}
-              {choices?.length === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>No folders there yet.</p>}
-              {choices?.map((c) => (
-                <label key={c.id} className={styles.toggle}>
-                  <input type="radio" name={`${id}-pick`} value={c.id} checked={picked === c.id} onChange={() => setPicked(c.id)} />
-                  <span className="chalk-soft">{c.name}</span>
-                </label>
-              ))}
-              <div className={styles.photoBarRight}>
-                <button type="button" className={styles.smallButton} disabled={!picked || busy !== null} onClick={() => run("link", () => api.linkClientFolder(lead.reference, picked), "Folder linked. Sneak peek and Finished pictures are inside it.")}>
-                  {busy === "link" ? "Linking…" : "Use this folder"}
-                </button>
-              </div>
-            </div>
-          )}
+          {pickList}
           {hasFolder && <p className={cn(styles.leadLine, "chalk-soft")}>{f!.peek?.count == null ? "Couldn't count the photos right now." : photos(f!.peek.count)}</p>}
           {hasFolder && g && (
             <>
@@ -415,7 +433,7 @@ export function ClientGalleryBoxes({
         </div>
       )}
 
-      {view?.enabled && hasFolder && g && g.stage !== "new" && (
+      {view?.enabled && hasFolder && g && g.stage !== "new" && !finalOnly && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>2 · Their picks</p>
           <p className={cn(styles.leadLine, "chalk-soft")}>
@@ -456,9 +474,17 @@ export function ClientGalleryBoxes({
         </div>
       )}
 
-      {view?.enabled && hasFolder && g && fin && g.stage !== "new" && (
+      {view?.enabled && hasFolder && g && fin && (g.stage !== "new" || finalOnly) && (
         <div className={styles.adminReschedule}>
-          <p className={cn(styles.h3, "chalk-soft")}>3 · Deliver</p>
+          <p className={cn(styles.h3, "chalk-soft")}>{finalOnly ? "Deliver on the new site" : "3 · Deliver"}</p>
+          {finalOnly && <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek and picks were on Pixieset, so their gallery shows only the finished photos.</p>}
+          {finalOnly && !delivered && (
+            <p className={styles.contactActions}>
+              <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("final-only", () => api.galleryAction(lead.reference, { action: "final-only", on: false }), "Back to Pixieset: its boxes are below.")}>
+                {busy === "final-only" ? "Saving…" : "Back to Pixieset"}
+              </button>
+            </p>
+          )}
           <p className={cn(styles.leadMeta, "chalk-soft")}>
             Folder: Clients/{f!.name}/Finished pictures · {fin.count == null ? "couldn't count the photos" : fin.count === 1 ? "1 photo found" : `${fin.count} photos found`}
           </p>

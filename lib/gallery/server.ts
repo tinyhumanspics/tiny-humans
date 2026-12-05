@@ -293,6 +293,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full },
     watermark: g.watermark,
     finalWatermark: g.finalWatermark,
+    finalOnly: g.finalOnly,
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
     picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt) })),
@@ -322,6 +323,19 @@ export async function setWatermark(row: Booking, on: boolean): Promise<void> {
 export async function setFinalWatermark(row: Booking, on: boolean): Promise<void> {
   const g = await needGallery(row);
   await getDb().update(galleries).set({ finalWatermark: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/**
+ * "Deliver on the new site instead" (owner, Dec 5): a family whose sneak peek went out with a Pixieset link gets their
+ * finished photos on the new gallery. They chose on Pixieset, so the site doesn't ask them to choose. Back to Pixieset
+ * only until their gallery is delivered.
+ */
+export async function setFinalOnly(row: Booking, on: boolean): Promise<void> {
+  if (!(await galleryOnFor(row))) throw new GalleryInputError("Turn the client gallery on in Settings first.");
+  const g = await needGallery(row);
+  if (g.sneakPeekSentAt) throw new GalleryInputError("Their sneak peek went out on the new gallery, so they finish there.");
+  if (!on && g.deliveredAt) throw new GalleryInputError("Their gallery is already delivered on the new site.");
+  await getDb().update(galleries).set({ finalOnly: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
 /** The family's gallery page, in their language. */

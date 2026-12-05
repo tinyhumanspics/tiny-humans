@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalWatermark, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalOnly, setFinalWatermark, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
@@ -18,6 +18,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("limit"), value: z.number().int().min(1, "At least 1 photo.").max(500, "500 photos at most.").nullable() }),
   z.object({ reference, action: z.literal("watermark"), on: z.boolean() }),
   z.object({ reference, action: z.literal("final-watermark"), on: z.boolean() }),
+  z.object({ reference, action: z.literal("final-only"), on: z.boolean() }),
   z.object({ reference, action: z.literal("sneak-peek") }),
   z.object({ reference, action: z.literal("unlock") }),
   z.object({ reference, action: z.literal("copy") }),
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
 
 /**
  * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
- * choose", the watermark switch, "Email the sneak peek", "Unlock picks", "Copy again" (into Their picks), and delivery:
+ * choose", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Unlock picks", "Copy again" (into Their picks), and delivery:
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again, "your extra photos are ready",
  * "Open 30 more days", and a test family's "Pretend they paid".
  */
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
     else if (a.action === "limit") await setPickLimit(row, a.value);
     else if (a.action === "watermark") await setWatermark(row, a.on);
     else if (a.action === "final-watermark") await setFinalWatermark(row, a.on);
+    else if (a.action === "final-only") await setFinalOnly(row, a.on);
     else if (a.action === "sneak-peek") await emailSneakPeek(row);
     else if (a.action === "unlock") await unlockPicks(row);
     else if (a.action === "copy") await copyPicksAgain(row);

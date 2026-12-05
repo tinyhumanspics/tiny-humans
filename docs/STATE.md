@@ -18,7 +18,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - /book: bundle radio rows, 2-column times, screen 2 a form; "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
-## Client gallery (brief 09, live Dec 4, switch on; Pixieset only after a Pixieset sneak peek)
+## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
 - 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked sneak peek,
   hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid

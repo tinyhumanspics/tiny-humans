@@ -1368,6 +1368,11 @@ export const galleries = pgTable(
     watermark: boolean("watermark").notNull().default(true),
     /** Finished photos get the logo in the middle until the balance is paid (owner, Dec 4: a switch in "3 · Deliver"). */
     finalWatermark: boolean("final_watermark").notNull().default(true),
+    /**
+     * Their sneak peek and picks happened on Pixieset; the site delivers only the finished photos (owner, Dec 5: "Deliver
+     * on the new site instead"). They don't choose on the site.
+     */
+    finalOnly: boolean("final_only").notNull().default(false),
     coverItemId: text("cover_item_id"),
     note: text("note"),
     sneakPeekSentAt: timestamp("sneak_peek_sent_at", { withTimezone: true }),
