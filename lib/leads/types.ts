@@ -3,6 +3,7 @@ import type { WaiverKind } from "@/lib/waiver/text";
 import type { AddonLine, BookingBaby } from "@/lib/booking/extra-babies";
 import type { FamilyMember } from "@/lib/booking/family";
 import type { LeadExtrasOrder } from "@/lib/photo-extras/types";
+import type { AppLocale } from "@/i18n/config";
 
 /** A booking as shown in /admin > Leads (no raw technical ids). */
 export type LeadStatus = "pending" | "confirmed" | "rescheduled" | "cancelled";
@@ -94,6 +95,8 @@ export interface Lead {
   parentName: string;
   email: string;
   phone: string;
+  /** The language they booked in: their emails and gallery (undefined in mock mode). */
+  locale?: AppLocale;
   /** Other active bookings with the same normalized parent contact details. */
   duplicate?: { emailReferences: string[]; phoneReferences: string[] };
   babyName: string | null;

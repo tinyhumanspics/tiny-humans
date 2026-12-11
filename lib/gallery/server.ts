@@ -9,7 +9,8 @@ import { reportFailure } from "@/lib/monitoring/report";
 import { bookingRules } from "@/config/booking";
 import { site } from "@/config/site";
 import { localePath } from "@/i18n/path";
-import { balanceDueCents, isPaid, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
+import { balanceDueCents, isPaid, resendGalleryEmail, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
+import type { AppLocale } from "@/i18n/config";
 import { BookingError } from "@/lib/booking/errors";
 import { todayInZone } from "@/lib/booking/timezone";
 import { extrasReadyEmail, galleryClosingEmail } from "@/lib/email";
@@ -338,8 +339,8 @@ export async function setFinalOnly(row: Booking, on: boolean): Promise<void> {
   await getDb().update(galleries).set({ finalOnly: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
-/** The family's gallery page, in their language. */
-export const galleryUrlFor = (row: Booking) => `${site.url.replace(/\/$/, "")}${localePath("/gallery", row.locale)}`;
+/** The family's gallery page, in their language (or the one the owner picked for "Send it again"). */
+export const galleryUrlFor = (row: Booking, locale: AppLocale = row.locale) => `${site.url.replace(/\/$/, "")}${localePath("/gallery", locale)}`;
 
 /**
  * "Email the sneak peek": the email the owner sends today (thank-you, "choose your N favorites", photo extras, the pay
@@ -411,6 +412,17 @@ export async function emailGallery(row: Booking, justDelivered = false): Promise
   } catch (err) {
     const why = err instanceof BookingError ? err.message : "The email wasn't sent.";
     throw new GalleryInputError(justDelivered ? `Delivered: their gallery is open. ${why}` : why);
+  }
+}
+
+/** "Send the gallery email again" (owner, Dec 11): after it was sent, e.g. they can't find it; in English or Spanish. */
+export async function emailGalleryAgain(row: Booking, locale: AppLocale): Promise<void> {
+  const g = await needGallery(row);
+  if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
+  try {
+    await resendGalleryEmail(row, galleryUrlFor(row, locale), locale);
+  } catch (err) {
+    throw new GalleryInputError(err instanceof BookingError ? err.message : "The email wasn't sent.");
   }
 }
 

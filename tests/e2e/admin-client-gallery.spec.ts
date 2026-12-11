@@ -208,6 +208,32 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
   expect(sent).toEqual([{ reference: lead.reference, action: "deliver", email: true, cover: "F2", note: "Enjoy!" }, { reference: lead.reference, action: "extras-ready" }]);
 });
 
+test("3 · Deliver: after the gallery email went out, Send the gallery email again in the language picked", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const finished = [{ id: "F1", name: "Diana-1.jpg" }];
+  const done = made(true, 0, gallery({ finalOnly: true, stage: "final", finalWatermark: false, final: { count: 1, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F1", note: null, deliveredAt: "2026-12-09T02:07:00.000Z", closesAt: "2027-03-09T02:07:00.000Z", extrasReadyAt: null, pending: 0 } }));
+  const emailed = (at: string): Lead => ({ ...lead, locale: "en", after: { ...lead.after!, gallery: { status: "sent", at, error: null } }, gallery: { stage: "final", picksAt: null } });
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { view: done, lead: emailed("2026-12-11T16:00:00.000Z") } });
+  });
+  await signedInAdmin(page);
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: { ...list, leads: [emailed(sent.length ? "2026-12-11T16:00:00.000Z" : "2026-12-09T02:07:00.000Z")] } }));
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: done } }));
+  await page.goto("/admin/leads");
+  await page.getByRole("button", { name: "View details" }).click();
+
+  await expect(page.getByText("Gallery email sent Dec 8, 2026. If they can't find it, send it again, in English or Spanish.")).toBeVisible();
+  await expect(page.getByLabel("Language", { exact: true })).toHaveValue("en");
+  await page.getByLabel("Language", { exact: true }).selectOption("es");
+  await page.getByRole("button", { name: "Send the gallery email again" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sent again to family@example.com, in Spanish. Ask them to check Spam and Promotions too.");
+  await expect(page.getByText("Gallery email sent Dec 11, 2026.", { exact: false })).toBeVisible();
+  expect(sent).toEqual([{ reference: lead.reference, action: "email-gallery-again", locale: "es" }]);
+});
+
 test("3 · Deliver: the watermark until they pay (on by default), and a closed gallery says so with no buttons", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const finished = [{ id: "F1", name: "Mateo-1.jpg" }];

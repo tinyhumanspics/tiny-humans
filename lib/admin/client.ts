@@ -17,6 +17,7 @@ import type { DueReservationRow } from "@/lib/due-date/types";
 import type { RequestConfirmed, RequestListItem } from "@/lib/requests/types";
 import type { BookingLinkInput, BookingLinkMade } from "@/lib/booking-links/types";
 import type { ClientFolderChoice, ClientGalleryView, TestFamily, TestFamilyInput } from "@/lib/gallery/types";
+import type { AppLocale } from "@/i18n/config";
 
 /** /admin → Leads → Due dates. `ready` false = migration 0026 not run yet. */
 export interface DueList {
@@ -130,7 +131,8 @@ export interface AdminApi {
   clientFolders(): Promise<ClientFolderChoice[]>;
   /**
    * A family's gallery: "Photos they can choose" (null = the bundle's), watermark, "Deliver on the new site instead",
-   * sneak peek email, unlock, copy again, deliver, "Open 30 more days", and a test family's "Pretend they paid".
+   * sneak peek email, unlock, copy again, deliver, "Send the gallery email again", "Open 30 more days", and a test
+   * family's "Pretend they paid".
    */
   galleryAction(
     reference: string,
@@ -139,7 +141,8 @@ export interface AdminApi {
       | { action: "watermark" | "final-watermark" | "final-only" | "test-paid"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
-      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "more-days" },
+      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "more-days" }
+      | { action: "email-gallery-again"; locale: AppLocale },
   ): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }
 

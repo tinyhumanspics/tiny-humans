@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { bookingEmails, bookingPayments, bookings, type Booking, type BookingDeposit } from "@/lib/db/schema";
 import { EmailSendError, emailConfig, sendEmail } from "@/lib/email/resend";
 import { galleryDeliveredEmail, paymentLinkEmail, sneakPeekEmail } from "@/lib/email";
-import { bookingPayUrl } from "@/lib/payments/link";
+import { bookingPayUrl, reviewLinkPath } from "@/lib/payments/link";
 import { getSiteSettings } from "@/lib/settings/server";
 import { log } from "@/lib/log";
 import { BookingError } from "./errors";
@@ -134,6 +134,48 @@ export async function sendGalleryEmail(row: Booking, galleryUrl?: string, downlo
   return deliver(row, AFTER_KINDS.gallery, (token, themeId) =>
     galleryDeliveredEmail(detailsOf(row), { themeId, reviewUrl: reviewUrl(token, row.locale), galleryUrl, downloadPin, pay: unpaid ? { amountCents, url: payUrl(row, token) } : null, extras, locale: row.locale }),
   );
+}
+
+/**
+ * "Send the gallery email again" (owner, Dec 11: a family couldn't find it): the gallery email once more, after it
+ * was sent, in the language the owner picks. Its review and pay links are the booking's permanent ones, so the first
+ * email's links keep working. Counted on the same row (attempts, sent at); each send shows in the family's emails.
+ */
+export async function resendGalleryEmail(row: Booking, galleryUrl: string, locale: AppLocale) {
+  if (row.status === "cancelled") throw new BookingError("invalid_request", "This booking is cancelled.");
+  const review = reviewLinkPath(row.bookingReference, locale);
+  const pay = bookingPayUrl(row.bookingReference, locale);
+  if (!review || !pay) throw new BookingError("server_error", "Sending it again needs ADMIN_SESSION_SECRET.");
+  const db = getDb();
+  const [again] = await db
+    .update(bookingEmails)
+    .set({ attempts: sql`${bookingEmails.attempts} + 1`, updatedAt: new Date() })
+    .where(and(eq(bookingEmails.bookingId, row.id), eq(bookingEmails.kind, AFTER_KINDS.gallery), eq(bookingEmails.sessionStart, row.sessionStart), eq(bookingEmails.status, "sent")))
+    .returning({ id: bookingEmails.id, attempts: bookingEmails.attempts });
+  if (!again) throw new BookingError("invalid_request", "Send the gallery email first.");
+  try {
+    const amountCents = await balanceDueCents(row);
+    const unpaid = amountCents > 0 && !(await isPaid(row.id));
+    const extras = (await extrasOfferFor({ ...row, locale }, true).catch(() => null)) ?? undefined;
+    const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
+    const mail = await galleryDeliveredEmail(detailsOf(row), { themeId, reviewUrl: `${base()}${review}`, galleryUrl, pay: unpaid ? { amountCents, url: pay } : null, extras, locale });
+    const { id: resendId } = await sendEmail({
+      scope: `resend.${AFTER_KINDS.gallery}`,
+      to: row.email,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      attachments: mail.attachments,
+      replyTo: emailConfig().notify,
+      idempotencyKey: `${AFTER_KINDS.gallery}/${row.bookingReference}/${again.id}/${again.attempts}`,
+      reference: row.bookingReference,
+    });
+    await db.update(bookingEmails).set({ resendId, sentAt: new Date(), updatedAt: new Date() }).where(eq(bookingEmails.id, again.id));
+  } catch (err) {
+    const code = (err instanceof EmailSendError ? err.code : "send_failed").slice(0, 120);
+    log.error("after-session", "Gallery email not sent again", { reference: row.bookingReference, code, error: err instanceof EmailSendError ? undefined : (err as Error) });
+    throw new BookingError("server_error", `The email wasn't sent (${code}). Please try again.`);
+  }
 }
 
 /** "Email the payment link": any time (before or after the session), and as often as needed — it's always the same link. */

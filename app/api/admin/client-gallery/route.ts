@@ -4,10 +4,11 @@ import { isAdmin } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalOnly, setFinalWatermark, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalOnly, setFinalWatermark, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
+import { locales } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("deliver"), email: z.boolean(), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
   z.object({ reference, action: z.literal("save-final"), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
   z.object({ reference, action: z.literal("email-gallery") }),
+  z.object({ reference, action: z.literal("email-gallery-again"), locale: z.enum(locales) }),
   z.object({ reference, action: z.literal("extras-ready") }),
   z.object({ reference, action: z.literal("more-days") }),
   z.object({ reference, action: z.literal("test-paid"), on: z.boolean() }),
@@ -62,7 +64,8 @@ export async function GET(req: Request) {
 /**
  * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
  * choose", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Unlock picks", "Copy again" (into Their picks), and delivery:
- * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again, "your extra photos are ready",
+ * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
+ * email again" (a sent one, in English or Spanish), "your extra photos are ready",
  * "Open 30 more days", and a test family's "Pretend they paid".
  */
 export async function POST(req: Request) {
@@ -86,6 +89,7 @@ export async function POST(req: Request) {
     else if (a.action === "deliver") await deliverGallery(row, a);
     else if (a.action === "save-final") await saveFinal(row, a);
     else if (a.action === "email-gallery") await emailGallery(row);
+    else if (a.action === "email-gallery-again") await emailGalleryAgain(row, a.locale);
     else if (a.action === "extras-ready") await emailExtrasReady(row);
     else if (a.action === "more-days") await openMoreDays(row);
     else await setTestPaid(row, a.on);

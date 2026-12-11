@@ -24,6 +24,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid
   (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
+  Dec 11: "Send the gallery email again" in Deliver once it went out (English or Spanish; permanent review/pay links).
 - Next (owner): live test with a test family; Dec 13 = first real family (its folder comes from the daily check).
 
 ## Next on main

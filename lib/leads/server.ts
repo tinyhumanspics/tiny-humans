@@ -257,6 +257,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     parentName: r.parentName,
     email: r.email,
     phone: r.phone,
+    locale: r.locale,
     duplicate,
     babyName: r.babyName,
     babyAge: r.babyAge,

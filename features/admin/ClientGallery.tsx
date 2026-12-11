@@ -198,6 +198,7 @@ export function ClientGalleryBoxes({
   const [limitText, setLimitText] = useState("");
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
+  const [againIn, setAgainIn] = useState<"en" | "es">(lead.locale ?? "en");
   const id = `folder-${lead.reference}`;
   // their sneak peek went out with a Pixieset link (before the switch was on): they finish on Pixieset, unless the owner
   // chose to deliver their finished photos here
@@ -282,6 +283,8 @@ export function ClientGalleryBoxes({
         throw e;
       }
     });
+  // the gallery email went out: "Send the gallery email again" (owner, Dec 11: a family couldn't find it)
+  const gallerySentAt = lead.after?.gallery?.status === "sent" ? lead.after.gallery.at : null;
   const emailAgain = () =>
     galleryEmail.send(async () => {
       const r = await api.galleryAction(lead.reference, { action: "email-gallery" });
@@ -565,6 +568,21 @@ export function ClientGalleryBoxes({
                 {fin.pending ? `They sent ${fin.pending} extra ${fin.pending === 1 ? "photo" : "photos"} to edit. ` : ""}After you add extra photos to Finished pictures, they show up in their gallery; this button tells them.
                 {fin.extrasReadyAt ? ` Last sent ${day(fin.extrasReadyAt)}.` : ""}
               </p>
+              {gallerySentAt && (
+                <>
+                  <p className={cn(styles.hintSmall, "chalk-soft")}>Gallery email sent {day(gallerySentAt)}. If they can&apos;t find it, send it again, in English or Spanish.</p>
+                  <label htmlFor={`${id}-again`} className={cn(styles.label, "chalk-soft")}>Language</label>
+                  <select id={`${id}-again`} className={styles.input} value={againIn} disabled={busy !== null} onChange={(e) => setAgainIn(e.target.value === "es" ? "es" : "en")}>
+                    <option value="en">English</option>
+                    <option value="es">Spanish</option>
+                  </select>
+                  <p className={styles.contactActions}>
+                    <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy} onClick={() => run("again", () => api.galleryAction(lead.reference, { action: "email-gallery-again", locale: againIn }), `Sent again to ${lead.email}, in ${againIn === "es" ? "Spanish" : "English"}. Ask them to check Spam and Promotions too.`)}>
+                      {busy === "again" ? "Sending…" : "Send the gallery email again"}
+                    </button>
+                  </p>
+                </>
+              )}
             </>
           )}
         </div>
