@@ -25,6 +25,7 @@ import PricingPanel from "./PricingPanel";
 import QuotesBooking from "./QuotesBooking";
 import RequestsPanel from "./RequestsPanel";
 import AdminMenu from "./AdminMenu";
+import SlotsLeft from "./SlotsLeft";
 import { GallerySwitch } from "./ClientGallery";
 import { ADMIN_NAV, type AdminSection } from "./nav";
 import { addPasskey, listPasskeys, passkeySignInAvailable, passkeysSupported, removePasskey, signInWithPasskey, signOutOtherDevices, type PasskeyList } from "@/lib/admin/passkeys-client";
@@ -175,7 +176,9 @@ function Dashboard({ api, settings }: { api: ReturnType<typeof getAdminApi>; set
       {dash ? <ComingUp data={dash} /> : <p className={cn(styles.hintSmall, "chalk-soft")}>{dashError ? "Sessions and numbers appear once the database is connected." : "Loading sessions…"}</p>}
       {dash && (
         <>
-          <PeriodNumbers key={`${dash.period.from}/${dash.period.to}`} data={dash} busy={busy} error={pickError} onPick={pick} />
+          <PeriodNumbers key={`${dash.period.from}/${dash.period.to}`} data={dash} busy={busy} error={pickError} onPick={pick}>
+            {dash.period.to >= dash.today && <SlotsLeft api={api} data={dash} />}
+          </PeriodNumbers>
           <DashboardCharts data={dash} />
           <ChangesAndEmails data={dash} />
         </>

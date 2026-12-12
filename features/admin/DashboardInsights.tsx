@@ -2,7 +2,7 @@
 
 import { RELEASE_WORD } from "@/lib/waiver/text";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { bucketKey, bucketLabel, daysBetween, isWholeMonth, MAX_PERIOD_DAYS, monthOf, periodLabel, shiftMonth, type DashboardPeriod } from "@/lib/admin/dashboard-period";
 import type { Dashboard, DashboardBucket, DashboardEmailProblem, DashboardLeadMonth, DashboardSession, DashboardShare } from "@/lib/admin/dashboard-types";
 import { addDaysKey } from "@/lib/booking/timezone";
@@ -88,13 +88,13 @@ function SessionActions({ s }: { s: DashboardSession }) {
 
 /* ---------------- the period: picker and totals ---------------- */
 
-const shortDate = (key: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts }).format(new Date(`${key}T12:00:00Z`));
+export const shortDate = (key: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts }).format(new Date(`${key}T12:00:00Z`));
 /** "October"; "October 2025" when it isn't this year. */
 const monthName = (key: string, today: string) => shortDate(key, key.slice(0, 4) === today.slice(0, 4) ? { month: "long" } : { month: "long", year: "numeric" });
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** How the tiles name the period: "this month", "in October", "in these dates". */
-function periodWords(data: Dashboard) {
+export function periodWords(data: Dashboard) {
   const thisMonth = monthOf(data.today);
   const isThisMonth = data.period.from === thisMonth.from && data.period.to === thisMonth.to;
   const whole = isWholeMonth(data.period);
@@ -111,9 +111,9 @@ function periodWords(data: Dashboard) {
 
 /**
  * The dates the numbers cover (owner, Nov 25): this month when the dashboard opens, the month before or after with the
- * arrows, or any dates. `onPick(null)` goes back to this month.
+ * arrows, or any dates. `onPick(null)` goes back to this month. `children`: the slots left, above the numbers.
  */
-export function PeriodNumbers({ data, busy, error, onPick }: { data: Dashboard; busy: boolean; error: string | null; onPick: (period: DashboardPeriod | null) => void }) {
+export function PeriodNumbers({ data, busy, error, onPick, children }: { data: Dashboard; busy: boolean; error: string | null; onPick: (period: DashboardPeriod | null) => void; children: ReactNode }) {
   const [picking, setPicking] = useState(false);
   const [from, setFrom] = useState(data.period.from);
   const [to, setTo] = useState(data.period.to);
@@ -196,6 +196,7 @@ export function PeriodNumbers({ data, busy, error, onPick }: { data: Dashboard; 
               : "Miami time."}
       </p>
       {error && <p className={admin.error} role="alert">{error}</p>}
+      <div className={cn(busy && styles.loading)}>{children}</div>
       <h3 className={cn(styles.groupTitle, "chalk")}>For {name}</h3>
       <p className={cn(admin.hintSmall, "chalk-soft")}>The shoots on your calendar then, and the families who asked for a day then, whenever they booked or wrote.</p>
       <div className={cn(admin.stats, styles.periodStats, busy && styles.loading)}>

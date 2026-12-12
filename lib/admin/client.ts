@@ -6,6 +6,7 @@ import type { AvailabilityRules, BookingLimits, CloseDayResult, ClosedDayImpact,
 import type { Lead, LeadFilter, LeadList } from "@/lib/leads/types";
 import type { DashboardPeriod } from "@/lib/admin/dashboard-period";
 import type { Dashboard } from "@/lib/admin/dashboard-types";
+import type { SlotCount } from "@/lib/admin/slots";
 import type { TravelExample, TravelSettings } from "@/lib/travel/types";
 import type { DepositSettings } from "@/lib/deposit/types";
 import type { ExtrasSettings } from "@/lib/photo-extras/types";
@@ -59,6 +60,8 @@ export interface AdminApi {
   listLeads(filter: LeadFilter, offset?: number): Promise<LeadList>;
   /** The dashboard: this month, or `period` (Miami dates, both included). */
   dashboard(period?: DashboardPeriod): Promise<Dashboard>;
+  /** Booked, pending and open slots of `period`. */
+  slots(period: DashboardPeriod): Promise<SlotCount>;
   cancelLead(reference: string, reason: string, refundDeposit?: boolean): Promise<Lead>;
   /** Refund a paid deposit by hand (e.g. after a refund failed, or a kept deposit the owner gives back). */
   refundDeposit(reference: string): Promise<Lead>;
@@ -231,6 +234,7 @@ const httpApi: AdminApi = {
   },
   listLeads: async (filter, offset = 0) => json(await fetch(`/api/admin/leads?status=${filter}&offset=${offset}`, { cache: "no-store" })),
   dashboard: async (period) => json(await fetch(`/api/admin/dashboard${period ? `?${new URLSearchParams({ from: period.from, to: period.to })}` : ""}`, { cache: "no-store" })),
+  slots: async (period) => json(await fetch(`/api/admin/dashboard/slots?${new URLSearchParams({ from: period.from, to: period.to })}`, { cache: "no-store" })),
   cancelLead: async (reference, reason, refundDeposit) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/cancel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, reason, refundDeposit }) }))).lead,
   refundDeposit: async (reference) =>

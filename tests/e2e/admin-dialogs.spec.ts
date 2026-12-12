@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Dashboard, DashboardBucket } from "@/lib/admin/dashboard-types";
+import type { SlotCount } from "@/lib/admin/slots";
 import { addDaysKey } from "@/lib/booking/timezone";
 import type { LeadList } from "@/lib/leads/types";
 import type { DiscountCode } from "@/lib/pricing/types";
@@ -111,6 +112,13 @@ test("the dashboard opens on this month, steps to other months and picks dates",
     if (q.get("from") === "2026-12-01") return route.fulfill({ json: december });
     return route.fulfill({ json: month(q.get("from")!, 45, { paidCents: 59400, bookings: 5, leads: 12 }) });
   });
+  // the slots (owner, Dec 12) load on their own: November's first try meets a calendar that doesn't answer
+  let slotsDown = true;
+  await page.route("**/api/admin/dashboard/slots?*", (route) => {
+    if (slotsDown) return route.fulfill({ status: 503, json: { error: "Couldn't read your calendar. Please try again." } });
+    const slots: SlotCount = { booked: 4, waiting: 2, deposit: 1, left: 5, openDays: [{ date: "2026-12-26", left: 2 }, { date: "2026-12-27", left: 3 }], due: 1, shootMinutes: 120, gapMinutes: 45 };
+    return route.fulfill({ json: slots });
+  });
   await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: { leads: [], counts: { all: 4, pending: 0, confirmed: 3, rescheduled: 1, cancelled: 1, completed: 0, past: 0, not_paid: 0 }, total: 4, money: { unpaidCount: 2 } } }));
 
   await page.goto("/admin");
@@ -140,6 +148,11 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   await expect(numbers.getByRole("button", { name: "Next month: December 2026" })).toBeEnabled();
   await expect(numbers.getByRole("button", { name: "This month" })).toHaveCount(0);
   expect(asked).toEqual([""]);
+  const slotsNow = numbers.getByRole("region", { name: "Slots this month" });
+  await expect(slotsNow.getByRole("alert")).toHaveText("Couldn't read your calendar. Please try again.");
+  slotsDown = false;
+  await slotsNow.getByRole("button", { name: "Try again" }).click();
+  await expect(slotsNow.getByText("12 slots: 4 booked, 3 pending, 5 left.")).toBeVisible();
 
   const chart = page.getByRole("region", { name: "By day" });
   await expect(chart.getByRole("button", { name: "Paid" })).toHaveAttribute("aria-pressed", "true");
@@ -160,6 +173,8 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   const octoberNumbers = page.getByRole("region", { name: "October 2026" });
   await expect(octoberNumbers.getByRole("heading", { name: "During October" })).toBeVisible();
   await expect(octoberNumbers.getByText("$250", { exact: true })).toBeVisible();
+  // a month that's over has no slots left to count
+  await expect(octoberNumbers.getByRole("heading", { name: /Slots/ })).toHaveCount(0);
   expect(asked.at(-1)).toBe("from=2026-10-01&to=2026-10-31");
 
   // any dates; a bad pair is caught before asking
@@ -182,7 +197,11 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   // a coming month shows the shoots already on the calendar (owner, Nov 25)
   await page.getByRole("region", { name: "November 2026" }).getByRole("button", { name: "Next month: December 2026" }).click();
   const decemberNumbers = page.getByRole("region", { name: "December 2026" });
-  await expect(decemberNumbers.getByRole("heading", { name: "For December" })).toBeVisible();
+  await expect(decemberNumbers.getByRole("heading", { name: "For December", exact: true })).toBeVisible();
+  const slots = decemberNumbers.getByRole("region", { name: "Slots for December" });
+  await expect(slots.getByText("2 waiting for you · 1 waiting for the deposit")).toBeVisible();
+  await expect(slots.getByText("Still open: Sat, Dec 26 (2) · Sun, Dec 27 (3).")).toBeVisible();
+  await expect(slots.getByText(/Keep room for 1 more family/)).toBeVisible();
   await expect(decemberNumbers.getByText("Leads for December", { exact: true })).toBeVisible();
   await expect(decemberNumbers.getByText("2 booked · 3 waiting for you")).toBeVisible();
   await expect(decemberNumbers.getByText("$648", { exact: true })).toBeVisible();

@@ -33,6 +33,16 @@
 @media (max-width: 759px) { .block .periodStats > :first-child { grid-column: 1 / -1; } }
 .loading { opacity: 0.5; }
 
+/* slots left (owner, Dec 12): booked, pending and open shoots as one bar, the same marks on the tiles */
+.slotBar { display: flex; gap: 2px; height: 28px; margin: 12px 0 0; }
+.slotBar > span { flex: 0 1 0; min-width: 6px; border-radius: 4px; }
+.slotTile { align-content: start; }
+.slotLabel { display: flex; align-items: center; gap: 8px; }
+.slotKey { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+.booked { background: var(--sun-yellow); }
+.pending { background: var(--cloud-blue); }
+.left { border: 2px dashed var(--chalk-white); }
+
 .toggle { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .toggleButton { min-height: 44px; padding: 0 16px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 30%, transparent); border-radius: 999px; background: none; color: var(--chalk-muted); font-family: var(--font-chalk); font-size: 1.1rem; cursor: pointer; }
 .toggleButton[aria-pressed="true"] { border-style: solid; border-color: var(--sun-yellow); color: var(--sun-yellow); }

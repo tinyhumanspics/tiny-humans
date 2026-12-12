@@ -5,18 +5,18 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
-  dashboard For/During month, Coming up, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
+  dashboard For/During month, Coming up, Slots, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
   Release v3: BTS (no faces), Yes/No each, signed before we leave; Terms + Privacy promise it.
   Pricing: Quick changes. Edits in 3–5 days. Bundle cards: same height. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed (keep it).
-- Reviews slider (home, /es, ad page): 2 per slide, 6 newest.
+- Reviews slider (home, /es, ad page): 2/slide, 6 newest.
 - /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form; Ages ≤ 1 year.
-- /book calendar: Outlook slow or down → saved copy (0058); none → Try again + alert.
+- /book calendar: Outlook slow/down → saved copy (0058); none → Try again + alert.
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
