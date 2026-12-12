@@ -145,6 +145,17 @@
 }
 .pickedChange:hover { border-color: var(--sun-yellow); color: var(--sun-yellow); }
 .pickedChange:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 3px; }
+.daysFailed {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 22px 16px;
+  border: 2px dashed color-mix(in srgb, var(--sun-yellow) 60%, transparent);
+  border-radius: 18px;
+  text-align: center;
+}
+.daysFailed p { margin: 0; font-size: 1.12rem; line-height: 1.5; }
+.daysFailed a { white-space: nowrap; }
 .pickName { font-family: var(--font-chalk); font-size: 1.3rem; line-height: 1.15; }
 .comparePrice { margin-left: auto; font-family: var(--font-chalk); font-size: clamp(1.4rem, 5vw, 1.8rem); line-height: 1; }
 @media (min-width: 640px) { .comparePrice { margin-left: 0; } }

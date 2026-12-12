@@ -1,4 +1,4 @@
-# State (Dec 4, 2026: brief 09 client gallery live)
+# State (Dec 12, 2026)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -12,10 +12,11 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Reviews slider (home, /es, ad page): 2 per slide, 6 newest.
 - /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
-  5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos (/admin Pricing).
+  5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
-- /book: bundle radio rows, 2-column times, screen 2 a form; "Best when baby is 2–4 weeks old." Ages ≤ 1 year.
+- /book: bundle radio rows, 2-column times, screen 2 a form; Ages ≤ 1 year.
+- /book calendar: a stuck Outlook read is retried, then Try again + owner alert.
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
@@ -24,7 +25,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid
   (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
-  Dec 11: "Send the gallery email again" in Deliver once it went out (English or Spanish; permanent review/pay links).
+  "Send the gallery email again" in Deliver (EN/ES).
 - Next (owner): live test with a test family; Dec 13 = first real family (its folder comes from the daily check).
 
 ## Next on main

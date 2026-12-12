@@ -228,7 +228,9 @@
       "unavailable": "unavailable",
       "checking": "checking",
       "loading": "Checking the calendar…",
-      "closed": "Faded days are booked or closed."
+      "closed": "Faded days are booked or closed.",
+      "failed": "We couldn't load our open days just now. Please try again, or text us at {phone}.",
+      "retry": "Try again"
     },
     "time": {
       "zone": "Miami time",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { bookingSettings } from "@/config/booking";
 import { addDays, formatLongDate, fromDateKey, startOfDay, toDateKey, type DateKey, type TimeSlot } from "@/lib/booking";
 import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
@@ -19,13 +19,15 @@ interface Props {
   onMonthChange: (month: Date) => void;
   days: Record<DateKey, TimeSlot[]>;
   loading: boolean;
+  /** The month couldn't be loaded: shown instead of its days (faded days would read as "fully booked"). */
+  failed?: ReactNode;
   selected: DateKey | null;
   onSelect: (date: DateKey) => void;
   messages: typeof en.bookingFlow.calendar;
   locale: AppLocale;
 }
 
-export default function Calendar({ todayKey, month, onMonthChange, days, loading, selected, onSelect, messages, locale }: Props) {
+export default function Calendar({ todayKey, month, onMonthChange, days, loading, failed, selected, onSelect, messages, locale }: Props) {
   const today = startOfDay(fromDateKey(todayKey));
   const firstMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const lastDay = addDays(today, bookingSettings.maxDaysAhead);
@@ -67,53 +69,57 @@ export default function Calendar({ todayKey, month, onMonthChange, days, loading
         </button>
       </div>
 
-      <div className={styles.calGrid} role="grid" aria-label={fill(messages.availability, { month: title })} aria-busy={loading}>
-        <div role="row" className={styles.calRow}>
-          {messages.weekdays.map((d) => (
-            <span role="columnheader" key={d} className={cn(styles.calWeekday, "chalk-soft")}>{d}</span>
-          ))}
-        </div>
-        {Array.from({ length: Math.ceil(cells.length / 7) }, (_, r) => (
-          <div role="row" className={styles.calRow} key={r}>
-            {cells.slice(r * 7, r * 7 + 7).map((date, c) => {
-              if (!date) return <span role="gridcell" key={`e${c}`} className={styles.calEmpty} />;
-              const key = toDateKey(date);
-              const slots = days[key];
-              const known = slots !== undefined;
-              const available = known && slots.length > 0;
-              const isSelected = selected === key;
-              const isToday = toDateKey(today) === key;
-              const label = formatLongDate(key, locale);
-              const availability = available
-                ? slots.length === 1
-                  ? messages.oneTime
-                  : fill(messages.manyTimes, { count: String(slots.length) })
-                : known
-                  ? messages.unavailable
-                  : messages.checking;
-              return (
-                <span role="gridcell" key={key}>
-                  <button
-                    type="button"
-                    className={cn(styles.calDay, available ? styles.calAvailable : "", isSelected ? styles.calSelected : "", isToday ? styles.calToday : "")}
-                    disabled={!available}
-                    aria-pressed={isSelected}
-                    aria-label={`${label}, ${availability}`}
-                    onClick={() => onSelect(key)}
-                  >
-                    <span className={cn(styles.calNum, "chalk-soft")}>{date.getDate()}</span>
-                    {isSelected && <ChalkDoodle name="circle" size="100%" color="var(--sun-yellow)" strokeWidth={4} className={styles.calCircle} stretch />}
-                  </button>
-                </span>
-              );
-            })}
+      {failed ?? (
+        <>
+          <div className={styles.calGrid} role="grid" aria-label={fill(messages.availability, { month: title })} aria-busy={loading}>
+            <div role="row" className={styles.calRow}>
+              {messages.weekdays.map((d) => (
+                <span role="columnheader" key={d} className={cn(styles.calWeekday, "chalk-soft")}>{d}</span>
+              ))}
+            </div>
+            {Array.from({ length: Math.ceil(cells.length / 7) }, (_, r) => (
+              <div role="row" className={styles.calRow} key={r}>
+                {cells.slice(r * 7, r * 7 + 7).map((date, c) => {
+                  if (!date) return <span role="gridcell" key={`e${c}`} className={styles.calEmpty} />;
+                  const key = toDateKey(date);
+                  const slots = days[key];
+                  const known = slots !== undefined;
+                  const available = known && slots.length > 0;
+                  const isSelected = selected === key;
+                  const isToday = toDateKey(today) === key;
+                  const label = formatLongDate(key, locale);
+                  const availability = available
+                    ? slots.length === 1
+                      ? messages.oneTime
+                      : fill(messages.manyTimes, { count: String(slots.length) })
+                    : known
+                      ? messages.unavailable
+                      : messages.checking;
+                  return (
+                    <span role="gridcell" key={key}>
+                      <button
+                        type="button"
+                        className={cn(styles.calDay, available ? styles.calAvailable : "", isSelected ? styles.calSelected : "", isToday ? styles.calToday : "")}
+                        disabled={!available}
+                        aria-pressed={isSelected}
+                        aria-label={`${label}, ${availability}`}
+                        onClick={() => onSelect(key)}
+                      >
+                        <span className={cn(styles.calNum, "chalk-soft")}>{date.getDate()}</span>
+                        {isSelected && <ChalkDoodle name="circle" size="100%" color="var(--sun-yellow)" strokeWidth={4} className={styles.calCircle} stretch />}
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <p className={cn(styles.calLegend, "chalk-soft")}>
-        {loading ? messages.loading : messages.closed}
-      </p>
+          <p className={cn(styles.calLegend, "chalk-soft")}>
+            {loading ? messages.loading : messages.closed}
+          </p>
+        </>
+      )}
     </div>
   );
 }

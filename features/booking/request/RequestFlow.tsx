@@ -103,7 +103,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
     return new Date(first.getFullYear(), first.getMonth(), 1);
   });
   const [daysBy, setDaysBy] = useState<Record<string, Record<DateKey, TimeSlot[]>>>({});
-  const [loaded, setLoaded] = useState<Record<string, number>>({});
+  const [loaded, setLoaded] = useState<Record<string, { reload: number; ok: boolean }>>({});
   const [reload, setReload] = useState(0);
   const [date, setDate] = useState<DateKey | null>(() => (link ? (link.summary.date as DateKey) : null));
   const [slot, setSlot] = useState<TimeSlot | null>(null);
@@ -123,7 +123,9 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   const choice = `${bundleId}:${babyCount}:${tripZip}:${filmOn ? "film" : ""}`;
   const monthKey = `${choice}:${month.getFullYear()}-${month.getMonth()}`;
   const days = daysBy[choice] ?? {};
-  const loadingDays = type === "date" && Boolean(bundleId) && loaded[monthKey] !== reload;
+  const loadingDays = type === "date" && Boolean(bundleId) && loaded[monthKey]?.reload !== reload;
+  // a month that was already shown stays (the server checks the time again when they send)
+  const daysFailed = !loadingDays && loaded[monthKey]?.ok === false && !Object.keys(days).some((d) => d.startsWith(toDateKey(month).slice(0, 7)));
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [consent, setConsent] = useState(false);
   const [hp, setHp] = useState("");
@@ -146,18 +148,17 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // the month on screen, for this bundle and baby count (an answer for an older choice is still kept under its own key)
   useEffect(() => {
     if (type !== "date" || step !== "when" || !bundleId) return;
-    let live = true;
     const from = toDateKey(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = toDateKey(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     provider
       .getAvailability({ bundleId, babyCount, from, to, zip: tripZip || undefined, film: filmOn || undefined })
-      .then((result) => setDaysBy((prev) => ({ ...prev, [choice]: { ...prev[choice], ...Object.fromEntries(result.map((d) => [d.date, d.slots])) } })))
-      .catch(() => live && setError(m.details.errors.generic))
-      .finally(() => setLoaded((prev) => ({ ...prev, [monthKey]: reload })));
-    return () => {
-      live = false;
-    };
-  }, [type, step, bundleId, babyCount, tripZip, filmOn, month, choice, monthKey, reload, provider, m.details.errors.generic]);
+      .then((result) => {
+        setDaysBy((prev) => ({ ...prev, [choice]: { ...prev[choice], ...Object.fromEntries(result.map((d) => [d.date, d.slots])) } }));
+        return true;
+      })
+      .catch(() => false)
+      .then((ok) => setLoaded((prev) => ((prev[monthKey]?.reload ?? 0) > reload ? prev : { ...prev, [monthKey]: { reload, ok } })));
+  }, [type, step, bundleId, babyCount, tripZip, filmOn, month, choice, monthKey, reload, provider]);
 
   // the owner's booking link with a time: that time is picked once the day's times are in (if it's still open)
   const linkTime = useRef(link?.summary.start ?? null);
@@ -348,6 +349,22 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // 20 photos", price), three columns with every feature from 640 px; the "Most loved" one highlighted with its badge on
   // the border (brief 05b)
   const choices = [...bundles].sort(bundleOrder(today));
+  // the calendar didn't load: say so and let them try again or text us (never "fully booked")
+  const [failedBefore, failedAfter = ""] = messages.calendar.failed.split("{phone}");
+  const daysFailedBox = daysFailed ? (
+    <div className={cn(styles.daysFailed, "chalk-soft")} role="alert">
+      <p>
+        {failedBefore}
+        <a href={`sms:${site.contact.sms}`} className={flowStyles.inlineLink}>
+          {site.contact.phone}
+        </a>
+        {failedAfter}
+      </p>
+      <button type="button" className={cn(styles.pickedChange, "chalk-soft")} onClick={() => setReload((n) => n + 1)}>
+        {messages.calendar.retry}
+      </button>
+    </div>
+  ) : undefined;
   const pick = (b: Bundle) => {
     setBundleId(b.id);
     setSlot(null);
@@ -506,8 +523,8 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
 
                   {bundle && type === "date" && (
                     <>
-                      <Calendar todayKey={today} month={month} onMonthChange={setMonth} days={days} loading={loadingDays} selected={date} onSelect={(d) => (setDate(d), setSlot(null), setError(null))} messages={messages.calendar} locale={locale} />
-                      {date && <TimeStep date={date} slots={days[date]} selectedId={slot?.id} onSelect={(s) => (setSlot(s), setError(null))} locale={locale} messages={messages.time} />}
+                      <Calendar todayKey={today} month={month} onMonthChange={setMonth} days={days} loading={loadingDays} failed={daysFailedBox} selected={date} onSelect={(d) => (setDate(d), setSlot(null), setError(null))} messages={messages.calendar} locale={locale} />
+                      {date && !daysFailed && <TimeStep date={date} slots={days[date]} selectedId={slot?.id} onSelect={(s) => (setSlot(s), setError(null))} locale={locale} messages={messages.time} />}
                     </>
                   )}
 

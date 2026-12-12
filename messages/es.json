@@ -396,7 +396,9 @@
       "unavailable": "no disponible",
       "checking": "comprobando",
       "loading": "Revisando el calendario…",
-      "closed": "Los días desvanecidos están reservados o cerrados."
+      "closed": "Los días desvanecidos están reservados o cerrados.",
+      "failed": "No pudimos cargar los días disponibles. Inténtalo de nuevo o escríbenos al {phone}.",
+      "retry": "Intentar de nuevo"
     },
     "time": {
       "zone": "hora de Miami",

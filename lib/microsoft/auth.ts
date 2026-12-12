@@ -40,6 +40,7 @@ export async function getGraphToken(): Promise<string> {
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body,
         cache: "no-store",
+        signal: AbortSignal.timeout(8_000),
       });
     } catch (err) {
       log.error("graph.auth", "Could not reach Microsoft sign-in", { error: err as Error });

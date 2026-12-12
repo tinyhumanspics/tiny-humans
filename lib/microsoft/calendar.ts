@@ -3,8 +3,11 @@ import { graphFetch, GraphError } from "./graph";
 import { microsoftConfig } from "./config";
 import { reportFailure } from "@/lib/monitoring/report";
 
+/** Reading busy times: normally under half a second. A try that hangs is dropped and made again (Dec 12, 2026: 30 s). */
+const READ_TIMEOUTS_MS = [6_000, 10_000] as const;
+
 /** Failure log (brief 01): a session that can't reach Outlook is critical (the owner hears within a minute). */
-async function reportWrite(what: string, err: unknown, critical: boolean) {
+async function reportCalendar(what: string, err: unknown, critical: boolean) {
   const detail = err instanceof GraphError ? `HTTP ${err.status}${err.code ? ` ${err.code}` : ""}` : err instanceof Error ? err.name : "unknown error";
   await reportFailure("graph", `Outlook calendar: ${what} failed (${detail})`, { severity: critical ? "critical" : "error" });
 }
@@ -38,9 +41,14 @@ export async function getBusyIntervals(from: Date, to: Date): Promise<BusyInterv
   const out: BusyInterval[] = [];
   let next: string | undefined = `/users/${user()}/calendarView?${params}`;
   for (let page = 0; next && page < 10; page++) {
-    const res: { value: GraphEvent[]; "@odata.nextLink"?: string } = await graphFetch(next, {
+    const res: { value: GraphEvent[]; "@odata.nextLink"?: string } = await graphFetch<{ value: GraphEvent[]; "@odata.nextLink"?: string }>(next, {
       headers: { Prefer: 'outlook.timezone="UTC"' },
       scope: "graph.calendar",
+      timeoutsMs: READ_TIMEOUTS_MS,
+    }).catch(async (err) => {
+      // families see no open days while this lasts: critical (one email an hour at most)
+      await reportCalendar("reading open days", err, true);
+      throw err;
     });
     for (const e of res.value) {
       if (e.isCancelled || e.showAs === "free") continue;
@@ -81,7 +89,7 @@ export async function createCalendarEvent(e: NewCalendarEvent): Promise<{ id: st
       transactionId: e.transactionId,
     }),
   }).catch(async (err) => {
-    await reportWrite("adding a session", err, true);
+    await reportCalendar("adding a session", err, true);
     throw err;
   });
   return { id: created.id };
@@ -93,7 +101,7 @@ export async function moveCalendarEvent(eventId: string, start: string, end: str
     scope: "graph.calendar",
     body: JSON.stringify({ start: { dateTime: start, timeZone }, end: { dateTime: end, timeZone } }),
   }).catch(async (err) => {
-    await reportWrite("moving a session", err, true);
+    await reportCalendar("moving a session", err, true);
     throw err;
   });
 }
@@ -105,7 +113,7 @@ export async function updateCalendarEventBody(eventId: string, bodyHtml: string,
     scope: "graph.calendar",
     body: JSON.stringify({ body: { contentType: "HTML", content: bodyHtml }, ...(location ? { location: { displayName: location } } : {}) }),
   }).catch(async (err) => {
-    await reportWrite("updating a session's details", err, false);
+    await reportCalendar("updating a session's details", err, false);
     throw err;
   });
 }
@@ -116,7 +124,7 @@ export async function deleteCalendarEvent(eventId: string): Promise<void> {
     await graphFetch(`/users/${user()}/events/${encodeURIComponent(eventId)}`, { method: "DELETE", scope: "graph.calendar" });
   } catch (err) {
     if (err instanceof GraphError && err.status === 404) return;
-    await reportWrite("removing a session", err, false);
+    await reportCalendar("removing a session", err, false);
     throw err;
   }
 }

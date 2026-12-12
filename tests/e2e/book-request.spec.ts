@@ -83,6 +83,25 @@ test("a family sends a request in 3 screens and 4 boxes, with nothing to pay", a
   expect(posted[0]).toMatchObject({ type: "date", bundleId: "our-little-story", babyCount: 1, firstName: "Dana", mobile: "305-555-0122", zip: "33139", textConsent: false });
 });
 
+test("the calendar can't load: it says so with Try again and our number, never a month of crossed-out days (Dec 12)", async ({ page }) => {
+  let down = true;
+  await page.route("**/api/booking/availability?*", (r) => (down ? r.fulfill({ status: 502, json: { error: "We couldn't reach our calendar just now.", code: "calendar_unavailable" } }) : r.fallback()));
+  await page.goto("/book?bundle=our-little-story");
+  const box = page.locator("main").getByRole("alert");
+  await expect(box).toContainText("We couldn't load our open days just now. Please try again, or text us at (786) 222-7194.");
+  await expect(box.getByRole("link", { name: "(786) 222-7194" })).toHaveAttribute("href", "sms:+17862227194");
+  await expect(page.locator('[role="grid"]')).toHaveCount(0);
+  await expect(page.getByText("Faded days are booked or closed.")).toHaveCount(0);
+  await expect(page.getByText("We couldn't send your request", { exact: false })).toHaveCount(0);
+  // another month is still one tap away, and Try again brings the days back
+  await expect(page.getByRole("button", { name: "Next month" })).toBeEnabled();
+  down = false;
+  await box.getByRole("button", { name: "Try again" }).click();
+  await calendarReady(page);
+  await expect(page.getByText("Faded days are booked or closed.")).toBeVisible();
+  await pickTime(page, 4);
+});
+
 test("Tiny Life at Home: picked from its card link, our cameras instead of backdrops on Request sent (owner, Nov 28)", async ({ page }) => {
   await page.goto("/book?bundle=tiny-life-at-home");
   await hydrated(page, "#request-title");

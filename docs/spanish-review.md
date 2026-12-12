@@ -359,6 +359,7 @@ The pay link now takes the $50 first; the home, ages and backdrops come right af
 | `bookingRequest.details.errors.mobile` | Enter a 10-digit US mobile number, like 305 555 0100. | Escribe un celular de EE. UU. de 10 dígitos, por ejemplo 305 555 0100. |
 | `bookingRequest.details.errors.email` | Check your email. It needs an @ and a dot, like ana@gmail.com. | Revisa tu correo. Necesita una @ y un punto, como ana@gmail.com. |
 | `bookingRequest.details.errors.slotTaken` | Someone just booked that time. Pick another one. What you typed is saved. | Alguien acaba de tomar esa hora. Elige otra. Lo que escribiste se guardó. |
+| `bookingFlow.calendar.failed` | We couldn't load our open days just now. Please try again, or text us at {phone}. | No pudimos cargar los días disponibles. Inténtalo de nuevo o escríbenos al {phone}. |
 | `bookingRequest.details.errors.generic` | We couldn't send your request just now. Please try again, or text us at (786) 222-7194. Your answers are still here. | No pudimos enviar tu solicitud. Inténtalo de nuevo o escríbenos al (786) 222-7194. Tus respuestas siguen aquí. |
 | `bookingRequest.sent.textYou` | Adrian or Alondra will text you at {mobile} to confirm {when}. We reply 8 a.m.–8 p.m., usually within minutes. We're holding this time for you for {hours} hours. | Adrian o Alondra te escribirán al {mobile} para confirmar {when}. Respondemos de 8 a. m. a 8 p. m., casi siempre en minutos. Te guardamos este horario por {hours} horas. |
 | `bookingRequest.sent.next` | What happens next: | Qué sigue: |
