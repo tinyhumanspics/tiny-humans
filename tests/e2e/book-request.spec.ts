@@ -159,6 +159,11 @@ test("the menu's /book: the bundles side by side with the middle one checked and
   // Tiny Life at Home last, with its "New" label (owner, Nov 28)
   await expect(cards.last()).toContainText("Tiny Life at Home");
   await expect(cards.last()).toContainText("New");
+  // only the picked one is yellow, whatever its badge says; it moves with the tap (owner, Dec 12)
+  const borders = () => cards.evaluateAll((all) => all.map((c) => getComputedStyle(c).borderTopStyle));
+  expect(await borders()).toEqual(["dashed", "solid", "dashed", "dashed"]);
+  await page.getByRole("radio", { name: /Tiny Life at Home/ }).check();
+  await expect.poll(borders).toEqual(["dashed", "dashed", "dashed", "solid"]);
   await expect(cards.first()).toContainText("edited digital photos");
   await page.getByRole("radio", { name: /Little Moments/ }).check();
   // under the rows: the picked bundle's looks (owner, Nov 24); from 640 px every card also lists its features

@@ -346,8 +346,8 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   );
 
   // the bundles to choose from, newborn ones cheapest first then Tiny Life (bundleOrder), as a radio group: one row each on phones (name, "2 h · baby + parents ·
-  // 20 photos", price), three columns with every feature from 640 px; the "Most loved" one highlighted with its badge on
-  // the border (brief 05b)
+  // 20 photos", price), three columns with every feature from 640 px; a badge ("Most loved", "New") sits on the border (brief 05b),
+  // and only the picked one is yellow (owner, Dec 12)
   const choices = [...bundles].sort(bundleOrder(today));
   // the calendar didn't load: say so and let them try again or text us (never "fully booked")
   const [failedBefore, failedAfter = ""] = messages.calendar.failed.split("{phone}");
@@ -401,10 +401,11 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
       <div className={styles.compare}>
         {choices.map((b) => {
           const on = b.id === bundleId;
+          const badge = activeBadge(b, today);
           return (
-            <label key={b.id} className={cn(styles.compareCard, on && styles.compareOn, activeBadge(b, today) && styles.hot)}>
+            <label key={b.id} className={cn(styles.compareCard, on && styles.compareOn, badge && styles.tagged)}>
               <input type="radio" name="request-bundle" value={b.id} checked={on} onChange={() => pick(b)} className={styles.compareRadio} />
-              {activeBadge(b, today) && <span className={styles.pickBadge}>{activeBadge(b, today)}</span>}
+              {badge && <span className={styles.pickBadge}>{badge}</span>}
               <span className={cn(styles.compareText, "chalk-soft")}>
                 <span className={styles.pickName}>{b.name}</span>
                 <span className={styles.rowHint}>{rowHint(b, locale, m.when)}</span>

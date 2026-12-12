@@ -42,7 +42,7 @@
   .tight .help { margin: 0 0 6px; font-size: 0.95rem; line-height: 1.3; }
   .tight .legend { margin-bottom: 2px; font-size: 1rem; }
   .tight .compare { gap: 6px; }
-  .tight .hot { padding-top: 12px; }
+  .tight .tagged { padding-top: 12px; }
   .tight .pickName { font-size: 1.2rem; }
   .tight .includes { margin-top: 2px; font-size: 0.92rem; line-height: 1.3; }
   .tight .bundleRow { margin-bottom: 6px; }
@@ -50,7 +50,7 @@
 }
 
 /* The bundles as a radio group (brief 05b): one row each on phones (radio, name with "2 h · baby + parents · 20 photos",
-   price), three columns with every feature from 640 px. The "Most loved" one is highlighted, its badge on the border. */
+   price), three columns with every feature from 640 px. Only the picked one is yellow (owner, Dec 12). */
 .bundleRow { margin: 0 0 16px; }
 .compare { display: grid; gap: 8px; }
 .compareCard {
@@ -66,8 +66,9 @@
   cursor: pointer;
 }
 .compareCard:has(input:focus-visible) { outline: 2px dashed var(--sun-yellow); outline-offset: 3px; }
-.compareOn { border-style: solid; border-color: color-mix(in srgb, var(--chalk-white) 75%, transparent); }
-.hot { margin-top: 16px; padding-top: 14px; border-style: solid; border-color: var(--sun-yellow); background: color-mix(in srgb, var(--sun-yellow) 10%, transparent); }
+.compareOn { border-style: solid; border-color: var(--sun-yellow); background: color-mix(in srgb, var(--sun-yellow) 10%, transparent); }
+/* room for the badge on the top border */
+.tagged { margin-top: 16px; padding-top: 14px; }
 /* WCAG 2.2 target size: at least 24px */
 .compareRadio { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--sun-yellow); }
 .compareText { display: grid; gap: 2px; flex: 1; min-width: 0; }
@@ -94,7 +95,7 @@
   /* four bundles (with Tiny Life at Home): two by two */
   .compare:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
   .compareCard { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 18px 8px 12px; text-align: center; }
-  .hot { margin-top: 0; padding-top: 18px; }
+  .tagged { margin-top: 0; padding-top: 18px; }
   .pickBadge { left: 50%; transform: translateX(-50%); white-space: nowrap; }
   .compareText { justify-items: center; flex: none; }
   .rowHint, .includes { display: none; }
