@@ -12,6 +12,7 @@ import { log } from "@/lib/log";
 import { heldIntervals } from "@/lib/requests/holds";
 import { holdsBetween } from "@/lib/requests/store";
 import { getBusyIntervals } from "@/lib/microsoft/calendar";
+import { busyForCalendar, refreshCalendarCopy } from "@/lib/microsoft/calendar-copy";
 import { isMicrosoftConfigured, microsoftConfig } from "@/lib/microsoft/config";
 import { availabilityForRange, ownerRulesOf, slotsForDay, type Busy } from "./availability";
 import { getAvailabilityRules } from "@/lib/availability/server";
@@ -84,13 +85,16 @@ export class OutlookBookingProvider implements BookingProvider {
     }
   }
 
-  /** Busy time = Outlook calendar events + active bookings in Neon (belt and braces) + times held by new requests. */
-  private async busyBetween(fromDate: string, toDate: string): Promise<Busy[]> {
+  /**
+   * Busy time = Outlook calendar events + active bookings in Neon (belt and braces) + times held by new requests.
+   * `readOutlook`: busyForCalendar to show open days (works when Outlook is down), getBusyIntervals before booking.
+   */
+  private async busyBetween(fromDate: string, toDate: string, readOutlook: typeof getBusyIntervals): Promise<Busy[]> {
     const tz = bookingRules.timeZone;
     const from = zonedTimeToUtc(addDaysKey(fromDate, -1), "00:00", tz);
     const to = zonedTimeToUtc(addDaysKey(toDate, 2), "00:00", tz);
     const [calendar, rows, holds] = await Promise.all([
-      getBusyIntervals(from, to),
+      readOutlook(from, to),
       getDb()
         .select({ start: bookings.sessionStart, end: bookings.sessionEnd })
         .from(bookings)
@@ -110,11 +114,12 @@ export class OutlookBookingProvider implements BookingProvider {
     // deposit pages that ran out free their time (after this response, so it never slows the calendar down)
     try {
       after(() => sweepDeposits().then(() => sweepDueDeposits()).then(() => undefined));
+      after(() => refreshCalendarCopy());
     } catch {
       /* outside a request (scripts) */
     }
     try {
-      const [rules, busy] = await Promise.all([getAvailabilityRules(), this.busyBetween(query.from, query.to)]);
+      const [rules, busy] = await Promise.all([getAvailabilityRules(), this.busyBetween(query.from, query.to, busyForCalendar)]);
       if (owner) return availabilityForRange(query.from, query.to, minutes, busy, ownerRulesOf(rules));
       // trip days (owner, Nov 16: 70+ miles takes the day; config/booking.ts): the owner books around them by hand
       const [sessions, visitor] = await Promise.all([tripSessions(query.from, query.to), visitorForZip(query.zip)]);
@@ -183,7 +188,7 @@ export class OutlookBookingProvider implements BookingProvider {
     let busy: Busy[];
     let rules: Awaited<ReturnType<typeof getAvailabilityRules>>;
     try {
-      [rules, busy] = await Promise.all([getAvailabilityRules(), this.busyBetween(date, date)]);
+      [rules, busy] = await Promise.all([getAvailabilityRules(), this.busyBetween(date, date, getBusyIntervals)]);
     } catch (err) {
       asCalendarError(err, "createBooking.recheck");
     }

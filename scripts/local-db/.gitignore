@@ -2,5 +2,6 @@ node_modules/
 .data/
 .down
 .graph-down
+.graph-slow
 .emails/
 .meta/

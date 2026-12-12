@@ -528,6 +528,22 @@ export const travelSettingsTable = pgTable(
 );
 
 /**
+ * The last good copy of the owner's busy times in Outlook (Dec 12, 2026): one row (id = 1), shown on the booking
+ * calendar when Microsoft is slow or down. Start, end and event id only: never what an event is about.
+ * `read_at` = when it was read from Outlook, `until_at` = how far ahead it goes. lib/microsoft/calendar-copy.ts.
+ */
+export const calendarCopyTable = pgTable(
+  "calendar_copy",
+  {
+    id: smallint("id").primaryKey().default(1),
+    busy: jsonb("busy").$type<[start: string, end: string, eventId: string][]>().notNull(),
+    untilAt: timestamp("until_at", { withTimezone: true }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [check("calendar_copy_single_row", sql`${t.id} = 1`)],
+);
+
+/**
  * Deposits on or off (/admin → Pricing & Promotions → Deposits): one row (id = 1). On = new bookings pay their bundle's
  * deposit (bundle_deposits) on Stripe while booking, and the date is confirmed once it's paid. No row, or enabled =
  * false = no deposit (pay after the session). A separate table so a missing migration can never break the booking rules.

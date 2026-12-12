@@ -6,10 +6,13 @@ import { reportFailure } from "@/lib/monitoring/report";
 /** Reading busy times: normally under half a second. A try that hangs is dropped and made again (Dec 12, 2026: 30 s). */
 const READ_TIMEOUTS_MS = [6_000, 10_000] as const;
 
+/** What went wrong, in codes only. */
+export const calendarErrorDetail = (err: unknown) =>
+  err instanceof GraphError ? `HTTP ${err.status}${err.code ? ` ${err.code}` : ""}` : err instanceof Error ? err.name : "unknown error";
+
 /** Failure log (brief 01): a session that can't reach Outlook is critical (the owner hears within a minute). */
-async function reportCalendar(what: string, err: unknown, critical: boolean) {
-  const detail = err instanceof GraphError ? `HTTP ${err.status}${err.code ? ` ${err.code}` : ""}` : err instanceof Error ? err.name : "unknown error";
-  await reportFailure("graph", `Outlook calendar: ${what} failed (${detail})`, { severity: critical ? "critical" : "error" });
+export async function reportCalendar(what: string, err: unknown, critical: boolean) {
+  await reportFailure("graph", `Outlook calendar: ${what} failed (${calendarErrorDetail(err)})`, { severity: critical ? "critical" : "error" });
 }
 
 /** A busy period on the Tiny Humans calendar (UTC instants). */
@@ -30,8 +33,21 @@ interface GraphEvent {
 
 const user = () => encodeURIComponent(microsoftConfig().calendarUser);
 
-/** Busy periods between two instants (events marked "free" or cancelled are ignored). */
+/**
+ * Busy periods between two instants, live from Outlook: the check before a session is booked or moved. The calendar
+ * families look at uses busyForCalendar (./calendar-copy), which doesn't depend on Outlook answering.
+ */
 export async function getBusyIntervals(from: Date, to: Date): Promise<BusyInterval[]> {
+  try {
+    return await readBusy(from, to);
+  } catch (err) {
+    await reportCalendar("checking a time", err, true);
+    throw err;
+  }
+}
+
+/** One read of the calendar (events marked "free" or cancelled are ignored). Reports nothing: the caller decides. */
+export async function readBusy(from: Date, to: Date, timeoutsMs: readonly number[] = READ_TIMEOUTS_MS): Promise<BusyInterval[]> {
   const params = new URLSearchParams({
     startDateTime: from.toISOString(),
     endDateTime: to.toISOString(),
@@ -41,14 +57,10 @@ export async function getBusyIntervals(from: Date, to: Date): Promise<BusyInterv
   const out: BusyInterval[] = [];
   let next: string | undefined = `/users/${user()}/calendarView?${params}`;
   for (let page = 0; next && page < 10; page++) {
-    const res: { value: GraphEvent[]; "@odata.nextLink"?: string } = await graphFetch<{ value: GraphEvent[]; "@odata.nextLink"?: string }>(next, {
+    const res: { value: GraphEvent[]; "@odata.nextLink"?: string } = await graphFetch(next, {
       headers: { Prefer: 'outlook.timezone="UTC"' },
       scope: "graph.calendar",
-      timeoutsMs: READ_TIMEOUTS_MS,
-    }).catch(async (err) => {
-      // families see no open days while this lasts: critical (one email an hour at most)
-      await reportCalendar("reading open days", err, true);
-      throw err;
+      timeoutsMs,
     });
     for (const e of res.value) {
       if (e.isCancelled || e.showAs === "free") continue;
@@ -56,6 +68,8 @@ export async function getBusyIntervals(from: Date, to: Date): Promise<BusyInterv
     }
     next = res["@odata.nextLink"];
   }
+  // never a half-read calendar: the missing events would look like open times
+  if (next) throw new GraphError(0, "TooManyEvents", "The calendar has more events than one read takes");
   return out;
 }
 

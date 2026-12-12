@@ -102,6 +102,16 @@ test("the calendar can't load: it says so with Try again and our number, never a
   await pickTime(page, 4);
 });
 
+test("the connection drops for a moment: the calendar loads by itself, with no message (Dec 12)", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/booking/availability?*", (r) => (++asked === 1 ? r.abort() : r.fallback()));
+  await page.goto("/book?bundle=our-little-story");
+  await calendarReady(page);
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  expect(asked).toBeGreaterThan(1);
+  await pickTime(page, 4);
+});
+
 test("Tiny Life at Home: picked from its card link, our cameras instead of backdrops on Request sent (owner, Nov 28)", async ({ page }) => {
   await page.goto("/book?bundle=tiny-life-at-home");
   await hydrated(page, "#request-title");

@@ -8,6 +8,7 @@ import { log } from "@/lib/log";
 import { GraphAuthError } from "@/lib/microsoft/auth";
 import { GraphError } from "@/lib/microsoft/graph";
 import { getBusyIntervals, moveCalendarEvent } from "@/lib/microsoft/calendar";
+import { busyForCalendar } from "@/lib/microsoft/calendar-copy";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { EmailSendError, emailConfig, sendEmail } from "@/lib/email/resend";
 import { bookingRescheduledEmail, internalRescheduleEmail } from "@/lib/email";
@@ -67,13 +68,14 @@ export function managedOf(row: Booking, rules: AvailabilityRules, now = new Date
  * Busy time for rescheduling ONE booking: Outlook events + active Neon bookings,
  * minus only that booking's own row and its own Outlook event. The booking is
  * identified server-side (token or admin), never by an id the browser sends.
+ * `readOutlook`: busyForCalendar to show open days (works when Outlook is down), getBusyIntervals before moving.
  */
-export async function busyExcluding(own: Booking, fromDate: string, toDate: string): Promise<Busy[]> {
+export async function busyExcluding(own: Booking, fromDate: string, toDate: string, readOutlook: typeof getBusyIntervals): Promise<Busy[]> {
   const tz = bookingRules.timeZone;
   const from = zonedTimeToUtc(addDaysKey(fromDate, -1), "00:00", tz);
   const to = zonedTimeToUtc(addDaysKey(toDate, 2), "00:00", tz);
   const [calendar, rows] = await Promise.all([
-    isMicrosoftConfigured() ? getBusyIntervals(from, to) : Promise.resolve([]),
+    isMicrosoftConfigured() ? readOutlook(from, to) : Promise.resolve([]),
     getDb()
       .select({ start: bookings.sessionStart, end: bookings.sessionEnd })
       .from(bookings)
@@ -86,7 +88,7 @@ export async function rescheduleAvailability(own: Booking, from: string, to: str
   // the booking keeps its own session length (even if the bundle changes later)
   const minutes = Math.round((own.sessionEnd.getTime() - own.sessionStart.getTime()) / 60_000);
   try {
-    const [rules, busy, sessions] = await Promise.all([getAvailabilityRules(), busyExcluding(own, from, to), tripSessions(from, to, own.id)]);
+    const [rules, busy, sessions] = await Promise.all([getAvailabilityRules(), busyExcluding(own, from, to, busyForCalendar), tripSessions(from, to, own.id)]);
     // trip days: the booking's own home against the other sessions (it never limits itself)
     return applyTrips(availabilityForRange(from, to, minutes, busy, rules), visitorForBooking(own), sessions);
   } catch (err) {
@@ -124,7 +126,7 @@ export async function rescheduleBookingRow(row: Booking, slot: { date: string; s
 
   let busy: Busy[];
   try {
-    busy = await busyExcluding(row, slot.date, slot.date);
+    busy = await busyExcluding(row, slot.date, slot.date, getBusyIntervals);
   } catch (err) {
     log.error("booking.reschedule", "Recheck failed", { error: err as Error, reference: row.bookingReference });
     throw new BookingError("calendar_unavailable", friendly.calendar);

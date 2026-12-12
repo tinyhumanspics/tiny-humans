@@ -16,7 +16,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form; Ages ≤ 1 year.
-- /book calendar: a stuck Outlook read is retried, then Try again + owner alert.
+- /book calendar: Outlook slow or down → saved copy (0058); none → Try again + alert.
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)

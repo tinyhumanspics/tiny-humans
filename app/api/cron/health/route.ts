@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { log } from "@/lib/log";
+import { refreshCalendarCopy } from "@/lib/microsoft/calendar-copy";
+import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { errorCode, reportFailure } from "@/lib/monitoring/report";
 import { runHealthCheck } from "@/lib/monitoring/server";
 import { isCronRequest } from "@/lib/security/cron";
@@ -19,6 +21,8 @@ export async function GET(req: Request) {
   if (!isCronRequest(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
   if (!isDatabaseConfigured()) return NextResponse.json({ skipped: "no database" }, { headers: NO_STORE });
   const at = process.env.VERCEL_ENV !== "production" ? new URL(req.url).searchParams.get("now") : null;
+  // the booking calendar's saved copy is never more than a day old, even with no visitors (it never throws)
+  if (isMicrosoftConfigured()) await refreshCalendarCopy();
   try {
     return NextResponse.json(await runHealthCheck(at ? new Date(at) : new Date()), { headers: NO_STORE });
   } catch (err) {

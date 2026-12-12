@@ -1,7 +1,8 @@
 // Fake Microsoft Graph for local development (calendar + a small OneDrive). Never used on Vercel.
 // .env.local: MICROSOFT_TENANT_ID=local MICROSOFT_CLIENT_ID=local MICROSOFT_CLIENT_SECRET=local
 //             MICROSOFT_GRAPH_BASE_URL=http://localhost:4545/v1.0 MICROSOFT_LOGIN_BASE_URL=http://localhost:4545
-// Events live in memory. GET /_events lists them; touch scripts/local-db/.graph-down to simulate an outage.
+// Events live in memory. GET /_events lists them; touch scripts/local-db/.graph-down to simulate an outage, or
+// .graph-slow for a Microsoft that takes 30 s to answer (Dec 12, 2026).
 // OneDrive (brief 09): folders and files in memory. GET /_drive lists every path; POST /_drive/files
 // {"folder": "Tiny Humans/Clients/Baby David", "count": 36} adds sample photos (making the folders); touch
 // scripts/local-db/.drive-denied to answer like OneDrive without the Files.ReadWrite.All permission (403).
@@ -110,6 +111,7 @@ http
     for await (const c of req) body += c;
     const url = new URL(req.url, `http://localhost:${PORT}`);
     if (fs.existsSync(path.join(here, ".graph-down"))) return send(res, 503, { error: { code: "ServiceUnavailable", message: "simulated outage" } });
+    if (fs.existsSync(path.join(here, ".graph-slow"))) await new Promise((r) => setTimeout(r, 30_000));
     if (url.pathname.endsWith("/oauth2/v2.0/token")) return send(res, 200, { access_token: "local-token", expires_in: 3600 });
     if (url.pathname === "/_events") return send(res, 200, [...events.values()]);
     if (url.pathname.startsWith("/_file/")) {

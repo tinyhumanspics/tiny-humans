@@ -55,13 +55,18 @@ describe("reading the Outlook calendar", () => {
     fetchMock.mockImplementation(timeout);
     await expect(read()).rejects.toMatchObject({ name: "GraphError", code: "Timeout" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(h.reports).toEqual([{ area: "graph", message: "Outlook calendar: reading open days failed (HTTP 0 Timeout)", severity: "critical" }]);
+    expect(h.reports).toEqual([{ area: "graph", message: "Outlook calendar: checking a time failed (HTTP 0 Timeout)", severity: "critical" }]);
   });
 
   it("a refused read (403) isn't tried again", async () => {
     fetchMock.mockResolvedValue(json({ error: { code: "ErrorAccessDenied" } }, 403));
     await expect(read()).rejects.toMatchObject({ status: 403 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a calendar too long for one read is an error, never a half-read calendar", async () => {
+    fetchMock.mockImplementation(async () => json({ value: [event], "@odata.nextLink": "https://graph.microsoft.com/v1.0/next" }));
+    await expect(read()).rejects.toMatchObject({ code: "TooManyEvents" });
   });
 
   it("adding a session is never sent twice", async () => {

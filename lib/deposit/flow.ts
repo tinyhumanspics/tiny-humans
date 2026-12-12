@@ -13,6 +13,7 @@ import { detailsFromRow, homeOf } from "@/lib/booking/details";
 import { BookingError } from "@/lib/booking/errors";
 import { noticeLabel } from "@/lib/booking/reschedule-policy";
 import { busyExcluding } from "@/lib/booking/reschedule";
+import { getBusyIntervals } from "@/lib/microsoft/calendar";
 import { noticeHoursFor } from "@/lib/booking/terms";
 import type { BookingResult } from "@/lib/booking/types";
 import { getDb, isMissingTable, isOverlapViolation, isUniqueViolation } from "@/lib/db/client";
@@ -519,7 +520,7 @@ async function holdAgain(row: Booking, d: BookingDeposit, now: Date): Promise<Bo
   // free in the owner's hours, clear of other bookings, Outlook events and blocks (the minimum notice is the owner's call)
   let busy;
   try {
-    busy = await busyExcluding(row, row.sessionDate, row.sessionDate);
+    busy = await busyExcluding(row, row.sessionDate, row.sessionDate, getBusyIntervals);
   } catch {
     throw new BookingError("calendar_unavailable", "Couldn't check the calendar just now. Please try again in a minute.");
   }
