@@ -329,6 +329,7 @@ export function ClientGalleryBoxes({
             <ul className={styles.historyList} aria-label={`Folders inside ${f.name}`}>
               <li><b className="chalk-soft">Sneak peek</b></li>
               <li><b className="chalk-soft">Finished pictures</b></li>
+              {view?.gallery?.video && <li><b className="chalk-soft">Finalized video</b></li>}
               {g?.picksFolder && <li><b className="chalk-soft">Their picks</b></li>}
             </ul>
             {(f.webUrl || (!peekBox && view?.connected)) && (
@@ -495,6 +496,29 @@ export function ClientGalleryBoxes({
             <p className={styles.contactActions}>
               <a className={styles.smallButton} href={fin.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>
             </p>
+          )}
+          {g.video && (
+            <>
+              <p className={cn(styles.leadMeta, "chalk-soft")}>
+                Video: Clients/{f!.name}/Finalized video · {!g.video.files ? "couldn't check it" : g.video.files.length === 0 ? "no video yet" : g.video.files.length === 1 ? "1 video found" : `${g.video.files.length} videos found`}
+              </p>
+              {g.video.webUrl && (
+                <p className={styles.contactActions}>
+                  <a className={styles.smallButton} href={g.video.webUrl} target="_blank" rel="noopener noreferrer">Open the video folder</a>
+                </p>
+              )}
+              {g.video.files?.length === 0 && (
+                <p className={cn(fin.count && !closed ? styles.error : styles.hintSmall, "chalk-soft")}>
+                  {delivered ? "Their gallery is open without the video." : "Their video isn't in yet. You can still deliver."} Drag it (MP4) into Finalized video and it shows up in their gallery by itself, next to the photos.
+                </p>
+              )}
+              {Boolean(g.video.files?.length) && g.finalWatermark && !g.balance.paid && g.balance.dueCents > 0 && (
+                <p className={cn(styles.hintSmall, "chalk-soft")}>A video can&apos;t carry the logo, so they see a picture of it and it plays once they pay.</p>
+              )}
+              {g.video.files?.filter((v) => !v.mp4).map((v) => (
+                <p key={v.name} className={cn(styles.error, "chalk-soft")}>{v.name} may not play on every phone. Export it as MP4 (H.264) and replace it.</p>
+              ))}
+            </>
           )}
           {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>Export the edited photos (JPG) into Finished pictures; they show up here.</p>}
           {!g.limit.full && fin.count != null && fin.count > 0 && fin.count < sent.length && (

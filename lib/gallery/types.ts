@@ -52,6 +52,11 @@ export interface AdminGalleryView {
     /** Extra photos they sent after delivery that aren't marked ready yet. */
     pending: number;
   };
+  /**
+   * "Finalized video" (owner, Dec 12), only for the Tiny Life at Home bundle: its link and the videos in it now (null
+   * when OneDrive didn't answer). `mp4`: plays on every phone; a .mov may not.
+   */
+  video: { webUrl: string | null; files: { name: string; mp4: boolean }[] | null } | null;
   /** What they still owe after the deposit (0 = nothing), and whether the session payment went through. */
   balance: { dueCents: number; paid: boolean };
 }
@@ -117,6 +122,8 @@ export interface FamilyFinal {
   /** The owner's exported photos (OneDrive "Finished pictures"), A to Z, with their section (subfolder). */
   photos: { id: string; section: string | null }[];
   sections: string[];
+  /** Their edited video (OneDrive "Finalized video"), with its size in bytes; it opens once `marked` is off. */
+  videos: { id: string; size: number }[];
   /** The cover the owner picked (the first photo when none). */
   coverId: string | null;
   /** The owner's note, signed "Adrian & Alondra". */
@@ -154,6 +161,8 @@ export type FamilyLinkView =
       marked: boolean;
       photos: { id: string; section: string | null }[];
       sections: string[];
+      /** The edited video (ids), none while the photos are marked. */
+      videos: string[];
     };
 
 /** /admin → Settings, "Try it with a test family" (owner, Dec 4): the one test family there is right now. */

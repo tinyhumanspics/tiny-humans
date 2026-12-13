@@ -1376,6 +1376,8 @@ export const galleries = pgTable(
     peekFolderId: text("peek_folder_id"),
     finalFolderId: text("final_folder_id"),
     picksFolderId: text("picks_folder_id"),
+    /** "Finalized video" (owner, Dec 12): only the Tiny Life at Home bundle. */
+    videoFolderId: text("video_folder_id"),
     folderName: text("folder_name"),
     folderSource: text("folder_source"),
     folderError: text("folder_error"),

@@ -1421,7 +1421,21 @@
     "linkMade": "Link made. Copy it and send it to your family.",
     "linkOff": "The link is off. Make a new one any time.",
     "linkIsOff": "The link is off.",
-    "closeDlg": "Close"
+    "closeDlg": "Close",
+    "photos": "Photos",
+    "video": "Video",
+    "play": "Play the video",
+    "videoFail": "The video didn't load. Please try again.",
+    "videoWait": "Your video opens as soon as your balance is paid.",
+    "dlVideo": "Download the video",
+    "dlVideoP": "Save the video to my phone",
+    "dlAllV": "Download all photos",
+    "dlAllVP": "Save all photos to my phone",
+    "saveVideoP": "Your phone's share menu opens: tap Save Video and it goes into your Photos app.",
+    "saveVideoPrep": "Getting your video ready…",
+    "saveVideo": "Save the video",
+    "subFinalV": "Your edited photos and your video are ready. Download them and share with family.",
+    "shPV": "Grandparents and family can see the final photos and your video with this link. They can't download, and the link stops working when the gallery closes."
   },
   "familyLink": {
     "metaTitle": "Family photos",

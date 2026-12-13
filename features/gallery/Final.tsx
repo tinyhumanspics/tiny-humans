@@ -11,18 +11,21 @@ import { fill } from "@/lib/email/messages";
 import type { FamilyFinal, FamilyGallery } from "@/lib/gallery/types";
 import en from "@/messages/en.json";
 import Lightbox from "./Lightbox";
-import { downloadEach, downloadZip, toFiles, uniqueNames, useTouchFirst, type SaveFile } from "./save";
+import { GalleryVideo, PartSwitch, type GalleryPart } from "./VideoPart";
+import { downloadEach, downloadStraight, downloadZip, toFiles, uniqueNames, useTouchFirst, videoTypeOf, type SaveFile } from "./save";
 import styles from "./Gallery.module.css";
 
 type M = typeof en.gallery;
 const TAPES = ["yellow", "blue", "white"] as const;
 const BATCH = 10;
+/** A phone holds the whole video to open its share menu; a bigger one (a raw export) downloads straight instead. */
+const SHARE_MAX = 200_000_000;
 const dateLong = (iso: string, locale: AppLocale) => new Date(iso).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
 
 /**
  * The delivered gallery (brief 09, session 3): the cover and the owner's note, how long it's open, the happiness
  * promise, "Pay my balance" while unpaid (downloads unlock once paid), the finished photos with hearts (favorites),
- * Save to my phone / Download, Share with family. Extra photos bought later are chosen on the sneak peek page.
+ * Save to my phone / Download, Share with family. Families with a video switch between Photos and Video. Extra photos bought later are chosen on the sneak peek page.
  */
 export default function Final({
   g,
@@ -43,6 +46,7 @@ export default function Final({
   onSignOut: () => void;
   onSignedOut: () => void;
 }) {
+  const [part, setPart] = useState<GalleryPart>("photos");
   const [tab, setTab] = useState("all");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -80,7 +84,8 @@ export default function Final({
   const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}${f.marked ? "&w=1" : ""}`;
   const more = Math.max(0, g.limit - g.sent.length);
   const babyTitle = g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily;
-  const label = (k: "dlAll" | "dlSel" | "dlOne") => (phone ? m[`${k}P`] : m[k]);
+  const label = (k: "dlAll" | "dlAllV" | "dlSel" | "dlOne" | "dlVideo") => (phone ? m[`${k}P`] : m[k]);
+  const hasVideo = f.videos.length > 0;
 
   const favorite = async (pid: string) => {
     const on = !favs.has(pid);
@@ -120,15 +125,47 @@ export default function Final({
     }
   };
 
+  /** The video: phones get the share menu ("Save Video"), computers (and a very big file) a plain download. */
+  const saveVideo = async (v: FamilyFinal["videos"][number]) => {
+    if (!f.paid) return say(m.tLock);
+    setBusy(true);
+    try {
+      const { files } = (await call(`/api/gallery/${g.id}/downloads`, { method: "POST", body: JSON.stringify({ itemIds: [v.id] }) })) as { files: SaveFile[] };
+      if (phone && v.size > 0 && v.size <= SHARE_MAX) setSaving(files);
+      else {
+        downloadStraight(files[0]);
+        say(m.dlStarted);
+      }
+    } catch (e) {
+      if ((e as Error).message === "unpaid" || (e as Error).message === "signed_out") fail(e);
+      else say(m.dlFail);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const steps = m.steps.map((s, i) => ({ s, state: i === 2 ? "on" : "done" }));
   const cover = f.coverId;
+  // above the photos, under the video (so the video fits on a phone's screen)
+  const bar = (
+    <div className={styles.bar}>
+      {part === "photos" && selecting && (
+        <>
+          <span>{fill(m.picked, { n: String(selected.length) })}</span>
+          <ChalkButton variant="outline" seed={20} onClick={() => void save(selected)} disabled={busy}>{label("dlSel")}</ChalkButton>
+        </>
+      )}
+      <span className={styles.sp} />
+      <button type="button" className={styles.textLink} onClick={onSignOut}>{m.out}</button>
+    </div>
+  );
 
   return (
     <section className={cn("container", styles.page)}>
       <div className={styles.head}>
         <div>
           <h1 className={cn(styles.title, "chalk")}>{babyTitle}</h1>
-          <p className={cn(styles.lead, "chalk-soft")}>{m.subFinal}</p>
+          <p className={cn(styles.lead, "chalk-soft")}>{hasVideo ? m.subFinalV : m.subFinal}</p>
           <p className={styles.meta}>
             <span>{fill(m.metaFinal, { n: String(f.photos.length) })}</span>
             <span>{fill(m.date, { date: new Date(`${g.sessionDate}T12:00:00`).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }) })}</span>
@@ -144,10 +181,10 @@ export default function Final({
           </ol>
         </div>
         <div className={styles.actions}>
-          <ChalkButton variant="outline" seed={15} onClick={() => (setSelecting(!selecting), setSelected([]))}>{selecting ? m.done : m.select}</ChalkButton>
+          <ChalkButton variant="outline" seed={15} onClick={() => (setPart("photos"), setSelecting(!selecting), setSelected([]))}>{selecting ? m.done : m.select}</ChalkButton>
           <ChalkButton variant="outline" seed={16} onClick={() => setSharing(true)}>{m.share}</ChalkButton>
           <ChalkButton variant="solid" seed={17} className={f.paid ? undefined : styles.locked} onClick={() => void save(f.photos.map((p) => p.id))} disabled={busy}>
-            {label("dlAll")}
+            {label(hasVideo ? "dlAllV" : "dlAll")}
           </ChalkButton>
         </div>
       </div>
@@ -200,25 +237,25 @@ export default function Final({
         </ChalkBox>
       )}
 
-      <div className={styles.tabs} role="tablist">
-        {["all", ...f.sections, "favorites"].map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {t === "all" ? m.all : t === "favorites" ? `${m.favorites}${favList.length ? ` (${favList.length})` : ""}` : t}
-          </button>
-        ))}
-      </div>
-      <div className={styles.bar}>
-        {selecting && (
-          <>
-            <span>{fill(m.picked, { n: String(selected.length) })}</span>
-            <ChalkButton variant="outline" seed={20} onClick={() => void save(selected)} disabled={busy}>{label("dlSel")}</ChalkButton>
-          </>
-        )}
-        <span className={styles.sp} />
-        <button type="button" className={styles.textLink} onClick={onSignOut}>{m.out}</button>
-      </div>
+      {hasVideo && <PartSwitch part={part} photos={m.photos} video={m.video} onPick={setPart} />}
+      {part === "photos" && (
+        <div className={styles.tabs} role="tablist">
+          {["all", ...f.sections, "favorites"].map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+              {t === "all" ? m.all : t === "favorites" ? `${m.favorites}${favList.length ? ` (${favList.length})` : ""}` : t}
+            </button>
+          ))}
+        </div>
+      )}
+      {part === "photos" && bar}
 
-      {shown.length ? (
+      {part === "video" ? (
+        f.videos.map((v, i) => (
+          <GalleryVideo key={v.id} src={`/api/gallery/video/${encodeURIComponent(v.id)}?g=${g.id}`} poster={photoUrl(v.id, "web")} play={m.play} fail={m.videoFail} wait={f.marked ? m.videoWait : undefined} seed={81 + i}>
+            <ChalkButton variant="outline" seed={91 + i} className={f.paid ? undefined : styles.locked} onClick={() => void saveVideo(v)} disabled={busy}>{label("dlVideo")}</ChalkButton>
+          </GalleryVideo>
+        ))
+      ) : shown.length ? (
         <ul className={styles.wall} aria-label={m.metaTitle}>
           {shown.map((p, i) => {
             const n = i + 1;
@@ -257,6 +294,7 @@ export default function Final({
           <p>{m.noFav}</p>
         </div>
       )}
+      {part === "video" && bar}
 
       {f.review && (
         <ChalkBox className={cn(styles.msg, styles.reviewCard)} seed={55} wobble={2.4} strokeWidth={2.4}>
@@ -328,7 +366,7 @@ function ShareDialog({ g, f, m, locale, call, onChange, onClose, say }: { g: Fam
       <div role="dialog" aria-modal="true" aria-labelledby="share-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
         <ChalkBox className={styles.dlg} seed={37} wobble={2.4} strokeWidth={2.4}>
           <h2 id="share-title" className={cn(styles.boxTitle, "chalk-soft")}>{m.shH}</h2>
-          <p>{m.shP}</p>
+          <p>{f.videos.length ? m.shPV : m.shP}</p>
           {f.link ? (
             <div className={styles.shareLink}>
               <input className={styles.input} readOnly value={f.link} aria-label={m.shH} onFocus={(e) => e.target.select()} />
@@ -350,11 +388,12 @@ function ShareDialog({ g, f, m, locale, call, onChange, onClose, say }: { g: Fam
 }
 
 /**
- * Phones: the photos go to the share menu 10 at a time. Each group is fetched first, so the tap on "Save photos 1–10"
+ * Phones: the photos (or the video) go to the share menu, photos 10 at a time. Each group is fetched first, so the tap on "Save photos 1–10"
  * opens the menu at once (phones only open it straight from a tap). Without a share menu: plain downloads.
  */
 function SaveSheet({ files, m, onClose, say }: { files: SaveFile[]; m: M; onClose: () => void; say: (t: string) => void }) {
   const list = uniqueNames(files);
+  const video = list.length === 1 && videoTypeOf(list[0].name) !== null;
   const [batch, setBatch] = useState(0);
   const [got, setGot] = useState<{ batch: number; files: File[] } | null>(null);
   const ready = got?.batch === batch ? got.files : null;
@@ -401,11 +440,11 @@ function SaveSheet({ files, m, onClose, say }: { files: SaveFile[]; m: M; onClos
       <div role="dialog" aria-modal="true" aria-labelledby="save-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
         <ChalkBox className={styles.dlg} seed={63} wobble={2.4} strokeWidth={2.4}>
           <h2 id="save-title" className={cn(styles.boxTitle, "chalk-soft")}>{m.saveH}</h2>
-          <p>{m.saveP}</p>
+          <p>{video ? m.saveVideoP : m.saveP}</p>
           <div className={styles.dlgRow}>
             <ChalkButton variant="outline" seed={64} onClick={onClose}>{m.closeDlg}</ChalkButton>
             <ChalkButton variant="solid" seed={65} onClick={() => void go()} disabled={!ready}>
-              {!ready ? fill(m.savePrep, { a: String(a + 1), b: String(b) }) : list.length === 1 ? m.saveBtnOne : fill(m.saveBtn, { a: String(a + 1), b: String(b) })}
+              {video ? (ready ? m.saveVideo : m.saveVideoPrep) : !ready ? fill(m.savePrep, { a: String(a + 1), b: String(b) }) : list.length === 1 ? m.saveBtnOne : fill(m.saveBtn, { a: String(a + 1), b: String(b) })}
             </ChalkButton>
           </div>
         </ChalkBox>

@@ -56,6 +56,19 @@
 .tabs { display: flex; gap: 4px; overflow-x: auto; margin-top: 24px; padding-bottom: 4px; }
 .tabs button { flex: none; min-height: 44px; padding: 6px 12px; border: 0; border-bottom: 3px solid transparent; background: none; font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { color: var(--chalk-white); border-bottom-color: var(--sun-yellow); }
+/* a family with a video (owner, Dec 12): Photos | Video above the photos, and the video itself */
+.parts { display: flex; gap: 12px; margin-top: 28px; }
+.parts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 150px; min-height: 52px; padding: 6px 20px; border: 2.5px solid var(--chalk-dim); border-radius: 14px 10px 13px 11px; background: none; font-family: var(--font-chalk); font-size: 1.45rem; color: var(--chalk-muted); cursor: pointer; }
+.parts button[aria-selected="true"] { border-color: var(--sun-yellow); color: var(--sun-yellow); }
+.parts button svg path,
+.play svg path { fill: currentColor; }
+@media (max-width: 560px) { .parts button { flex: 1; min-width: 0; } }
+.video { display: grid; justify-items: center; gap: 16px; margin: 20px 0 8px; }
+.videoFrame { width: fit-content; max-width: 100%; }
+/* upright or wide, the whole video fits on the screen */
+.screen { display: block; width: auto; height: auto; max-width: 100%; max-height: 66svh; min-width: min(100%, 260px); min-height: 150px; border-radius: 3px 5px 4px 3px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); -webkit-touch-callout: none; }
+.play { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 92px; height: 92px; padding: 0 0 0 6px; border: 3px solid var(--chalk-white); border-radius: 99px; background: color-mix(in srgb, var(--chalkboard-dark) 78%, transparent); color: var(--sun-yellow); cursor: pointer; }
+.videoWait { margin: 0; max-width: 40ch; text-align: center; font-size: 1.15rem; color: var(--chalk-white); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 6px; }
 .sp { flex: 1; }
 .wall { columns: 3 260px; column-gap: 22px; margin: 0; padding: 10px 0 0; list-style: none; }

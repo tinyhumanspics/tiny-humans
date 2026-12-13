@@ -22,6 +22,8 @@ export function contentSecurityPolicy({ dev = false, preview = false } = {}): st
     // the client gallery (brief 09) saves finished photos straight from OneDrive for Business's short-lived download
     // addresses (<tenant>-my.sharepoint.com)
     ["connect-src", ["'self'", "https://www.facebook.com", "https://connect.facebook.net", "https://*.sharepoint.com", ...vercelLive]],
+    // ...and plays their finished video from there too (owner, Dec 12)
+    ["media-src", ["'self'", "https://*.sharepoint.com"]],
     // /admin → Shoots plays pasted inspo videos in each app's own player (lib/shoots/players.ts PLAYER_ORIGINS)
     ["frame-src", ["'self'", "https://www.youtube-nocookie.com", "https://www.instagram.com", "https://www.tiktok.com", "https://player.vimeo.com", ...vercelLive]],
     ["object-src", ["'none'"]],

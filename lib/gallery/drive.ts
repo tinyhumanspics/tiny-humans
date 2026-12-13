@@ -13,6 +13,8 @@ export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
 export const PEEK_FOLDER = "Sneak peek";
 export const FINAL_FOLDER = "Finished pictures";
 export const PICKS_FOLDER = "Their picks";
+/** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
+export const VIDEO_FOLDER = "Finalized video";
 const SCOPE = "gallery.drive";
 
 export interface DriveFolder {
@@ -28,6 +30,7 @@ interface RawItem {
   webUrl?: string;
   folder?: { childCount?: number };
   file?: { mimeType?: string };
+  size?: number;
   parentReference?: { id?: string; driveId?: string };
 }
 
@@ -73,6 +76,11 @@ async function ensureFolder(parentId: string | "root", name: string): Promise<Ra
 /** "Their picks" inside the family's folder (made the first time a family sends picks). */
 export async function ensurePicksFolder(clientFolderId: string): Promise<DriveFolder> {
   return toFolder(await ensureFolder(clientFolderId, PICKS_FOLDER));
+}
+
+/** "Finalized video" inside the folder of a family who gets a video. */
+export async function ensureVideoFolder(clientFolderId: string): Promise<DriveFolder> {
+  return toFolder(await ensureFolder(clientFolderId, VIDEO_FOLDER));
 }
 
 let clientsId: string | null = null;
@@ -149,7 +157,7 @@ export async function getFolder(id: string): Promise<DriveFolder | null> {
 
 async function children(folderId: string): Promise<RawItem[]> {
   const out: RawItem[] = [];
-  let next: string | undefined = `${drive()}/items/${encodeURIComponent(folderId)}/children?$select=id,name,webUrl,folder,file,parentReference&$top=999`;
+  let next: string | undefined = `${drive()}/items/${encodeURIComponent(folderId)}/children?$select=id,name,size,webUrl,folder,file,parentReference&$top=999`;
   for (let page = 0; next && page < 20; page++) {
     const res: { value: RawItem[]; "@odata.nextLink"?: string } = await graphFetch(next, { scope: SCOPE });
     out.push(...res.value);
@@ -193,7 +201,22 @@ export async function listPhotos(folderId: string): Promise<DrivePhoto[]> {
   return [...top, ...inSubs.flat()];
 }
 
-/** OneDrive's own resized copy of a photo: "large" (800 px long side, for the wall) or "c1600x1600" (full screen). */
+export interface DriveVideo {
+  id: string;
+  name: string;
+  /** In bytes (0 = OneDrive didn't say). */
+  size: number;
+}
+
+const VIDEO_EXT = /\.(mp4|m4v|mov|webm)$/i;
+const isVideo = (i: RawItem) => Boolean(i.file) && (i.file?.mimeType?.startsWith("video/") || VIDEO_EXT.test(i.name));
+
+/** The edited videos in a family's "Finalized video" folder, A to Z (almost always one). */
+export async function listVideos(folderId: string): Promise<DriveVideo[]> {
+  return (await children(folderId)).filter(isVideo).sort(byName).map((i) => ({ id: i.id, name: i.name, size: i.size ?? 0 }));
+}
+
+/** OneDrive's own resized copy of a photo (or a still from a video): "large" (800 px long side, for the wall) or "c1600x1600" (full screen). */
 export async function thumbnailBytes(itemId: string, size: "medium" | "large" | "c1600x1600"): Promise<Buffer> {
   const res = await graphFetch<{ value: Record<string, { url?: string }>[] }>(`${drive()}/items/${encodeURIComponent(itemId)}/thumbnails?select=${size}`, { scope: SCOPE });
   const url = res.value?.[0]?.[size]?.url;
@@ -209,8 +232,8 @@ export async function thumbnailBytes(itemId: string, size: "medium" | "large" | 
 }
 
 /**
- * A finished photo's full-size file: OneDrive's short-lived, pre-authenticated download address (a browser can fetch it
- * directly, no sign-in, for about an hour). Only for families who paid, only their own finished photos.
+ * A finished photo's or video's full-size file: OneDrive's short-lived, pre-authenticated download address (a browser can
+ * fetch or play it directly, no sign-in, for about an hour). Only a family's own finished files; see downloadsFor().
  */
 export async function downloadUrl(itemId: string): Promise<{ name: string; url: string }> {
   const item = await graphFetch<RawItem & { "@microsoft.graph.downloadUrl"?: string }>(`${drive()}/items/${encodeURIComponent(itemId)}?select=id,name,@microsoft.graph.downloadUrl`, { scope: SCOPE });

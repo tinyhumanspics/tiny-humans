@@ -8,12 +8,13 @@ import { fill } from "@/lib/email/messages";
 import type { FamilyLinkView } from "@/lib/gallery/types";
 import en from "@/messages/en.json";
 import Lightbox from "./Lightbox";
+import { GalleryVideo, PartSwitch, type GalleryPart } from "./VideoPart";
 import styles from "./Gallery.module.css";
 
 const TAPES = ["yellow", "blue", "white"] as const;
 
 /**
- * The family link (brief 09, session 3): grandparents and family see the finished photos, view only. No sign-in, no
+ * The family link (brief 09, session 3): grandparents and family see the finished photos (and the video), view only. No sign-in, no
  * downloads, no long-press save; the link stops when the family turns it off or the gallery closes.
  */
 export default function FamilyLink({
@@ -27,8 +28,9 @@ export default function FamilyLink({
   token: string;
   locale: AppLocale;
   m: typeof en.familyLink;
-  lb: { back: string; prev: string; next: string; openPhoto: string; noteFrom: string };
+  lb: { back: string; prev: string; next: string; openPhoto: string; noteFrom: string; photos: string; video: string; play: string; videoFail: string };
 }) {
+  const [part, setPart] = useState<GalleryPart>("photos");
   const [tab, setTab] = useState("all");
   const [open, setOpen] = useState<number | null>(null);
   if (view.state !== "ok") {
@@ -61,7 +63,10 @@ export default function FamilyLink({
           <p className={styles.from}>{lb.noteFrom}</p>
         </ChalkBox>
       )}
-      {view.sections.length > 0 && (
+      {view.videos.length > 0 && <PartSwitch part={part} photos={lb.photos} video={lb.video} onPick={setPart} />}
+      {part === "video" &&
+        view.videos.map((id, i) => <GalleryVideo key={id} src={`/api/gallery/video/${encodeURIComponent(id)}?t=${encodeURIComponent(token)}`} poster={src(id, "web")} play={lb.play} fail={lb.videoFail} seed={81 + i} />)}
+      {part === "photos" && view.sections.length > 0 && (
         <div className={styles.tabs} role="tablist">
           {["all", ...view.sections].map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -70,7 +75,7 @@ export default function FamilyLink({
           ))}
         </div>
       )}
-      <ul className={styles.wall} aria-label={m.metaTitle}>
+      {part === "photos" && <ul className={styles.wall} aria-label={m.metaTitle}>
         {shown.map((p, i) => (
           <li key={p.id} className={styles.tile}>
             <ChalkBox className={styles.frame} seed={100 + i} wobble={2.4} strokeWidth={2.4}>
@@ -82,7 +87,7 @@ export default function FamilyLink({
             </ChalkBox>
           </li>
         ))}
-      </ul>
+      </ul>}
       {open !== null && shown[open] && (
         <Lightbox
           label={fill(lb.openPhoto, { n: String(open + 1) })}

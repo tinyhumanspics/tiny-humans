@@ -7,13 +7,13 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
   dashboard For/During month, Coming up, Slots, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
   Release v3: BTS (no faces), Yes/No each, signed before we leave; Terms + Privacy promise it.
-  Pricing: Quick changes. Edits in 3–5 days. Bundle cards: same height. Leads: View details (?lead=&tab=);
-  "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed (keep it).
+  Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
+  "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
 - Reviews slider (home, /es, ad page): 2/slide, 6 newest.
 - /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
-- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`, 2-line review. Top photo 3:2.
+- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: bundle radio rows, 2-column times, screen 2 a form; Ages ≤ 1 year.
 - /book calendar: Outlook slow/down → saved copy (0058); none → Try again + alert.
@@ -26,7 +26,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
   "Send the gallery email again" in Deliver (EN/ES).
-- Next (owner): live test with a test family; Dec 13 = first real family (its folder comes from the daily check).
+- Video (0059): Tiny Life (not the add-on) gets "Finalized video"; /gallery: Photos | Video, plays once paid.
+- Next (owner): live test with a test family; Dec 13 = first real family.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.

@@ -1421,7 +1421,21 @@
     "linkMade": "Enlace listo. Cópialo y envíaselo a tu familia.",
     "linkOff": "El enlace está desactivado. Puedes crear uno nuevo cuando quieras.",
     "linkIsOff": "El enlace está desactivado.",
-    "closeDlg": "Cerrar"
+    "closeDlg": "Cerrar",
+    "photos": "Fotos",
+    "video": "Video",
+    "play": "Ver el video",
+    "videoFail": "El video no cargó. Inténtalo de nuevo.",
+    "videoWait": "Tu video se abre en cuanto pagues tu saldo.",
+    "dlVideo": "Descargar el video",
+    "dlVideoP": "Guardar el video en mi teléfono",
+    "dlAllV": "Descargar todas las fotos",
+    "dlAllVP": "Guardar todas las fotos en mi teléfono",
+    "saveVideoP": "Se abre el menú de compartir de tu teléfono: toca Guardar video y va a tu app de Fotos.",
+    "saveVideoPrep": "Preparando tu video…",
+    "saveVideo": "Guardar el video",
+    "subFinalV": "Tus fotos editadas y tu video ya están listos. Descárgalos y compártelos con la familia.",
+    "shPV": "Los abuelos y la familia pueden ver las fotos finales y tu video con este enlace. No pueden descargarlos y el enlace deja de funcionar cuando cierra la galería."
   },
   "familyLink": {
     "metaTitle": "Fotos de la familia",

@@ -17,6 +17,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   picks: [],
   picksFolder: null,
   final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
+  video: null,
   balance: { dueCents: 14900, paid: false },
   ...over,
 });
@@ -383,4 +384,36 @@ test("a family whose sneak peek went out on Pixieset: Deliver on the new site in
     { reference: lead.reference, action: "final-only", on: true },
     { reference: lead.reference, action: "deliver", email: false, cover: "F1", note: "" },
   ]);
+});
+
+// Tiny Life at Home (owner, Dec 12): "Finalized video" in their folder, and what's in it on "3 · Deliver".
+test("a family with a video: the folder is listed, and Deliver says if the video is in", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const webUrl = "https://onedrive.example/Baby%20Mateo/Finalized%20video";
+  const final = { ...gallery().final, count: 2, photos: [{ id: "E1", name: "E1.jpg" }, { id: "E2", name: "E2.jpg" }] };
+  let video: AdminGalleryView["video"] = { webUrl, files: [] };
+  await signedInAdmin(page);
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: list }));
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 36, gallery({ stage: "editing", final, video })) } }));
+  const open = async () => {
+    await page.goto("/admin/leads");
+    await page.getByRole("button", { name: "View details" }).click();
+  };
+  await open();
+  await expect(page.getByRole("list", { name: "Folders inside Baby Mateo" })).toContainText("Finalized video");
+  await expect(page.getByText("Video: Clients/Baby Mateo/Finalized video · no video yet")).toBeVisible();
+  await expect(page.getByText("Their video isn't in yet. You can still deliver.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the video folder" })).toHaveAttribute("href", webUrl);
+  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toBeEnabled();
+
+  video = { webUrl, files: [{ name: "Mateo.mov", mp4: false }] };
+  await open();
+  await expect(page.getByText("Video: Clients/Baby Mateo/Finalized video · 1 video found")).toBeVisible();
+  await expect(page.getByText("Mateo.mov may not play on every phone. Export it as MP4 (H.264) and replace it.")).toBeVisible();
+
+  // every other bundle: nothing about a video
+  video = null;
+  await open();
+  await expect(page.getByText("Folder: Clients/Baby Mateo/Finished pictures", { exact: false })).toBeVisible();
+  await expect(page.getByText("Finalized video", { exact: false })).toHaveCount(0);
 });

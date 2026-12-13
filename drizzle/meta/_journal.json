@@ -414,6 +414,13 @@
       "when": 1797085289177,
       "tag": "0058_calendar_copy",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797136234755,
+      "tag": "0059_gallery_video",
+      "breakpoints": true
     }
   ]
 }

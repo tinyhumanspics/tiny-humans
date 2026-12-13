@@ -18,7 +18,7 @@ import { getExtrasSettings } from "@/lib/photo-extras/server";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { emailHashOf, newCode } from "./auth";
-import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, type DrivePhoto } from "./drive";
+import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, listVideos, type DrivePhoto, type DriveVideo } from "./drive";
 import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { pendingExtras, pickLimit, stillToChoose, type PickLimit } from "./limit";
@@ -86,24 +86,43 @@ export async function limitFor(b: Booking, g: GalleryRow): Promise<PickLimit> {
   return pickLimit({ ownerNumber: g.pickLimit, bundleLabel: photosLabelOf(b, terms[0]), extrasBought: bought.extras, fullBought: bought.full });
 }
 
-/** The sneak peek photos, read from OneDrive at most once a minute per gallery (each photo request checks this list). */
-const photoCache = new Map<string, { at: number; photos: DrivePhoto[] }>();
-async function cached(key: string, folderId: string | null): Promise<DrivePhoto[]> {
-  if (!folderId) return [];
-  const hit = photoCache.get(key);
-  if (hit && Date.now() - hit.at < 60_000) return hit.photos;
-  const photos = await listPhotos(folderId);
-  photoCache.set(key, { at: Date.now(), photos });
-  return photos;
+/** A folder's files, read from OneDrive at most once a minute per gallery (each photo request checks this list). */
+function folderCache<T>(read: (folderId: string) => Promise<T[]>) {
+  const seen = new Map<string, { at: number; files: T[] }>();
+  return {
+    forget: (key: string) => seen.delete(key),
+    async get(key: string, folderId: string | null): Promise<T[]> {
+      if (!folderId) return [];
+      const hit = seen.get(key);
+      if (hit && Date.now() - hit.at < 60_000) return hit.files;
+      const files = await read(folderId);
+      seen.set(key, { at: Date.now(), files });
+      return files;
+    },
+  };
 }
-export const peekPhotos = (g: GalleryRow) => cached(`${g.id}:peek`, g.peekFolderId);
+const photoCache = folderCache(listPhotos);
+const videoCache = folderCache(listVideos);
+/** The sneak peek photos. */
+export const peekPhotos = (g: GalleryRow) => photoCache.get(`${g.id}:peek`, g.peekFolderId);
 /** The owner just changed something (delivered, saved): read the folders again on the next request. */
 export function forgetPhotos(galleryId: string): void {
-  photoCache.delete(`${galleryId}:peek`);
-  photoCache.delete(`${galleryId}:final`);
+  photoCache.forget(`${galleryId}:peek`);
+  photoCache.forget(`${galleryId}:final`);
+  videoCache.forget(galleryId);
 }
 /** The edited photos: the family's OneDrive "Finished pictures" folder (and its subfolders), as the owner exports them. */
-export const finalPhotos = (g: GalleryRow) => cached(`${g.id}:final`, g.finalFolderId);
+export const finalPhotos = (g: GalleryRow) => photoCache.get(`${g.id}:final`, g.finalFolderId);
+/** The edited video: "Finalized video" (owner, Dec 12). A problem with it never keeps the family from their photos. */
+async function finalVideos(g: GalleryRow): Promise<DriveVideo[]> {
+  try {
+    return await videoCache.get(g.id, g.videoFolderId);
+  } catch (err) {
+    log.error("gallery", "Couldn't read the video folder", { error: err as Error });
+    await reportFailure("onedrive", `A family's video didn't load in their gallery: ${driveProblem(err)}`, { severity: "error" });
+    return [];
+  }
+}
 
 const delivered = (g: GalleryRow) => g.stage === "final" || g.stage === "closed";
 
@@ -144,8 +163,9 @@ async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | nu
 
 /** The delivered gallery: finished photos, the cover and note, open until, paid or not, favorites, the family link. */
 async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale): Promise<FamilyFinal> {
-  const [photos, paid, favs, extras, reviewed] = await Promise.all([
+  const [photos, videos, paid, favs, extras, reviewed] = await Promise.all([
     finalPhotos(g),
+    finalVideos(g),
     paidUp(b),
     getDb().select({ itemId: galleryFavorites.itemId }).from(galleryFavorites).where(eq(galleryFavorites.galleryId, g.id)),
     getExtrasSettings(),
@@ -155,6 +175,7 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
   return {
     photos: photos.map((p) => ({ id: p.id, section: p.section })),
     sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
+    videos: videos.map((v) => ({ id: v.id, size: v.size })),
     coverId: photos.some((p) => p.id === g.coverItemId) ? g.coverItemId : (photos[0]?.id ?? null),
     note: g.note,
     closesAt: g.closesAt?.toISOString() ?? null,
@@ -237,7 +258,7 @@ export async function familyLinkView(token: string, now = new Date()): Promise<F
   const hit = await linkHit(token, now);
   if ("state" in hit) return hit;
   const { g, b } = hit;
-  const [photos, marked] = await Promise.all([finalPhotos(g), markFinal(g, b, false)]);
+  const [photos, videos, marked] = await Promise.all([finalPhotos(g), finalVideos(g), markFinal(g, b, false)]);
   const last = b.parentName.trim().split(/\s+/);
   return {
     state: "ok",
@@ -249,23 +270,58 @@ export async function familyLinkView(token: string, now = new Date()): Promise<F
     marked,
     photos: photos.map((p) => ({ id: p.id, section: p.section })),
     sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
+    videos: marked ? [] : videos.map((v) => v.id),
   };
 }
+
+/** Is this one of their finished files (an edited photo, or the video: its still picture)? */
+const isFinal = async (g: GalleryRow, itemId: string) => (await finalPhotos(g)).some((p) => p.id === itemId) || (await finalVideos(g)).some((v) => v.id === itemId);
 
 /** A photo on the family link: only that gallery's finished photos, while the link works. Marked while unpaid. */
 export async function linkPhoto(token: string, itemId: string, asked: boolean): Promise<{ watermark: boolean }> {
   const hit = await linkHit(token, new Date());
-  if ("state" in hit || !(await finalPhotos(hit.g)).some((p) => p.id === itemId)) throw new GalleryError("photo");
+  if ("state" in hit || !(await isFinal(hit.g, itemId))) throw new GalleryError("photo");
   return { watermark: await markFinal(hit.g, hit.b, asked) };
 }
 
-/** Full-size files to save (one, selected or all): paid families only, their own finished photos only. */
+/** A player asks for its video piece by piece: OneDrive's address (good for about an hour) is kept for 10 minutes. */
+const playCache = new Map<string, { at: number; url: string }>();
+
+/**
+ * Where their finished video plays from. A video can't carry the logo like the photos do, so while the photos are marked
+ * (not paid yet, and the owner's "Watermark until they pay" is on) it doesn't open.
+ */
+async function playFrom(g: GalleryRow, b: Booking, itemId: string): Promise<string> {
+  if (!(await finalVideos(g)).some((v) => v.id === itemId)) throw new GalleryError("photo");
+  if (await markFinal(g, b, false)) throw new GalleryError("unpaid");
+  const hit = playCache.get(itemId);
+  if (hit && Date.now() - hit.at < 600_000) return hit.url;
+  const { url } = await downloadUrl(itemId);
+  playCache.set(itemId, { at: Date.now(), url });
+  return url;
+}
+
+/** The signed-in family's video. */
+export async function familyVideo(emailHash: string, galleryId: string, itemId: string): Promise<string> {
+  const { g, b } = await owned(emailHash, galleryId);
+  if (g.stage !== "final") throw new GalleryError("closed");
+  return playFrom(g, b, itemId);
+}
+
+/** The video on the family link, while the link works. */
+export async function linkVideo(token: string, itemId: string): Promise<string> {
+  const hit = await linkHit(token, new Date());
+  if ("state" in hit) throw new GalleryError("photo");
+  return playFrom(hit.g, hit.b, itemId);
+}
+
+/** Full-size files to save (one, selected or all, or the video): paid families only, their own finished files only. */
 export async function downloadsFor(emailHash: string, galleryId: string, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
   const { g, b } = await owned(emailHash, galleryId);
   if (g.stage !== "final") throw new GalleryError("closed");
   if (!(await paidUp(b))) throw new GalleryError("unpaid");
-  const photos = await finalPhotos(g);
-  const wanted = photos.filter((p) => itemIds.includes(p.id)).slice(0, 200);
+  const files = [...(await finalPhotos(g)), ...(await finalVideos(g))];
+  const wanted = files.filter((p) => itemIds.includes(p.id)).slice(0, 200);
   if (!wanted.length) throw new GalleryError("photo");
   return Promise.all(wanted.map(async (p) => ({ id: p.id, ...(await downloadUrl(p.id)) })));
 }
@@ -362,12 +418,13 @@ export async function afterPicks(galleryId: string, b: Booking, itemIds: string[
 
 /**
  * For a photo request: is this item one of this family's photos, and how is it marked? Sneak peek: the logo +
- * "SNEAK PEEK" (the gallery's switch). Finished: the logo alone while unpaid (see markFinal). None once closed.
+ * "SNEAK PEEK" (the gallery's switch). Finished (and the video's still picture): the logo alone while unpaid (see
+ * markFinal). None once closed.
  */
 export async function familyPhoto(emailHash: string, galleryId: string, itemId: string, asked: boolean): Promise<{ watermark: boolean; final: boolean }> {
   const { g, b } = await owned(emailHash, galleryId);
   if (g.stage === "closed") throw new GalleryError("closed");
-  if (delivered(g) && (await finalPhotos(g)).some((p) => p.id === itemId)) return { watermark: await markFinal(g, b, asked), final: true };
+  if (delivered(g) && (await isFinal(g, itemId))) return { watermark: await markFinal(g, b, asked), final: true };
   if (!(await peekPhotos(g)).some((p) => p.id === itemId)) throw new GalleryError("photo");
   return { watermark: g.watermark, final: false };
 }

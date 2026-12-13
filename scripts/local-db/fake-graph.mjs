@@ -6,6 +6,7 @@
 // OneDrive (brief 09): folders and files in memory. GET /_drive lists every path; POST /_drive/files
 // {"folder": "Tiny Humans/Clients/Baby David", "count": 36} adds sample photos (making the folders); touch
 // scripts/local-db/.drive-denied to answer like OneDrive without the Files.ReadWrite.All permission (403).
+// {"folder": ".../Finalized video", "video": "/path/on/this/mac/movie.mp4"} adds that video (it plays and skips ahead).
 // Photo thumbnails are the site's own sample pictures (public/portfolio/*.jpg), picked by item id.
 import http from "node:http";
 import fs from "node:fs";
@@ -39,7 +40,7 @@ const asJson = (i) => ({
   name: i.name,
   webUrl: `https://onedrive.local/${encodeURI(pathOf(i))}`,
   parentReference: { id: i.parentId },
-  ...(i.folder ? { folder: { childCount: kids(i.id).length } } : { file: { mimeType: i.mimeType } }),
+  ...(i.folder ? { folder: { childCount: kids(i.id).length } } : { file: { mimeType: i.mimeType }, size: i.local ? fs.statSync(i.local).size : 2_000_000 }),
 });
 const addItem = (parentId, name, folder, mimeType) => {
   const i = { id: randomUUID().replace(/-/g, "").toUpperCase(), name, parentId, folder, mimeType };
@@ -116,17 +117,29 @@ http
     if (url.pathname === "/_events") return send(res, 200, [...events.values()]);
     if (url.pathname.startsWith("/_file/")) {
       const it = items.get(url.pathname.slice(7));
+      if (it?.local) {
+        // a video, in pieces (Range), like OneDrive's download address
+        const size = fs.statSync(it.local).size;
+        const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+        const from = range ? Number(range[1]) : 0;
+        const to = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        res.writeHead(range ? 206 : 200, { "content-type": it.mimeType, "accept-ranges": "bytes", "content-length": to - from + 1, ...(range ? { "content-range": `bytes ${from}-${to}/${size}` } : {}), "access-control-allow-origin": "*", "content-disposition": `attachment; filename="${it.name}"` });
+        return fs.createReadStream(it.local, { start: from, end: to }).pipe(res);
+      }
       res.writeHead(200, { "content-type": "image/jpeg", "access-control-allow-origin": "*", "content-disposition": `attachment; filename="${it?.name ?? "photo.jpg"}"` });
       return res.end(fs.readFileSync(sampleFor(url.pathname.slice(7))));
     }
     if (url.pathname.startsWith("/_thumb/")) {
       res.writeHead(200, { "content-type": "image/jpeg" });
-      return res.end(fs.readFileSync(sampleFor(url.pathname.slice(8))));
+      // a video's still: the picture next to it with the same name (movie.mp4 → movie.jpg), when there is one
+      const still = items.get(url.pathname.slice(8))?.local?.replace(/\.\w+$/, ".jpg");
+      return res.end(fs.readFileSync(still && fs.existsSync(still) ? still : sampleFor(url.pathname.slice(8))));
     }
     if (url.pathname === "/_drive" && req.method === "GET") return send(res, 200, [...items.values()].filter((i) => i.id !== "root").map((i) => `${pathOf(i)}${i.folder ? "/" : ""}`).sort());
     if (url.pathname === "/_drive/files" && req.method === "POST") {
       const b = JSON.parse(body || "{}");
       const folder = ensurePath(String(b.folder ?? ""));
+      if (b.video) addItem(folder.id, path.basename(b.video), false, /\.mov$/i.test(b.video) ? "video/quicktime" : "video/mp4").local = b.video;
       const n = Math.min(500, Number(b.count) || 0);
       for (let k = 1; k <= n; k++) addItem(folder.id, `IMG_${String(4000 + k).padStart(4, "0")}.jpg`, false, "image/jpeg");
       return send(res, 201, asJson(folder));

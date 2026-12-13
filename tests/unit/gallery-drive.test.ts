@@ -104,6 +104,25 @@ describe("OneDrive client folders", () => {
     expect((await listClientFolders()).map((x) => x.name)).toEqual(["Baby Ana", "Baby David"]);
   });
 
+  test("Finalized video (owner, Dec 12): made once, only when asked; lists the videos in it, never photos or notes", async () => {
+    const { createClientFolders, ensureVideoFolder, listPhotos, listVideos } = await import("@/lib/gallery/drive");
+    const f = await createClientFolders("Baby Luna");
+    const inside = () => [...items.values()].filter((i) => i.parentId === f.client.id).map((i) => i.name);
+    expect(inside()).toEqual(["Sneak peek", "Finished pictures"]);
+    const video = await ensureVideoFolder(f.client.id);
+    expect(pathOf(video.id)).toBe("Tiny Humans/Clients/Baby Luna/Finalized video");
+    expect((await ensureVideoFolder(f.client.id)).id).toBe(video.id);
+    add("Luna 2.MOV", video.id, "application/octet-stream");
+    add("Luna 1.mp4", video.id, "video/mp4");
+    add("cover.jpg", video.id, "image/jpeg");
+    add("notes.txt", video.id, "text/plain");
+    expect((await listVideos(video.id)).map((v) => v.name)).toEqual(["Luna 1.mp4", "Luna 2.MOV"]);
+    // a video dropped with the photos isn't a photo
+    add("IMG_1.jpg", f.final.id, "image/jpeg");
+    add("clip.mp4", f.final.id, "video/mp4");
+    expect((await listPhotos(f.final.id)).map((p) => p.name)).toEqual(["IMG_1.jpg"]);
+  });
+
   test("counts photos (and photos in section folders), not other files", async () => {
     const peek = add("Sneak peek", "root");
     for (let i = 0; i < 3; i++) add(`IMG_${i}.jpg`, peek, "image/jpeg");

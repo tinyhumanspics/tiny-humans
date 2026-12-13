@@ -3,6 +3,25 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 12, 2026: the finished video in the client gallery (Photos | Video)
+
+| Key | English | Spanish |
+|---|---|---|
+| `gallery.photos` | Photos | Fotos |
+| `gallery.video` | Video | Video |
+| `gallery.play` | Play the video | Ver el video |
+| `gallery.videoFail` | The video didn't load. Please try again. | El video no cargó. Inténtalo de nuevo. |
+| `gallery.videoWait` | Your video opens as soon as your balance is paid. | Tu video se abre en cuanto pagues tu saldo. |
+| `gallery.dlVideo` | Download the video | Descargar el video |
+| `gallery.dlVideoP` | Save the video to my phone | Guardar el video en mi teléfono |
+| `gallery.dlAllV` | Download all photos | Descargar todas las fotos |
+| `gallery.dlAllVP` | Save all photos to my phone | Guardar todas las fotos en mi teléfono |
+| `gallery.saveVideoP` | Your phone's share menu opens: tap Save Video and it goes into your Photos app. | Se abre el menú de compartir de tu teléfono: toca Guardar video y va a tu app de Fotos. |
+| `gallery.saveVideoPrep` | Getting your video ready… | Preparando tu video… |
+| `gallery.saveVideo` | Save the video | Guardar el video |
+| `gallery.subFinalV` | Your edited photos and your video are ready. Download them and share with family. | Tus fotos editadas y tu video ya están listos. Descárgalos y compártelos con la familia. |
+| `gallery.shPV` | Grandparents and family can see the final photos and your video with this link. They can't download, and the link stops working when the gallery closes. | Los abuelos y la familia pueden ver las fotos finales y tu video con este enlace. No pueden descargarlos y el enlace deja de funcionar cuando cierra la galería. |
+
 ## Owner, Dec 4, 2026: client gallery (brief 09, session 4): the closed gallery, the review card, "closes in 7 days", the Terms promise
 
 | Key | English | Spanish |

@@ -121,6 +121,7 @@ test("one email with two galleries picks one; Sign out goes back to the email bo
 const final: NonNullable<FamilyGallery["final"]> = {
   photos: [{ id: "E1", section: null }, { id: "E2", section: null }, { id: "E3", section: "Family" }],
   sections: ["Family"],
+  videos: [],
   coverId: "E2",
   note: "Mateo slept through the whole session. Enjoy!",
   closesAt: "2027-03-04T17:00:00.000Z",
@@ -134,9 +135,9 @@ const final: NonNullable<FamilyGallery["final"]> = {
   review: { url: "/review?b=TH-20261203-5925&s=signature", done: false },
 };
 
-async function deliveredServer(page: Page, paid: boolean) {
+async function deliveredServer(page: Page, paid: boolean, videos: typeof final.videos = []) {
   const state = { favorites: [] as string[], link: null as string | null, downloads: [] as string[][] };
-  const delivered = () => ({ ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
+  const delivered = () => ({ ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, videos, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "final" }] } }));
   await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: delivered() } }));
@@ -154,9 +155,10 @@ async function deliveredServer(page: Page, paid: boolean) {
     const { itemIds } = route.request().postDataJSON() as { itemIds: string[] };
     state.downloads.push(itemIds);
     if (!paid) return route.fulfill({ status: 402, json: { error: "unpaid" } });
-    return route.fulfill({ json: { files: itemIds.map((id) => ({ id, name: `Mateo-${id}.jpg`, url: `/__file/${id}.jpg` })) } });
+    return route.fulfill({ json: { files: itemIds.map((id) => (id.startsWith("V") ? { id, name: "Mateo.mp4", url: "/__video/Mateo.mp4" } : { id, name: `Mateo-${id}.jpg`, url: `/__file/${id}.jpg` })) } });
   });
   await page.route("**/__file/*", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  await page.route("**/__video/*", (route) => route.fulfill({ body: "video", contentType: "video/mp4", headers: { "content-disposition": 'attachment; filename="Mateo.mp4"' } }));
   return state;
 }
 
@@ -251,6 +253,66 @@ test("delivered and paid: computers download one photo or a zip of the selected;
   expect(server.downloads).toEqual([["E1"], ["E2", "E3"]]);
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("2 selected")).toHaveCount(0);
+});
+
+// Tiny Life at Home (owner, Dec 12): the finished gallery has Photos, then a Video section.
+test("a family with a video: Photos and Video; the tap plays it from its own address, and it can be saved", async ({ page }, testInfo) => {
+  const phone = testInfo.project.name !== "desktop-chrome";
+  const server = await deliveredServer(page, true, [{ id: "V1", size: 40_000_000 }]);
+  const asked: string[] = [];
+  await page.route("**/api/gallery/video/**", (route) => (asked.push(new URL(route.request().url()).pathname), route.fulfill({ status: 500, json: { error: "generic" } })));
+  await page.goto("/gallery");
+  await expect(page.getByText("Your edited photos and your video are ready. Download them and share with family.")).toBeVisible();
+  await expect(page.getByRole("button", { name: phone ? "Save all photos to my phone" : "Download all photos" })).toBeVisible();
+  // photos first
+  await expect(page.getByRole("tab", { name: "Photos", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("list", { name: "Your photos" }).getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("tab", { name: "Video", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Your photos" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Favorites" })).toHaveCount(0);
+  await expect(page.locator("video")).toHaveAttribute("poster", `/api/gallery/photo/V1?g=${item.id}&size=web&l=en`);
+  // nothing of the video is asked for until the tap; one that can't load says so, and the button is back to try again
+  expect(asked).toEqual([]);
+  await page.getByRole("button", { name: "Play the video" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "The video didn't load. Please try again." })).toBeVisible();
+  expect(new Set(asked)).toEqual(new Set(["/api/gallery/video/V1"]));
+  await expect(page.getByRole("button", { name: "Play the video" })).toBeVisible();
+
+  if (phone) {
+    await page.getByRole("button", { name: "Save the video to my phone" }).click();
+    const sheet = page.getByRole("dialog", { name: "Save to your phone" });
+    await expect(sheet.getByText("tap Save Video", { exact: false })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Save the video" })).toBeEnabled();
+    await sheet.getByRole("button", { name: "Close" }).click();
+  } else {
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download the video" }).click();
+    expect((await file).suggestedFilename()).toBe("Mateo.mp4");
+  }
+  expect(server.downloads).toEqual([["V1"]]);
+  await page.getByRole("tab", { name: "Photos", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Your photos" }).getByRole("listitem")).toHaveCount(3);
+});
+
+test("not paid yet: the video shows its still with the logo and opens once they pay; no video, no switch", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "android-chrome", "Two browsers cover it");
+  const server = await deliveredServer(page, false, [{ id: "V1", size: 40_000_000 }]);
+  await page.goto("/gallery");
+  await page.getByRole("tab", { name: "Video", exact: true }).click();
+  await expect(page.getByText("Your video opens as soon as your balance is paid.")).toBeVisible();
+  await expect(page.locator('img[src*="/api/gallery/photo/V1"]')).toHaveAttribute("src", /&w=1$/);
+  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Play the video" })).toHaveCount(0);
+  await page.getByRole("button", { name: /(Save|Download) the video/ }).click();
+  await expect(page.getByText("Downloads unlock once your balance is paid.")).toBeVisible();
+  expect(server.downloads).toEqual([]);
+
+  // every other bundle: the page as it was
+  await page.unrouteAll();
+  await deliveredServer(page, true);
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Video", exact: true })).toHaveCount(0);
 });
 
 test("phones: Save to my phone on a full-screen photo opens Save this photo on top of it (owner, Dec 4)", async ({ page }, testInfo) => {

@@ -13,7 +13,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const g = en.gallery;
   return (
     <main id="top">
-      <FamilyLink view={view} token={token} locale="en" m={en.familyLink} lb={{ back: g.back, prev: g.prev, next: g.next, openPhoto: g.openPhoto, noteFrom: g.noteFrom }} />
+      <FamilyLink view={view} token={token} locale="en" m={en.familyLink} lb={{ back: g.back, prev: g.prev, next: g.next, openPhoto: g.openPhoto, noteFrom: g.noteFrom, photos: g.photos, video: g.video, play: g.play, videoFail: g.videoFail }} />
     </main>
   );
 }

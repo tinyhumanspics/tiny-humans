@@ -6,6 +6,7 @@ import { bookingBabies, bookings, galleries, gallerySettings, type Booking, type
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
+import { isLifestyle } from "@/config/backdrops";
 import { bookingRules } from "@/config/booking";
 import { site } from "@/config/site";
 import { localePath } from "@/i18n/path";
@@ -19,7 +20,7 @@ import { getSiteSettings } from "@/lib/settings/server";
 import { bookingPayUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, getFolder, listClientFolders, listPhotos, renameFolder, type DrivePhoto } from "./drive";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, pendingExtras } from "./limit";
@@ -66,10 +67,35 @@ async function folderNameFor(row: Booking): Promise<string> {
   return clientFolderName({ babyNames: babies.length ? babies.map((b) => b.name) : [row.babyName], parentName: row.parentName });
 }
 
+/** Who gets a video folder (owner, Dec 12: "only the one who books that one"): the Tiny Life at Home bundle, not its add-on. */
+const getsVideo = (row: Booking) => isLifestyle(row.packageInclusions ?? []);
+
 /**
- * Makes `Tiny Humans/Clients/<Baby name, or the parent's full name>/` with `Sneak peek` and `Finished pictures` inside,
- * once per booking (when it's confirmed: after the deposit is paid when there is one), and
- * saves the folder ids on the family's gallery row. Never throws. Skipped without a database or Microsoft settings,
+ * The family's "Finalized video" folder, where the owner drags their edited video (owner, Dec 12). Made here when they
+ * get a video and it isn't there (booked before this, another folder picked, deleted). Null for everyone else.
+ */
+async function videoFolderOf(row: Booking, g: GalleryRow): Promise<DriveFolder | null> {
+  const folder = g.videoFolderId ? await getFolder(g.videoFolderId) : null;
+  if (folder || !g.clientFolderId || !getsVideo(row)) return folder;
+  const made = await ensureVideoFolder(g.clientFolderId);
+  await getDb().update(galleries).set({ videoFolderId: made.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+  return made;
+}
+
+/** The same, never in the way of the other folders: a failure is reported and the daily check tries again. */
+async function addVideoFolder(row: Booking, g: GalleryRow): Promise<void> {
+  try {
+    await videoFolderOf(row, g);
+  } catch (err) {
+    log.error("gallery", "Finalized video folder not made", { error: err as Error, reference: row.bookingReference });
+    await reportFailure("onedrive", `Finalized video folder not made: ${driveProblem(err)}`, { severity: "error", ref: row.bookingReference });
+  }
+}
+
+/**
+ * Makes `Tiny Humans/Clients/<Baby name, or the parent's full name>/` with `Sneak peek` and `Finished pictures` inside
+ * (and `Finalized video` for families who get one), once per booking (when it's confirmed: after the deposit is paid
+ * when there is one), and saves the folder ids on the family's gallery row. Never throws. Skipped without a database or Microsoft settings,
  * for cancelled bookings, and while another attempt is running.
  */
 export async function makeClientFolders(bookingId: string, now = new Date()): Promise<void> {
@@ -90,11 +116,13 @@ export async function makeClientFolders(bookingId: string, now = new Date()): Pr
     if (!claimed) return;
     try {
       const f = await createClientFolders(await folderNameFor(row));
-      await db
+      const [made] = await db
         .update(galleries)
         .set({ clientFolderId: f.client.id, peekFolderId: f.peek.id, finalFolderId: f.final.id, folderName: f.client.name, folderSource: "made", folderError: null, updatedAt: new Date() })
-        .where(eq(galleries.id, claimed.id));
+        .where(eq(galleries.id, claimed.id))
+        .returning();
       log.info("gallery", "Client folder made", { reference });
+      await addVideoFolder(row, made);
     } catch (err) {
       const problem = driveProblem(err);
       await db.update(galleries).set({ folderError: problem, updatedAt: new Date() }).where(eq(galleries.id, claimed.id));
@@ -156,7 +184,8 @@ export function scheduleFolderName(bookingId: string): void {
 /**
  * The daily check: a folder that failed is tried again, and families booked before the client gallery get theirs
  * before their session (owner, Dec 4: "it does have the baby name so you should be able to create a folder for them"):
- * every confirmed session from today on that has none. Up to `max` of each per run. Never throws.
+ * every confirmed session from today on that has none. Families who get a video and have no "Finalized video" folder
+ * yet get it too (owner, Dec 12). Up to `max` of each per run. Never throws. Returns how many families it worked on.
  */
 export async function retryClientFolders(now = new Date(), max = 10): Promise<number> {
   if (!isDatabaseConfigured() || !isMicrosoftConfigured()) return 0;
@@ -180,7 +209,15 @@ export async function retryClientFolders(now = new Date(), max = 10): Promise<nu
         .limit(max),
     ]);
     for (const r of [...failed, ...missing]) await makeClientFolders(r.bookingId, now);
-    return failed.length + missing.length;
+    const noVideo = await db
+      .select({ g: galleries, b: bookings })
+      .from(galleries)
+      .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
+      .where(and(isNotNull(galleries.clientFolderId), isNull(galleries.videoFolderId), isNull(galleries.deliveredAt), active))
+      .orderBy(asc(bookings.sessionDate));
+    const waiting = noVideo.filter((r) => getsVideo(r.b)).slice(0, max);
+    for (const { g, b } of waiting) await addVideoFolder(b, g);
+    return failed.length + missing.length + waiting.length;
   } catch (err) {
     if (!isMissingTable(err)) log.error("gallery", "Folder retry failed", { error: err as Error });
     return 0;
@@ -208,8 +245,9 @@ export async function linkClientFolder(row: Booking, folderId: string): Promise<
   if (taken) throw new GalleryInputError(`That folder already belongs to ${taken.reference}. Pick another one.`);
   const { peek, final } = await ensureSubfolders(folder.id);
   const now = new Date();
-  const set = { clientFolderId: folder.id, peekFolderId: peek.id, finalFolderId: final.id, folderName: folder.name, folderSource: "linked", folderError: null, folderTriedAt: now, updatedAt: now };
-  await db.insert(galleries).values({ bookingId: row.id, ...set }).onConflictDoUpdate({ target: galleries.bookingId, set });
+  const set = { clientFolderId: folder.id, peekFolderId: peek.id, finalFolderId: final.id, videoFolderId: null, folderName: folder.name, folderSource: "linked", folderError: null, folderTriedAt: now, updatedAt: now };
+  const [linked] = await db.insert(galleries).values({ bookingId: row.id, ...set }).onConflictDoUpdate({ target: galleries.bookingId, set }).returning();
+  await addVideoFolder(row, linked);
 }
 
 /**
@@ -223,7 +261,7 @@ export async function makeClientFoldersNow(row: Booking): Promise<void> {
   if (g?.clientFolderId) {
     if (await getFolder(g.clientFolderId)) return;
     // deleted in OneDrive: forget it and make a new one
-    await db.update(galleries).set({ clientFolderId: null, peekFolderId: null, finalFolderId: null, picksFolderId: null, folderSource: null, folderError: "deleted in OneDrive", updatedAt: new Date() }).where(eq(galleries.id, g.id));
+    await db.update(galleries).set({ clientFolderId: null, peekFolderId: null, finalFolderId: null, picksFolderId: null, videoFolderId: null, folderSource: null, folderError: "deleted in OneDrive", updatedAt: new Date() }).where(eq(galleries.id, g.id));
   }
   await makeClientFolders(row.id);
   const now = await galleryOf(row.id);
@@ -262,13 +300,27 @@ export async function clientGalleryView(row: Booking): Promise<ClientGalleryView
 /** Finished pictures right now (the owner may have just exported into it): never from the families' cache. */
 const finishedNow = (g: GalleryRow): Promise<DrivePhoto[] | null> => (g.finalFolderId && isMicrosoftConfigured() ? listPhotos(g.finalFolderId).catch(() => null) : Promise.resolve(null));
 
+/** "Finalized video" on the card (made now if it's missing): its link and what's in it. */
+async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView["video"]> {
+  if (!isMicrosoftConfigured()) return null;
+  try {
+    const folder = await videoFolderOf(row, g);
+    if (!folder) return null;
+    return { webUrl: folder.webUrl, files: (await listVideos(folder.id)).map((v) => ({ name: v.name, mp4: /\.(mp4|m4v)$/i.test(v.name) })) };
+  } catch (err) {
+    log.error("gallery", "Couldn't read the video folder", { error: err as Error, reference: row.bookingReference });
+    return g.videoFolderId ? { webUrl: null, files: null } : null;
+  }
+}
+
 async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
-  const [limit, terms, picks, finished, finalFolder, dueCents, paid] = await Promise.all([
+  const [limit, terms, picks, finished, finalFolder, video, dueCents, paid] = await Promise.all([
     limitFor(row, g),
     termsFor([row.id]),
     getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id)).orderBy(asc(galleryPicks.createdAt)),
     finishedNow(g),
     g.finalFolderId && isMicrosoftConfigured() ? getFolder(g.finalFolderId).catch(() => null) : null,
+    adminVideo(row, g),
     balanceDueCents(row),
     isPaid(row.id),
   ]);
@@ -289,6 +341,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
       extrasReadyAt: g.extrasReadyAt?.toISOString() ?? null,
       pending: g.deliveredAt ? pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]) : 0,
     },
+    video,
     balance: { dueCents, paid },
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full },

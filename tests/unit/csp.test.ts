@@ -10,6 +10,8 @@ describe("content security policy", () => {
     expect(policy).toContain("https://connect.facebook.net");
     // the client gallery's downloads come straight from OneDrive for Business
     expect(policy).toMatch(/connect-src [^;]*https:\/\/\*\.sharepoint\.com/);
+    // ...and so does a family's finished video (owner, Dec 12)
+    expect(policy).toMatch(/media-src 'self' https:\/\/\*\.sharepoint\.com/);
     expect(policy).not.toContain("unsafe-eval");
     expect(policy).not.toContain("vercel.live");
   });
