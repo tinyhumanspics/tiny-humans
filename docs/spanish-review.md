@@ -3,6 +3,12 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 13, 2026: choosing photos when you lower the number after they chose
+
+| Key | English | Spanish |
+|---|---|---|
+| `gallery.over` | You can choose up to {l}. Unpick {n} before you send. | Puedes elegir hasta {l}. Quita {n} antes de enviar. |
+
 ## Owner, Dec 13, 2026: the Tiny Life at Home reminders (what to wear, ready when we arrive)
 
 | Key | English | Spanish |

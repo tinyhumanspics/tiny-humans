@@ -16,7 +16,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const parsed = body === TOO_LARGE ? null : schema.safeParse(body);
   if (!parsed?.success) return NextResponse.json({ error: "generic" }, { status: 400, headers: NO_STORE });
   try {
-    return NextResponse.json({ picks: await setPick(hash!, (await params).id, parsed.data.itemId, parsed.data.chosen) }, { headers: NO_STORE });
+    return NextResponse.json(await setPick(hash!, (await params).id, parsed.data.itemId, parsed.data.chosen), { headers: NO_STORE });
   } catch (err) {
     return failed(err, "gallery.pick");
   }

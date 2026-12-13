@@ -39,9 +39,10 @@ export async function noticeHoursFor(row: Booking, currentSetting: number): Prom
   return t?.noticeHours ?? currentSetting;
 }
 
-/** How many edited photos the booking's bundle included ("20"), from the booking's terms or its saved inclusions. */
+/** How many photos the booking's bundle included ("20"), from the booking's terms or its saved inclusions ("20 edited digital photos", "25 candid photos"). */
 export function photosLabelOf(row: Booking, terms?: BookingTerm): string | null {
   if (terms?.photosLabel) return terms.photosLabel;
-  const line = (row.packageInclusions ?? []).find((l) => /edited/i.test(l));
+  const lines = row.packageInclusions ?? [];
+  const line = lines.find((l) => /edited/i.test(l)) ?? lines.find((l) => /\d\D*\b(photo|foto)s?\b/i.test(l));
   return line?.match(/\d+(?:\s*[–-]\s*\d+)?/)?.[0] ?? null;
 }

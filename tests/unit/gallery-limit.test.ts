@@ -1,5 +1,9 @@
-import { describe, expect, test } from "vitest";
-import { FALLBACK_PICKS, bundlePhotos, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
+import { describe, expect, test, vi } from "vitest";
+import { photosLabelOf } from "@/lib/booking/terms";
+import type { Booking, BookingTerm } from "@/lib/db/schema";
+import { FALLBACK_PICKS, bundlePhotos, canChoose, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
+
+vi.mock("server-only", () => ({}));
 
 describe("how many photos a family can choose (owner, Dec 3)", () => {
   test("the bundle's photo count, the highest when it's a range", () => {
@@ -20,6 +24,31 @@ describe("how many photos a family can choose (owner, Dec 3)", () => {
     expect(stillToChoose(l, 20)).toBe(6);
     expect(stillToChoose(l, 26)).toBe(0);
     expect(stillToChoose(pickLimit({ ownerNumber: null, bundleLabel: "20", extrasBought: 0, fullBought: true }), 0)).toBe(0);
+  });
+
+  test("the booking's own photo count: what was saved with it, else its bundle's photo line (Tiny Life says \"candid photos\")", () => {
+    const booked = (...packageInclusions: string[]) => ({ packageInclusions }) as Booking;
+    expect(photosLabelOf(booked("20 edited digital photos"), { photosLabel: "25" } as BookingTerm)).toBe("25");
+    expect(photosLabelOf(booked("Up to 2 hours", "2 setups", "20 edited digital photos"))).toBe("20");
+    expect(photosLabelOf(booked("Up to 2 hours", "No backdrops, no posing", "25 candid photos", "A 30–60 second tiny movie"))).toBe("25");
+    expect(photosLabelOf(booked("Hasta 2 horas", "Sin fondos y sin poses", "25 fotos espontáneas"))).toBe("25");
+    expect(photosLabelOf(booked("Up to 2 hours", "2 setups"))).toBeNull();
+  });
+
+  test("when they can choose: the sneak peek, or more photos after sending until those are sent too", () => {
+    const limit = (ownerNumber: number | null, fullBought = false) => pickLimit({ ownerNumber, bundleLabel: "2", extrasBought: 0, fullBought });
+    const sent = { sentAt: new Date("2026-12-13T12:00:00Z") };
+    const fresh = { sentAt: null };
+    const at = (stage: string, finalOnly = false) => ({ stage, finalOnly });
+    expect(canChoose(at("peek"), limit(null), [fresh, fresh])).toBe(true);
+    expect(canChoose(at("editing"), limit(null), [sent, sent])).toBe(false);
+    // the owner types 3 after they sent 2: one more, still theirs to swap or send after a reload
+    expect(canChoose(at("editing"), limit(3), [sent, sent])).toBe(true);
+    expect(canChoose(at("editing"), limit(3), [sent, sent, fresh])).toBe(true);
+    expect(canChoose(at("final"), limit(3), [sent, sent, sent])).toBe(false);
+    expect(canChoose(at("peek"), limit(null, true), [])).toBe(false);
+    expect(canChoose(at("final", true), limit(null), [])).toBe(false);
+    expect(canChoose(at("closed"), limit(null), [])).toBe(false);
   });
 
   test("after delivery: extra picks sent since delivery (or the last \"extras ready\") are being edited", () => {

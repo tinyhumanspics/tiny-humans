@@ -22,7 +22,7 @@ import { emailHashOf, newCode } from "./auth";
 import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, listVideos, type DrivePhoto, type DriveVideo } from "./drive";
 import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
-import { pendingExtras, pickLimit, stillToChoose, type PickLimit } from "./limit";
+import { canChoose, pendingExtras, pickLimit, type PickLimit } from "./limit";
 import { welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
@@ -37,7 +37,8 @@ const SIGN_IN_STAGES = ["peek", "editing", "final", "closed"] as const;
 const emailHashSql = sql`encode(sha256(convert_to(lower(trim(${bookings.email})), 'UTF8')), 'hex')`;
 
 export class GalleryError extends Error {
-  constructor(readonly code: "not_found" | "closed" | "full" | "sent" | "none" | "photo" | "unpaid") {
+  /** `limit` with "full": the number they can choose now (the owner may have changed it while their page was open). */
+  constructor(readonly code: "not_found" | "closed" | "full" | "sent" | "none" | "photo" | "unpaid", readonly limit?: number) {
     super(code);
   }
 }
@@ -151,9 +152,6 @@ async function picksOf(galleryId: string) {
   return getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, galleryId)).orderBy(asc(galleryPicks.createdAt));
 }
 
-/** Can they choose right now? The sneak peek step, or extra photos bought after sending (not when they chose on Pixieset). */
-const choosing = (g: GalleryRow, limit: PickLimit, picked: number) => !g.finalOnly && !limit.full && (g.stage === "peek" || ((g.stage === "editing" || g.stage === "final") && stillToChoose(limit, picked) > 0));
-
 /** Photo extras: "Want more than N? Add photos", while the page offers something. */
 async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | null> {
   const settings = await getExtrasSettings();
@@ -207,7 +205,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
     closedOn: null,
     limit: limit.total,
     full: limit.full,
-    choosing: choosing(g, limit, picks.length),
+    choosing: canChoose(g, limit, picks),
     photos: photos.map((p) => ({ id: p.id, section: p.section })),
     sections,
     picks: picks.map((p) => p.itemId),
@@ -329,8 +327,8 @@ export async function downloadsFor(emailHash: string, galleryId: string, itemIds
   return Promise.all(wanted.map(async (p) => ({ id: p.id, ...(await downloadUrl(p.id)) })));
 }
 
-/** Choose or unchoose one photo (a sent pick stays). Returns their picks. */
-export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<string[]> {
+/** Choose or unchoose one photo (a sent pick stays). Returns their picks and how many they can choose now. */
+export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<{ picks: string[]; limit: number }> {
   const { g, b } = await owned(emailHash, galleryId);
   if (g.stage === "closed") throw new GalleryError("closed");
   const db = getDb();
@@ -339,11 +337,11 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
   if (!chosen) {
     if (mine?.sentAt) throw new GalleryError("sent");
     await db.delete(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
-    return picks.filter((p) => p.itemId !== itemId).map((p) => p.itemId);
+    return { picks: picks.filter((p) => p.itemId !== itemId).map((p) => p.itemId), limit: limit.total };
   }
-  if (mine) return picks.map((p) => p.itemId);
-  if (!choosing(g, limit, picks.length)) throw new GalleryError("closed");
-  if (picks.length >= limit.total) throw new GalleryError("full");
+  if (mine) return { picks: picks.map((p) => p.itemId), limit: limit.total };
+  if (!canChoose(g, limit, picks)) throw new GalleryError("closed");
+  if (picks.length >= limit.total) throw new GalleryError("full", limit.total);
   const photo = (await peekPhotos(g)).find((p) => p.id === itemId);
   if (!photo) throw new GalleryError("photo");
   await db.insert(galleryPicks).values({ galleryId: g.id, itemId, fileName: photo.name }).onConflictDoNothing();
@@ -351,9 +349,9 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
   const now = await picksOf(g.id);
   if (now.length > limit.total) {
     await db.delete(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
-    throw new GalleryError("full");
+    throw new GalleryError("full", limit.total);
   }
-  return now.map((p) => p.itemId);
+  return { picks: now.map((p) => p.itemId), limit: limit.total };
 }
 
 /**
@@ -369,7 +367,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   if (g.stage === "closed") throw new GalleryError("closed");
   if (!fresh.length) throw new GalleryError("none");
   if (limit.full) throw new GalleryError("closed");
-  if (picks.length > limit.total) throw new GalleryError("full");
+  if (picks.length > limit.total) throw new GalleryError("full", limit.total);
   const now = new Date();
   await db.update(galleryPicks).set({ sentAt: now }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt)));
   if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, updatedAt: now }).where(eq(galleries.id, g.id));

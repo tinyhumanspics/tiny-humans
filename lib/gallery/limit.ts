@@ -35,6 +35,16 @@ export function stillToChoose(limit: PickLimit, chosen: number): number {
 }
 
 /**
+ * Can they choose right now? The sneak peek step, or more photos to choose after sending (extras they bought, or the
+ * owner raised the number). Only sent picks count then: one chosen but not sent yet can still be swapped or sent. Not
+ * when they chose on Pixieset (finalOnly).
+ */
+export function canChoose(g: { stage: string; finalOnly: boolean }, limit: PickLimit, picks: { sentAt: Date | null }[]): boolean {
+  if (g.finalOnly || limit.full) return false;
+  return g.stage === "peek" || ((g.stage === "editing" || g.stage === "final") && stillToChoose(limit, picks.filter((p) => p.sentAt).length) > 0);
+}
+
+/**
  * After delivery: extra picks sent since the gallery was delivered or the owner last said "your extra photos are
  * ready" (the family sees "being edited, here within N hours" until then).
  */

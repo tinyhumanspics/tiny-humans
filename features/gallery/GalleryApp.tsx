@@ -233,7 +233,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       throw new Error("signed_out");
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data as { error?: string }).error ?? "generic");
+    if (!res.ok) {
+      const { error: code, limit } = data as { error?: string; limit?: number };
+      if (limit) setG((cur) => (cur ? { ...cur, limit } : cur));
+      throw Object.assign(new Error(code ?? "generic"), { limit });
+    }
     return data;
   };
 
@@ -268,25 +272,28 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const tabs = picking ? ["all", ...g.sections, "mine"] : ["all", ...g.sections];
   const shown = g.stage === "editing" && !adding && !g.full ? g.photos.filter((p) => sent.has(p.id)) : g.photos.filter((p) => tab === "all" || (tab === "mine" ? picks.has(p.id) : p.section === tab));
 
+  /** At the limit, or over it (the owner lowered the number after they chose). */
+  const sayFull = (count: number, limit: number) => say(count > limit ? fill(m.over, { l: String(limit), n: String(count - limit) }) : fill(m.full, { l: String(limit) }));
   const toggle = (pid: string) => {
     if (sent.has(pid)) return say(m.lockedPick);
     const chosen = !picks.has(pid);
-    if (chosen && picks.size >= g.limit) return say(fill(m.full, { l: String(g.limit) }));
-    setG((cur) => (cur ? { ...cur, picks: chosen ? [...cur.picks.filter((x) => x !== pid), pid] : cur.picks.filter((x) => x !== pid) } : cur));
+    // at the limit the heart waits for the server: the owner may have raised the number while this page was open
+    const now = !chosen || picks.size < g.limit;
+    if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? [...cur.picks.filter((x) => x !== pid), pid] : cur.picks.filter((x) => x !== pid) } : cur));
     saving.current = saving.current.then(async () => {
       try {
-        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, chosen }) }))) as { picks: string[] };
-        setG((cur) => (cur ? { ...cur, picks: d.picks } : cur));
+        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, chosen }) }))) as { picks: string[]; limit: number };
+        setG((cur) => (cur ? { ...cur, picks: d.picks, limit: d.limit } : cur));
       } catch (e) {
         // undo just this tap
-        setG((cur) => (cur ? { ...cur, picks: chosen ? cur.picks.filter((x) => x !== pid) : [...cur.picks, pid] } : cur));
-        if ((e as Error).message === "full") say(fill(m.full, { l: String(g.limit) }));
+        if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? cur.picks.filter((x) => x !== pid) : [...cur.picks, pid] } : cur));
+        if ((e as Error).message === "full") sayFull(picks.size, (e as { limit?: number }).limit ?? g.limit);
         else if ((e as Error).message !== "signed_out") say(m.generic);
       }
     });
   };
   const fresh = g.picks.filter((x) => !sent.has(x)).length;
-  const askSend = () => (fresh ? setConfirm(true) : say(m.cfNone));
+  const askSend = () => (!fresh ? say(m.cfNone) : g.picks.length > g.limit ? sayFull(g.picks.length, g.limit) : setConfirm(true));
   const send = async () => {
     setBusy(true);
     try {
@@ -300,7 +307,10 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       say(wasAdding ? m.tSentMore : m.tSent);
       scrollTo({ top: 0 });
     } catch (e) {
-      if ((e as Error).message !== "signed_out") say(m.generic);
+      if ((e as Error).message === "full") {
+        setConfirm(false);
+        sayFull(g.picks.length, (e as { limit?: number }).limit ?? g.limit);
+      } else if ((e as Error).message !== "signed_out") say(m.generic);
     } finally {
       setBusy(false);
     }

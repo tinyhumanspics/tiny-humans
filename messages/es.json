@@ -1356,6 +1356,7 @@
     "openPhoto": "Abrir la foto {n}",
     "notEdited": "Adelanto · todavía sin editar",
     "full": "Ya elegiste las {l}. Quita una para cambiarla, o agrega fotos extra al enviar.",
+    "over": "Puedes elegir hasta {l}. Quita {n} antes de enviar.",
     "lockedPick": "Esta ya la enviaste.",
     "noPickH": "Aquí no hay nada todavía",
     "noPick": "Toca Elegir en cualquier foto y aparecerá aquí.",

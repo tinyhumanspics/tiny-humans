@@ -23,7 +23,7 @@ export async function guard(req: Request, rule: RuleName, needsSession = true): 
 
 /** A gallery error as the page understands it; anything else is logged. */
 export function failed(err: unknown, scope: string): NextResponse {
-  if (err instanceof GalleryError) return NextResponse.json({ error: err.code }, { status: status[err.code], headers: NO_STORE });
+  if (err instanceof GalleryError) return NextResponse.json({ error: err.code, limit: err.limit }, { status: status[err.code], headers: NO_STORE });
   if (isMissingTable(err)) return NextResponse.json({ error: "unavailable" }, { status: 503, headers: NO_STORE });
   log.error(scope, "Gallery request failed", { error: err as Error });
   return NextResponse.json({ error: "generic" }, { status: 500, headers: NO_STORE });
