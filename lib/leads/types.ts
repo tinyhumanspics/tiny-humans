@@ -176,7 +176,7 @@ export interface Lead {
 /**
  * The Leads sections: every active lead, one status, the owner's "Completed", "Not paid" (families missing the
  * deposit; owner, Nov 11), or "Past" (confirmed or rescheduled sessions PAST_AFTER_DAYS after their date; owner,
- * Nov 19).
+ * Nov 19). "Confirmed" lists and counts the rescheduled sessions too; "Rescheduled" is only those (owner, Dec 12).
  */
 export type LeadFilter = "all" | LeadStatus | "completed" | "not_paid" | "past";
 

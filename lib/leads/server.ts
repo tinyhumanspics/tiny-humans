@@ -363,7 +363,8 @@ export async function listLeads(filter: LeadFilter, limit = 50, offset = 0): Pro
     : filter === "not_paid" ? notPaid
     : filter === "completed" ? (doneIds.length ? and(active, inArray(bookings.id, doneIds)) : sql`false`)
     : filter === "past" ? past
-    : sessions ? and(eq(bookings.status, filter), gte(bookings.sessionDate, cutoff), notDone)
+    // Confirmed lists the rescheduled sessions too, with their own tag; Rescheduled shows only those (owner, Dec 12)
+    : sessions ? and(inArray(bookings.status, filter === "confirmed" ? SESSION_STATUSES : ["rescheduled"]), gte(bookings.sessionDate, cutoff), notDone)
     : filter !== "cancelled" ? and(eq(bookings.status, filter), notDone)
     : eq(bookings.status, filter);
   // Confirmed / Rescheduled: the next session first, then the ones whose date just passed (latest first); Past: latest
@@ -394,6 +395,7 @@ export async function listLeads(filter: LeadFilter, limit = 50, offset = 0): Pro
     counts[g.status as LeadStatus] -= Number(g.n);
     counts.past += Number(g.n);
   }
+  counts.confirmed += counts.rescheduled; // the same sessions as its list
   const ids = rows.map((r) => r.id);
   const [history, extras, money, activeContacts] = await Promise.all([
     historyFor(ids),

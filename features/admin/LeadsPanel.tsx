@@ -308,7 +308,7 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   return (
     <section className={styles.section} aria-label="Leads">
       <div className={styles.leadsTop}>
-        <p className={cn(styles.muted, "chalk-soft")}>{`Every booking. Confirmed and Rescheduled show the next session first; ${PAST_AFTER_DAYS} days after its date a session moves to Past. All shows active leads, newest first; cancelled ones stay under Cancelled as history.`}</p>
+        <p className={cn(styles.muted, "chalk-soft")}>{`Every booking. Confirmed shows every coming session, the rescheduled ones too (with a Rescheduled tag), the next one first; ${PAST_AFTER_DAYS} days after its date a session moves to Past. All shows active leads, newest first; cancelled ones stay under Cancelled as history.`}</p>
         <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={() => load(filter)} disabled={loading}>
           {loading ? "Loading…" : "Refresh"}
         </button>
