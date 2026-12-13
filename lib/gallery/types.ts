@@ -95,6 +95,8 @@ export interface FamilyGallery {
   /** When it closed (day 90 after delivery); only for a closed gallery, which shows no photos. */
   closedOn: string | null;
   babyName: string | null;
+  /** "Welcome, Mateo"; with `family`, "Welcome, Ana family" (see welcomeName). */
+  welcome: { name: string; family: boolean };
   /** The parent's first name. */
   parentName: string;
   sessionDate: string;

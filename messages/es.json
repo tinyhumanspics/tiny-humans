@@ -1314,7 +1314,7 @@
     "galleryOf": "Bebé {name} · {date}",
     "galleryOfFamily": "Tu sesión · {date}",
     "welcome": "Bienvenidos, {name}",
-    "welcomeFamily": "Bienvenidos",
+    "welcomeFamily": "Bienvenidos, familia {name}",
     "date": "Sesión · {date}",
     "steps": [
       "1 · Elige tus fotos",

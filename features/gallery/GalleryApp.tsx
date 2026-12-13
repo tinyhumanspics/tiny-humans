@@ -249,7 +249,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   if (g.stage === "closed")
     return (
       <section className={cn("container", styles.page)}>
-        <h1 className={cn(styles.title, "chalk")}>{g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily}</h1>
+        <h1 className={cn(styles.title, "chalk")}>{fill(g.welcome.family ? m.welcomeFamily : m.welcome, { name: g.welcome.name })}</h1>
         <p className={cn(styles.lead, "chalk-soft")}>{m.subClosed}</p>
         <ChalkBox className={styles.msg} seed={53} wobble={2.4} strokeWidth={2.4}>
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.closedH}</h2>
@@ -316,7 +316,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     <section className={cn("container", styles.page)}>
       <div className={styles.head}>
         <div>
-          <h1 className={cn(styles.title, "chalk")}>{g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily}</h1>
+          <h1 className={cn(styles.title, "chalk")}>{fill(g.welcome.family ? m.welcomeFamily : m.welcome, { name: g.welcome.name })}</h1>
           <p className={cn(styles.lead, "chalk-soft")}>
             {picking ? (adding ? m.subMore : fill(m.subPeek, { n: String(g.limit) })) : g.full ? m.subFull : m.subEdit}
           </p>

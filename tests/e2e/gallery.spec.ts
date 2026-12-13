@@ -5,7 +5,7 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
+const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
   const state = { signedIn: false, picks: [] as string[], sent: false, bodies: [] as unknown[] };
@@ -137,7 +137,9 @@ const final: NonNullable<FamilyGallery["final"]> = {
 
 async function deliveredServer(page: Page, paid: boolean, videos: typeof final.videos = []) {
   const state = { favorites: [] as string[], link: null as string | null, downloads: [] as string[][] };
-  const delivered = () => ({ ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, videos, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
+  // a family with a video booked Tiny Life at Home: the page welcomes the family, not the baby
+  const welcome = videos.length ? { name: "Ana", family: true } : peek.welcome;
+  const delivered = () => ({ ...peek, welcome, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, videos, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "final" }] } }));
   await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: delivered() } }));
@@ -262,6 +264,7 @@ test("a family with a video: Photos and Video; the tap plays it from its own add
   const asked: string[] = [];
   await page.route("**/api/gallery/video/**", (route) => (asked.push(new URL(route.request().url()).pathname), route.fulfill({ status: 500, json: { error: "generic" } })));
   await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Ana family" })).toBeVisible();
   await expect(page.getByText("Your edited photos and your video are ready. Download them and share with family.")).toBeVisible();
   await expect(page.getByRole("button", { name: phone ? "Save all photos to my phone" : "Download all photos" })).toBeVisible();
   // photos first

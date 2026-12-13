@@ -147,7 +147,7 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `gallery.galleryOf` | Baby {name} · {date} | Bebé {name} · {date} |
 | `gallery.galleryOfFamily` | Your session · {date} | Tu sesión · {date} |
 | `gallery.welcome` | Welcome, {name} | Bienvenidos, {name} |
-| `gallery.welcomeFamily` | Welcome | Bienvenidos |
+| `gallery.welcomeFamily` | Welcome, {name} family | Bienvenidos, familia {name} |
 | `gallery.date` | Session · {date} | Sesión · {date} |
 | `gallery.steps` | 1 · Choose your photos / 2 · We edit them / 3 · Final photos | 1 · Elige tus fotos / 2 · Las editamos / 3 · Fotos finales |
 | `gallery.subPeek` | Here's your sneak peek. Choose your favorite {n} and we'll edit them for you. | Este es el adelanto de tu sesión. Elige tus {n} favoritas y nosotros las editamos. |

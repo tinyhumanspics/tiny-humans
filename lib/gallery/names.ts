@@ -34,3 +34,18 @@ export function clientFolderName(b: { babyNames: (string | null | undefined)[]; 
 
 /** "Baby Mateo", then "Baby Mateo 2", "Baby Mateo 3"… when a folder with that name is already there. */
 export const numberedName = (name: string, n: number) => (n <= 1 ? name : `${name} ${n}`);
+
+/**
+ * Who the gallery welcomes: "Welcome, Mateo" (the baby), or with `family` "Welcome, Ana family". Tiny Life at Home is
+ * a family video (owner, Dec 13), so there it's the name they typed for their movie, never the baby's: as typed when it
+ * says "family" or is two words ("The Morales Family", "Los Morales"), "Morales" → "Morales family". Anything longer is a
+ * title for the movie ("Our first week at home"), so it's the parent's first name, as when there's no baby name at all.
+ */
+export function welcomeName(b: { babyName: string | null; familyName: string | null; parentName: string; familyVideo: boolean }): { name: string; family: boolean } {
+  const baby = b.babyName?.trim();
+  if (baby && !b.familyVideo) return { name: baby, family: false };
+  const typed = tidy(b.familyName);
+  const words = typed.split(" ").length;
+  if (/\b(family|familia)\b/i.test(typed) || words === 2) return { name: typed, family: false };
+  return { name: typed && words === 1 ? typed : tidy(b.parentName).split(" ")[0], family: true };
+}

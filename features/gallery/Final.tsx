@@ -83,7 +83,6 @@ export default function Final({
   // w=1 while the photos carry the logo (not paid yet): after paying, new URLs, so no marked copy comes from the cache
   const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}${f.marked ? "&w=1" : ""}`;
   const more = Math.max(0, g.limit - g.sent.length);
-  const babyTitle = g.babyName ? fill(m.welcome, { name: g.babyName }) : m.welcomeFamily;
   const label = (k: "dlAll" | "dlAllV" | "dlSel" | "dlOne" | "dlVideo") => (phone ? m[`${k}P`] : m[k]);
   const hasVideo = f.videos.length > 0;
 
@@ -164,7 +163,7 @@ export default function Final({
     <section className={cn("container", styles.page)}>
       <div className={styles.head}>
         <div>
-          <h1 className={cn(styles.title, "chalk")}>{babyTitle}</h1>
+          <h1 className={cn(styles.title, "chalk")}>{fill(g.welcome.family ? m.welcomeFamily : m.welcome, { name: g.welcome.name })}</h1>
           <p className={cn(styles.lead, "chalk-soft")}>{hasVideo ? m.subFinalV : m.subFinal}</p>
           <p className={styles.meta}>
             <span>{fill(m.metaFinal, { n: String(f.photos.length) })}</span>

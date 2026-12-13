@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { isLifestyle } from "@/config/backdrops";
 import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
 import { localePath } from "@/i18n/path";
@@ -22,6 +23,7 @@ import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listP
 import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { pendingExtras, pickLimit, stillToChoose, type PickLimit } from "./limit";
+import { welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
 /**
@@ -192,7 +194,8 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
 
 export async function familyGallery(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
   const { g, b } = await owned(emailHash, galleryId);
-  const who = { id: g.id, babyName: b.babyName?.trim() || null, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
+  const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
+  const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
     return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, final: null };
   }

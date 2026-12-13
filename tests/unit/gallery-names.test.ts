@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { clientFolderName, numberedName, safeFolderName } from "@/lib/gallery/names";
+import { clientFolderName, numberedName, safeFolderName, welcomeName } from "@/lib/gallery/names";
 
 describe("client folder names (owner, Dec 3: always Baby <name> or the parent's full name)", () => {
   test("Baby + the baby's name", () => {
@@ -28,5 +28,27 @@ describe("client folder names (owner, Dec 3: always Baby <name> or the parent's 
   test("a taken name gets a number", () => {
     expect(numberedName("Baby Mateo", 1)).toBe("Baby Mateo");
     expect(numberedName("Baby Mateo", 2)).toBe("Baby Mateo 2");
+  });
+});
+
+describe("who the gallery welcomes (owner, Dec 13: Tiny Life at Home is a family video, so never the baby's name)", () => {
+  const b = { babyName: null, familyName: null, parentName: "ana Lopez", familyVideo: true };
+  const name = (over: Partial<Parameters<typeof welcomeName>[0]>) => welcomeName({ ...b, ...over });
+
+  test("the other bundles: the baby, or the parent's family when there's no baby name", () => {
+    expect(name({ babyName: " Mateo ", familyVideo: false })).toEqual({ name: "Mateo", family: false });
+    expect(name({ familyVideo: false })).toEqual({ name: "Ana", family: true });
+  });
+
+  test("Tiny Life at Home: the family name they typed, even with a baby name", () => {
+    expect(name({ babyName: "Luna", familyName: "the Morales family" })).toEqual({ name: "The Morales Family", family: false });
+    expect(name({ familyName: "Familia Morales" })).toEqual({ name: "Familia Morales", family: false });
+    expect(name({ familyName: "Los Morales" })).toEqual({ name: "Los Morales", family: false });
+    expect(name({ familyName: "Morales" })).toEqual({ name: "Morales", family: true });
+  });
+
+  test("nothing typed, or a title for the movie: the parent's first name", () => {
+    expect(name({ babyName: "Luna" })).toEqual({ name: "Ana", family: true });
+    expect(name({ familyName: "Our first week at home" })).toEqual({ name: "Ana", family: true });
   });
 });

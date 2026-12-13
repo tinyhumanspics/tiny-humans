@@ -56,17 +56,18 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 days; emails log; DMs: prefilled booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
-- 2026-11-20 · Day-before "Before we arrive"; photo extras (RAW too); edits in 3–5 days (11-29) · owner
+- 2026-11-20 · Day-before email; photo extras (RAW too); edits in 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
 - 2026-11-21 · Carlos builds the site; "ask the owner" means ask Carlos · Carlos
-- 2026-11-23 · Chalk intro on / and /es at every load · owner
-- 2026-11-24 · Signature poses; Family photos; looks; Cream, Wooden out · owner
-- 2026-11-25 · Reminders: looks, backdrop ask; dashboard For/During month · owner
+- 2026-11-23 · Chalk intro at every home load · owner
+- 2026-11-24 · Signature poses; looks; Cream, Wooden out · owner
+- 2026-11-25 · Reminders: looks, backdrop ask · owner
 - 2026-11-21 · Seasonal boxes cut (#26), /admin one 11-28 · Carlos
 - 2026-11-29 · Tiny Life: no backdrops, last, own release; add-on +45 min; >5 people +$75 · owner
-- 2026-11-29 · Directions/Map links: Apple Maps · owner
+- 2026-11-29 · Maps: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; Little Moments newest first, drag · owner
-- 2026-12-12 · /book shows a saved copy when Outlook is slow; booking needs a live check · owner
+- 2026-12-12 · /book: saved copy when Outlook is slow; booking needs a live check · owner
 - 2026-12-12 · Finished video in the gallery (Tiny Life bundle only); plays once paid · owner
+- 2026-12-13 · Tiny Life gallery: "Welcome, <family name>", not the baby · owner
