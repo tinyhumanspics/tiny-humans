@@ -33,3 +33,13 @@ export function featuresWithLooks(features: string[], looks: BundleLooks | null,
   if (!looks?.title) return features;
   return mode === "drop" ? features.filter((f) => !isLooksCount(f)) : features.map((f) => (isLooksCount(f) ? looks.title! : f));
 }
+
+/**
+ * Tiny Life at Home has no looks to list: its reminders say everything the bundle includes instead (owner, Dec 13),
+ * with the photo count they booked (an extra baby adds photos).
+ */
+export function featuresAsLooks(features: string[], photos?: string | null): BundleLooks | null {
+  if (!features.length) return null;
+  const count = (f: string) => (photos && /\b(?:photos?|fotos?)\b/i.test(f) ? f.replace(/^\d+(?:\s*[–-]\s*\d+)?/, photos) : f);
+  return { title: null, items: features.map((f) => ({ name: null, text: count(f) })) };
+}

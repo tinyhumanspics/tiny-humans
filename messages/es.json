@@ -1014,9 +1014,25 @@
         "Pagas después de tu sesión con tarjeta, con un enlace seguro que te enviamos por correo."
       ],
       "nextPaidLast": "El resto se paga después de tu sesión, con tarjeta, con un enlace seguro que te enviamos por correo.",
-      "reminderIntro": "Tu sesión empieza {day} a las {time}. Llegamos con nuestras cámaras y acompañamos a tu familia en casa: sin fondos y sin poses.",
+      "reminder72Preheader": "Qué ponerse, qué llevamos nosotros y una forma sencilla de cambiar el horario si lo necesitas.",
+      "reminder72Intro": "Tu sesión ya casi está aquí. Vamos a tu casa a hacer las fotos y el video de tu familia, tal como son. Así pueden prepararse.",
+      "reminderIntro": "Tu sesión empieza {day} a las {time}. Llevamos las luces y las cámaras, y nos tomamos nuestro tiempo con tus fotos y tu película corta.",
+      "ready": {
+        "title": "Cómo prepararse",
+        "wearTitle": "Qué ponerse",
+        "wear": [
+          { "name": "La familia", "text": "usen su propia ropa. Solo llevamos ropita para el bebé. Los colores suaves y lisos (sin logotipos ni estampados llamativos) quedan mejor." },
+          { "name": "El bebé", "text": "llevamos una selección de ropita que puedes usar si quieres, o ponle algo suyo." }
+        ],
+        "readyTitle": "Todos listos cuando lleguemos",
+        "ready": "Por favor, que todos estén vestidos, con el pelo y el maquillaje listos, cuando lleguemos. Así empezamos enseguida y tenemos tiempo de sobra para tus fotos y tu película corta.",
+        "bringTitle": "Lo que llevamos nosotros",
+        "bring": "Las luces, las cámaras y todo lo que hace falta para tus fotos y tu película corta. No tienes que montar nada."
+      },
       "arrive": [
-        "Llegamos unos minutos antes y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia. No tienes que preparar nada: solo sean ustedes mismos.",
+        "Llegamos unos minutos antes para preparar las luces y las cámaras, y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia.",
+        "Luego acompañamos a tu familia en casa, sin fondos y sin poses. Vamos sin prisa, así que solo disfruten su tiempo juntos.",
+        "Si el bebé necesita comer, un cambio de pañal o un mimo, hacemos una pausa cuando haga falta.",
         "Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso."
       ],
       "prepareText": "Agrega la dirección de tu casa y el nombre de tu bebé, así llegamos preparados.",

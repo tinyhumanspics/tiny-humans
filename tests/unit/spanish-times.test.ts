@@ -36,6 +36,6 @@ describe("Spanish times at the end of a sentence", () => {
 
   it("the Tiny Life reminder says “empieza mañana”, like the newborn one", () => {
     const intro = fill(es.emails.lifestyle.reminderIntro, { day: es.emails.reminder24.tomorrow, time: formatTimeLabel("10:00", "es") });
-    expect(intro).toMatch(/^Tu sesión empieza mañana a las 10:00 a\. m\. Llegamos/);
+    expect(intro).toMatch(/^Tu sesión empieza mañana a las 10:00 a\. m\. Llevamos/);
   });
 });

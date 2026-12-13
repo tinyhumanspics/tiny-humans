@@ -69,5 +69,5 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; Little Moments newest first, drag · owner
 - 2026-12-12 · /book: saved copy when Outlook is slow; booking needs a live check · owner
-- 2026-12-12 · Finished video in the gallery (Tiny Life bundle only); plays once paid · owner
-- 2026-12-13 · Tiny Life gallery: "Welcome, <family name>", not the baby · owner
+- 2026-12-12 · Finished video in the gallery (Tiny Life only); plays once paid · owner
+- 2026-12-13 · Tiny Life: gallery greets the family; own reminders (own clothes, ready) · owner

@@ -114,7 +114,7 @@ export interface ReminderDetails {
   accessNotes?: string | null;
   /** Backdrop picks (ids), if they chose already. With none, the 24-hour reminder asks for them (owner, Nov 25). */
   backdrops?: string[];
-  /** How many backdrops the bundle gets (one per setup), for that ask. */
+  /** How many backdrops the bundle gets (one per setup), for that ask; 0 = Tiny Life at Home, which has its own reminders. */
   setups?: number;
   /** A deposit was paid while booking (the payment lines say so). */
   depositPaid?: boolean;

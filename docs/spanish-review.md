@@ -3,6 +3,25 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 13, 2026: the Tiny Life at Home reminders (what to wear, ready when we arrive)
+
+| Key | English | Spanish |
+|---|---|---|
+| `emails.lifestyle.reminder72Preheader` | What to wear, what we bring, and an easy way to change the time if you need to. | Qué ponerse, qué llevamos nosotros y una forma sencilla de cambiar el horario si lo necesitas. |
+| `emails.lifestyle.reminder72Intro` | Your session is almost here. We come to your home to photograph and film your family, just as you are. Here's how to get ready. | Tu sesión ya casi está aquí. Vamos a tu casa a hacer las fotos y el video de tu familia, tal como son. Así pueden prepararse. |
+| `emails.lifestyle.reminderIntro` | Your session starts {day} at {time}. We bring the lights and cameras, and we take our time with your photos and your tiny movie. | Tu sesión empieza {day} a las {time}. Llevamos las luces y las cámaras, y nos tomamos nuestro tiempo con tus fotos y tu película corta. |
+| `emails.lifestyle.ready.title` | How to get ready | Cómo prepararse |
+| `emails.lifestyle.ready.readyTitle` | Be ready when we get there | Todos listos cuando lleguemos |
+| `emails.lifestyle.ready.ready` | Please have everyone dressed, with hair and makeup done, by the time we arrive. That way we start right away and have plenty of time for your photos and your tiny movie. | Por favor, que todos estén vestidos, con el pelo y el maquillaje listos, cuando lleguemos. Así empezamos enseguida y tenemos tiempo de sobra para tus fotos y tu película corta. |
+| `emails.lifestyle.ready.wearTitle` | What to wear | Qué ponerse |
+| `emails.lifestyle.ready.wear.0` | Family: please wear your own clothes. We only bring outfits for baby. Soft, solid colors (no logos or busy patterns) look best. | La familia: usen su propia ropa. Solo llevamos ropita para el bebé. Los colores suaves y lisos (sin logotipos ni estampados llamativos) quedan mejor. |
+| `emails.lifestyle.ready.wear.1` | Baby: we bring a selection of outfits you can use if you'd like, or dress baby in something of your own. | El bebé: llevamos una selección de ropita que puedes usar si quieres, o ponle algo suyo. |
+| `emails.lifestyle.ready.bringTitle` | What we bring | Lo que llevamos nosotros |
+| `emails.lifestyle.ready.bring` | The lights, the cameras and everything else we need for your photos and your tiny movie. You don't have to set anything up. | Las luces, las cámaras y todo lo que hace falta para tus fotos y tu película corta. No tienes que montar nada. |
+| `emails.lifestyle.arrive.0` | We arrive a few minutes early to set up our lights and cameras, and we wash our hands before we start. Your session time stays the same. | Llegamos unos minutos antes para preparar las luces y las cámaras, y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia. |
+| `emails.lifestyle.arrive.1` | Then we follow your family at home, with no backdrops and no posing. We take our time, so just enjoy being together. | Luego acompañamos a tu familia en casa, sin fondos y sin poses. Vamos sin prisa, así que solo disfruten su tiempo juntos. |
+| `emails.lifestyle.arrive.2` | If baby needs to eat, a diaper change or a cuddle, we pause anytime. | Si el bebé necesita comer, un cambio de pañal o un mimo, hacemos una pausa cuando haga falta. |
+
 ## Owner, Dec 12, 2026: the finished video in the client gallery (Photos | Video)
 
 | Key | English | Spanish |
@@ -289,9 +308,7 @@ Humans: publicaciones, Stories y Reels", intro and fine print.
 | `emails.lifestyle.next.1` | At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK. | Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso. |
 | `emails.lifestyle.next.2` | Within 5 days of your session, you get your {count} candid photos and your tiny movie in a download link we email you. | Dentro de los 5 días después de tu sesión recibes tus {count} fotos espontáneas y tu película corta en un enlace de descarga que te enviamos por correo. |
 | `emails.lifestyle.nextPaidLast` | The rest is paid after your session, by card, with a secure link we email you. | El resto se paga después de tu sesión, con tarjeta, con un enlace seguro que te enviamos por correo. |
-| `emails.lifestyle.reminderIntro` | Your session starts {day} at {time}. We come with our cameras and follow your family at home: no backdrops, no posing. | Tu sesión empieza el {day} a las {time}. Llegamos con nuestras cámaras y acompañamos a tu familia en casa: sin fondos y sin poses. |
-| `emails.lifestyle.arrive.0` | We arrive a few minutes early and wash our hands before we start. Your session time stays the same. Nothing to prepare: just be yourselves. | Llegamos unos minutos antes y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia. No tienes que preparar nada: solo sean ustedes mismos. |
-| `emails.lifestyle.arrive.1` | Before we leave, we'll ask you to sign our short photo and video release on our iPad. On it, you choose where we may share your photos and your tiny movie, if anywhere. Nothing is posted without your OK. | Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso. |
+| `emails.lifestyle.arrive.3` | Before we leave, we'll ask you to sign our short photo and video release on our iPad. On it, you choose where we may share your photos and your tiny movie, if anywhere. Nothing is posted without your OK. | Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso. |
 | `emails.lifestyle.prepareText` | Add your home address and your baby's name, so we arrive ready. | Agrega la dirección de tu casa y el nombre de tu bebé, así llegamos preparados. |
 | `bundlesPage.section.subtitle` | Simple packages, all at your home. We bring the studio to you. | Paquetes sencillos, todos en tu hogar. Nosotros llevamos el estudio. |
 | `bookingFlow.depositReturn.groups` | Parents, Siblings, Grandparents, Other family | Papá y mamá, Hermanos, Abuelos, Otros familiares |

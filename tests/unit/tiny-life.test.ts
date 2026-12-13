@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { isLifestyle, setupsOf } from "@/config/backdrops";
 import { activeBadge, bundleOrder, computeQuote, shownBundles } from "@/lib/pricing/engine";
 import { builtInCatalog } from "@/lib/pricing/catalog";
+import { featuresAsLooks } from "@/lib/pricing/looks";
 import { sessionReminderEmail } from "@/emails/SessionReminder";
 import { bookingConfirmationEmail } from "@/emails/BookingConfirmation";
 import type { BookingDetails } from "@/lib/booking/templates";
@@ -53,15 +54,39 @@ describe("Tiny Life at Home emails: no backdrops, no newborn prep, the tiny movi
   };
   const opts = { themeId: "default", today: "2026-12-04", images: "inline" as const };
 
-  test("day-before reminder: our cameras, the family line and its own arrival; no backdrop ask, no wrap-and-feed steps", async () => {
-    const mail = await sessionReminderEmail("24h", reminder, opts);
-    const b = en.emails.reminder24.before;
-    expect(mail.text).toContain("We come with our cameras and follow your family at home: no backdrops, no posing.");
-    expect(mail.text).toContain(`${b.arriveTitle}:\n1. Booked Tiny Life at Home?`);
-    expect(mail.text).toContain(`2. ${en.emails.lifestyle.arrive[0]}`);
-    for (const gone of [b.night[0], b.day[0], b.arrive[0], en.emails.backdrops.stillTitle, en.emails.reminder24.intro.slice(-40)]) expect(mail.text).not.toContain(gone);
-    const spanish = await sessionReminderEmail("24h", reminder, { ...opts, locale: "es" });
-    expect(spanish.text).toContain(es.emails.lifestyle.arrive[0]);
+  const newborn = (m: typeof en) => [...m.emails.prepGuide.items.slice(0, -1), ...m.emails.reminder24.before.night.slice(0, 2), ...m.emails.reminder24.before.day, ...m.emails.reminder24.before.arrive.slice(0, 4), m.emails.backdrops.reminderTitle, m.emails.backdrops.stillTitle, "Sage Green"];
+
+  test("both reminders (owner, Dec 13): what it includes, their own clothes, ready when we arrive; nothing from the newborn ones", async () => {
+    for (const [locale, m] of [["en", en], ["es", es]] as const)
+      for (const kind of ["72h", "24h"] as const) {
+        const mail = await sessionReminderEmail(kind, { ...reminder, looks: { bundle: "Tiny Life at Home", looks: featuresAsLooks(tinyLife().features, "30")! } }, { ...opts, locale, backdropUrl: "https://example.com/backdrop" });
+        const { ready, wear } = m.emails.lifestyle.ready;
+        for (const line of [ready, ...wear.map((w) => `${w.name}: ${w.text}`), m.emails.deposit.payAfter]) expect(mail.text).toContain(line);
+        expect(mail.html).toContain(`<b>${wear[0].name}:</b>`);
+        expect(mail.text).toContain("Tiny Life at Home\n- Up to 2 hours\n- Baby + parents + siblings\n- No backdrops, no posing\n- 30 candid photos\n- A 30–60 second tiny movie");
+        for (const gone of newborn(m as typeof en)) {
+          expect(mail.text).not.toContain(gone);
+          expect(mail.html).not.toContain(gone);
+        }
+        expect(mail.html).not.toContain("https://example.com/backdrop");
+      }
+  });
+
+  test("what it includes: the photo count they booked, in both languages; nothing to list, no box", () => {
+    const lines = (features: string[], photos?: string) => featuresAsLooks(features, photos)?.items.map((i) => i.text);
+    expect(lines(["Up to 2 hours", "25 candid photos"])).toEqual(["Up to 2 hours", "25 candid photos"]);
+    expect(lines(["Hasta 2 horas", "25 fotos espontáneas"], "30")).toEqual(["Hasta 2 horas", "30 fotos espontáneas"]);
+    expect(featuresAsLooks([])).toBeNull();
+  });
+
+  test("three days before: what we bring, and the button to change the time; the day before: the arrival, numbered", async () => {
+    const early = await sessionReminderEmail("72h", reminder, { ...opts, today: "2026-12-02", rescheduleUrl: "https://example.com/move", rescheduleNoticeHours: 48 });
+    expect(early.text).toContain(en.emails.lifestyle.reminder72Intro);
+    expect(early.text).toContain(`${en.emails.lifestyle.ready.bringTitle}:\n- ${en.emails.lifestyle.ready.bring}`);
+    expect(early.html).toContain('href="https://example.com/move"');
+    const late = await sessionReminderEmail("24h", reminder, opts);
+    expect(late.text).toContain("We bring the lights and cameras");
+    expect(late.text).toContain(`${en.emails.reminder24.before.arriveTitle}:\n1. ${en.emails.lifestyle.arrive[0]}\n2. ${en.emails.lifestyle.arrive[1]}`);
   });
 
   test("confirmation: photos and the tiny movie within 5 days by download link; no prep guide, no backdrop block", async () => {

@@ -24,9 +24,9 @@ import { homeOf } from "./details";
 import { getCatalog, getPublicCatalog } from "@/lib/pricing/server";
 import type { AppLocale } from "@/i18n/config";
 import { includesSiblings } from "./bundle-traits";
-import { looksOf } from "@/lib/pricing/looks";
+import { featuresAsLooks, looksOf } from "@/lib/pricing/looks";
 import type { Bundle } from "@/lib/pricing/types";
-import { setupsOf } from "@/config/backdrops";
+import { isLifestyle, setupsOf } from "@/config/backdrops";
 
 /**
  * Session reminders, sent by a once-a-day cron (Vercel Hobby). Everything is decided at send time from the booking
@@ -35,6 +35,7 @@ import { setupsOf } from "@/config/backdrops";
  *
  * - "72h" (prep guide + a big reschedule button): session 2–3 days away (studio dates), only if the booking was
  *   confirmed (made or last rescheduled) at least 72 h before the session.
+ *   Tiny Life at Home has its own version of both (owner, Dec 13): what to wear and being ready, no newborn prep.
  * - "24h" (logistics): session today or tomorrow and at least 3 h away, only if confirmed at least 24 h before.
  *
  * A row in booking_emails claims each email (unique per booking + kind + session time), so concurrent or duplicate
@@ -122,10 +123,14 @@ export async function runReminders(opts: { secret: string; now?: Date; dryRun?: 
     const bundle = catalog.find((b) => b.id === row.packageId);
     const shown = (await bundleIn(row.locale, row.packageId)) ?? (row.locale === "en" ? bundle : undefined);
     const name = shown?.name ?? row.packageName;
-    const looks = looksOf(shown?.description);
+    const booked = row.packageInclusions ?? [];
+    // what they booked decides it, even if the bundle's details change later
+    const setups = isLifestyle(booked) ? 0 : setupsOf(bundle?.features ?? booked);
+    const features = shown?.features.length ? shown.features : row.locale === "en" ? booked : [];
+    const looks = setups ? looksOf(shown?.description) : featuresAsLooks(features, terms.find((t) => t.bookingId === row.id)?.photosLabel);
     return {
       looks: looks && { bundle: name, looks },
-      setups: setupsOf(bundle?.features ?? []),
+      setups,
       // the 24-hour reminder's family line (owner, Nov 20): bundles that include family
       familyBundle: kind === "24h" && bundle && includesSiblings(bundle) ? name : null,
     };
