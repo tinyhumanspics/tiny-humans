@@ -421,6 +421,13 @@
       "when": 1797136234755,
       "tag": "0059_gallery_video",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797214395965,
+      "tag": "0060_gallery_portfolio_ask",
+      "breakpoints": true
     }
   ]
 }

@@ -324,6 +324,20 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     }
   };
 
+  /** "No, thanks" to the second ask (owner, Dec 13): the card goes away and they aren't asked again. */
+  const keepPrivate = async () => {
+    setBusy(true);
+    try {
+      await handle(await post(`/api/gallery/${g.id}/portfolio`));
+      setG((cur) => (cur ? { ...cur, portfolioUrl: null } : cur));
+      say(m.askKept);
+    } catch (e) {
+      if ((e as Error).message !== "signed_out") say(m.generic);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const steps = m.steps.map((s, i) => {
     const at = g.stage === "peek" || adding ? 0 : g.stage === "editing" ? 1 : 2;
     return { s, state: i === at ? "on" : i < at ? "done" : "" };
@@ -366,6 +380,17 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         )}
       </div>
 
+      {!picking && g.portfolioUrl && (
+        <ChalkBox className={styles.msg} seed={60} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
+          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.askH}</h2>
+          <p>{m.askP}</p>
+          <p>{m.askNote}</p>
+          <div className={styles.askRow}>
+            <ChalkButton variant="solid" seed={61} href={g.portfolioUrl}>{m.askYes}</ChalkButton>
+            <ChalkButton variant="outline" seed={62} onClick={() => void keepPrivate()} disabled={busy}>{m.askNo}</ChalkButton>
+          </div>
+        </ChalkBox>
+      )}
       {!picking && g.full && (
         <ChalkBox className={styles.msg} seed={50} wobble={2.4} strokeWidth={2.4}>
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.fullH}</h2>

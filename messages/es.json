@@ -1379,6 +1379,12 @@
     "editP": "Tus fotos editadas estarán listas en 3 a 5 días. Te avisamos por correo apenas estén. Estas son las fotos que elegiste:",
     "fullH": "Tienes tu galería completa",
     "fullP": "Estamos editando las {n} fotos, así que no tienes que elegir. Te avisamos por correo apenas estén listas.",
+    "askH": "Una cosa más, ahora que ya viste tus fotos",
+    "askP": "¿Nos dejas agregar algunas a nuestro portafolio? Así nos encuentran más papás, y significaría mucho para nosotros. También puedes decir que sí sin que se vea ninguna cara.",
+    "askNote": "Es un formulario corto para firmar. Tu galería es la misma en cualquier caso.",
+    "askYes": "Sí, abrir el formulario",
+    "askNo": "No, gracias",
+    "askKept": "¡Sin problema! Tus fotos siguen privadas.",
     "moreH": "Puedes elegir {n} fotos más",
     "moreHOne": "Puedes elegir 1 foto más",
     "moreB": "Elegir mis fotos extra",
@@ -1973,7 +1979,8 @@
       "invalid": "Este enlace no es válido. Escríbenos al {phone}.",
       "signed": "Gracias, ya firmaste la nueva autorización.",
       "failed": "No pudimos abrir la autorización. Inténtalo de nuevo o escríbenos al {phone}.",
-      "done": "Todo listo. Te enviamos por correo una copia de lo que firmaste."
+      "done": "Todo listo. Te enviamos por correo una copia de lo que firmaste.",
+      "back": "Volver a tus fotos"
     }
   }
 }

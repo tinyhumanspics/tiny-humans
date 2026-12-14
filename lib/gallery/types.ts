@@ -1,6 +1,7 @@
 /** Client gallery (brief 09): what the owner area shows. No server imports (used by /admin in the browser). */
 
 import type { AppLocale } from "@/i18n/config";
+import type { SecondAsk } from "@/lib/waiver/second-ask";
 
 /**
  * The family's OneDrive folder on their card:
@@ -33,6 +34,8 @@ export interface AdminGalleryView {
   finalOnly: boolean;
   sneakPeekSentAt: string | null;
   picksSentAt: string | null;
+  /** The second ask after they sent their picks (null = not asked: lib/waiver/second-ask.ts). */
+  secondAsk: { answer: SecondAsk["answer"]; at: string | null } | null;
   /** Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought. */
   picks: { id: string; name: string; sent: boolean; extra: boolean }[];
   /** OneDrive → <family>/Their picks: its link and how many photos are in it (null until the first picks). */
@@ -115,6 +118,8 @@ export interface FamilyGallery {
   sent: string[];
   /** "Want more than N? Add photos" (the photo extras page), while it offers something. */
   extrasUrl: string | null;
+  /** The second ask (owner, Dec 13): the release to sign, while they haven't answered it; null = don't ask. */
+  portfolioUrl: string | null;
   /** After the owner delivered: the finished photos and everything around them. */
   final: FamilyFinal | null;
 }

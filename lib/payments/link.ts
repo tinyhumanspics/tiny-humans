@@ -86,11 +86,12 @@ export function waiverCopyUrl(id: string): string | null {
 /**
  * Re-sign link (owner, Nov 29; kept for every future change of the release): a family who signed an older version
  * signs the current one from home: /waiver/sign?b=<booking reference>&s=<signature>. Its own purpose, so no other link opens it. Copied from
- * /admin → Leads only; the page refuses once the booking's active release is the current version.
+ * /admin → Leads, or opened from their gallery (the second ask, owner, Dec 13): then `gallery` is the language they read
+ * it in, and the form gets a way back to their photos. The page refuses once there's nothing to sign (resignStateOf).
  */
-export function waiverResignUrl(reference: string): string | null {
+export function waiverResignUrl(reference: string, gallery?: AppLocale): string | null {
   if (!secret()) return null;
-  return `${site.url.replace(/\/$/, "")}/waiver/sign?${new URLSearchParams({ b: reference, s: signFor("waiver-resign:v1", reference) })}`;
+  return `${site.url.replace(/\/$/, "")}/waiver/sign?${new URLSearchParams({ b: reference, s: signFor("waiver-resign:v1", reference), ...(gallery && { gallery }) })}`;
 }
 
 export const verifyWaiverResign = (reference: string, signature: string) => verify("waiver-resign:v1", reference, signature);

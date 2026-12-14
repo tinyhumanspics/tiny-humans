@@ -17,6 +17,7 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { extrasReadyEmail, galleryClosingEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
+import { secondAskFor } from "@/lib/waiver/server";
 import { bookingPayUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
@@ -314,7 +315,7 @@ async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView
 }
 
 async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
-  const [limit, terms, picks, finished, finalFolder, video, dueCents, paid] = await Promise.all([
+  const [limit, terms, picks, finished, finalFolder, video, dueCents, paid, ask] = await Promise.all([
     limitFor(row, g),
     termsFor([row.id]),
     getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id)).orderBy(asc(galleryPicks.createdAt)),
@@ -323,6 +324,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     adminVideo(row, g),
     balanceDueCents(row),
     isPaid(row.id),
+    secondAskFor(row.id, g),
   ]);
   let picksFolder: AdminGalleryView["picksFolder"] = null;
   if (g.picksFolderId && isMicrosoftConfigured()) {
@@ -351,6 +353,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     finalOnly: g.finalOnly,
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
+    secondAsk: ask && { answer: ask.answer, at: ask.at?.toISOString() ?? null },
     picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p) })),
     picksFolder,
   };

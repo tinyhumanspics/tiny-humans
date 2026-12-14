@@ -5,10 +5,10 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
+const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
-  const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extrasUrl: null as string | null, sent: false, bodies: [] as unknown[] };
+  const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extrasUrl: null as string | null, portfolioUrl: null as string | null, sent: false, bodies: [] as unknown[] };
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => (state.signedIn ? route.fulfill({ json: { galleries } }) : route.fulfill({ status: 401, json: { error: "signed_out" } })));
   await page.route("**/api/gallery/code", (route) => {
@@ -32,8 +32,9 @@ async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
   await page.route(`**/api/gallery/${item.id}/send?*`, (route) => {
     if (state.picks.length > state.limit) return route.fulfill({ status: 409, json: { error: "full", limit: state.limit } });
     state.sent = true;
-    return route.fulfill({ json: { gallery: { ...peek, stage: "editing", choosing: false, picks: state.picks, sent: state.picks } } });
+    return route.fulfill({ json: { gallery: { ...peek, stage: "editing", choosing: false, picks: state.picks, sent: state.picks, portfolioUrl: state.portfolioUrl } } });
   });
+  await page.route(`**/api/gallery/${item.id}/portfolio`, (route) => ((state.portfolioUrl = null), route.fulfill({ json: { ok: true } })));
   return state;
 }
 
@@ -131,6 +132,27 @@ test("the owner changes how many they can choose while the page is open: raised,
   await page.getByRole("button", { name: "Yes, send them" }).click();
   await expect(page.getByText("Picks sent. Adrian gets an email with your list.")).toBeVisible();
   expect(server.picks).toEqual(["P3"]);
+});
+
+test("the second ask: after they send their picks, the form to sign or “No, thanks”, which doesn't ask again (owner, Dec 13)", async ({ page }) => {
+  const server = await fakeServer(page);
+  server.signedIn = true;
+  server.portfolioUrl = "/waiver/sign?b=TH-1&s=abc&gallery=en";
+  await page.goto("/gallery");
+  const card = page.getByRole("heading", { name: "One more thing, now that you've seen your photos" });
+  await page.getByRole("button", { name: "Choose 1", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Send my picks" }).click();
+  await page.getByRole("button", { name: "Yes, send them" }).click();
+  await expect(card).toBeVisible();
+  await expect(page.getByText("You can also say yes without showing any faces.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Yes, open the form" })).toHaveAttribute("href", "/waiver/sign?b=TH-1&s=abc&gallery=en");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.getByRole("button", { name: "No, thanks" }).click();
+  await expect(page.getByText("No problem! Your photos stay private.")).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "We're editing your photos" })).toBeVisible();
+  expect(server.portfolioUrl).toBeNull();
 });
 
 test("at the limit: they can't choose more, with a button to buy extra photos while there are some to buy (owner, Dec 13)", async ({ page }) => {

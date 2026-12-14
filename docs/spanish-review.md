@@ -3,6 +3,17 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 13, 2026: the portfolio question asked once more in the gallery, after they send their picks
+
+| Key | English | Spanish |
+|---|---|---|
+| `gallery.askH` | One more thing, now that you've seen your photos | Una cosa más, ahora que ya viste tus fotos |
+| `gallery.askP` | Would you let us add some of them to our portfolio? It helps other parents find us, and it would mean a lot to us. You can also say yes without showing any faces. | ¿Nos dejas agregar algunas a nuestro portafolio? Así nos encuentran más papás, y significaría mucho para nosotros. También puedes decir que sí sin que se vea ninguna cara. |
+| `gallery.askNote` | It's a short form to sign. Your gallery is the same either way. | Es un formulario corto para firmar. Tu galería es la misma en cualquier caso. |
+| `gallery.askYes` / `askNo` | Yes, open the form / No, thanks | Sí, abrir el formulario / No, gracias |
+| `gallery.askKept` | No problem! Your photos stay private. | ¡Sin problema! Tus fotos siguen privadas. |
+| `waiverPage.resign.back` | Back to your photos | Volver a tus fotos |
+
 ## Owner, Dec 13, 2026: choosing photos at the limit, buying extra ones
 
 | Key | English | Spanish |

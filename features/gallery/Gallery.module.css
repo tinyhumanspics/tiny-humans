@@ -51,6 +51,8 @@
 /* messages above the photos */
 .msg { margin-top: 22px; padding: clamp(16px, 3vw, 24px); }
 .msg p { margin: 0 0 12px; color: var(--chalk-muted); }
+/* the second ask: yes and no side by side, or one under the other on a phone */
+.askRow { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* tabs and the wall */
 .tabs { display: flex; gap: 4px; overflow-x: auto; margin-top: 24px; padding-bottom: 4px; }

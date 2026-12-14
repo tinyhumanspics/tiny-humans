@@ -14,6 +14,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   finalOnly: false,
   sneakPeekSentAt: null,
   picksSentAt: null,
+  secondAsk: null,
   picks: [],
   picksFolder: null,
   final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
@@ -193,6 +194,29 @@ test("extra photos they bought: how many, which ones, and whether they're sent (
   await expect(box).toContainText("IMG_21.jpg, IMG_22.jpg, IMG_23.jpg, IMG_24.jpg, IMG_25.jpg");
   await expect(box).toContainText("✓ Sent, and copied into Their picks with the rest.");
   await expect(page.getByText("+8 more")).toBeVisible();
+});
+
+test("2 · Their picks: the portfolio question asked again in their gallery, and what they said (owner, Dec 13)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const at = "2026-12-13T15:00:00.000Z";
+  let view = gallery({ stage: "editing", picksSentAt: at });
+  await openCard(page, made(true, 36, view));
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 36, view) } }));
+  const line = page.getByText("Portfolio, asked again after they sent their picks:", { exact: false });
+  const shows = async (secondAsk: AdminGalleryView["secondAsk"], text: string, stage: AdminGalleryView["stage"] = "editing") => {
+    view = gallery({ stage, picksSentAt: at, secondAsk });
+    // the card stays open after a reload (?lead=)
+    await page.reload();
+    await expect(line).toContainText(text);
+  };
+  await expect(page.getByText("2 · Their picks")).toBeVisible();
+  await expect(line).toHaveCount(0);
+  await shows({ answer: "waiting", at: null }, "no answer yet.");
+  await shows({ answer: "waiting", at: null }, "they didn't answer, so their photos stay private.", "final");
+  await shows({ answer: "declined", at }, "they said no, thanks (Dec 13, 2026). Their photos stay private.");
+  await shows({ answer: "portfolio", at }, "they said yes (Dec 13, 2026)! Their new release is signed.");
+  await shows({ answer: "faceless", at }, "they said yes, without baby's face (Dec 13, 2026). Their new release is signed.");
+  await shows({ answer: "private", at }, "they signed to keep their photos private (Dec 13, 2026).");
 });
 
 test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and note, deliver with the email, then extras ready", async ({ page }, testInfo) => {

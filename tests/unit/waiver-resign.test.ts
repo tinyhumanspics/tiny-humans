@@ -2,20 +2,22 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 /**
  * The re-sign link (owner, Nov 29): families who signed an older release on the iPad sign the current
- * one from home. The database is faked: a booking and its active release; `batches` records what signing saves.
+ * one from home; and the second ask (owner, Dec 13): asked again in their gallery, they sign from the same link. The
+ * database is faked: a booking, its gallery and its active release; `batches` records what signing saves.
  */
 const db = vi.hoisted(() => ({
   booking: null as Record<string, unknown> | null,
   active: null as Record<string, unknown> | null,
+  gallery: null as Record<string, unknown> | null,
   batches: [] as { op: string; t: unknown; set?: Record<string, unknown>; values?: Record<string, unknown> }[][],
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", async (importOriginal) => {
   const schema = await import("@/lib/db/schema");
-  const rowsOf = (t: unknown) => (t === schema.bookings ? [db.booking] : t === schema.photoWaivers ? [db.active] : []).filter(Boolean);
+  const rowsOf = (t: unknown) => (t === schema.bookings ? [db.booking] : t === schema.photoWaivers ? [db.active] : t === schema.galleries ? [db.gallery] : []).filter(Boolean);
   const fake = {
-    select: () => ({ from: (t: unknown) => ({ where: () => ({ limit: async () => rowsOf(t) }) }) }),
+    select: () => ({ from: (t: unknown) => ({ where: () => Object.assign(Promise.resolve(rowsOf(t)), { limit: async () => rowsOf(t) }) }) }),
     update: (t: unknown) => ({ set: (set: Record<string, unknown>) => ({ where: () => ({ op: "update", t, set }) }) }),
     insert: (t: unknown) => ({
       values: (values: Record<string, unknown>) => ({ returning: () => ({ op: "insert", t, values }), onConflictDoUpdate: () => ({ op: "upsert", t, values }) }),
@@ -102,6 +104,10 @@ describe("the re-sign link (owner, Nov 29)", () => {
     expect(resignStateOf("confirmed", WAIVER_VERSION, WAIVER_VERSION)).toBe("signed");
     expect(resignStateOf("cancelled", V2, WAIVER_VERSION)).toBe("invalid");
     expect(resignStateOf("confirmed", null, WAIVER_VERSION)).toBe("invalid");
+    // asked again in their gallery (the second ask): the current release opens too, never a taken-back one
+    expect(resignStateOf("confirmed", WAIVER_VERSION, WAIVER_VERSION, true)).toBe("open");
+    expect(resignStateOf("confirmed", null, WAIVER_VERSION, true)).toBe("invalid");
+    expect(resignStateOf("cancelled", WAIVER_VERSION, WAIVER_VERSION, true)).toBe("invalid");
   });
 
   test("signing from the link supersedes the old release, saves the current one and updates Photo use", async () => {
@@ -120,5 +126,19 @@ describe("the re-sign link (owner, Nov 29)", () => {
     db.booking = { ...db.booking, status: "cancelled" };
     expect(await signFromLink(input, null)).toEqual({ state: "invalid" });
     expect(db.batches).toEqual([]);
+  });
+
+  test("the second ask (owner, Dec 13): the current release, kept private before they sent their picks, can be signed again; a yes can't", async () => {
+    db.gallery = { id: "g1", picksSentAt: new Date("2026-12-10T15:00:00Z"), portfolioDeclinedAt: null };
+    db.active = { ...db.active, version: WAIVER_VERSION, status: "signed", signedAt: new Date("2026-12-08T15:00:00Z"), uses: { portfolio: true } };
+    expect(await signFromLink(input, null)).toEqual({ state: "signed" });
+    db.active = { ...db.active, uses: { bts: true } };
+    expect(await signFromLink(input, null)).toMatchObject({ id: "5d6e7f80-2222-4222-8333-944455556666" });
+    // "No, thanks", then they change their mind on the form that's still open
+    db.gallery = { ...db.gallery, portfolioDeclinedAt: new Date("2026-12-10T15:01:00Z") };
+    expect(await signFromLink(input, null)).toMatchObject({ id: "5d6e7f80-2222-4222-8333-944455556666" });
+    // signed again (still private): not asked any more
+    db.active = { ...db.active, signedAt: new Date("2026-12-10T16:00:00Z") };
+    expect(await signFromLink(input, null)).toEqual({ state: "signed" });
   });
 });

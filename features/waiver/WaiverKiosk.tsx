@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { localePath } from "@/i18n/path";
 import { waiverFacts } from "@/lib/waiver/facts";
 import { waiverApi, WaiverApiError, waiverLinkApi } from "@/lib/waiver/client";
 import { fillWords, waiverSnapshot, waiverVersionFor, waiverWords, type PortfolioAnswer, type WaiverLanguage, type WaiverUse } from "@/lib/waiver/text";
@@ -24,14 +25,17 @@ export interface ResignWords {
   signed: string;
   failed: string;
   done: string;
+  back: string;
 }
 
 /**
  * The re-sign link (owner, Nov 29): the family signs the current release at home, from /waiver/sign. No owner
- * buttons; Done saves through the link's own route and ends on a thank-you (their copy comes by email).
+ * buttons; Done saves through the link's own route and ends on a thank-you (their copy comes by email). `gallery`:
+ * opened from their gallery (the second ask, owner, Dec 13), in the language they read it in, with a way back to it.
  */
 export interface WaiverLink {
   signature: string;
+  gallery?: WaiverLanguage;
   words: Record<WaiverLanguage, ResignWords>;
 }
 
@@ -44,7 +48,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
   const router = useRouter();
   const [ctx, setCtx] = useState<WaiverContext | null>(null);
   const [problem, setProblem] = useState<{ kind: "signedOut" | "notReady" | "error"; text: string } | null>(null);
-  const [lang, setLang] = useState<WaiverLanguage>("en");
+  const [lang, setLang] = useState<WaiverLanguage>(link?.gallery ?? "en");
   /** The portfolio question (owner, Dec 13): yes, yes without the baby's face, or private. */
   const [share, setShare] = useState<PortfolioAnswer | undefined>(undefined);
   const [uses, setUses] = useState<Answers>({});
@@ -73,9 +77,9 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
           if (stale) return;
           if (view.state === "open") {
             setCtx(view.context);
-            setLang(view.context.locale);
+            setLang(link.gallery ?? view.context.locale);
           } else {
-            if (view.state === "signed") setLang(view.locale);
+            if (view.state === "signed") setLang(link.gallery ?? view.locale);
             setLinkState(view.state);
           }
         } catch {
@@ -109,6 +113,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
   // Our Family Story gets the family release (owner, Nov 11); the server rebuilds the same words when saving
   const snapshot = useMemo(() => (ctx ? waiverSnapshot(lang, waiverFacts(ctx, lang), ctx.kind) : null), [ctx, lang]);
   const back = "/admin/leads";
+  const toGallery = link?.gallery && <Link className={css.barButton} href={localePath("/gallery", lang)} lang={lang}>{link.words[lang].back}</Link>;
 
   if (link && (problem || linkState || !ctx || !snapshot)) {
     // the language isn't known before the page opens, so a link that isn't valid (or doesn't open) says it in both
@@ -122,6 +127,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
       <div className={css.kiosk}>
         <div className={css.bar}>
           <span className={css.brand}><span className={css.sun} aria-hidden="true" />Tiny Humans</span>
+          {toGallery}
         </div>
         <div className={css.body}>
           {lines.map((l, i) => (
@@ -192,6 +198,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
             {done.private ? `${words.thanksPrivate} ` : ""}
             {link ? link.words[lang].done : words.thanksSub}
           </p>
+          {toGallery && <p className={css.thanksSub}>{toGallery}</p>}
         </div>
       </div>
     );
@@ -251,6 +258,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
           <button type="button" className={css.barButton} onClick={() => setLang(lang === "en" ? "es" : "en")} lang={lang === "en" ? "es" : "en"}>
             {words.lang}
           </button>
+          {toGallery}
           {!link && (
             <>
               <span className={css.ownerTag}>{words.owner}:</span>

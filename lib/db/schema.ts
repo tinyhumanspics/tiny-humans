@@ -1403,6 +1403,8 @@ export const galleries = pgTable(
     familyLinkVersion: integer("family_link_version"),
     /** "Email them: your extra photos are ready" (owner, Dec 4): extra picks sent before this are done. */
     extrasReadyAt: timestamp("extras_ready_at", { withTimezone: true }),
+    /** "No, thanks" to the second ask (owner, Dec 13; lib/waiver/second-ask.ts): the gallery doesn't ask again. */
+    portfolioDeclinedAt: timestamp("portfolio_declined_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

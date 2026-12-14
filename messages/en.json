@@ -1379,6 +1379,12 @@
     "editP": "Your edited photos will be ready in 3 to 5 days. We'll email you as soon as they're here. These are the photos you chose:",
     "fullH": "You have your full gallery",
     "fullP": "We're editing all {n} photos, so there's nothing to choose. We'll email you as soon as they're ready.",
+    "askH": "One more thing, now that you've seen your photos",
+    "askP": "Would you let us add some of them to our portfolio? It helps other parents find us, and it would mean a lot to us. You can also say yes without showing any faces.",
+    "askNote": "It's a short form to sign. Your gallery is the same either way.",
+    "askYes": "Yes, open the form",
+    "askNo": "No, thanks",
+    "askKept": "No problem! Your photos stay private.",
     "moreH": "You can choose {n} more photos",
     "moreHOne": "You can choose 1 more photo",
     "moreB": "Choose my extra photos",
@@ -1970,7 +1976,8 @@
       "invalid": "This link isn't valid. Text us at {phone}.",
       "signed": "Thanks, you already signed the new release.",
       "failed": "We couldn't open the release. Please try again, or text us at {phone}.",
-      "done": "All done. We emailed you a copy of what you signed."
+      "done": "All done. We emailed you a copy of what you signed.",
+      "back": "Back to your photos"
     }
   }
 }

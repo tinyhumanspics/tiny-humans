@@ -1,4 +1,4 @@
-# State (Dec 12, 2026)
+# State (Dec 13, 2026)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -6,7 +6,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
   dashboard For/During month, Coming up, Slots, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
-  Release v4: portfolio yes / no face / private; Yes/No on BTS, ads; signed before we leave (Terms).
+  Release v4: portfolio yes / no face / private; Yes/No on BTS, ads; signed before we leave.
+  A no: asked again in /gallery after picks (0060).
   Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
 - Reviews slider (home, /es, ad page): 2/slide, 6 newest.
@@ -27,7 +28,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
   "Send the gallery email again" in Deliver (EN/ES).
 - Video (0059): Tiny Life (not the add-on) gets "Finalized video"; /gallery: Photos | Video, plays once paid.
-- Next (owner): live test with a test family; Dec 13 = first real family.
+- Next (owner): live test.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.

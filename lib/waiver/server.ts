@@ -2,18 +2,19 @@ import "server-only";
 import { isLifestyle } from "@/config/backdrops";
 import { hasFilm } from "@/lib/booking/extra-babies";
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { addonsFor, babiesFor, familyFor } from "@/lib/booking/addons";
 import { asksFamily, type FamilyMember } from "@/lib/booking/family";
 import { getCatalog } from "@/lib/pricing/server";
 import { getDb, isDatabaseConfigured, isUndefinedTable } from "@/lib/db/client";
-import { bookingConsents, bookings, photoWaivers, type Booking, type PhotoWaiver } from "@/lib/db/schema";
+import { bookingConsents, bookings, galleries, photoWaivers, type Booking, type GalleryRow, type PhotoWaiver } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { waiverCopyEmail } from "@/lib/email";
 import { sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
 import { waiverCopyUrl } from "@/lib/payments/link";
 import { waiverFacts } from "./facts";
+import { secondAskOf, type SecondAsk } from "./second-ask";
 import { photosConsentOf, waiverKindOf, waiverSnapshot, waiverVersionFor, WAIVER_USES, type WaiverKind, type WaiverLanguage, type WaiverSnapshot, type WaiverUses } from "./text";
 import type { ResignView, SignedWaiver, WaiverChild, WaiverContext, WaiverSummary } from "./types";
 import { decodeSignature, type SignInput } from "./validation";
@@ -111,14 +112,31 @@ export async function waiverContext(reference: string): Promise<WaiverContext> {
   });
 }
 
+/** The second ask (see secondAskOf): was this family asked again in their gallery, and what did they say? */
+export async function secondAskFor(bookingId: string, g: Pick<GalleryRow, "picksSentAt" | "portfolioDeclinedAt">): Promise<SecondAsk | null> {
+  if (!g.picksSentAt) return null;
+  const rows = await getDb()
+    .select({ status: photoWaivers.status, signedAt: photoWaivers.signedAt, uses: photoWaivers.uses })
+    .from(photoWaivers)
+    .where(and(eq(photoWaivers.bookingId, bookingId), ne(photoWaivers.status, "revoked")));
+  return secondAskOf({ picksSentAt: g.picksSentAt, declinedAt: g.portfolioDeclinedAt, releases: rows.map((r) => ({ active: r.status === "signed", signedAt: r.signedAt, uses: usesOf(r.uses) })) });
+}
+
 /**
- * The re-sign link (owner, Nov 29): open while the booking's active release is an older version than the one
- * it gets now; "signed" once it's the current one. A cancelled booking, or one with no active release (never signed,
- * or taken back: "keep private" stays), never opens it.
+ * The link to sign at home (owner, Nov 29): open while the booking's active release is an older version than the one
+ * it gets now, or while the second ask has no new signature (`askedAgain`, owner, Dec 13); else "signed". A cancelled
+ * booking, or one with no active release (never signed, or taken back: "keep private" stays), never opens it.
  */
-export function resignStateOf(status: Booking["status"], activeVersion: string | null, currentVersion: string): ResignView["state"] {
+export function resignStateOf(status: Booking["status"], activeVersion: string | null, currentVersion: string, askedAgain = false): ResignView["state"] {
   if (status === "cancelled" || !activeVersion) return "invalid";
-  return activeVersion === currentVersion ? "signed" : "open";
+  return activeVersion === currentVersion && !askedAgain ? "signed" : "open";
+}
+
+/** The second ask without a new signature yet (a "No, thanks" can still change their mind on the same link). */
+async function askedAgain(bookingId: string): Promise<boolean> {
+  const [g] = await getDb().select().from(galleries).where(eq(galleries.bookingId, bookingId)).limit(1);
+  const ask = g ? await secondAskFor(bookingId, g) : null;
+  return ask?.answer === "waiting" || ask?.answer === "declined";
 }
 
 /** /waiver/sign: what the family's page shows (the signature on the link is checked by the route first). */
@@ -127,7 +145,7 @@ export async function resignView(reference: string): Promise<ResignView> {
     const row = await bookingByReference(reference);
     if (!row) return { state: "invalid" };
     const [children, active, release] = await Promise.all([childrenOf(row), activeFor(row.id), waiverKindFor(row)]);
-    const state = resignStateOf(row.status, active?.version ?? null, waiverVersionFor(release.kind));
+    const state = resignStateOf(row.status, active?.version ?? null, waiverVersionFor(release.kind), await askedAgain(row.id));
     if (state === "invalid") return { state };
     if (state === "signed") return { state, locale: row.locale === "es" ? "es" : "en" };
     // no old release details (who signed, what they chose) on the family's page

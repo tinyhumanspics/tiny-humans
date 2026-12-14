@@ -191,6 +191,20 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
   );
 }
 
+/** The second ask (owner, Dec 13): they kept their photos private, and their gallery asked once more after they sent their picks. */
+function secondAskLine({ secondAsk: ask, stage }: AdminGalleryView): string | null {
+  if (!ask) return null;
+  const on = ask.at ? ` (${day(ask.at)})` : "";
+  const said = {
+    waiting: stage === "final" || stage === "closed" ? "they didn't answer, so their photos stay private." : "no answer yet.",
+    declined: `they said no, thanks${on}. Their photos stay private.`,
+    private: `they signed to keep their photos private${on}.`,
+    portfolio: `✓ they said yes${on}! Their new release is signed.`,
+    faceless: `✓ they said yes, without baby's face${on}. Their new release is signed.`,
+  }[ask.answer];
+  return `Portfolio, asked again after they sent their picks: ${said}`;
+}
+
 /** Small private OneDrive pictures of their picks (owner only). */
 const Thumbs = ({ picks, more = 0 }: { picks: AdminGalleryView["picks"]; more?: number }) => (
   <div className={styles.slotTags}>
@@ -353,6 +367,7 @@ export function ClientGalleryBoxes({
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
   const included = g?.picks.filter((p) => !p.extra) ?? [];
+  const askLine = g && secondAskLine(g);
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
   const limitDirty = (limitText.trim() || null) !== (g?.limit.owner != null ? String(g.limit.owner) : null);
   return (
@@ -487,6 +502,7 @@ export function ClientGalleryBoxes({
           </p>
           {included.length > 0 && <Thumbs picks={included.slice(0, 12)} more={included.length - 12} />}
           <BoughtExtras g={g} copied={Boolean(g.picksFolder) && !missingCopies} />
+          {askLine && <p className={cn(styles.leadLine, "chalk-soft")}>{askLine}</p>}
           {g.picksFolder && (
             <p className={cn(styles.hintSmall, "chalk-soft")}>
               {missingCopies ? `${g.picksFolder.count} of ${sent.length} copied into OneDrive › Clients/${f!.name}/Their picks so far.` : `✓ Copied into OneDrive › Clients/${f!.name}/Their picks`}

@@ -14,8 +14,7 @@
   position: sticky; top: 0; z-index: 2;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   padding: max(10px, env(safe-area-inset-top, 0px)) clamp(16px, 4.5vw, 40px) 10px;
-  background: color-mix(in srgb, var(--chalkboard-dark) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--chalkboard-dark);
   border-bottom: 2px solid var(--chalk-faint);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-chalk); font-size: 1.3rem; color: var(--chalk-white); }

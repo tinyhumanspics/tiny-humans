@@ -13,11 +13,12 @@ import { galleryCodeEmail, internalPicksInEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { log } from "@/lib/log";
 import { reportFailure } from "@/lib/monitoring/report";
-import { bookingPayUrl, extrasUrl, reviewLinkPath } from "@/lib/payments/link";
+import { bookingPayUrl, extrasUrl, reviewLinkPath, waiverResignUrl } from "@/lib/payments/link";
 import { boughtFrom, whatsLeft } from "@/lib/photo-extras/math";
 import { getExtrasSettings } from "@/lib/photo-extras/server";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
+import { secondAskFor } from "@/lib/waiver/server";
 import { emailHashOf, newCode } from "./auth";
 import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, listVideos, type DrivePhoto, type DriveVideo } from "./drive";
 import { isClosed } from "./closing";
@@ -161,6 +162,23 @@ async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | nu
   return left.extrasLeft > 0 || left.canFull ? extrasUrl(b.bookingReference, locale) : null;
 }
 
+/** The second ask (owner, Dec 13), right after they send their picks: the release to sign, until they answer. Best effort. */
+async function portfolioLinkFor(b: Booking, g: GalleryRow, locale: AppLocale): Promise<string | null> {
+  if (g.stage !== "editing") return null;
+  try {
+    return (await secondAskFor(b.id, g))?.answer === "waiting" ? waiverResignUrl(b.bookingReference, locale) : null;
+  } catch (err) {
+    log.error("gallery", "Couldn't check the portfolio question", { error: err as Error, reference: b.bookingReference });
+    return null;
+  }
+}
+
+/** "No, thanks" to the second ask: their photos stay private and the gallery doesn't ask again. */
+export async function declinePortfolio(emailHash: string, galleryId: string): Promise<void> {
+  const { g } = await owned(emailHash, galleryId);
+  await getDb().update(galleries).set({ portfolioDeclinedAt: new Date(), updatedAt: new Date() }).where(and(eq(galleries.id, g.id), isNull(galleries.portfolioDeclinedAt)));
+}
+
 /** The delivered gallery: finished photos, the cover and note, open until, paid or not, favorites, the family link. */
 async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale): Promise<FamilyFinal> {
   const [photos, videos, paid, favs, extras, reviewed] = await Promise.all([
@@ -195,9 +213,9 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
   const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
   const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
-    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, final: null };
+    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null };
   }
-  const [limit, photos, picks, extrasLink] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale)]);
+  const [limit, photos, picks, extrasLink, portfolioUrl] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale), portfolioLinkFor(b, g, locale)]);
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
     ...who,
@@ -211,6 +229,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
     picks: picks.map((p) => p.itemId),
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
     extrasUrl: extrasLink,
+    portfolioUrl,
     final: delivered(g) ? await finalOf(g, b, picks, locale) : null,
   };
 }

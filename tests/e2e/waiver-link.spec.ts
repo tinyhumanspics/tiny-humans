@@ -106,6 +106,26 @@ test.describe("the family's page", () => {
     await expect(page.getByRole("radiogroup")).toHaveCount(0);
   });
 
+  test("opened from their gallery (the second ask, owner, Dec 13): in the gallery's language, with a way back to their photos", async ({ page }) => {
+    await fakeLink(page, { state: "open", context: CONTEXT });
+    await page.goto(`${LINK}&gallery=en`);
+    await expect(page.getByRole("heading", { name: "Photo and video release", level: 1 })).toBeVisible();
+    const back = page.getByRole("link", { name: "Back to your photos" });
+    await expect(back).toHaveAttribute("href", "/gallery");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.getByRole("radio", { name: "Yes, but without our baby's face" }).check();
+    await page.getByRole("button", { name: "Yes to all" }).click();
+    await page.getByRole("radiogroup").last().getByText("No", { exact: true }).click();
+    await page.getByLabel("Your full name").fill("Lucia Prueba");
+    await page.getByLabel("I've read this and I agree.").check();
+    await sign(page, "Sign here with your finger");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Thank you, Lucia!" })).toBeFocused();
+    await expect(back).toBeVisible();
+    await page.goto(`${LINK}&gallery=es`);
+    await expect(page.getByRole("link", { name: "Volver a tus fotos" })).toHaveAttribute("href", "/es/gallery");
+  });
+
   test("signed meanwhile (another tab): Done shows “already signed” instead of saving twice", async ({ page }) => {
     await fakeLink(page, { state: "open", context: { ...CONTEXT, locale: "en" } }, "signed");
     await page.goto(LINK);
