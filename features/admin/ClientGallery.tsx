@@ -166,6 +166,43 @@ function limitHint(l: AdminGalleryView["limit"]): string {
 }
 
 /**
+ * The extra photos they bought (owner, Dec 13: "she purchased 5 more; you tell us which ones"): how many, which of
+ * their picks they are (the ones past the number that comes with their bundle), and whether they're in Their picks yet.
+ */
+function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
+  const bought = g.limit.extras;
+  const chosen = g.picks.filter((p) => p.extra);
+  if (g.limit.full || !bought) return null;
+  const status = !chosen.length
+    ? `They haven't chosen ${bought === 1 ? "it" : "them"} yet (${g.picks.length} of ${g.limit.total} chosen so far). You'll see ${bought === 1 ? "it" : "them"} here when they do.`
+    : `${chosen.length < bought ? `${chosen.length} of ${bought} chosen so far. ` : ""}${chosen.some((p) => !p.sent) ? "They haven't pressed Send yet. After they do, the site copies them into Their picks." : copied ? "✓ Sent, and copied into Their picks with the rest." : "✓ Sent."}`;
+  return (
+    <div className={cn(styles.offerBox, styles.boughtBox)} role="group" aria-label="Extra photos they bought">
+      <p className={styles.leadLine}><b>They bought {bought} extra {bought === 1 ? "photo" : "photos"}</b></p>
+      {chosen.length > 0 && (
+        <>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>{chosen.length === 1 ? "This is the one" : "These are the ones"} (chosen after their first {g.picks.length - chosen.length}):</p>
+          <Thumbs picks={chosen} />
+          <p className={cn(styles.leadMeta, "chalk-soft")}>{chosen.map((p) => p.name).join(", ")}</p>
+        </>
+      )}
+      <p className={cn(styles.hintSmall, "chalk-soft")}>{status}</p>
+    </div>
+  );
+}
+
+/** Small private OneDrive pictures of their picks (owner only). */
+const Thumbs = ({ picks, more = 0 }: { picks: AdminGalleryView["picks"]; more?: number }) => (
+  <div className={styles.slotTags}>
+    {picks.map((p) => (
+      // eslint-disable-next-line @next/next/no-img-element -- a private OneDrive thumbnail, owner only
+      <img key={p.id} className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}`} alt={p.name} loading="lazy" />
+    ))}
+    {more > 0 && <span className={cn(styles.hintSmall, "chalk-soft")}>+{more} more</span>}
+  </div>
+);
+
+/**
  * The family's card, "After the Session": their OneDrive folder; with the switch on, the sneak peek (folder, photo
  * count, how many they can choose, the watermark, "Email the sneak peek"), their picks and "3 · Deliver". `peek` and
  * `galleryEmail` are the card's own send flows (its "the session hasn't happened yet" check and its error line);
@@ -315,6 +352,7 @@ export function ClientGalleryBoxes({
     </div>
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
+  const included = g?.picks.filter((p) => !p.extra) ?? [];
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
   const limitDirty = (limitText.trim() || null) !== (g?.limit.owner != null ? String(g.limit.owner) : null);
   return (
@@ -447,15 +485,8 @@ export function ClientGalleryBoxes({
                 ? `${g.picks.length} of ${g.limit.total} chosen${sent.length === g.picks.length ? (g.picksSentAt ? `, sent ${day(g.picksSentAt)}` : ", sent") : `, ${sent.length} sent`}`
                 : "No picks yet."}
           </p>
-          {g.picks.length > 0 && (
-            <div className={styles.slotTags}>
-              {g.picks.slice(0, 12).map((p) => (
-                // eslint-disable-next-line @next/next/no-img-element -- a private OneDrive thumbnail, owner only
-                <img key={p.id} className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}`} alt={p.name} loading="lazy" />
-              ))}
-              {g.picks.length > 12 && <span className={cn(styles.hintSmall, "chalk-soft")}>+{g.picks.length - 12} more</span>}
-            </div>
-          )}
+          {included.length > 0 && <Thumbs picks={included.slice(0, 12)} more={included.length - 12} />}
+          <BoughtExtras g={g} copied={Boolean(g.picksFolder) && !missingCopies} />
           {g.picksFolder && (
             <p className={cn(styles.hintSmall, "chalk-soft")}>
               {missingCopies ? `${g.picksFolder.count} of ${sent.length} copied into OneDrive › Clients/${f!.name}/Their picks so far.` : `✓ Copied into OneDrive › Clients/${f!.name}/Their picks`}

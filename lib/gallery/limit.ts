@@ -29,6 +29,16 @@ export function pickLimit(o: { ownerNumber: number | null; bundleLabel: string |
   return { base, extras, total: base + extras, full: o.fullBought };
 }
 
+/**
+ * Which picks are the extra photos they bought (owner, Dec 13: "you tell us which ones they bought"): the last ones
+ * they chose, once they went past the number that comes with their bundle (or the owner's number). `picks`: every pick,
+ * in the order chosen.
+ */
+export function extraPicks<T>(limit: PickLimit, picks: T[]): T[] {
+  const n = limit.full ? 0 : Math.min(limit.extras, picks.length - limit.base);
+  return n > 0 ? picks.slice(-n) : [];
+}
+
 /** Extra photos bought after the picks were sent: how many more they can choose now (0 = nothing to do). */
 export function stillToChoose(limit: PickLimit, chosen: number): number {
   return limit.full ? 0 : Math.max(0, limit.total - chosen);

@@ -33,8 +33,8 @@ export interface AdminGalleryView {
   finalOnly: boolean;
   sneakPeekSentAt: string | null;
   picksSentAt: string | null;
-  /** Their picks (sent ones can't change until the owner unlocks them). */
-  picks: { id: string; name: string; sent: boolean }[];
+  /** Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought. */
+  picks: { id: string; name: string; sent: boolean; extra: boolean }[];
   /** OneDrive → <family>/Their picks: its link and how many photos are in it (null until the first picks). */
   picksFolder: { webUrl: string | null; count: number | null } | null;
   /** "3 · Deliver": the Finished pictures folder now, the cover and note, and once delivered, when it closes. */

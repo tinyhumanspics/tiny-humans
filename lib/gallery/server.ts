@@ -23,7 +23,7 @@ import { galleryPicks } from "@/lib/db/schema";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
-import { bundlePhotos, pendingExtras } from "./limit";
+import { bundlePhotos, extraPicks, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -329,6 +329,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     const f = await getFolder(g.picksFolderId).catch(() => null);
     picksFolder = { webUrl: f?.webUrl ?? null, count: f ? await countImages(f.id).catch(() => null) : null };
   }
+  const extra = new Set(extraPicks(limit, picks));
   return {
     final: {
       count: finished?.length ?? null,
@@ -350,7 +351,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     finalOnly: g.finalOnly,
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
-    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt) })),
+    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p) })),
     picksFolder,
   };
 }

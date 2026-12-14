@@ -8,7 +8,7 @@ const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, secti
 const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, final: null };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
-  const state = { signedIn: false, picks: [] as string[], limit: peek.limit, sent: false, bodies: [] as unknown[] };
+  const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extrasUrl: null as string | null, sent: false, bodies: [] as unknown[] };
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => (state.signedIn ? route.fulfill({ json: { galleries } }) : route.fulfill({ status: 401, json: { error: "signed_out" } })));
   await page.route("**/api/gallery/code", (route) => {
@@ -22,7 +22,7 @@ async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
     return route.fulfill({ json: { galleries } });
   });
   await page.route("**/api/gallery/logout", (route) => ((state.signedIn = false), route.fulfill({ json: { ok: true } })));
-  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: { ...peek, limit: state.limit, picks: state.picks } } }));
+  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: { ...peek, limit: state.limit, picks: state.picks, extrasUrl: state.extrasUrl } } }));
   await page.route(`**/api/gallery/${item.id}/picks`, (route) => {
     const { itemId, chosen } = route.request().postDataJSON() as { itemId: string; chosen: boolean };
     if (chosen && state.picks.length >= state.limit) return route.fulfill({ status: 409, json: { error: "full", limit: state.limit } });
@@ -65,7 +65,7 @@ test("sign in with the emailed code, choose up to the limit with hearts, and sen
   await expect(page.getByText("2 of 2 chosen")).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose 1", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Choose 3", exact: true }).click();
-  await expect(page.getByText("You've chosen all 2. Unpick one to swap it, or add extra photos when you send.")).toBeVisible();
+  await expect(page.getByText("You've chosen all 2. Unpick one to swap it.")).toBeVisible();
   await expect(page.getByText("2 of 2 chosen")).toBeVisible();
   await page.getByRole("tab", { name: "Family" }).click();
   await expect(wall.getByRole("listitem")).toHaveCount(2);
@@ -111,13 +111,13 @@ test("the owner changes how many they can choose while the page is open: raised,
   await choose(1).click();
   await choose(2).click();
   await choose(3).click();
-  await expect(page.getByText("You've chosen all 2. Unpick one to swap it, or add extra photos when you send.")).toBeVisible();
+  await expect(page.getByText("You've chosen all 2. Unpick one to swap it.")).toBeVisible();
   await expect(choose(3)).toHaveAttribute("aria-pressed", "false");
   server.limit = 3;
   await choose(3).click();
   await expect(page.getByText("3 of 3 chosen")).toBeVisible();
   await choose(4).click();
-  await expect(page.getByText("You've chosen all 3. Unpick one to swap it, or add extra photos when you send.")).toBeVisible();
+  await expect(page.getByText("You've chosen all 3. Unpick one to swap it.")).toBeVisible();
   server.limit = 1;
   await page.getByRole("button", { name: "Send my picks" }).click();
   await page.getByRole("button", { name: "Yes, send them" }).click();
@@ -131,6 +131,30 @@ test("the owner changes how many they can choose while the page is open: raised,
   await page.getByRole("button", { name: "Yes, send them" }).click();
   await expect(page.getByText("Picks sent. Adrian gets an email with your list.")).toBeVisible();
   expect(server.picks).toEqual(["P3"]);
+});
+
+test("at the limit: they can't choose more, with a button to buy extra photos while there are some to buy (owner, Dec 13)", async ({ page }) => {
+  const server = await fakeServer(page);
+  server.signedIn = true;
+  server.extrasUrl = "/extras?b=TH-1&s=abc";
+  await page.goto("/gallery");
+  const choose = (n: number) => page.getByRole("button", { name: `Choose ${n}`, exact: true });
+  await choose(1).click();
+  await choose(2).click();
+  await choose(3).click();
+  const ask = page.getByRole("dialog", { name: "You've chosen all 2" });
+  await expect(ask).toContainText("You can't choose more than 2. To swap one, unpick it first. Want more? Buy extra photos, then come back and choose them.");
+  await expect(ask.getByRole("link", { name: "Buy extra photos" })).toHaveAttribute("href", "/extras?b=TH-1&s=abc");
+  await ask.getByRole("button", { name: "Not now" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByText("2 of 2 chosen")).toBeVisible();
+  await expect(choose(3)).toHaveAttribute("aria-pressed", "false");
+  expect(server.picks).toEqual(["P1", "P2"]);
+  // the same on a full-screen photo, on top of it
+  await page.getByRole("button", { name: "Open photo 3", exact: true }).click();
+  await page.getByRole("dialog", { name: "Open photo 3" }).getByRole("button", { name: "Choose", exact: true }).click();
+  await ask.getByRole("button", { name: "Not now" }).click();
+  await expect(ask).toHaveCount(0);
 });
 
 test("one email with two galleries picks one; Sign out goes back to the email box", async ({ page }, testInfo) => {

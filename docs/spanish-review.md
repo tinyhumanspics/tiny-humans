@@ -3,11 +3,18 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
-## Owner, Dec 13, 2026: choosing photos when you lower the number after they chose
+## Owner, Dec 13, 2026: choosing photos at the limit, buying extra ones
 
 | Key | English | Spanish |
 |---|---|---|
 | `gallery.over` | You can choose up to {l}. Unpick {n} before you send. | Puedes elegir hasta {l}. Quita {n} antes de enviar. |
+| `gallery.full` | You've chosen all {l}. Unpick one to swap it. | Ya elegiste las {l}. Quita una para cambiarla. |
+| `gallery.capH` | You've chosen all {l} | Ya elegiste las {l} |
+| `gallery.capP` | You can't choose more than {l}. To swap one, unpick it first. Want more? Buy extra photos, then come back and choose them. Your picks stay saved. | No puedes elegir más de {l}. Para cambiar una, quítala primero. ¿Quieres más? Compra fotos extra y vuelve para elegirlas. Las que ya elegiste quedan guardadas. |
+| `gallery.capBuy` | Buy extra photos | Comprar fotos extra |
+| `gallery.capNo` | Not now | Ahora no |
+| `extras.chooseNow` | One more step: go back to your gallery and choose your extra photos. | Falta un paso: vuelve a tu galería y elige tus fotos extra. |
+| `extras.toGallery` | Back to my gallery | Volver a mi galería |
 
 ## Owner, Dec 13, 2026: the Tiny Life at Home reminders (what to wear, ready when we arrive)
 

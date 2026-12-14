@@ -22,7 +22,7 @@ import { emailHashOf, newCode } from "./auth";
 import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, listVideos, type DrivePhoto, type DriveVideo } from "./drive";
 import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
-import { canChoose, pendingExtras, pickLimit, type PickLimit } from "./limit";
+import { canChoose, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
 import { welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
@@ -371,7 +371,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   const now = new Date();
   await db.update(galleryPicks).set({ sentAt: now }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt)));
   if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, updatedAt: now }).where(eq(galleries.id, g.id));
-  const run = () => afterPicks(g.id, b, fresh.map((p) => p.itemId), picks.length, limit.total, now);
+  const run = () => afterPicks(g.id, b, picks, limit, now);
   try {
     after(run);
   } catch {
@@ -380,17 +380,18 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   return familyGallery(emailHash, galleryId, locale);
 }
 
-/** Copies the new picks into Their picks and emails the owner. Never throws. */
-export async function afterPicks(galleryId: string, b: Booking, itemIds: string[], sentTotal: number, limit: number, at: Date): Promise<void> {
+/** Copies the new picks (not sent before) into Their picks and emails the owner. Never throws. */
+async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryPicks.$inferSelect)[], limit: PickLimit, at: Date): Promise<void> {
   const db = getDb();
+  const fresh = picks.filter((p) => !p.sentAt);
   let folder = "not copied (see their card)";
   try {
     const [g] = await db.select().from(galleries).where(eq(galleries.id, galleryId)).limit(1);
     if (g?.clientFolderId) {
-      const picks = await ensurePicksFolder(g.clientFolderId);
-      if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+      const target = await ensurePicksFolder(g.clientFolderId);
+      if (target.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: target.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
       const photos = await peekPhotos(g);
-      await copyInto(picks.id, itemIds.map((id) => photos.find((p) => p.id === id)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: copyName(p) })));
+      await copyInto(target.id, fresh.map(({ itemId }) => photos.find((p) => p.id === itemId)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: copyName(p) })));
       folder = `OneDrive › Tiny Humans/Clients/${g.folderName ?? "…"}/Their picks`;
     }
   } catch (err) {
@@ -403,9 +404,10 @@ export async function afterPicks(galleryId: string, b: Booking, itemIds: string[
       parentName: b.parentName,
       babyName: b.babyName,
       bundleName: b.packageName,
-      sentNow: itemIds.length,
-      sentTotal,
-      limit,
+      sentNow: fresh.length,
+      sentTotal: picks.length,
+      limit: limit.total,
+      bought: extraPicks(limit, picks).filter((p) => fresh.includes(p)).map((p) => p.fileName),
       folder,
       leadUrl: `${site.url.replace(/\/$/, "")}/admin/leads?lead=${encodeURIComponent(b.bookingReference)}`,
       at,

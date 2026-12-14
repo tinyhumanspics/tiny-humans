@@ -100,4 +100,6 @@ export type ExtrasView =
       delivery: Deliveries;
       /** Shown after paying ("paid"): the newest paid order. */
       paidOrder?: { lines: ExtraLine[]; creditCents: number; totalCents: number };
+      /** They bought extra photos and choose them in their gallery (/gallery), not on Pixieset or by text. */
+      chooseInGallery?: boolean;
     };

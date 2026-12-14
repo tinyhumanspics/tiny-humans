@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Final from "./Final";
 import Lightbox from "./Lightbox";
@@ -216,6 +216,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const [tab, setTab] = useState("all");
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [capped, setCapped] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -272,8 +273,15 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const tabs = picking ? ["all", ...g.sections, "mine"] : ["all", ...g.sections];
   const shown = g.stage === "editing" && !adding && !g.full ? g.photos.filter((p) => sent.has(p.id)) : g.photos.filter((p) => tab === "all" || (tab === "mine" ? picks.has(p.id) : p.section === tab));
 
-  /** At the limit, or over it (the owner lowered the number after they chose). */
-  const sayFull = (count: number, limit: number) => say(count > limit ? fill(m.over, { l: String(limit), n: String(count - limit) }) : fill(m.full, { l: String(limit) }));
+  /**
+   * Over the limit (the owner lowered the number after they chose): how many to unpick. At the limit: they can't choose
+   * more, with a button to buy extra photos while there are some to buy (owner, Dec 13).
+   */
+  const sayFull = (count: number, limit: number) => {
+    if (count > limit) say(fill(m.over, { l: String(limit), n: String(count - limit) }));
+    else if (g.extrasUrl) setCapped(true);
+    else say(fill(m.full, { l: String(limit) }));
+  };
   const toggle = (pid: string) => {
     if (sent.has(pid)) return say(m.lockedPick);
     const chosen = !picks.has(pid);
@@ -454,23 +462,35 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       )}
 
       {/* the dialog, the full-screen view and the message sit on <body>, above the site's header */}
-      {confirm &&
-        createPortal(
-          <div className={styles.dialogBack} role="presentation" onClick={() => setConfirm(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="send-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-            <ChalkBox className={styles.dlg} seed={31} wobble={2.4} strokeWidth={2.4}>
-              <h2 id="send-title" className={cn(styles.boxTitle, "chalk-soft")}>{m.cfH}</h2>
-              <p>{confirmText}</p>
-              <div className={styles.dlgRow}>
-                <ChalkButton variant="outline" seed={32} onClick={() => setConfirm(false)}>{m.cfNo}</ChalkButton>
-                <ChalkButton variant="solid" seed={33} onClick={() => void send()} disabled={busy}>{m.cfYes}</ChalkButton>
-              </div>
-            </ChalkBox>
-          </div>
-          </div>,
-          document.body,
-        )}
+      {confirm && (
+        <Ask title={m.cfH} text={confirmText} onClose={() => setConfirm(false)}>
+          <ChalkButton variant="outline" seed={32} onClick={() => setConfirm(false)}>{m.cfNo}</ChalkButton>
+          <ChalkButton variant="solid" seed={33} onClick={() => void send()} disabled={busy}>{m.cfYes}</ChalkButton>
+        </Ask>
+      )}
+      {capped && g.extrasUrl && (
+        <Ask title={fill(m.capH, { l: String(g.limit) })} text={fill(m.capP, { l: String(g.limit) })} onClose={() => setCapped(false)}>
+          <ChalkButton variant="outline" seed={34} onClick={() => setCapped(false)}>{m.capNo}</ChalkButton>
+          <ChalkButton variant="solid" seed={35} href={g.extrasUrl}>{m.capBuy}</ChalkButton>
+        </Ask>
+      )}
       {createPortal(<p className={cn(styles.toast, toast && styles.toastOn, lightbox !== null && styles.toastHigh)} role="status" aria-live="polite">{toast}</p>, document.body)}
     </section>
+  );
+}
+
+/** A question on top of the page (and of the full-screen photo): tapping outside closes it. */
+function Ask({ title, text, onClose, children }: { title: string; text: string; onClose: () => void; children: ReactNode }) {
+  return createPortal(
+    <div className={styles.dialogBack} role="presentation" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="ask-title" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+        <ChalkBox className={styles.dlg} seed={31} wobble={2.4} strokeWidth={2.4}>
+          <h2 id="ask-title" className={cn(styles.boxTitle, "chalk-soft")}>{title}</h2>
+          <p>{text}</p>
+          <div className={styles.dlgRow}>{children}</div>
+        </ChalkBox>
+      </div>
+    </div>,
+    document.body,
   );
 }

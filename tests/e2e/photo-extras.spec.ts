@@ -54,6 +54,15 @@ test("pick 4 extra photos and the unedited files, pay, and see when they arrive"
   await expect(page.getByText("$52 · arrives within 72 hours")).toBeVisible();
   await expect(page.getByText("$115 · arrives within 48 hours")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add something else" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to my gallery" })).toHaveCount(0);
+});
+
+test("paid from the sneak peek: the thank-you sends them back to their gallery to choose the extra photos (owner, Dec 13)", async ({ page }) => {
+  await fakeServer(page, { get: () => view({ state: "paid", paidOrder: { lines: bought.slice(0, 1), creditCents: 0, totalCents: 5200 }, chooseInGallery: true }) });
+  await page.goto(`${LINK}&paid=1`);
+  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await expect(page.getByText("One more step: go back to your gallery and choose your extra photos.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to my gallery" })).toHaveAttribute("href", "/gallery");
 });
 
 test("opening the link again shows only what's left, with the credit on the full gallery", async ({ page }) => {

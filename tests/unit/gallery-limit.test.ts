@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { photosLabelOf } from "@/lib/booking/terms";
 import type { Booking, BookingTerm } from "@/lib/db/schema";
-import { FALLBACK_PICKS, bundlePhotos, canChoose, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
+import { FALLBACK_PICKS, bundlePhotos, canChoose, extraPicks, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
 
 vi.mock("server-only", () => ({}));
 
@@ -24,6 +24,20 @@ describe("how many photos a family can choose (owner, Dec 3)", () => {
     expect(stillToChoose(l, 20)).toBe(6);
     expect(stillToChoose(l, 26)).toBe(0);
     expect(stillToChoose(pickLimit({ ownerNumber: null, bundleLabel: "20", extrasBought: 0, fullBought: true }), 0)).toBe(0);
+  });
+
+  test("which picks are the extra photos they bought: the ones past their number, in the order chosen (owner, Dec 13)", () => {
+    const limit = (ownerNumber: number | null, extrasBought: number, fullBought = false) => pickLimit({ ownerNumber, bundleLabel: "2", extrasBought, fullBought });
+    const picks = ["a", "b", "c", "d"];
+    expect(extraPicks(limit(null, 2), picks)).toEqual(["c", "d"]);
+    expect(extraPicks(limit(null, 3), picks.slice(0, 3))).toEqual(["c"]);
+    // the owner gave them one for free: only what's past his number was bought
+    expect(extraPicks(limit(3, 2), picks)).toEqual(["d"]);
+    expect(extraPicks(limit(null, 2), ["a"])).toEqual([]);
+    // the owner lowered his number after they chose: still the last ones
+    expect(extraPicks(limit(1, 2), picks)).toEqual(["c", "d"]);
+    expect(extraPicks(limit(4, 0), picks)).toEqual([]);
+    expect(extraPicks(limit(null, 2, true), picks)).toEqual([]);
   });
 
   test("the booking's own photo count: what was saved with it, else its bundle's photo line (Tiny Life says \"candid photos\")", () => {

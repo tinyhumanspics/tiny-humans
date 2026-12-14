@@ -148,7 +148,7 @@ test("switch on: the number they can choose, then Email the sneak peek replaces 
 
 test("their picks: thumbnails, copied into Their picks, Copy again and Unlock picks", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
-  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true }));
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
   const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false }, picksFolder: { webUrl: "https://onedrive.example/picks", count: 2 } });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
@@ -171,9 +171,33 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   expect(sent).toEqual(["copy", "unlock"]);
 });
 
+test("extra photos they bought: how many, which ones, and whether they're sent (owner, Dec 13)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  const limit = { owner: null, bundle: 20, extras: 5, total: 25, full: false };
+  const picks = (n: number, sent: number) => Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: `IMG_${i + 1}.jpg`, sent: i < sent, extra: i >= 20 }));
+  const at = (n: number, sent: number, copied: number) => made(true, 36, gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", limit, picks: picks(n, sent), picksFolder: { webUrl: "https://onedrive.example/picks", count: copied } }));
+  const box = page.getByRole("group", { name: "Extra photos they bought" });
+
+  await openCard(page, at(20, 20, 20));
+  await expect(box).toContainText("They bought 5 extra photos");
+  await expect(box).toContainText("They haven't chosen them yet (20 of 25 chosen so far).");
+  await expect(box.getByRole("img")).toHaveCount(0);
+
+  await openCard(page, at(23, 20, 20));
+  await expect(box).toContainText("3 of 5 chosen so far. They haven't pressed Send yet.");
+
+  await openCard(page, at(25, 25, 25));
+  await expect(box.getByRole("img")).toHaveCount(5);
+  await expect(box).toContainText("These are the ones (chosen after their first 20):");
+  await expect(box).toContainText("IMG_21.jpg, IMG_22.jpg, IMG_23.jpg, IMG_24.jpg, IMG_25.jpg");
+  await expect(box).toContainText("✓ Sent, and copied into Their picks with the rest.");
+  await expect(page.getByText("+8 more")).toBeVisible();
+});
+
 test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and note, deliver with the email, then extras ready", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
-  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true }));
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
   const finished = [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }];
   const base = { stage: "editing" as const, picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false } };
   const editing = gallery({ ...base, final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 } });

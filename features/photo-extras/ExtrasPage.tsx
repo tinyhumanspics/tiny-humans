@@ -65,7 +65,7 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
   else if (view.state === "invalid") body = notice(m.invalidTitle, fill(m.invalidText, phone));
   else if (view.state === "closed") body = notice(m.closedTitle, fill(m.closedText, phone));
   else if (view.state === "nothing") body = notice(m.nothingTitle, m.nothingText, true);
-  else if (view.state === "paid") body = <Paid view={view} m={m} home={home} again={() => (setView({ state: "loading" }), window.history.replaceState(null, "", `?${new URLSearchParams({ b, s })}`), void load(false))} title={title} />;
+  else if (view.state === "paid") body = <Paid view={view} m={m} home={view.chooseInGallery ? <ChalkButton href={localePath("/gallery", locale)} variant="solid" seed={434}>{m.toGallery}</ChalkButton> : home} again={() => (setView({ state: "loading" }), window.history.replaceState(null, "", `?${new URLSearchParams({ b, s })}`), void load(false))} title={title} />;
   else {
     const { prices: p, left } = view;
     // when each option arrives (owner, Nov 20): the full gallery in its days; extra photos with the finished gallery
@@ -167,7 +167,7 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
   );
 }
 
-/** Back from Stripe: what they added, when each arrives, what they paid. */
+/** Back from Stripe: what they added, when each arrives, what they paid; `home`: the gallery, when they choose there. */
 function Paid({ view, m, home, again, title }: { view: Open; m: typeof en.extras; home: React.ReactNode; again: () => void; title: (t: string) => React.ReactNode }) {
   const o = view.paidOrder!;
   return (
@@ -193,6 +193,7 @@ function Paid({ view, m, home, again, title }: { view: Open; m: typeof en.extras
           <dd className="chalk">{formatMoney(o.totalCents)}</dd>
         </div>
       </dl>
+      {view.chooseInGallery && <p className={cn(styles.text, "chalk-soft")}>{m.chooseNow}</p>}
       <p className={cn(styles.hint, "chalk-soft")}>{m.paidNote}</p>
       <div className={styles.actions}>
         {home}

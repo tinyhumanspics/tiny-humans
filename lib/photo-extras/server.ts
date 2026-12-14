@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
-import { bookingEmails, bookings, photoExtraOrders, photoExtrasSettings, type Booking, type PhotoExtraOrder } from "@/lib/db/schema";
+import { bookingEmails, bookings, galleries, photoExtraOrders, photoExtrasSettings, type Booking, type PhotoExtraOrder } from "@/lib/db/schema";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { extrasUrl, verifyExtrasLink } from "@/lib/payments/link";
 import { createCheckoutSession, getCheckoutSession, isStripeConfigured, type CheckoutSession } from "@/lib/payments/stripe";
@@ -131,6 +131,12 @@ async function confirmWithStripe(order: PhotoExtraOrder | undefined): Promise<vo
   if (session?.payment_status === "paid") await markExtrasPaid(order.id, session);
 }
 
+/** Their gallery is open, with the sneak peek in it: that's where they choose the extra photos they bought. */
+async function choosesInGallery(bookingId: string): Promise<boolean> {
+  const [g] = await getDb().select({ stage: galleries.stage, finalOnly: galleries.finalOnly }).from(galleries).where(eq(galleries.bookingId, bookingId)).limit(1);
+  return Boolean(g && !g.finalOnly && ["peek", "editing", "final"].includes(g.stage));
+}
+
 /** GET /api/extras: what the page shows. `paid`: back from Stripe (the thank-you, once the payment is in). */
 export async function extrasView(reference: unknown, signature: unknown, paid: boolean, now = new Date()): Promise<ExtrasView> {
   const row = await bookingForLink(reference, signature);
@@ -150,7 +156,12 @@ export async function extrasView(reference: unknown, signature: unknown, paid: b
     prices: { extraPhotoCents: settings.extraPhotoCents, maxExtras: settings.maxExtras, fullGalleryCents: settings.fullGalleryCents, rawFilesCents: settings.rawFilesCents },
     left,
     delivery: deliveries(settings, sent.galleryDelivered),
-    ...(paid && newestPaid ? { paidOrder: { lines: linesOf(newestPaid), creditCents: newestPaid.creditCents, totalCents: newestPaid.totalCents } } : {}),
+    ...(paid && newestPaid
+      ? {
+          paidOrder: { lines: linesOf(newestPaid), creditCents: newestPaid.creditCents, totalCents: newestPaid.totalCents },
+          chooseInGallery: linesOf(newestPaid).some((l) => l.kind === "extra_photos") && (await choosesInGallery(row.id)),
+        }
+      : {}),
   };
 }
 
