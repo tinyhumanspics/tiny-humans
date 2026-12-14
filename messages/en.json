@@ -1793,7 +1793,7 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "lastUpdated": "November 29, 2026",
+      "lastUpdated": "December 13, 2026",
       "intro": "Tiny Humans is a newborn and baby photography studio in Miami, Florida that comes to you. This policy explains what information we collect when you visit our website or book a session, how we use it, and the choices you have. We keep it simple: we only collect what we need to take care of your family's session.",
       "sections": [
         {
@@ -1820,7 +1820,7 @@
         {
           "id": "photos",
           "heading": "Photos of your family",
-          "body": ["Your photos belong in your family's memories first. We only use photos and videos from your session on this website and in our portfolio, on our social media (such as Instagram and Facebook) or in our ads on Facebook and Instagram if a parent or legal guardian gives us permission. At the end of your session we ask you to sign a short photo and video release on our iPad, where you answer Yes or No for each place we may use them. We never post or publish anything from your session without your consent: if you answer No to everything, your photos and videos stay private. If our release changes, we may text you a link to sign the new one from your phone. We never share your last name or your address, and we never tag your location. You can change your mind at any time: text or email us, and we'll stop using them in anything new and take them off our website and any running ads within 7 days."]
+          "body": ["Your photos belong in your family's memories first. We only use photos and videos from your session on this website and in our portfolio, on our social media (such as Instagram and Facebook) or in our ads on Facebook and Instagram if a parent or legal guardian gives us permission. At the end of your session we ask you to sign a short photo and video release on our iPad, where you choose if we may add them to our portfolio (our website and our social media), with or without your baby's face, and answer Yes or No about our ads and behind-the-scenes photos and videos. We never post or publish anything from your session without your consent: if you answer No to everything, your photos and videos stay private. If our release changes, we may text you a link to sign the new one from your phone. We never share your last name or your address, and we never tag your location. You can change your mind at any time: text or email us, and we'll stop using them in anything new and take them off our website and any running ads within 7 days."]
         },
         {
           "id": "advertising",
@@ -1883,8 +1883,8 @@
     },
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "December 4, 2026",
-      "lastUpdatedIso": "2026-12-04",
+      "lastUpdated": "December 13, 2026",
+      "lastUpdatedIso": "2026-12-13",
       "intro": "These terms explain how booking and sessions work with Tiny Humans, a newborn and baby photography studio in Miami, Florida. By using our website or booking a session, you agree to them. If anything is unclear, please ask before you book.",
       "sections": [
         {
@@ -1925,7 +1925,7 @@
         {
           "id": "showing",
           "heading": "Showing your photos",
-          "body": ["At the end of every session we give you a short photo and video release to sign, where you answer Yes or No for each place we may share your photos and videos: our website and portfolio, our social media and our ads. We never post or publish anything from your session without your consent. If you answer No to everything, your photos stay private, and you can change your mind at any time. See our Privacy Policy for details."]
+          "body": ["At the end of every session we give you a short photo and video release to sign, where you choose if we may add your photos and videos to our portfolio (our website and our social media), with or without your baby's face, and answer Yes or No about our ads and behind-the-scenes photos and videos. We never post or publish anything from your session without your consent. If you answer No to everything, your photos stay private, and you can change your mind at any time. See our Privacy Policy for details."]
         },
         {
           "id": "responsibility",

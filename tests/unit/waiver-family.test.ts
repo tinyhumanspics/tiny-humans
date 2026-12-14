@@ -16,6 +16,11 @@ describe("family photo release", () => {
     expect(fam.title).toBe("Family photo and video release");
     expect(fam.fine).toContain("For the other people in the photos, I confirm that each adult agreed to this release, and that each child's parent or legal guardian did too.");
     expect(fam.uses).toEqual(baby.uses);
+    // the portfolio question is the same; "no face" covers everyone's faces here
+    expect(fam.portfolio[0]).toEqual(baby.portfolio[0]);
+    expect(baby.portfolio[1].label).toBe("Yes, but without our baby's face");
+    expect(fam.portfolio[1].label).toBe("Yes, but without our faces");
+    expect(fam.portfolio[2]).toEqual(baby.portfolio[2]);
     expect(fam.promises).toEqual(baby.promises);
     expect(Object.keys(fam)).toEqual(Object.keys(baby));
   });
@@ -55,12 +60,15 @@ describe("family photo release", () => {
     // v2 signatures (tick boxes, until Nov 29) too
     expect(waiverKindOf("Family photo and video release v2 (draft, Nov 2026)")).toBe("family");
     expect(sig.safeParse("Family photo and video release v2 (draft, Nov 2026)").success).toBe(false);
+    // v3 signatures (a Yes or No on each place, until Dec 13) too
+    expect(waiverKindOf("Family photo and video release v3 (draft, Nov 2026)")).toBe("family");
+    expect(sig.safeParse("Family photo and video release v3 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v3's family wording is pinned (a Yes or No on each choice): changing it needs a new FAMILY_WAIVER_VERSION", () => {
+  test("v4's family wording is pinned (one portfolio question): changing it needs a new FAMILY_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "family"), waiverWords("es", "family")]);
-    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v3 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"57d0e2dc01b97f9d"`);
+    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v4 (draft, Dec 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"747ad390a83516d5"`);
   });
 });
 
@@ -73,7 +81,10 @@ describe("the Tiny Life at Home release (owner, Nov 28): the family release plus
     expect(life.fine).toContain("including our tiny movie of the day");
     expect(life.facts).toContain("Also in the photos: Maria (Mom)");
     expect(life.firstName?.label).toBe("OK to use first names in captions (Sofia and Maria)");
-    expect(life.uses.map((u) => u.key)).toEqual(["website", "social", "ads", "bts", "btsPhotos", "film", "personal"]);
+    expect(life.uses.map((u) => u.key)).toEqual(["btsPhotos", "bts", "film", "ads"]);
+    // the movie has its own Yes or No, so the portfolio answer is about the photos
+    expect(life.portfolio[0].detail).toContain("We ask about your tiny movie below.");
+    expect(life.portfolio[1].label).toBe("Yes, but without our faces");
     expect(life.uses.find((u) => u.key === "film")?.label).toBe("Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels");
     for (const kind of ["baby", "family"] as const) expect(waiverSnapshot("en", facts, kind).uses.some((u) => u.key === "film")).toBe(false);
     expect(waiverSnapshot("es", facts, "lifestyle").uses.find((u) => u.key === "film")?.label).toContain("Tu película corta");
@@ -89,9 +100,10 @@ describe("the Tiny Life at Home release (owner, Nov 28): the family release plus
     expect(signSchema.shape.version.safeParse("Tiny Life at Home photo and video release v1 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v2's Tiny Life wording is pinned (a Yes or No on each choice): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
+  test("v3's Tiny Life wording is pinned (one portfolio question): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "lifestyle"), waiverWords("es", "lifestyle")]);
-    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v2 (draft, Nov 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"8762912fe8fad44a"`);
+    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v3 (draft, Dec 2026)");
+    expect(waiverKindOf("Tiny Life at Home photo and video release v2 (draft, Nov 2026)")).toBe("lifestyle");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"eb340b3df11296bf"`);
   });
 });

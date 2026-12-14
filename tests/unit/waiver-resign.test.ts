@@ -54,7 +54,7 @@ const input: SignInput = {
   reference: REF,
   version: WAIVER_VERSION,
   language: "es",
-  uses: { website: true, social: true, ads: false, bts: true, btsPhotos: false, film: false, personal: false },
+  uses: { portfolio: true, faceless: false, ads: false, bts: true, btsPhotos: false, film: false },
   firstNameOk: true,
   signerName: "Familia Prueba",
   relationship: "parent",
@@ -91,6 +91,7 @@ describe("the re-sign link (owner, Nov 29)", () => {
 
   test("older releases are the ones signed before the wording last changed", () => {
     expect(isOutdatedRelease(V2)).toBe(true);
+    expect(isOutdatedRelease("Photo and video release v3 (draft, Nov 2026)")).toBe(true);
     expect(isOutdatedRelease("Family photo and video release v2 (draft, Nov 2026)")).toBe(true);
     expect(isOutdatedRelease("Tiny Life at Home photo and video release v1 (draft, Nov 2026)")).toBe(true);
     for (const v of [WAIVER_VERSION, FAMILY_WAIVER_VERSION, LIFESTYLE_WAIVER_VERSION]) expect(isOutdatedRelease(v)).toBe(false);

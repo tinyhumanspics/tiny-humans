@@ -35,7 +35,11 @@ export const signSchema = z
     reference,
     version: z.string().refine((v) => v === WAIVER_VERSION || v === FAMILY_WAIVER_VERSION || v === LIFESTYLE_WAIVER_VERSION, "This form was updated. Please close it and start again."),
     language: z.enum(["en", "es"]),
-    uses: z.object({ website: z.boolean(), social: z.boolean(), ads: z.boolean(), bts: z.boolean(), btsPhotos: z.boolean(), film: z.boolean(), personal: z.boolean() }).strict(),
+    uses: z
+      .object({ portfolio: z.boolean(), faceless: z.boolean(), ads: z.boolean(), bts: z.boolean(), btsPhotos: z.boolean(), film: z.boolean() })
+      .strict()
+      .refine((u) => !(u.portfolio && u.faceless), "Please choose one answer for the portfolio.")
+      .refine((u) => !u.ads || u.portfolio || u.faceless, "Ads only use what they said Yes to for the portfolio."),
     firstNameOk: z.boolean(),
     signerName: z.string().trim().min(2, "Please write your full name.").max(120, "That name is too long."),
     relationship: z.enum(["parent", "guardian"]),

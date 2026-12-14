@@ -1793,7 +1793,7 @@
     },
     "privacy": {
       "title": "Política de privacidad",
-      "lastUpdated": "29 de noviembre de 2026",
+      "lastUpdated": "13 de diciembre de 2026",
       "intro": "Tiny Humans es un estudio de fotografía de recién nacidos y bebés en Miami, Florida, que lleva el estudio hasta tu hogar. Esta política explica qué información recopilamos cuando visitas nuestro sitio web o reservas una sesión, cómo la usamos y qué opciones tienes. Lo mantenemos sencillo: solo recopilamos lo necesario para atender la sesión de tu familia.",
       "sections": [
         {
@@ -1820,7 +1820,7 @@
         {
           "id": "photos",
           "heading": "Fotos de tu familia",
-          "body": ["Tus fotos pertenecen primero a los recuerdos de tu familia. Solo usamos fotos y videos de tu sesión en este sitio web y en nuestro portafolio, en nuestras redes sociales (como Instagram y Facebook) o en nuestros anuncios de Facebook e Instagram si el padre, la madre o el tutor legal nos da permiso. Al final de tu sesión te pedimos que firmes en nuestro iPad una breve autorización de fotos y videos, donde respondes Sí o No para cada lugar donde podemos usarlas. Nunca publicamos nada de tu sesión sin tu consentimiento: si respondes No a todo, tus fotos y videos se quedan privados. Si nuestra autorización cambia, podemos enviarte por mensaje un enlace para firmar la nueva desde tu teléfono. Nunca compartimos tu apellido ni tu dirección, y nunca etiquetamos tu ubicación. Puedes cambiar de opinión en cualquier momento: escríbenos por mensaje o por correo, y dejaremos de usarlas en cualquier cosa nueva y las quitaremos de nuestro sitio web y de los anuncios activos en un plazo de 7 días."]
+          "body": ["Tus fotos pertenecen primero a los recuerdos de tu familia. Solo usamos fotos y videos de tu sesión en este sitio web y en nuestro portafolio, en nuestras redes sociales (como Instagram y Facebook) o en nuestros anuncios de Facebook e Instagram si el padre, la madre o el tutor legal nos da permiso. Al final de tu sesión te pedimos que firmes en nuestro iPad una breve autorización de fotos y videos, donde eliges si podemos agregarlas a nuestro portafolio (nuestro sitio web y nuestras redes sociales), mostrando o no la cara de tu bebé, y respondes Sí o No sobre nuestros anuncios y las fotos y videos detrás de cámaras. Nunca publicamos nada de tu sesión sin tu consentimiento: si respondes No a todo, tus fotos y videos se quedan privados. Si nuestra autorización cambia, podemos enviarte por mensaje un enlace para firmar la nueva desde tu teléfono. Nunca compartimos tu apellido ni tu dirección, y nunca etiquetamos tu ubicación. Puedes cambiar de opinión en cualquier momento: escríbenos por mensaje o por correo, y dejaremos de usarlas en cualquier cosa nueva y las quitaremos de nuestro sitio web y de los anuncios activos en un plazo de 7 días."]
         },
         {
           "id": "advertising",
@@ -1883,8 +1883,8 @@
     },
     "terms": {
       "title": "Términos del servicio",
-      "lastUpdated": "4 de diciembre de 2026",
-      "lastUpdatedIso": "2026-12-04",
+      "lastUpdated": "13 de diciembre de 2026",
+      "lastUpdatedIso": "2026-12-13",
       "intro": "Estos términos explican cómo funcionan las reservas y las sesiones con Tiny Humans, un estudio de fotografía de recién nacidos y bebés en Miami, Florida. Al usar nuestro sitio web o reservar una sesión, aceptas estos términos. Si algo no está claro, pregúntanos antes de reservar.",
       "sections": [
         {
@@ -1928,7 +1928,7 @@
         {
           "id": "showing",
           "heading": "Mostrar tus fotos",
-          "body": ["Al final de cada sesión te damos una breve autorización de fotos y videos para firmar, donde respondes Sí o No para cada lugar donde podemos compartir tus fotos y videos: nuestro sitio web y portafolio, nuestras redes sociales y nuestros anuncios. Nunca publicamos nada de tu sesión sin tu consentimiento. Si respondes No a todo, tus fotos se quedan privadas, y puedes cambiar de opinión en cualquier momento. Consulta nuestra Política de privacidad para obtener más información."]
+          "body": ["Al final de cada sesión te damos una breve autorización de fotos y videos para firmar, donde eliges si podemos agregar tus fotos y videos a nuestro portafolio (nuestro sitio web y nuestras redes sociales), mostrando o no la cara de tu bebé, y respondes Sí o No sobre nuestros anuncios y las fotos y videos detrás de cámaras. Nunca publicamos nada de tu sesión sin tu consentimiento. Si respondes No a todo, tus fotos se quedan privadas, y puedes cambiar de opinión en cualquier momento. Consulta nuestra Política de privacidad para obtener más información."]
         },
         {
           "id": "responsibility",

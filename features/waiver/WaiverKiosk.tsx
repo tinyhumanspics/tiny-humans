@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { waiverFacts } from "@/lib/waiver/facts";
 import { waiverApi, WaiverApiError, waiverLinkApi } from "@/lib/waiver/client";
-import { fillWords, waiverSnapshot, waiverVersionFor, waiverWords, WAIVER_USES, type WaiverLanguage, type WaiverUse, type WaiverUses } from "@/lib/waiver/text";
+import { fillWords, waiverSnapshot, waiverVersionFor, waiverWords, type PortfolioAnswer, type WaiverLanguage, type WaiverUse } from "@/lib/waiver/text";
 import type { WaiverContext } from "@/lib/waiver/types";
 import type { SignInput } from "@/lib/waiver/validation";
 import SignaturePad, { type SignaturePadHandle } from "./SignaturePad";
-import WaiverPaper, { YesNo } from "./WaiverPaper";
+import WaiverPaper, { PortfolioPick, YesNo } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
 /** Each choice starts unanswered: the parent taps Yes or No on every one (owner, Nov 29). */
@@ -45,6 +45,8 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
   const [ctx, setCtx] = useState<WaiverContext | null>(null);
   const [problem, setProblem] = useState<{ kind: "signedOut" | "notReady" | "error"; text: string } | null>(null);
   const [lang, setLang] = useState<WaiverLanguage>("en");
+  /** The portfolio question (owner, Dec 13): yes, yes without the baby's face, or private. */
+  const [share, setShare] = useState<PortfolioAnswer | undefined>(undefined);
   const [uses, setUses] = useState<Answers>({});
   const [firstNameOk, setFirstNameOk] = useState<boolean | undefined>(undefined);
   const [name, setName] = useState("");
@@ -146,8 +148,13 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
     );
   }
 
-  const nothing = !WAIVER_USES.some((k) => uses[k]);
-  const unanswered = snapshot.uses.some((u) => uses[u.key] === undefined) || (snapshot.firstName !== null && firstNameOk === undefined);
+  // private: ads and first-name captions have nothing to use, so they aren't asked (saved as No)
+  const asked = snapshot.uses.filter((u) => share !== "private" || u.key !== "ads");
+  const asksName = snapshot.firstName !== null && share !== "private";
+  const said = (key: WaiverUse) => asked.some((u) => u.key === key) && uses[key] === true;
+  const unanswered = !share || asked.some((u) => uses[u.key] === undefined) || (asksName && firstNameOk === undefined);
+  /** They answered everything, and it's all No. */
+  const nothing = !unanswered && share === "private" && !asked.some((u) => uses[u.key]);
   const missing = [unanswered && words.mChoices, name.trim().length < 2 && words.mName, !agree && words.mAgree, ink < MIN_INK && words.mSign].filter((m): m is string => Boolean(m));
 
   if (ctx.status === "cancelled") {
@@ -211,8 +218,8 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
         reference: ctx.reference,
         version: waiverVersionFor(ctx.kind),
         language: lang,
-        uses: Object.fromEntries(WAIVER_USES.map((k) => [k, uses[k] === true])) as WaiverUses,
-        firstNameOk: snapshot.firstName ? firstNameOk === true : false,
+        uses: { portfolio: share === "portfolio", faceless: share === "faceless", ads: said("ads"), bts: said("bts"), btsPhotos: said("btsPhotos"), film: said("film") },
+        firstNameOk: asksName && firstNameOk === true,
         signerName: name.trim(),
         relationship: rel,
         agree: true,
@@ -258,22 +265,23 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
       <div className={css.body}>
         <WaiverPaper
           snapshot={snapshot}
+          portfolio={<PortfolioPick options={snapshot.portfolio} value={share} onChange={setShare} missing={tried && !share} />}
           choices={
             <>
-              <button type="button" className={css.paperButton} onClick={() => setUses(Object.fromEntries(snapshot.uses.map((u) => [u.key, true])))}>
+              <button type="button" className={css.paperButton} onClick={() => setUses(Object.fromEntries(asked.map((u) => [u.key, true])))}>
                 {words.yesAll}
               </button>
               <ul className={css.choices}>
-                {snapshot.uses.map((u) => (
+                {asked.map((u) => (
                   <YesNo key={u.key} id={`w-use-${u.key}`} value={uses[u.key]} onChange={(on) => setUse(u.key, on)} yes={words.yes} no={words.no} missing={tried && uses[u.key] === undefined}>
                     {u.label}
                   </YesNo>
                 ))}
               </ul>
-              <p className={css.paperHint}>{snapshot.noneHint}</p>
             </>
           }
           firstName={
+            asksName &&
             snapshot.firstName && (
               <ul className={css.choices}>
                 <YesNo id="w-first-name" value={firstNameOk} onChange={setFirstNameOk} yes={words.yes} no={words.no} missing={tried && firstNameOk === undefined}>

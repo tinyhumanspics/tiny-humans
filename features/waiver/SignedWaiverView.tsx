@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { waiverApi, WaiverApiError } from "@/lib/waiver/client";
-import { usesSummary } from "@/lib/waiver/text";
+import { portfolioAnswerOf, usesSummary } from "@/lib/waiver/text";
 import type { SignedWaiver } from "@/lib/waiver/types";
-import WaiverPaper, { Mark } from "./WaiverPaper";
+import WaiverPaper, { Mark, PortfolioSigned } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
 const stamp = (iso: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }).format(new Date(iso));
@@ -62,6 +62,7 @@ export default function SignedWaiverView({ id }: { id: string }) {
             </p>
             <WaiverPaper
               snapshot={s}
+              portfolio={<PortfolioSigned snapshot={s} answer={portfolioAnswerOf(waiver.uses)} />}
               choices={
                 <ul className={css.choices}>
                   {s.uses.map((u) => (

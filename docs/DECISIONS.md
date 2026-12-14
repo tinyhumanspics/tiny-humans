@@ -50,7 +50,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases: never edited or deleted (new words = new version); sibling bundles get the family one; v2 BTS, no faces; v3 Yes/No (11-29), older re-sign by link · owner
+- 2026-11-11 · Signed releases: never edited or deleted (new words = new version); siblings get the family one; v4 portfolio yes / no face / private (12-13); re-sign by link · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe or arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner

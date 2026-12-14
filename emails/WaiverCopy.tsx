@@ -6,7 +6,7 @@ import { emailMessages, fill, type EmailLocale } from "@/lib/email/messages";
 import { renderHtml, textLines } from "@/lib/email/render";
 import { emailTheme, type EmailTheme } from "@/lib/email/theme";
 import type { EmailAttachment, ImageMode, RenderedEmail } from "@/lib/email/types";
-import type { WaiverSnapshot, WaiverUses } from "@/lib/waiver/text";
+import { portfolioAnswerOf, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
 import { BODY_FONT, CHALK_FONT, ChalkButton, Heading, Paragraph } from "./components/blocks";
 import { ChalkLayout } from "./components/ChalkLayout";
 
@@ -49,8 +49,12 @@ const lines = (d: WaiverCopyDetails, locale: EmailLocale) => {
   const s = d.snapshot;
   // the choices exactly as signed (a v1 release has no behind-the-scenes photos line)
   const choices = s.uses.map((u) => ({ on: Boolean(d.uses[u.key as keyof WaiverUses]), label: u.label }));
+  // the portfolio question (releases from v4 on, Dec 13): all three answers, the chosen one marked
+  const answer = portfolioAnswerOf(d.uses);
+  const portfolio = s.portfolio?.map((o) => ({ chosen: o.key === answer, label: o.label, detail: o.detail })) ?? null;
   return {
     x,
+    portfolio,
     intro: fill(x.intro, { name: d.signerName.split(" ")[0] }),
     choices,
     firstName: s.firstName ? { heading: s.firstName.heading, on: d.firstNameOk, label: s.firstName.label } : null,
@@ -73,13 +77,38 @@ function Choice({ on, label, yes, no }: { on: boolean; label: string; yes: strin
   );
 }
 
+/** The portfolio question: the three answers they read, "Your answer" over the one they chose. */
+function Portfolio({ options, chosen }: { options: { chosen: boolean; label: string; detail: string }[]; chosen?: string }) {
+  return options.map((o) => (
+    <p key={o.label} style={{ ...p, padding: "8px 12px", border: `${o.chosen ? 2 : 1}px solid ${o.chosen ? PAPER.yes : PAPER.line}`, borderRadius: 8, color: o.chosen ? PAPER.ink : PAPER.muted }}>
+      {o.chosen && (
+        <>
+          <b style={{ color: PAPER.yes }}>✓ {chosen}</b>
+          <br />
+        </>
+      )}
+      <b>{o.label}</b>
+      <br />
+      {o.detail}
+    </p>
+  ));
+}
+
 const h2 = { margin: "18px 0 6px", fontFamily: CHALK_FONT, fontWeight: "normal", fontSize: 20, color: PAPER.ink } as const;
 const p = { margin: "0 0 8px", fontFamily: BODY_FONT, fontSize: 15, lineHeight: 1.55, color: PAPER.ink } as const;
 
 /** The signed photo and video release, mailed to the parent the moment they sign (owner, Nov 11). */
 export function WaiverCopy({ details: d, theme: t, images, locale, signatureSrc }: { details: WaiverCopyDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale; signatureSrc: string }) {
-  const { x, intro, choices, firstName, who, when, record, change } = lines(d, locale);
+  const { x, intro, portfolio, choices, firstName, who, when, record, change } = lines(d, locale);
   const s = d.snapshot;
+  const promises = (
+    <>
+      <p style={h2}>{s.promisesHeading}</p>
+      {s.promises.map((line) => (
+        <p key={line} style={{ ...p, paddingLeft: 14 }}>• {line}</p>
+      ))}
+    </>
+  );
   return (
     <ChalkLayout theme={t} images={images} locale={locale} preheader={x.preheader}>
       <Heading theme={t} eyebrow={x.eyebrow} title={s.title} />
@@ -96,7 +125,14 @@ export function WaiverCopy({ details: d, theme: t, images, locale, signatureSrc 
                 <p style={{ ...h2, fontSize: 24, margin: "0 0 8px" }}>{s.title}</p>
                 <p style={p}>{s.intro}</p>
                 <p style={{ ...p, color: PAPER.muted, fontSize: 14 }}>{s.facts}</p>
+                {portfolio && promises}
                 <p style={h2}>{s.whereHeading}</p>
+                {portfolio && (
+                  <>
+                    <Portfolio options={portfolio} chosen={s.labels.chosen} />
+                    <p style={h2}>{s.moreHeading}</p>
+                  </>
+                )}
                 <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border={0}>
                   {choices.map((c) => (
                     <Choice key={c.label} on={c.on} label={c.label} yes={x.yes} no={x.no} />
@@ -110,10 +146,7 @@ export function WaiverCopy({ details: d, theme: t, images, locale, signatureSrc 
                     </table>
                   </>
                 )}
-                <p style={h2}>{s.promisesHeading}</p>
-                {s.promises.map((line) => (
-                  <p key={line} style={{ ...p, paddingLeft: 14 }}>• {line}</p>
-                ))}
+                {!portfolio && promises}
                 <p style={h2}>{s.fineHeading}</p>
                 <p style={{ ...p, fontSize: 14 }}>{s.fine}</p>
                 <p style={h2}>{s.youHeading}</p>
@@ -140,9 +173,10 @@ export async function waiverCopyEmail(d: WaiverCopyDetails, opts: Options): Prom
   const images = emailImageSet(theme.id, mode);
   const signature: EmailAttachment = { filename: "signature.png", content: d.signaturePng, contentType: "image/png", contentId: SIGNATURE_CID };
   const signatureSrc = mode === "cid" ? `cid:${SIGNATURE_CID}` : `data:image/png;base64,${d.signaturePng}`;
-  const { x, intro, choices, firstName, who, when, record, change } = lines(d, locale);
+  const { x, intro, portfolio, choices, firstName, who, when, record, change } = lines(d, locale);
   const s = d.snapshot;
   const html = await renderHtml(<WaiverCopy details={d} theme={theme} images={images} locale={locale} signatureSrc={signatureSrc} />);
+  const promises = [s.promisesHeading, ...s.promises.map((line) => `• ${line}`)];
   const text = textLines([
     intro,
     ...(d.copyUrl ? [fill(x.buttonText, { url: d.copyUrl })] : []),
@@ -150,12 +184,12 @@ export async function waiverCopyEmail(d: WaiverCopyDetails, opts: Options): Prom
     s.title,
     s.facts,
     "",
+    ...(portfolio ? [...promises, ""] : []),
     s.whereHeading,
+    ...(portfolio ? [...portfolio.map((o) => `${o.chosen ? `✓ ${s.labels.chosen}: ` : "   "}${o.label}. ${o.detail}`), "", s.moreHeading ?? ""] : []),
     ...choices.map((c) => `${c.on ? x.yes : x.no}  ${c.label}`),
     ...(firstName ? ["", firstName.heading, `${firstName.on ? x.yes : x.no}  ${firstName.label}`] : []),
-    "",
-    s.promisesHeading,
-    ...s.promises.map((line) => `• ${line}`),
+    ...(portfolio ? [] : ["", ...promises]),
     "",
     s.fineHeading,
     s.fine,

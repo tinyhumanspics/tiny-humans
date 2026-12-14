@@ -16,6 +16,19 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `extras.chooseNow` | One more step: go back to your gallery and choose your extra photos. | Falta un paso: vuelve a tu galería y elige tus fotos extra. |
 | `extras.toGallery` | Back to my gallery | Volver a mi galería |
 
+## Owner, Dec 13, 2026: the photo release v4 (lib/waiver/text.ts; the family and Tiny Life ones say "nuestras caras")
+
+| Where | English | Spanish |
+|---|---|---|
+| release: intro | Thank you for having us in your home! Our portfolio is how other parents get to know our work, and we're still growing it. Letting us add your photos would help us so much, and we'd truly appreciate it. It's your choice, and your gallery is the same either way. | ¡Gracias por recibirnos en tu casa! Otros padres conocen nuestro trabajo por nuestro portafolio, y todavía lo estamos haciendo crecer. Si nos dejas agregar tus fotos, nos ayudas muchísimo y te lo agradecemos de corazón. Tú decides, y tu galería es la misma en cualquier caso. |
+| release: the question | May we add your photos to our portfolio? | ¿Podemos agregar tus fotos a nuestro portafolio? |
+| release: yes | Yes, add our photos to the portfolio. Includes our website, and Instagram and Facebook posts, Stories and Reels, with photos and videos from today. Adri and Alo may also share them on their own Instagram. | Sí, agreguen nuestras fotos al portafolio. Incluye nuestro sitio web y publicaciones, Stories y Reels de Instagram y Facebook, con fotos y videos de hoy. Adri y Alo también pueden compartirlas en su Instagram personal. |
+| release: no face | Yes, but without our baby's face. Only photos and videos where your baby's face can't be seen, like tiny hands, little feet or from behind. In the same places. | Sí, pero sin mostrar la cara de nuestro bebé. Solo fotos y videos donde no se le vea la cara a tu bebé, como sus manitas, sus piecitos o de espaldas. En los mismos lugares. |
+| release: private | No, keep our photos private. We won't use them in our portfolio, on social media or in ads. | No, mantengan nuestras fotos privadas. No las usaremos en nuestro portafolio, en redes sociales ni en anuncios. |
+| release: the rest | Are these OK too? · Ads for Tiny Humans on Instagram and Facebook, only with what you said Yes to above | ¿Esto también está bien? · Anuncios de Tiny Humans en Instagram y Facebook, solo con lo que aceptaste arriba |
+| release: fine print, new sentence | If I chose not to show my baby's face, Tiny Humans only uses photos and videos where it can't be seen. | Si elegí no mostrar la cara de mi bebé, Tiny Humans solo usa fotos y videos donde no se le vea. |
+| Privacy + Terms: the release sentence | where you choose if we may add them to our portfolio (our website and our social media), with or without your baby's face, and answer Yes or No about our ads and behind-the-scenes photos and videos | donde eliges si podemos agregarlas a nuestro portafolio (nuestro sitio web y nuestras redes sociales), mostrando o no la cara de tu bebé, y respondes Sí o No sobre nuestros anuncios y las fotos y videos detrás de cámaras |
+
 ## Owner, Dec 13, 2026: the Tiny Life at Home reminders (what to wear, ready when we arrive)
 
 | Key | English | Spanish |
