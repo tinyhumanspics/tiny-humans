@@ -29,8 +29,7 @@ import { travelQuote } from "@/lib/travel/distance";
 import { getTravelSettings } from "@/lib/travel/server";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
-import type { DueReservationRow, DueSummary } from "./types";
-import type { NotPaidDue } from "@/lib/leads/types";
+import type { DueReminders, DueReservationRow, DueSummary } from "./types";
 import { markRequestBooked } from "@/lib/requests/store";
 import { scheduleReservation } from "@/lib/tracking/schedule";
 
@@ -345,7 +344,7 @@ export async function listDueReservations(): Promise<DueReservationRow[] | null>
     const rows = await db.select().from(dueDateReservations).orderBy(desc(dueDateReservations.createdAt)).limit(300);
     const ids = rows.map((r) => r.bookingId).filter((x): x is string => Boolean(x));
     const booked = ids.length ? await db.select({ id: bookings.id, reference: bookings.bookingReference, date: bookings.sessionDate, start: bookings.sessionStart, tz: bookings.timezone }).from(bookings).where(inArray(bookings.id, ids)) : [];
-    const extras = await dueExtrasFor(rows.map((r) => r.id));
+    const [extras, missing] = await Promise.all([dueExtrasFor(rows.map((r) => r.id)), missingDepositsOf(rows)]);
     const open = (s: string) => (s === "reserved" || s === "scheduling" || s === "pending" ? 0 : 1);
     return rows
       .map((r) => {
@@ -356,6 +355,7 @@ export async function listDueReservations(): Promise<DueReservationRow[] | null>
           status: r.status as DueReservationRow["status"],
           depositStatus: r.depositStatus as DueReservationRow["depositStatus"],
           depositCents: r.depositCents,
+          depositMissing: missing.has(r.id) ? { reminders: missing.get(r.id) ?? null } : null,
           bundleId: r.packageId,
           bundleName: r.packageName,
           bundlePriceCents: r.bundlePriceCents,
@@ -418,8 +418,8 @@ const missingDeposit = (r: Pick<DueDateReservation, "status" | "depositStatus" |
   ((r.status === "pending" && r.depositStatus === "pending") || (r.status === "expired" && r.depositStatus === "expired") || (r.status === "reserved" && r.depositStatus === "unpaid"));
 
 /** Reminders already emailed (best effort: no table before migration 0031 = none known). */
-async function remindersFor(ids: string[]): Promise<Map<string, { count: number; lastAt: string }>> {
-  const out = new Map<string, { count: number; lastAt: string }>();
+async function remindersFor(ids: string[]): Promise<Map<string, DueReminders>> {
+  const out = new Map<string, DueReminders>();
   if (!ids.length) return out;
   try {
     const rows = await getDb().select().from(dueDepositReminders).where(inArray(dueDepositReminders.reservationId, ids));
@@ -431,60 +431,29 @@ async function remindersFor(ids: string[]): Promise<Map<string, { count: number;
 }
 
 /**
- * Leads → Not paid (owner, Nov 11): "Not born yet" families who haven't paid the deposit, newest first. A family who
- * reserved again (or booked a session) since then has moved on and isn't listed. Best effort: [] without the table.
+ * The reservations still missing their deposit, with the reminders each one got: Due dates offers "Email deposit
+ * reminder" on them. A family who reserved again (or booked a session) since then has moved on and isn't here.
  */
-export async function notPaidDue(): Promise<NotPaidDue[]> {
-  if (!isDatabaseConfigured()) return [];
-  try {
-    const db = getDb();
-    const rows = (
-      await db
-        .select()
-        .from(dueDateReservations)
-        .where(and(gt(dueDateReservations.depositCents, 0), inArray(dueDateReservations.depositStatus, ["pending", "expired", "unpaid"])))
-        .orderBy(desc(dueDateReservations.createdAt))
-        .limit(200)
-    ).filter(missingDeposit);
-    if (!rows.length) return [];
-    const emails = [...new Set(rows.map((r) => r.email.trim().toLowerCase()))];
-    const [laterDue, laterBookings] = await Promise.all([
-      db
-        .select({ email: dueDateReservations.email, createdAt: dueDateReservations.createdAt })
-        .from(dueDateReservations)
-        .where(and(inArray(sql`lower(${dueDateReservations.email})`, emails), inArray(dueDateReservations.status, ["reserved", "scheduling", "scheduled"]), ne(dueDateReservations.depositStatus, "unpaid"))),
-      db.select({ email: bookings.email, createdAt: bookings.createdAt }).from(bookings).where(and(inArray(sql`lower(${bookings.email})`, emails), ne(bookings.status, "cancelled"))),
-    ]);
-    const movedOn = (r: DueDateReservation) =>
-      [...laterDue, ...laterBookings].some((x) => x.email.trim().toLowerCase() === r.email.trim().toLowerCase() && x.createdAt.getTime() > r.createdAt.getTime());
-    const open = rows.filter((r) => !movedOn(r));
-    const sent = await remindersFor(open.map((r) => r.id));
-    return open.map((r) => ({
-      id: r.id,
-      reference: r.reference,
-      parentName: r.parentName,
-      email: r.email,
-      phone: r.phone,
-      bundleName: r.packageName,
-      dueDate: r.dueDate,
-      depositCents: r.depositCents,
-      why: r.depositStatus as NotPaidDue["why"],
-      createdAt: r.createdAt.toISOString(),
-      reminders: sent.get(r.id) ?? null,
-    }));
-  } catch (err) {
-    if (missingTable(err)) return [];
-    log.error("due.db", "Unpaid reservations not loaded", { error: safe(err) });
-    return [];
-  }
+async function missingDepositsOf(rows: DueDateReservation[]): Promise<Map<string, DueReminders | null>> {
+  const missing = rows.filter(missingDeposit);
+  if (!missing.length) return new Map();
+  const db = getDb();
+  const emails = [...new Set(missing.map((r) => r.email.trim().toLowerCase()))];
+  const laterBookings = await db.select({ email: bookings.email, createdAt: bookings.createdAt }).from(bookings).where(and(inArray(sql`lower(${bookings.email})`, emails), ne(bookings.status, "cancelled")));
+  const laterDue = rows.filter((r) => ["reserved", "scheduling", "scheduled"].includes(r.status) && r.depositStatus !== "unpaid");
+  const movedOn = (r: DueDateReservation) =>
+    [...laterDue, ...laterBookings].some((x) => x.email.trim().toLowerCase() === r.email.trim().toLowerCase() && x.createdAt.getTime() > r.createdAt.getTime());
+  const open = missing.filter((r) => !movedOn(r));
+  const sent = await remindersFor(open.map((r) => r.id));
+  return new Map(open.map((r) => [r.id, sent.get(r.id) ?? null]));
 }
 
 /**
- * /admin → Leads → Not paid → "Email deposit reminder" (owner, Nov 11): their details stay saved; the email links to
+ * /admin → Leads → Due dates → "Email deposit reminder" (owner, Nov 11): their details stay saved; the email links to
  * their own reservation page, which opens a Stripe page for the deposit (open a day; nothing is held meanwhile). An
  * expired reservation is waiting on its deposit again. The reminder is counted (best effort).
  */
-export async function remindDueDeposit(id: string): Promise<{ counted: boolean }> {
+export async function remindDueDeposit(id: string): Promise<void> {
   const db = getDb();
   let [row] = await db.select().from(dueDateReservations).where(eq(dueDateReservations.id, id)).limit(1);
   if (!row) throw new BookingError("invalid_request", "That reservation isn't here anymore. Refresh the page.");
@@ -508,16 +477,11 @@ export async function remindDueDeposit(id: string): Promise<{ counted: boolean }
     throw new BookingError("server_error", `The email wasn't sent (${code}). Please try again.`);
   }
   log.info("due", "Deposit reminder emailed", { reference: row.reference });
-  // counted best effort: before migration 0031 the email still goes out, and Leads says the count isn't kept
-  return db
+  await db
     .insert(dueDepositReminders)
     .values({ reservationId: row.id })
     .onConflictDoUpdate({ target: dueDepositReminders.reservationId, set: { count: sql`${dueDepositReminders.count} + 1`, lastSentAt: new Date() } })
-    .then(() => ({ counted: true }))
-    .catch((err) => {
-      if (!missingTable(err)) log.error("due.db", "Deposit reminder not counted", { reference: row.reference, error: safe(err) });
-      return { counted: false };
-    });
+    .catch((err) => log.error("due.db", "Deposit reminder not counted", { reference: row.reference, error: safe(err) }));
 }
 
 /** What a reservation chose (owner, Nov 11): backdrops and a discount code with its kept terms. */
@@ -577,7 +541,7 @@ async function releaseDueCode(id: string): Promise<void> {
 }
 
 /**
- * /admin → Leads → Not paid → Delete (owner, Nov 11: test reservations): removes a reservation whose deposit isn't paid
+ * /admin → Leads → Due dates → Delete (owner, Nov 11: test reservations): removes a reservation whose deposit isn't paid
  * and that has no booking. An open Stripe page is closed first (paid at the last second = refused: it's real now).
  */
 export async function deleteDueReservation(id: string): Promise<void> {
@@ -668,7 +632,7 @@ async function dueMovedOn(row: DueDateReservation): Promise<boolean> {
 
 /**
  * The automatic "Finish reserving your spot" email (owner, Nov 11: no manual sending): when a family's payment page
- * closes unpaid, once per reservation (counted like a reminder, so Leads → Not paid shows it and the owner's
+ * closes unpaid, once per reservation (counted like a reminder, so Leads → Due dates shows it and the owner's
  * reminders still work). Its button opens their reservation page, which offers a new payment page. Never throws.
  */
 async function autoRemindDue(row: DueDateReservation): Promise<void> {

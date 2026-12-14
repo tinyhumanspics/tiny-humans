@@ -46,7 +46,7 @@ const lines = (d: DueDepositReminderDetails, locale: EmailLocale, auto = false) 
   };
 };
 
-/** Sent from /admin → Leads → Not paid (owner, Nov 11): a "Not born yet" family who didn't pay the deposit. */
+/** Sent from /admin → Leads → Due dates (owner, Nov 11): a "Not born yet" family who didn't pay the deposit. */
 export function DueDepositReminder({ details: d, theme: t, images, locale, payUrl, auto }: { details: DueDepositReminderDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale; payUrl: string; auto?: boolean }) {
   const { x, preheader, title, intro, saved, button, open } = lines(d, locale, auto);
   return (

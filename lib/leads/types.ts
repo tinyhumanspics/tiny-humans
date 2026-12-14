@@ -24,13 +24,9 @@ export interface LeadDeposit {
   abandonedEmail: SentEmail | null;
   /** While the time is held: the family's deposit page (email or text it from /admin). */
   link: string | null;
-  /** The last "Finish booking" email sent from /admin. */
+  /** The last "Finish booking" email sent from /admin (the deposit reminder), and how many were sent. */
   linkEmail: SentEmail | null;
-  /**
-   * Deposit reminders emailed from /admin (the "Finish booking" email, or the payment link when Stripe was down):
-   * how many, and the last one. Null = none yet.
-   */
-  reminders: { count: number; last: SentEmail } | null;
+  reminders: number;
 }
 
 export interface EmailStatus {
@@ -174,36 +170,17 @@ export interface Lead {
 }
 
 /**
- * The Leads sections: every active lead, one status, the owner's "Completed", "Not paid" (families missing the
- * deposit; owner, Nov 11), or "Past" (confirmed or rescheduled sessions PAST_AFTER_DAYS after their date; owner,
+ * The Leads sections: every active lead, one status, the owner's "Completed", "Not paid" (families whose time is held
+ * while they pay the deposit; owner, Dec 13), or "Past" (confirmed or rescheduled sessions PAST_AFTER_DAYS after their date; owner,
  * Nov 19). "Confirmed" lists and counts the rescheduled sessions too; "Rescheduled" is only those (owner, Dec 12).
  */
 export type LeadFilter = "all" | LeadStatus | "completed" | "not_paid" | "past";
-
-/** A "Not born yet" reservation whose deposit isn't paid (Leads → Not paid, next to the bookings). */
-export interface NotPaidDue {
-  id: string;
-  reference: string;
-  parentName: string;
-  email: string;
-  phone: string;
-  bundleName: string;
-  dueDate: string;
-  depositCents: number;
-  /** pending = still at the Stripe page; expired = the page ran out; unpaid = reserved while Stripe was down. */
-  why: "pending" | "expired" | "unpaid";
-  createdAt: string;
-  /** Deposit reminders emailed from /admin (null = none yet, or not known before migration 0031). */
-  reminders: { count: number; lastAt: string } | null;
-}
 
 export interface LeadList {
   leads: Lead[];
   /** Counts across ALL leads (not just this page). */
   counts: Record<LeadFilter, number>;
   total: number;
-  /** "Not paid" list only: the "Not born yet" families missing the deposit (counted in counts.not_paid too). */
-  notPaidDue?: NotPaidDue[];
   /** Dashboard money numbers ("all" list only; null if the payments table isn't there). */
   money?: { unpaidCount: number } | null;
 }

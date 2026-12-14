@@ -53,8 +53,8 @@ const body = z.discriminatedUnion("action", [
  * Owner only. "book": the owner picks the session for a reservation (the baby arrived and the family texted): a normal
  * booking with the kept price and no new deposit; the family gets the usual confirmation email.
  * "cancel": ends a reservation that has no booking yet, refunding its deposit on Stripe when asked.
- * "remind" (Leads → Not paid): emails the family a link to pay the missing deposit; their details stay saved.
- * "delete" (Leads → Not paid): removes a reservation whose deposit isn't paid (e.g. a test).
+ * "remind": emails the family a link to pay the missing deposit; their details stay saved.
+ * "delete": removes a reservation whose deposit isn't paid (e.g. a test).
  */
 export async function POST(req: Request) {
   const g = await guard(); if (g) return g;
@@ -67,8 +67,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
     if (input.action === "remind") {
-      const { counted } = await remindDueDeposit(input.id);
-      return NextResponse.json({ ok: true, counted });
+      await remindDueDeposit(input.id);
+      return NextResponse.json({ ok: true });
     }
     if (input.action === "cancel") {
       const result = await cancelDueReservation(input.id, input.refund);

@@ -6,18 +6,16 @@ import { backdropsFor } from "@/lib/booking/backdrops";
 import { addressOf } from "@/lib/booking/details";
 import { getDb } from "@/lib/db/client";
 import { bookings, type Booking } from "@/lib/db/schema";
-import { depositsFor } from "@/lib/deposit/server";
+import { depositsFor, sessionIsOn } from "@/lib/deposit/server";
 import { log } from "@/lib/log";
 import { allMediaPhotos } from "@/lib/settings/defaults";
 import { getSiteSettings } from "@/lib/settings/server";
 import { partyLine } from "@/lib/booking/party";
 import { bookingFacts, type BookingSource } from "./from-bookings";
-import type { ShootBookingFacts, ShootBookingStatus, ShootDeposit } from "./types";
+import type { ShootBookingFacts, ShootDeposit } from "./types";
 
 /** Loads bookings with their extras for Shoots (the Tiny Humans side of the adapter; mapping in from-bookings.ts). */
 
-/** Bookings that appear as shoots by themselves (spec §3). Cancelled ones never show on a list or day sheet. */
-const ACTIVE: ShootBookingStatus[] = ["pending", "confirmed", "rescheduled"];
 const DEPOSIT_STATUSES = new Set<ShootDeposit["status"]>(["pending", "paid", "refunded", "expired", "unpaid"]);
 
 type SitePhoto = { id: string; title?: string; src: string };
@@ -76,16 +74,16 @@ async function factsOf(rows: Booking[]): Promise<ShootBookingFacts[]> {
   });
 }
 
-/** Active bookings with a session between `from` and `to` (Miami days, inclusive). */
+/** The sessions that are on (deposit paid) between `from` and `to` (Miami days, inclusive): the shoots on a list or day sheet. */
 export async function bookingShootsBetween(from: string, to: string): Promise<ShootBookingFacts[]> {
   const rows = await getDb()
     .select()
     .from(bookings)
-    .where(and(gte(bookings.sessionDate, from), lte(bookings.sessionDate, to), inArray(bookings.status, ACTIVE)));
+    .where(and(gte(bookings.sessionDate, from), lte(bookings.sessionDate, to), sessionIsOn()));
   return factsOf(rows);
 }
 
-/** One booking by reference, whatever its status (a cancelled booking's folder can still be opened). */
+/** One booking by reference, whatever its status (the folder opens from its lead before the deposit is paid, and once cancelled). */
 export async function bookingShootByReference(reference: string): Promise<ShootBookingFacts | null> {
   const rows = await getDb().select().from(bookings).where(eq(bookings.bookingReference, reference)).limit(1);
   return (await factsOf(rows))[0] ?? null;

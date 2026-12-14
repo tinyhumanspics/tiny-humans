@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { parsePeriod } from "@/lib/admin/dashboard-period";
 import { getSlotCount } from "@/lib/admin/slots-server";
 import { todayInZone } from "@/lib/booking/timezone";
+import { sweepDeposits } from "@/lib/deposit/flow";
 import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,8 @@ export async function GET(req: Request) {
   const picked = parsePeriod(q.get("from"), q.get("to"), todayInZone(bookingRules.timeZone));
   if ("error" in picked) return NextResponse.json({ error: picked.error }, { status: 400 });
   try {
+    // holds that ran out are released first, as when Leads opens, so both show the same families
+    await sweepDeposits(new Date(), 20);
     return NextResponse.json(await getSlotCount(picked.period), { headers: { "cache-control": "no-store" } });
   } catch (err) {
     log.error("admin.dashboard", "Could not count the slots", { error: err as Error });

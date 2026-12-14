@@ -15,7 +15,7 @@ import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import RescheduleFlow from "@/features/booking/RescheduleFlow";
 import DueDatesPanel from "./DueDatesPanel";
 import { ClientGalleryBoxes } from "./ClientGallery";
-import { DepositReminder, NOT_PAID_INTRO, NotPaidDueList } from "./NotPaid";
+import { DepositReminder, NOT_PAID_INTRO } from "./NotPaid";
 import { mapsHref } from "@/lib/shoots/links";
 import { smsHref, telHref } from "./contact-links";
 import styles from "./Admin.module.css";
@@ -37,7 +37,7 @@ const FILTERS: { id: LeadFilter; label: string; alwaysShow: boolean }[] = [
   { id: "past", label: "Past", alwaysShow: true },
   // past clients the owner marked done (owner, Nov 11: "for email marketing")
   { id: "completed", label: "Completed", alwaysShow: true },
-  // families missing the deposit, with a reminder button (owner, Nov 11)
+  // families whose time is held while they pay the deposit, with a reminder button (owner, Dec 13)
   { id: "not_paid", label: "Not paid", alwaysShow: true },
   { id: "cancelled", label: "Cancelled", alwaysShow: true },
 ];
@@ -275,6 +275,12 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
     void load(filter);
   };
 
+  // a time held again moves from Cancelled back to Not paid: its folder opens, with the link to text or copy
+  const onHeldAgain = (lead: Lead) => {
+    onCancelled(lead);
+    setSavedNote(`${lead.parentName}'s time is held again. They're back in Not paid.`);
+  };
+
   // Confirmed / Rescheduled: the coming sessions on top, the ones whose date passed under "Date passed" (owner, Nov 19)
   const leads = data?.leads ?? [];
   const split = filter === "confirmed" || filter === "rescheduled";
@@ -282,7 +288,7 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   const passed = split ? leads.filter((l) => l.sessionDate < today) : [];
   const card = (lead: Lead) => (
     <LeadCard key={lead.reference} lead={lead} api={api} onOpen={() => openFolder(lead)} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
-      onReminded={filter === "not_paid" ? onReminded : undefined} />
+      onHeldAgain={onHeldAgain} onReminded={filter === "not_paid" ? onReminded : undefined} />
   );
 
   if (folder) {
@@ -298,7 +304,7 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
         {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}
         <ul className={styles.leadList}>
           <LeadCard key={folder.reference} lead={folder} api={api} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
-            onReminded={filter === "not_paid" ? onReminded : undefined} />
+            onHeldAgain={onHeldAgain} onReminded={filter === "not_paid" ? onReminded : undefined} />
         </ul>
         {back}
       </section>
@@ -333,9 +339,10 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
       {savedNote && <p className={cn(styles.ok, "chalk-soft")} role="status">{savedNote}</p>}
       {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}
       {filter === "not_paid" && <p className={cn(styles.hintSmall, "chalk-soft")}>{NOT_PAID_INTRO}</p>}
+      {filter === "cancelled" && <p className={cn(styles.hintSmall, "chalk-soft")}>Families who ran out of time to pay their deposit land here too. If their time is still free, you can hold it again and send them the link.</p>}
       {filter === "past" && <p className={cn(styles.hintSmall, "chalk-soft")}>{`Sessions whose date was more than ${PAST_AFTER_DAYS} days ago, latest first. Mark one Completed to keep it with your past clients.`}</p>}
       {data && data.leads.length === 0 && !loading && (filter === "not_paid" ? (
-        !data.notPaidDue?.length && <p className={cn(styles.hintSmall, "chalk-soft")}>Everyone has paid their deposit.</p>
+        <p className={cn(styles.hintSmall, "chalk-soft")}>Nobody&apos;s time is on hold right now.</p>
       ) : (
         <p className={cn(styles.hintSmall, "chalk-soft")}>No {filter === "all" ? "" : `${filter} `}leads yet.</p>
       ))}
@@ -348,7 +355,6 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
           <ul className={styles.leadList}>{passed.map(card)}</ul>
         </>
       )}
-      {filter === "not_paid" && data?.notPaidDue && <NotPaidDueList rows={data.notPaidDue} api={api} onSent={onReminded} />}
       {data && data.leads.length < data.total && (
         <button type="button" className={styles.smallButton} onClick={() => load(filter, data.leads.length)} disabled={loading}>
           Show more
@@ -361,7 +367,7 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
 }
 
 /** A lead in the list (with "View details"), or opened as its folder (no onOpen: everything shown). */
-function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onReminded }: { lead: Lead; api: AdminApi; onOpen?: () => void; onCancelled: (l: Lead) => void; onCompleted: (l: Lead) => void; onDeleted: () => void; onReminded?: () => void }) {
+function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHeldAgain, onReminded }: { lead: Lead; api: AdminApi; onOpen?: () => void; onCancelled: (l: Lead) => void; onCompleted: (l: Lead) => void; onDeleted: () => void; onHeldAgain: (l: Lead) => void; onReminded?: () => void }) {
   const open = !onOpen;
   const { photos } = useSiteSettings();
   const [completing, setCompleting] = useState(false);
@@ -501,6 +507,8 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onRe
         {lead.family?.length ? ` · +${lead.family.length} family` : ""} · At home in {city}
       </p>
       {onReminded && <DepositReminder lead={lead} api={api} onSent={onReminded} onDelete={() => setConfirmDelete(true)} />}
+      {/* on the card under Cancelled, and first in the folder: the link is what gets sent next (owner, Dec 13) */}
+      {(open || lead.status === "cancelled") && <DepositLinkPanel lead={lead} api={api} onUpdated={lead.status === "cancelled" ? onHeldAgain : onCancelled} />}
       <p className={styles.contactActions}>
         <a className={styles.smallButton} href={telHref(lead.phone)} aria-label={`Call ${lead.parentName}`}>Call</a>
         <a className={styles.smallButton} href={smsHref(lead.phone, "")} aria-label={`Text ${lead.parentName}`}>Text</a>
@@ -591,7 +599,6 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onRe
           </div>
           {lead.after && <PaymentPanel lead={lead} api={api} onUpdated={onCancelled} />}
           {lead.extras && (lead.extras.link || lead.extras.orders.length > 0) && <ExtrasPanel lead={lead} api={api} onUpdated={onCancelled} />}
-          {lead.after && <DepositLinkPanel lead={lead} api={api} onUpdated={onCancelled} />}
           {lead.after && <AfterSessionPanel lead={lead} api={api} onUpdated={onCancelled} />}
           {lead.consents && lead.status !== "cancelled" && <ConsentButtons lead={lead} api={api} onUpdated={onCancelled} />}
           {/* signing again is the "Sign a new waiver" button up top; a release they took back stays readable here */}
@@ -1091,7 +1098,7 @@ function DepositLinkPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi;
       <p className={cn(styles.hintSmall, "chalk-soft")}>
         {waiting
           ? `Waiting for the ${amount} deposit; their time is held until ${clock(d.holdUntil)}. If ${first} didn't get to the payment page, send the link: it works until then.`
-          : `The 30 minutes ran out, so the time was released. If it's still free, you can hold it again for 30 minutes and send ${first} the link.`}
+          : `${first} didn't pay in time, so their session time was released. If it's still free, you can hold it again for 30 minutes and send them the link.`}
       </p>
       {d.linkEmail && (
         <dl>
@@ -1113,6 +1120,7 @@ function DepositLinkPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi;
             <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("email", true)}>
               {busy === "email" ? "Sending…" : "Email payment link"}
             </button>
+            <input className={styles.input} readOnly value={d.link} aria-label="Deposit payment link" onFocus={(e) => e.currentTarget.select()} />
           </>
         ) : (
           <>
@@ -1125,7 +1133,6 @@ function DepositLinkPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi;
           </>
         )}
       </div>
-      {waiting && d.link && <input className={styles.input} readOnly value={d.link} aria-label="Deposit payment link" onFocus={(e) => e.currentTarget.select()} />}
       {note && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{note}</p>}
       {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
     </div>

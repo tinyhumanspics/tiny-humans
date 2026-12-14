@@ -12,6 +12,7 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { formatMoney } from "@/lib/pricing/engine";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import AdminDialog from "./AdminDialog";
+import { DueDepositReminder } from "./NotPaid";
 import styles from "./Admin.module.css";
 import { cn } from "@/lib/cn";
 
@@ -59,9 +60,10 @@ export default function DueDatesPanel({ api, onCount }: { api: AdminApi; onCount
     },
     [onCount],
   );
-  useEffect(() => {
+  const load = useCallback(() => {
     api.listDueDates().then(show).catch((e) => setError(errText(e, "Couldn't load the due dates.")));
   }, [api, show]);
+  useEffect(load, [load]);
 
   const copy = async (r: DueReservationRow) => {
     if (!r.scheduleUrl) return;
@@ -94,7 +96,7 @@ export default function DueDatesPanel({ api, onCount }: { api: AdminApi; onCount
     <div aria-label="Due dates">
       <p className={cn(styles.muted, "chalk-soft")}>
         Families who booked with their due date (&ldquo;Not born yet?&rdquo;). Nothing is on the calendar yet. When the baby arrives they pick their session with the link in
-        their email, or they text you and you book it here. Their price is kept and their deposit already counts, so they pay nothing more to book.
+        their email, or they text you and you book it here. Their price is kept and their deposit already counts, so they pay nothing more to book. One who hasn&apos;t paid the deposit has a reminder button inside.
       </p>
       {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}
       {data && !data.ready && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{data.error}</p>}
@@ -154,6 +156,7 @@ export default function DueDatesPanel({ api, onCount }: { api: AdminApi; onCount
                       </div>
                     </>
                   )}
+                  {r.depositMissing && <DueDepositReminder row={r} api={api} onChanged={load} />}
                   {(r.status === "pending" || r.status === "expired") && (
                     <div className={styles.editorActions}>
                       <button type="button" className={cn(styles.smallButton, styles.danger)} onClick={() => (setRefund(false), setCancel(r))}>Cancel reservation</button>

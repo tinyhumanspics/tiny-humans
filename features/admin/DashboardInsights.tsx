@@ -30,9 +30,9 @@ export function ComingUp({ data }: { data: Dashboard }) {
   return (
     <section className={styles.block} aria-labelledby="dash-upcoming">
       <h2 id="dash-upcoming" className={cn(admin.h3, "chalk")}>Coming up</h2>
-      <p className={cn(admin.hintSmall, "chalk-soft")}>Sessions today and the next 6 days (Miami time).</p>
+      <p className={cn(admin.hintSmall, "chalk-soft")}>Confirmed sessions today and the next 6 days (Miami time).</p>
       {days.size === 0 ? (
-        <p className={cn(styles.empty, "chalk-soft")}>No sessions in the next 7 days.</p>
+        <p className={cn(styles.empty, "chalk-soft")}>No confirmed sessions in the next 7 days.</p>
       ) : (
         [...days].map(([day, sessions]) => (
           <div key={day} className={styles.day}>
@@ -45,7 +45,7 @@ export function ComingUp({ data }: { data: Dashboard }) {
                   </span>
                   <span className={cn(styles.sessionWho, "chalk-soft")}>
                     {s.parentName} · {s.bundleName}
-                    {s.status !== "confirmed" && <span className={styles.tag}>{s.status === "pending" ? "Waiting for deposit" : "Rescheduled"}</span>}
+                    {s.status === "rescheduled" && <span className={styles.tag}>Rescheduled</span>}
                   </span>
                   <span className={cn(styles.sessionWhere, "chalk-soft")}>{s.location}</span>
                   <SessionActions s={s} />

@@ -236,7 +236,7 @@ async function sectionsRaw(): Promise<BringSection[]> {
   return rows.map((r) => ({ id: r.id, name: r.name, items: listOf(r.items), sort: r.sort }));
 }
 
-/** Every shoot between two Miami days (inclusive): active bookings (with their rows once edited) + shoots without one. */
+/** Every shoot between two Miami days (inclusive): the sessions that are on (with their rows once edited) + shoots without a booking. */
 async function shootsBetween(from: string, to: string): Promise<ShootDetail[]> {
   const db = getDb();
   const [facts, styled] = await Promise.all([

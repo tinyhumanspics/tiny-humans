@@ -267,10 +267,9 @@
 /* photo extras on the lead card (owner, Nov 20): paid, or started and not paid */
 .extrasPill { color: var(--cloud-blue); }
 .extrasOpenPill { color: var(--cloud-blue); border-style: dashed; }
-/* Leads → Not paid: the deposit reminder under a card's contact line (owner, Nov 11) */
+/* Leads → Not paid and Due dates: the deposit reminder (owner, Nov 11) */
 .reminderBox { margin: 10px 0 0; padding: 10px 14px; border: 1.5px dashed color-mix(in srgb, var(--chalk-error) 60%, transparent); border-radius: 12px; }
 .reminderBox .contactActions { margin-bottom: 0; }
-.notPaidGroup { margin: 26px 0 10px; }
 .reminderSent { display: inline-flex; align-items: center; min-height: 44px; color: var(--chalkboard-dark); background: var(--sun-yellow); border-color: var(--sun-yellow); }
 .duplicatePill { color: var(--sun-yellow); border-style: dashed; }
 .status_cancelled { color: var(--chalk-error); }

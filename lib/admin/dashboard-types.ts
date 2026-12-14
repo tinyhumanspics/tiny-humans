@@ -11,8 +11,7 @@ export interface DashboardSession {
   parentName: string;
   bundleName: string;
   location: string;
-  /** "pending" = the time is held while the family pays the deposit. */
-  status: "pending" | "confirmed" | "rescheduled";
+  status: "confirmed" | "rescheduled";
   /** For the Call / Text / Email buttons (owner, Nov 28: the same buttons as Leads). */
   phone: string;
   email: string;

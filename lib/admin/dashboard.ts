@@ -4,6 +4,7 @@ import { bookingRules } from "@/config/booking";
 import { addDaysKey, todayInZone, zonedTimeToUtc } from "@/lib/booking/timezone";
 import { getDb, isMissingTable } from "@/lib/db/client";
 import { bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookingRescheduleHistory, bookings, dueDateReservations, emailEvents, photoExtraOrders } from "@/lib/db/schema";
+import { sessionIsOn } from "@/lib/deposit/server";
 import { emailNameOf } from "@/lib/email/delivery";
 import { emailConfig } from "@/lib/email/resend";
 import { log } from "@/lib/log";
@@ -99,7 +100,7 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
         and(
           gte(bookings.sessionDate, today),
           lte(bookings.sessionDate, addDaysKey(today, UPCOMING_DAYS - 1)),
-          inArray(bookings.status, ["pending", "confirmed", "rescheduled"]),
+          sessionIsOn(),
         ),
       )
       .orderBy(asc(bookings.sessionStart)),

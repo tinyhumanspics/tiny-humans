@@ -7,15 +7,16 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
 - 2026-11-14 · A dated request holds its slot 12 h; confirmed = 48 h hold + pay link · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
-- 2026-11-14 · /quick and /due-date (+ /es) retired, no redirects, code deleted · Carlos
+- 2026-11-14 · /quick and /due-date retired, no redirects · Carlos
 - 2026-11-15 · Due-date deposits pay at /pay?d=; Not born yet → /book?when=due · brief 04
-- 2026-11-21 · Ad page, home and /bundles: the same bundles (on in /admin), cheapest first · brief 05
+- 2026-11-21 · Same bundles on every page (on in /admin), cheapest first · brief 05
 - 2026-11-16 · Trip days: 70+ mi takes the day (same trip ≤30 mi; next day from 12 PM), no /admin · owner
 - 2026-11-28 · Best at 2–4 weeks old; ages up to 1 year · owner
 - 2026-11-22 · Pay link: the $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
 - 2026-11-14 · "Questions? Text us" (sms:): secondary, fires Contact, not a booking path · Carlos
-- 2026-11-21 · /book: bundle radio rows, "Most loved" on the border; screen 2 a form · Carlos
+- 2026-11-21 · /book: bundle radio rows; screen 2 a form · Carlos
+- 2026-12-13 · Not paid = held now; Shoots + Coming up = paid · owner
 - 2026-11-21 · Ad page: no menu (plain logo, EN | ES only); no eyebrows on public pages · Carlos
 
 ## Tracking

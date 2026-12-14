@@ -1,7 +1,7 @@
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
-import { bookingDeposits, bundleDeposits, depositSettingsTable, type BookingDeposit } from "@/lib/db/schema";
+import { bookingDeposits, bookingPayments, bookings, bundleDeposits, depositSettingsTable, type BookingDeposit } from "@/lib/db/schema";
 import { CATALOG_TAG, getPublicCatalog } from "@/lib/pricing/server";
 import { log } from "@/lib/log";
 import { depositAmountFor, depositLabel, type BookingDepositInfo, type DepositSettings } from "./types";
@@ -101,6 +101,25 @@ export async function depositsFor(bookingIds: string[]): Promise<BookingDeposit[
       return [];
     });
 }
+
+/**
+ * Families whose time is held while they pay the deposit: Leads → Not paid lists these, and the dashboard counts them as
+ * "waiting for the deposit" (owner, Dec 13: the two numbers are the same families). Once the hold runs out the booking
+ * is cancelled (the sweep in flow.ts) and is under Cancelled.
+ */
+export const heldForDeposit = (now = new Date()) => and(eq(bookings.status, "pending"), gt(bookings.sessionStart, now));
+
+/**
+ * Sessions that are on: confirmed or rescheduled, with the deposit paid (or booked without one). Shoots and the
+ * dashboard's "Coming up" show only these; a family still missing the deposit is only in Leads (owner, Dec 13).
+ */
+export const sessionIsOn = () =>
+  and(
+    inArray(bookings.status, ["confirmed", "rescheduled"]),
+    // confirmed without it (booked while Stripe was down): on once the deposit, or the whole session, is paid
+    sql`not exists (select 1 from ${bookingDeposits} d where d.booking_id = ${bookings.id} and d.amount_cents > 0 and d.status not in ('paid', 'refunded')
+      and not exists (select 1 from ${bookingPayments} p where p.booking_id = ${bookings.id} and p.status = 'paid'))`,
+  );
 
 /** Money the family has paid toward the session through the deposit (refunded = 0). */
 export const depositPaidCents = (d: Pick<BookingDeposit, "status" | "amountCents"> | null | undefined) => (d?.status === "paid" ? d.amountCents : 0);

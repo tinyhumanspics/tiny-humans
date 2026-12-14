@@ -965,7 +965,7 @@ export const bookingCompletions = pgTable("booking_completions", {
 });
 
 /**
- * Deposit reminders the owner emailed a "Not born yet" family from Leads → Not paid (owner, Nov 11). Its own table,
+ * Deposit reminders the owner emailed a "Not born yet" family from Leads → Due dates (owner, Nov 11). Its own table,
  * read and written best effort, so reminders still send before migration 0031 runs (bookings keep theirs in
  * booking_emails: kind deposit_link / payment_link).
  */

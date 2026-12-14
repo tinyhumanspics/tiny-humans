@@ -2,22 +2,21 @@
 
 import { useState, type ReactNode } from "react";
 import type { AdminApi } from "@/lib/admin/client";
-import { formatLongDate } from "@/lib/booking/dates";
-import type { Lead, NotPaidDue } from "@/lib/leads/types";
+import type { DueReservationRow } from "@/lib/due-date/types";
+import type { Lead } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
 import { cn } from "@/lib/cn";
 import AdminDialog from "./AdminDialog";
 import { smsHref, telHref } from "./contact-links";
 import styles from "./Admin.module.css";
 
-/** Leads → Not paid (owner, Nov 11): who's missing the deposit, and one button to email them a reminder. */
+/** Families missing the deposit, and one button to email them a reminder (owner, Nov 11): Leads → Not paid, and Due dates. */
 
 const when = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }).format(new Date(iso)) : "");
-const clock = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone: "America/New_York" }).format(new Date(iso)) : "");
 const errText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't send it. Please try again.");
 
 export const NOT_PAID_INTRO =
-  "Families who haven't paid their deposit yet. “Email deposit reminder” sends them a link to pay it: everything they filled in stays saved, and the button turns into “✓ Deposit reminder sent” so you know.";
+  "Families whose time is held while they pay their deposit. They're the ones your dashboard counts as “waiting for the deposit” (it shows one month at a time). When the hold runs out they move to Cancelled, where you can hold their time again.";
 
 /**
  * The reminder button (owner, Nov 11: "change the pill so I can see it was sent"): "Email deposit reminder" until one
@@ -55,29 +54,18 @@ function sentState(saved: { count: number; at: string | null } | null, sentNow: 
   return { count: Math.max(saved?.count ?? 0, 1), at };
 }
 
-/** On a booking's card in Not paid: why it's unpaid, what the reminder does, and the reminder button. */
-export function DepositReminder({ lead, api, onSent, onDelete }: { lead: Lead; api: AdminApi; onSent: () => void; onDelete?: () => void }) {
+/** On a booking's card in Not paid: until when their time is held, and the reminder button. */
+export function DepositReminder({ lead, api, onSent, onDelete }: { lead: Lead; api: AdminApi; onSent: () => void; onDelete: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sentNow, setSentNow] = useState<string | null>(null);
   const d = lead.deposit;
   if (!d) return null;
-  const amount = formatMoney(d.amountCents);
-  const kind = d.status === "unpaid" ? "stripeDown" : lead.status === "pending" ? "held" : "released";
-  const why =
-    kind === "held" ? `Waiting for the ${amount} deposit: their time is held until ${clock(d.holdUntil)}.`
-    : kind === "released" ? `Didn't pay the ${amount} deposit in time, so their time was released.`
-    : `Booked while Stripe was down: the ${amount} deposit isn't paid yet.`;
-  const how =
-    kind === "released" ? "The reminder holds the same time again for 30 minutes (if it's still free) and emails them the link."
-    : kind === "held" ? "The reminder emails them the link to pay."
-    : "The reminder emails them the payment link (it takes the deposit first).";
   const send = async () => {
     setBusy(true);
     setErr(null);
     try {
-      if (kind === "stripeDown") await api.emailPaymentLink(lead.reference);
-      else await api.depositLink(lead.reference, true);
+      await api.depositLink(lead.reference, true);
       setSentNow(new Date().toISOString());
       onSent();
     } catch (e) {
@@ -86,51 +74,36 @@ export function DepositReminder({ lead, api, onSent, onDelete }: { lead: Lead; a
       setBusy(false);
     }
   };
-  const r = d.reminders;
-  const saved = r && r.last.status !== "failed" ? { count: r.count, at: r.last.at } : null;
+  const last = d.linkEmail;
+  const saved = last && last.status !== "failed" ? { count: d.reminders, at: last.at } : null;
   return (
     <div className={styles.reminderBox}>
-      <p className={cn(styles.leadLine, "chalk-soft")}>{why}</p>
-      <p className={cn(styles.hintSmall, "chalk-soft")}>{how}</p>
+      <p className={cn(styles.leadLine, "chalk-soft")}>Waiting for the {formatMoney(d.amountCents)} deposit: their time is held until {when(d.holdUntil)}.</p>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>The reminder emails them the link to pay.</p>
       <ReminderControls
         name={lead.parentName}
         sent={sentState(saved, sentNow)}
-        failed={r?.last.status === "failed" ? (r.last.error ?? "error") : null}
+        failed={last?.status === "failed" ? (last.error ?? "error") : null}
         busy={busy}
         onSend={send}
-        after={onDelete && <button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={onDelete} aria-label={`Delete ${lead.parentName}`}>Delete</button>}
+        after={<button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={onDelete} aria-label={`Delete ${lead.parentName}`}>Delete</button>}
       />
       {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
     </div>
   );
 }
 
-const DUE_WHY: Record<NotPaidDue["why"], string> = {
+const DUE_WHY: Partial<Record<DueReservationRow["depositStatus"], string>> = {
   pending: "Still on the payment page (it stays open for a day).",
   expired: "The payment page ran out before they paid.",
   unpaid: "Reserved while Stripe was down: the deposit isn't paid yet.",
 };
 
-/** The "Not born yet" families missing the deposit, under the bookings in Not paid. */
-export function NotPaidDueList({ rows, api, onSent }: { rows: NotPaidDue[]; api: AdminApi; onSent: () => void }) {
-  if (!rows.length) return null;
-  return (
-    <>
-      <h3 className={cn(styles.h3, styles.notPaidGroup, "chalk-soft")}>Not born yet ({rows.length})</h3>
-      <ul className={styles.leadList} aria-label="Not born yet, deposit not paid">
-        {rows.map((row) => (
-          <DueCard key={row.id} row={row} api={api} onSent={onSent} />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function DueCard({ row, api, onSent }: { row: NotPaidDue; api: AdminApi; onSent: () => void }) {
+/** Due dates → a "Not born yet" reservation whose deposit isn't paid: the reminder, Call / Text, and Delete (tests). */
+export function DueDepositReminder({ row, api, onChanged }: { row: DueReservationRow; api: AdminApi; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sentNow, setSentNow] = useState<string | null>(null);
-  const [notCounted, setNotCounted] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteErr, setDeleteErr] = useState<string | null>(null);
@@ -141,7 +114,7 @@ function DueCard({ row, api, onSent }: { row: NotPaidDue; api: AdminApi; onSent:
     try {
       await api.deleteDueDate(row.id);
       setConfirmDelete(false);
-      onSent();
+      onChanged();
     } catch (e) {
       setDeleteErr(errText(e));
     } finally {
@@ -152,58 +125,41 @@ function DueCard({ row, api, onSent }: { row: NotPaidDue; api: AdminApi; onSent:
     setBusy(true);
     setErr(null);
     try {
-      const res = await api.remindDueDeposit(row.id);
+      await api.remindDueDeposit(row.id);
       setSentNow(new Date().toISOString());
-      setNotCounted(res.counted === false);
-      onSent();
+      onChanged();
     } catch (e) {
       setErr(errText(e));
     } finally {
       setBusy(false);
     }
   };
-  const r = row.reminders;
+  const r = row.depositMissing?.reminders;
   return (
-    <li className={styles.leadCard}>
-      <div className={styles.leadHead}>
-        <span className={cn(styles.leadName, "chalk-soft")}>{row.parentName}</span>
-        <span className={styles.leadPills}>
-          <span className={cn(styles.statusPill, styles.status_pending)}>Not born yet</span>
-          <span className={cn(styles.statusPill, styles.unpaidPill)}>{amount} deposit not paid</span>
-        </span>
-      </div>
-      <p className={cn(styles.leadLine, "chalk-soft")}>
-        <b>{row.bundleName}</b> · Due {formatLongDate(row.dueDate)}
-      </p>
-      <p className={cn(styles.leadMeta, "chalk-soft")}>
-        {row.email} · {row.phone} · {row.reference} · Started {when(row.createdAt)}
-      </p>
-      <div className={styles.reminderBox}>
-        <p className={cn(styles.leadLine, "chalk-soft")}>{DUE_WHY[row.why]}</p>
-        <p className={cn(styles.hintSmall, "chalk-soft")}>The reminder emails them a link to pay the {amount} deposit (open for a day) and keeps their reservation and price.</p>
-        <ReminderControls
-          name={row.parentName}
-          sent={sentState(r ? { count: r.count, at: r.lastAt } : null, sentNow)}
-          failed={null}
-          busy={busy}
-          onSend={send}
-          before={
-            <>
-              <a className={styles.smallButton} href={telHref(row.phone)} aria-label={`Call ${row.parentName}`}>Call</a>
-              <a className={styles.smallButton} href={smsHref(row.phone, "")} aria-label={`Text ${row.parentName}`}>Text</a>
-            </>
-          }
-          after={<button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={() => setConfirmDelete(true)} aria-label={`Delete ${row.parentName}`}>Delete</button>}
-        />
-        {notCounted && <p className={cn(styles.hintSmall, "chalk-soft")}>Sent. To keep this count after a refresh, run the Not paid SQL in Neon (drizzle/0031_due_deposit_reminders.sql).</p>}
-        {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
-      </div>
+    <div className={styles.reminderBox}>
+      <p className={cn(styles.leadLine, "chalk-soft")}>{DUE_WHY[row.depositStatus]}</p>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>The reminder emails them a link to pay the {amount} deposit (open for a day) and keeps their reservation and price.</p>
+      <ReminderControls
+        name={row.parentName}
+        sent={sentState(r ? { count: r.count, at: r.lastAt } : null, sentNow)}
+        failed={null}
+        busy={busy}
+        onSend={send}
+        before={
+          <>
+            <a className={styles.smallButton} href={telHref(row.phone)} aria-label={`Call ${row.parentName}`}>Call</a>
+            <a className={styles.smallButton} href={smsHref(row.phone, "")} aria-label={`Text ${row.parentName}`}>Text</a>
+          </>
+        }
+        after={<button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={() => setConfirmDelete(true)} aria-label={`Delete ${row.parentName}`}>Delete</button>}
+      />
+      {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
       {confirmDelete && (
         <AdminDialog labelledBy={`due-del-t-${row.id}`} describedBy={`due-del-d-${row.id}`} onClose={() => setConfirmDelete(false)} busy={deleting}>
           <h3 id={`due-del-t-${row.id}`} className={cn(styles.h3, "chalk")}>Delete this reservation permanently?</h3>
           <p id={`due-del-d-${row.id}`} className={cn(styles.muted, "chalk-soft")}>
-            {row.parentName} ({row.reference}) is removed from Not paid and Due dates. This can&apos;t be undone and no email is sent.
-            {row.why === "pending" ? " Its Stripe payment page is closed first, so it can't be paid anymore." : ""}
+            {row.parentName} ({row.reference}) is removed from Due dates. This can&apos;t be undone and no email is sent.
+            {row.depositStatus === "pending" ? " Its Stripe payment page is closed first, so it can't be paid anymore." : ""}
           </p>
           {deleteErr && <p className={cn(styles.error, "chalk-soft")} role="alert">{deleteErr}</p>}
           <div className={styles.photoBar}>
@@ -212,6 +168,6 @@ function DueCard({ row, api, onSent }: { row: NotPaidDue; api: AdminApi; onSent:
           </div>
         </AdminDialog>
       )}
-    </li>
+    </div>
   );
 }

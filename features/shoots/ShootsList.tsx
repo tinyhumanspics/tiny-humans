@@ -39,7 +39,7 @@ export default function ShootsList() {
     <div>
       <div className={css.top}>
         <p className={cn(styles.muted, "chalk-soft")}>
-          Every booking gets a shoot folder. Drop in the family&apos;s inspo and your own BTS ideas, then tick them off on the day sheet.
+          Every family who paid their deposit has a shoot folder here. Drop in the family&apos;s inspo and your own BTS ideas, then tick them off on the day sheet.
         </p>
         <button type="button" className={cn(styles.addButton, css.addReset)} aria-expanded={formOpen} aria-controls="shoot-new" onClick={() => setFormOpen((o) => !o)}>
           + Shoot without a booking

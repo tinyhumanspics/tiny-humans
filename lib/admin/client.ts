@@ -99,9 +99,9 @@ export interface AdminApi {
   listDueDates(): Promise<DueList>;
   bookDueDate(input: { id: string; date: string; start: string; babyAge: string; babyName?: string }): Promise<DueList & { booked: string }>;
   cancelDueDate(id: string, refund: boolean): Promise<DueList & { refunded: boolean; refundError?: string }>;
-  /** Leads → Not paid: email a "Not born yet" family the link to pay their missing deposit. */
-  remindDueDeposit(id: string): Promise<{ ok: true; counted?: boolean }>;
-  /** Leads → Not paid: delete a reservation whose deposit isn't paid (e.g. a test). */
+  /** Leads → Due dates: email a "Not born yet" family the link to pay their missing deposit. */
+  remindDueDeposit(id: string): Promise<{ ok: true }>;
+  /** Leads → Due dates: delete a reservation whose deposit isn't paid (e.g. a test). */
   deleteDueDate(id: string): Promise<{ ok: true }>;
   /* quotes (owner only): every bundle's price for a ZIP code */
   getQuote(zip: string, babies: number, family: number, percent?: number): Promise<QuoteResult>;

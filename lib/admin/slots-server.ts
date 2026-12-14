@@ -1,11 +1,12 @@
 import "server-only";
-import { and, desc, eq, gt, gte, inArray, lte, ne } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { bookingRules } from "@/config/booking";
 import { getAvailabilityRules } from "@/lib/availability/server";
 import { getBookingProvider } from "@/lib/booking/server";
 import { addDaysKey, todayInZone, zonedTimeToUtc } from "@/lib/booking/timezone";
 import { getDb } from "@/lib/db/client";
 import { bookingRequests, bookings, dueDateReservations } from "@/lib/db/schema";
+import { heldForDeposit } from "@/lib/deposit/server";
 import { getCatalog } from "@/lib/pricing/server";
 import type { DashboardPeriod } from "./dashboard-period";
 import { openDaysOf, pendingRequests, usualShootMinutes, type SlotCount } from "./slots";
@@ -23,7 +24,7 @@ export async function getSlotCount(period: DashboardPeriod, now = new Date()): P
     getAvailabilityRules(),
     getCatalog(),
     db
-      .select({ date: bookings.sessionDate, start: bookings.sessionStart, end: bookings.sessionEnd, status: bookings.status, phone: bookings.phone })
+      .select({ date: bookings.sessionDate, start: bookings.sessionStart, end: bookings.sessionEnd, status: bookings.status, phone: bookings.phone, held: sql<boolean>`${heldForDeposit(now)}`.mapWith(Boolean) })
       .from(bookings)
       .where(and(ne(bookings.status, "cancelled"), eq(bookings.isTest, false), gte(bookings.sessionDate, period.from < today ? period.from : today))),
     db
@@ -53,7 +54,7 @@ export async function getSlotCount(period: DashboardPeriod, now = new Date()): P
   return {
     booked: mine.filter((s) => s.status !== "pending").length,
     waiting: pending.filter((r) => inPeriod(r.date)).length,
-    deposit: mine.filter((s) => s.status === "pending" && s.start > now).length,
+    deposit: mine.filter((s) => s.held).length,
     left: openDays.reduce((n, d) => n + d.left, 0),
     openDays,
     due: due.length,

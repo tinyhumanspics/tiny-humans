@@ -43,6 +43,12 @@ export interface DueSummary {
   contact: { parentName: string; email: string; phone: string; street: string; unit: string; city: string; zip: string };
 }
 
+/** Deposit reminders emailed to a reservation (null = none yet, or not known before migration 0031). */
+export interface DueReminders {
+  count: number;
+  lastAt: string;
+}
+
 /** /admin → Leads → Due dates: one reservation. */
 export interface DueReservationRow {
   id: string;
@@ -50,6 +56,8 @@ export interface DueReservationRow {
   status: DueStatus;
   depositStatus: DueDepositStatus;
   depositCents: number;
+  /** Its deposit still has to be paid (the reminder button); null = paid, none needed, cancelled, or they moved on. */
+  depositMissing: { reminders: DueReminders | null } | null;
   bundleId: string;
   bundleName: string;
   bundlePriceCents: number;
