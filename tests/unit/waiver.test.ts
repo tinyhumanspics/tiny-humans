@@ -123,7 +123,7 @@ describe("photo waiver: the words", () => {
     // the fingerprint here. Older signatures keep the text they were signed with either way.
     const words = JSON.stringify([waiverWords("en"), waiverWords("es")]);
     expect(WAIVER_VERSION).toBe("Photo and video release v4 (draft, Dec 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"5b47085270531294"`);
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"f291e63adbe64c9c"`);
   });
 
   test("Photo use on the lead and the owner summary", () => {

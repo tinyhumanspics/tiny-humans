@@ -89,7 +89,7 @@ const EN = {
   portfolio: {
     portfolio: {
       label: "Yes, add our photos to the portfolio",
-      detail: "Includes our website, and Instagram and Facebook posts, Stories and Reels, with photos and videos from today. Adri and Alo may also share them on their own Instagram.",
+      detail: "Includes our website, and Instagram and Facebook posts, Stories and Reels, with photos and videos from your session. Adri and Alo may also share them on their own Instagram.",
     },
     faceless: {
       label: "Yes, but without our baby's face",
@@ -100,7 +100,7 @@ const EN = {
   moreH: "Are these OK too?",
   uses: {
     btsPhotos: "Behind-the-scenes photos (we don't show your faces, only the setup we create)",
-    bts: "Behind-the-scenes videos from today (these can show you and your home)",
+    bts: "Behind-the-scenes videos from your session (these can show you and your home)",
     ads: "Ads for Tiny Humans on Instagram and Facebook, only with what you said Yes to above",
   } satisfies Record<BaseUse, string>,
   chosen: "Your answer",
@@ -158,7 +158,7 @@ const ES: WaiverWords = {
   portfolio: {
     portfolio: {
       label: "Sí, agreguen nuestras fotos al portafolio",
-      detail: "Incluye nuestro sitio web y publicaciones, Stories y Reels de Instagram y Facebook, con fotos y videos de hoy. Adri y Alo también pueden compartirlas en su Instagram personal.",
+      detail: "Incluye nuestro sitio web y publicaciones, Stories y Reels de Instagram y Facebook, con fotos y videos de tu sesión. Adri y Alo también pueden compartirlas en su Instagram personal.",
     },
     faceless: {
       label: "Sí, pero sin mostrar la cara de nuestro bebé",
@@ -169,7 +169,7 @@ const ES: WaiverWords = {
   moreH: "¿Esto también está bien?",
   uses: {
     btsPhotos: "Fotos detrás de cámaras (no mostramos sus caras, solo el montaje que creamos)",
-    bts: "Videos detrás de cámaras de hoy (pueden mostrarte a ti y tu casa)",
+    bts: "Videos detrás de cámaras de tu sesión (pueden mostrarte a ti y tu casa)",
     ads: "Anuncios de Tiny Humans en Instagram y Facebook, solo con lo que aceptaste arriba",
   },
   chosen: "Tu respuesta",
@@ -248,7 +248,7 @@ const LIFESTYLE_EN = {
   intro:
     "Thank you for having us in your home! Our portfolio is how other families get to know our work, and we're still growing it. Letting us add your photos would help us so much, and we'd truly appreciate it. It's your choice, and your gallery is the same either way. This covers the photos and videos of your baby and of everyone in your family.",
   /** The tiny movie has its own Yes or No below, so the portfolio answer is about the photos. */
-  portfolioDetail: "Includes our website, and Instagram and Facebook posts, Stories and Reels, with photos from today. Adri and Alo may also share them on their own Instagram. We ask about your tiny movie below.",
+  portfolioDetail: "Includes our website, and Instagram and Facebook posts, Stories and Reels, with photos from your session. Adri and Alo may also share them on their own Instagram. We ask about your tiny movie below.",
   film: "Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels",
   fine:
     "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this session, including our tiny movie of the day, of my child or children, of me and of my family, only in the ways I said Yes to above, without payment, until I take this permission back. If I chose not to show our faces, Tiny Humans only uses photos and videos where they can't be seen, except behind-the-scenes videos and our tiny movie if I said Yes to them. For the other people in the photos and videos, I confirm that each adult agreed to this release, and that each child's parent or legal guardian did too. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
@@ -258,7 +258,7 @@ const LIFESTYLE_ES: typeof LIFESTYLE_EN = {
   title: "Autorización de fotos y videos de Tiny Life at Home",
   intro:
     "¡Gracias por recibirnos en tu casa! Otras familias conocen nuestro trabajo por nuestro portafolio, y todavía lo estamos haciendo crecer. Si nos dejas agregar tus fotos, nos ayudas muchísimo y te lo agradecemos de corazón. Tú decides, y tu galería es la misma en cualquier caso. Esto incluye las fotos y los videos de tu bebé y de toda tu familia.",
-  portfolioDetail: "Incluye nuestro sitio web y publicaciones, Stories y Reels de Instagram y Facebook, con fotos de hoy. Adri y Alo también pueden compartirlas en su Instagram personal. Más abajo te preguntamos por tu película corta.",
+  portfolioDetail: "Incluye nuestro sitio web y publicaciones, Stories y Reels de Instagram y Facebook, con fotos de tu sesión. Adri y Alo también pueden compartirlas en su Instagram personal. Más abajo te preguntamos por tu película corta.",
   film: "Tu película corta, o clips cortos de ella, en Instagram y Facebook de Tiny Humans: publicaciones, Stories y Reels",
   fine:
     "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión, incluida nuestra película corta del día, de mi niño o mis niños, de mí y de mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar nuestras caras, Tiny Humans solo usa fotos y videos donde no se vean, excepto los videos detrás de cámaras y nuestra película corta si dije que sí. Sobre las demás personas en las fotos y los videos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",

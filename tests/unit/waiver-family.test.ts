@@ -68,7 +68,7 @@ describe("family photo release", () => {
   test("v4's family wording is pinned (one portfolio question): changing it needs a new FAMILY_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "family"), waiverWords("es", "family")]);
     expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v4 (draft, Dec 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"b36b49a74fc77646"`);
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"2bfc2a2720172dce"`);
   });
 });
 
@@ -104,6 +104,6 @@ describe("the Tiny Life at Home release (owner, Nov 28): the family release plus
     const words = JSON.stringify([waiverWords("en", "lifestyle"), waiverWords("es", "lifestyle")]);
     expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v3 (draft, Dec 2026)");
     expect(waiverKindOf("Tiny Life at Home photo and video release v2 (draft, Nov 2026)")).toBe("lifestyle");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"4c5bd63a50c265c9"`);
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"1b0a20b8582e5432"`);
   });
 });
