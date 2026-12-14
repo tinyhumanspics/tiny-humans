@@ -1,0 +1,25 @@
+/* Tiny Life at Home as an add-on on /book: a box right under the bundle (owner, Dec 14). Theme variables only. */
+.card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  margin: 8px 0 12px; padding: 12px 14px;
+  border: 2px dashed var(--sun-yellow); border-radius: 12px;
+  background: color-mix(in srgb, var(--sun-yellow) 8%, transparent);
+}
+.on { border-style: solid; background: color-mix(in srgb, var(--sun-yellow) 14%, transparent); }
+.picture { flex: none; width: 108px; height: 132px; object-fit: cover; border-radius: 12px; }
+.text { flex: 1 1 170px; min-width: 0; display: grid; gap: 4px; }
+.title { margin: 0; font-family: var(--font-chalk); font-size: 1.4rem; line-height: 1.15; color: var(--sun-yellow); }
+.line { margin: 0; font-size: 1rem; line-height: 1.3; color: var(--chalk-muted); }
+.perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 1rem; line-height: 1.3; }
+.perks li { position: relative; padding-left: 20px; }
+.perks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--sun-yellow); }
+.button {
+  flex: 1 1 100%; min-height: 52px; padding: 6px 18px;
+  border: 2px solid var(--sun-yellow); border-radius: 999px; background: var(--sun-yellow); color: var(--chalkboard-dark);
+  font-family: var(--font-chalk); font-size: 1.35rem; cursor: pointer;
+}
+.on .button { flex: none; min-height: 44px; background: none; color: var(--sun-yellow); font-size: 1.15rem; }
+.button:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 3px; }
+@media (min-width: 640px) {
+  .button { flex: none; }
+}

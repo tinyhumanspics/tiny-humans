@@ -45,6 +45,11 @@ export const MEDIA_GROUPS = {
     where: "The natural, unposed photos on the Portfolio page (/portfolio). With the first one you add, the page gets two buttons, “Baby photos” and “Candid photos”; until then visitors only see the baby photos. Families can use one as the inspiration for their session, like the baby photos. Only add families who said yes to the portfolio in their release.",
     maxPhotos: 60,
   },
+  bigBox: {
+    label: "Booking Page: Big box",
+    where: `The photo in the “${en.bookingRequest.when.offer.title}” box on the booking page (/book), right under the bundle, where families add candid photos. One candid photo, shown upright, so keep the family in the middle. Until you add one, the box shows only its words. Only use a family who said yes to the portfolio in their release.`,
+    slots: ["Candid photo"],
+  },
 };
 
 /** One section of the home page's "Little moments": its pictures, then (optionally) the "Book a memory like this one" box. */
@@ -76,6 +81,8 @@ export interface ThemeMedia {
   landingPicks: string[];
   /** "Candid photos" on the portfolio page (owner, Dec 13); null = the Original theme's. */
   candid: PortfolioPhoto[] | null;
+  /** The candid photos box on /book (owner, Dec 14). */
+  bigBox: (PortfolioPhoto | null)[];
 }
 
 /** "Little moments" as saved before sections existed: three groups of 3 pictures, each with its box, then extra pictures. */
@@ -115,6 +122,7 @@ export function emptyThemeMedia(): ThemeMedia {
     sections: null,
     landingPicks: [],
     candid: null,
+    bigBox: MEDIA_GROUPS.bigBox.slots.map(() => null),
   };
 }
 
@@ -170,6 +178,8 @@ export interface ResolvedMedia {
   sections: ResolvedSection[];
   /** The portfolio page's candid photos; none = the page shows only the baby photos, with no buttons. */
   candid: PortfolioPhoto[];
+  /** The candid photos box on /book: its picture (no words shown, so the same in both languages), or none. */
+  bigBox: PortfolioPhoto | null;
   /** The ad landing page's gallery: the pictures picked in /admin, else the first 6 (skipping the two title photos). */
   gallery: PortfolioPhoto[];
 }
@@ -211,6 +221,7 @@ export function resolveMedia(m: ThemeMedia | undefined, fallback?: ThemeMedia, l
     about: about.map((photo) => localizedPhoto(photo, locale)),
     sections: resolved,
     candid: (media.candid ?? f?.candid ?? []).map((photo) => localizedPhoto(photo, locale)).filter(Boolean) as PortfolioPhoto[],
+    bigBox: media.bigBox?.[0] ?? f?.bigBox?.[0] ?? null,
     gallery: (picked.length ? picked : all.filter((p) => !titleIds.has(p.id))).slice(0, MEDIA_GROUPS.sections.landingPicks),
   };
 }
@@ -248,6 +259,7 @@ export const withoutStandIns = (r: ResolvedMedia): ResolvedMedia => ({
   about: r.about.map((p) => (real(p) ? p : null)),
   sections: r.sections.map((s) => ({ photos: s.photos.filter(real), prompt: s.prompt && real(s.prompt.photo) ? s.prompt : null })),
   candid: r.candid.filter(real),
+  bigBox: real(r.bigBox) ? r.bigBox : null,
   gallery: r.gallery.filter(real),
 });
 

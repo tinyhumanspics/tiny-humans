@@ -26,7 +26,9 @@ import type { TravelQuote } from "@/lib/travel/types";
 import { trackLead } from "@/lib/tracking/client";
 import { countBookingStep } from "@/lib/funnel/client";
 import type en from "@/messages/en.json";
+import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import { useBookingSelection } from "../flow/BookingSelectionContext";
+import FilmOffer from "./FilmOffer";
 import Calendar from "../flow/Calendar";
 import TimeStep from "../flow/steps/TimeStep";
 import flowStyles from "../flow/Booking.module.css";
@@ -71,6 +73,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   const params = useSearchParams();
   const { bundles, getBundle, today, available, depositFor } = useCatalog();
   const { inspirationId } = useBookingSelection();
+  const { media } = useSiteSettings();
   const provider = useMemo(() => new HttpBookingClient(), []);
 
   // no bundle in the link (the menu's Book, "Not born yet?"): the middle one is checked, as "Check dates" does, so the
@@ -372,6 +375,10 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
     if (!(b.extraBaby?.active && b.extraBaby.maxBabies >= 2)) setBabyCount(1);
     if (!b.film?.active) setWithFilm(false);
   };
+  // the Tiny Life at Home add-on, right under the bundle (owner, Dec 14): a longer session, so the time is picked again
+  const filmOffer = film && type === "date" ? (
+    <FilmOffer messages={m.when.offer} price={formatMoney(Math.round(film.price * 100))} minutes={film.extraMinutes} photos={film.extraPhotos} picture={media.bigBox} on={withFilm} onChange={(on) => (setWithFilm(on), setSlot(null), setError(null))} />
+  ) : null;
   const [includesLead, includesRest = ""] = m.when.includes.split("{features}");
   // the picked bundle's looks (owner, Nov 24): "Our Little Story · 2 looks", then each look
   const looks = looksOf(bundle?.description);
@@ -393,6 +400,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
           {m.when.change}
         </button>
       </div>
+      {filmOffer}
       {looksBox}
     </div>
   ) : (
@@ -420,6 +428,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
           );
         })}
       </div>
+      {filmOffer}
       {looksBox ??
         (bundle && (
           <p className={cn(styles.includes, "chalk-soft")} aria-live="polite">
@@ -506,19 +515,14 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                     </>
                   )}
 
+                  {due && filmOffer}
+                  {film && type === "due_date" && <p className={cn(styles.travelNote, "chalk-soft")}>{m.when.offer.later}</p>}
+
                   {bundle && extra && !due && !link && (
                     <label className={cn(styles.twins, "chalk-soft")}>
                       <input type="checkbox" checked={babyCount === 2} onChange={(ev) => (setBabyCount(ev.target.checked ? 2 : 1), setSlot(null))} />{" "}
                       {/* what the extra pays for: this bundle's extra time and photos from /admin (owner, Nov 16) */}
                       {fill(extra.extraMinutes > 0 && extra.extraPhotos > 0 ? m.when.twinsPerks : m.when.twins, { price: formatMoney(Math.round(extra.price * 100)), minutes: String(extra.extraMinutes), photos: String(extra.extraPhotos) })}
-                    </label>
-                  )}
-
-                  {/* the Tiny Life at Home add-on (owner, Nov 28): a longer session, so the time is picked again */}
-                  {bundle && film && type === "date" && (
-                    <label className={cn(styles.twins, "chalk-soft")}>
-                      <input type="checkbox" checked={withFilm} onChange={(ev) => (setWithFilm(ev.target.checked), setSlot(null))} />{" "}
-                      {fill(m.when.film, { price: formatMoney(Math.round(film.price * 100)), minutes: String(film.extraMinutes), photos: String(film.extraPhotos) })}
                     </label>
                   )}
 

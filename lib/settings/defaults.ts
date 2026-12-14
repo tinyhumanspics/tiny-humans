@@ -129,6 +129,8 @@ function parseThemeMedia(raw: unknown, allowDataUrls: boolean, id: string, legac
   m.about = MEDIA_GROUPS.about.slots.map((_, i) => parseSlot(about[i], allowDataUrls, `${id} about pictures`));
   const email = Array.isArray(o.email) ? o.email : [];
   m.email = MEDIA_GROUPS.email.slots.map((_, i) => parseSlot(email[i], allowDataUrls, `${id} email pictures`));
+  const bigBox = Array.isArray(o.bigBox) ? o.bigBox : [];
+  m.bigBox = MEDIA_GROUPS.bigBox.slots.map((_, i) => parseSlot(bigBox[i], allowDataUrls, `${id} big box picture`));
   if (Array.isArray(o.sections)) m.sections = parseSections(o.sections, allowDataUrls, id);
   else if (!("sections" in o)) m.sections = sectionsFromLegacy(parseLegacy(o, allowDataUrls, id), legacyBase);
   if (m.sections) {
@@ -173,7 +175,7 @@ export function parseSettings(input: unknown, { allowDataUrls = false } = {}): S
 /** Every custom photo in every theme. */
 export function allMediaPhotos(s: SiteSettings): PortfolioPhoto[] {
   return Object.values(s.media).flatMap((m) =>
-    m ? [...m.title, ...m.landing, ...m.about, ...(m.email ?? []), ...(m.sections ?? []).flatMap((s) => s.photos), ...(m.candid ?? [])].filter(Boolean) as PortfolioPhoto[] : [],
+    m ? [...m.title, ...m.landing, ...m.about, ...(m.email ?? []), ...(m.sections ?? []).flatMap((s) => s.photos), ...(m.candid ?? []), ...(m.bigBox ?? [])].filter(Boolean) as PortfolioPhoto[] : [],
   );
 }
 

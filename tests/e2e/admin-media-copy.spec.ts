@@ -66,3 +66,30 @@ test("Photos: add candid photos to a theme, then copy only those into another", 
   expect(saved.media.newYear?.candid).toHaveLength(1);
   expect(saved.media.christmas?.candid).toHaveLength(2);
 });
+
+/** Owner, Dec 14: the candid photos box on /book has its own picture, added later; other themes use the Original's. */
+test("Photos: the Big box picture is added, shown on other themes and removed", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser is enough for the owner area.");
+  let saved: SiteSettings = parseSettings(defaultSettings) as SiteSettings;
+  await page.route("**/api/admin/session", (route) => route.fulfill({ json: { authenticated: true, authConfigured: true, storageConfigured: true } }));
+  await page.route("**/api/admin/photos", (route) => route.fulfill({ json: { src: "/portfolio/family-hands.jpg" } }));
+  await page.route("**/api/admin/settings", async (route) => {
+    if (route.request().method() === "PUT") saved = { ...(route.request().postDataJSON() as SiteSettings), updatedAt: "2026-12-14T12:00:00.000Z" };
+    await route.fulfill({ json: saved });
+  });
+  await page.goto("/admin/photos");
+  const box = page.locator("details").filter({ has: page.getByRole("heading", { name: "Booking Page: Big box" }) });
+  await expect(box.locator("summary")).toContainText("no picture yet");
+  await box.locator("summary").click();
+  await expect(box).toContainText("No picture yet: the box shows only its words");
+  await box.getByLabel("Add Booking Page: Big box Candid photo").setInputFiles("public/portfolio/family-hands.jpg");
+  await expect(box.locator("summary")).toContainText("1 picture · yours");
+  expect(saved.media.default?.bigBox[0]?.src).toBe("/portfolio/family-hands.jpg");
+  await page.getByRole("button", { name: "Christmas", exact: true }).click();
+  await expect(box).toContainText(/Same as the .+ theme/);
+  await page.getByRole("button", { name: /^(Original|Default)/ }).first().click();
+  await box.getByRole("button", { name: /^Edit Booking Page/ }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Remove picture" }).click();
+  await expect(box.locator("summary")).toContainText("no picture yet");
+  expect(saved.media.default?.bigBox).toEqual([null]);
+});

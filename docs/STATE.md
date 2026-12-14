@@ -1,4 +1,4 @@
-# State (Dec 13, 2026)
+# State (Dec 14, 2026)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -16,7 +16,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`.
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
-- /book: bundle radio rows, 2-column times, screen 2 a form; Ages ≤ 1 year.
+- /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
 - /book calendar: Outlook slow/down → saved copy (0058); none → Try again + alert.
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 

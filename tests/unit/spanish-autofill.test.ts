@@ -37,7 +37,7 @@ const photo = (over: Record<string, unknown> = {}) => ({ id: "c225", src: "/port
 
 function settingsWith(photos: ReturnType<typeof photo>[]): SiteSettings {
   const s = structuredClone(defaultSettings);
-  s.media.default = { title: [], landing: [], about: [], email: [], landingPicks: [], candid: null, sections: [{ id: "s1", photos: photos as never, prompt: true, promptPhotoId: null, title: "Book your session", text: "We bring the studio to you.", spanish: null }] };
+  s.media.default = { title: [], landing: [], about: [], email: [], landingPicks: [], candid: null, bigBox: [], sections: [{ id: "s1", photos: photos as never, prompt: true, promptPhotoId: null, title: "Book your session", text: "We bring the studio to you.", spanish: null }] };
   return s;
 }
 

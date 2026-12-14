@@ -14,20 +14,20 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-28 · Best at 2–4 weeks old; ages up to 1 year · owner
 - 2026-11-22 · Pay link: the $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
-- 2026-11-14 · "Questions? Text us" (sms:): secondary, fires Contact, not a booking path · Carlos
+- 2026-11-14 · "Questions? Text us" (sms:): secondary, fires Contact · Carlos
 - 2026-11-21 · /book: bundle radio rows; screen 2 a form · Carlos
 - 2026-12-13 · Not paid = held now; Shoots + Coming up = paid · owner
 - 2026-11-21 · Ad page: no menu (plain logo, EN | ES only); no eyebrows on public pages · Carlos
 
 ## Tracking
 - 2026-11-14 · Meta's checkout-start event retired: nothing fires when /book opens · Carlos
-- 2026-11-14 · Lead fires when a request is saved (browser + CAPI, shared event_id, once per person per 30 d); optimized for · Carlos
+- 2026-11-14 · Lead fires when a request is saved (browser + CAPI, shared event_id, once per person per 30 d) · Carlos
 - 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA); bookings link to it · Carlos
 - 2026-11-14 · Schedule = booking: pay-link deposit paid or owner marks booked; reuses request match data · Carlos
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
 
 ## Offer
-- 2026-11-14 · Focus: in-home newborns, bookable by due date; milestones later, for existing families · Carlos
+- 2026-11-14 · Focus: in-home newborns, bookable by due date; milestones later · Carlos
 - 2026-11-14 · Three newborn tiers, middle "Most loved"; prices, hours, setups, photos in /admin; no % discounts · Carlos
 - 2026-11-14 · Service area: Miami first; travel to Orlando, fee shown before paying · Carlos
 - 2026-11-29 · Travel fee: ZIP estimate only (map services need their logo); brief 3 shelved · owner
@@ -73,3 +73,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-12 · Finished video (Tiny Life); once paid · owner
 - 2026-12-13 · Tiny Life: family greeting, own reminders · owner
 - 2026-12-13 · Sneak peek shows RAW; finished = JPG · owner
+- 2026-12-14 · /book: candid box, no pop-up · owner

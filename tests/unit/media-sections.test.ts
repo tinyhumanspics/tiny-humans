@@ -267,3 +267,23 @@ describe("candid photos on the portfolio page (owner, Dec 13)", () => {
     expect(only.match(/Open photo/g)).toHaveLength(3);
   });
 });
+
+describe("the candid photos box on /book (owner, Dec 14)", () => {
+  const box = (p: PortfolioPhoto | null) => ({ ...emptyThemeMedia(), bigBox: [p] });
+
+  test("none until the owner adds one; then the theme's, else the Original theme's, in both languages", () => {
+    expect(liveMedia(defaultSettings).bigBox).toBeNull();
+    const s = settingsWith({ default: box(photo(40, false)), christmas: box(photo(41)), newYear: box(null) });
+    const src = (themeId: SiteSettings["themeId"], locale: "en" | "es" = "en") => liveMedia({ ...s, themeId }, locale).bigBox?.src;
+    expect(src("christmas")).toBe(photo(41).src);
+    expect(src("newYear")).toBe(photo(40).src);
+    expect(src("newYear", "es")).toBe(photo(40).src);
+  });
+
+  test("saved and read back; its file is kept; settings from before have none", () => {
+    const s = settingsWith({ default: box(photo(40)) });
+    expect(parseSettings(JSON.parse(JSON.stringify(storedSettings(s))))).toEqual(s);
+    expect(allPhotoSources(s)).toEqual([photo(40).src]);
+    expect(settingsWith({ default: legacyDefault }).media.default?.bigBox).toEqual([null]);
+  });
+});

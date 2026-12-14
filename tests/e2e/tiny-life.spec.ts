@@ -30,13 +30,17 @@ test("Our Little Story + the add-on: longer times, +$199 on the price, sent with
   });
   await page.goto("/book?bundle=our-little-story");
   await hydrated(page, "#request-title");
-  const addon = page.getByRole("checkbox", { name: /Add Tiny Life at Home moments: \+45 min, \+10 candid photos and a 25–35 second tiny movie of your day, \+\$199/ });
-  await expect(addon).not.toBeChecked();
-  await addon.check();
+  // the box right under the bundle (owner, Dec 14): what it adds, one button; no picture until the owner adds one
+  await expect(page.getByText("Want candid photos too?")).toBeVisible();
+  for (const perk of ["+10 candid photos", "A 25–35 second tiny movie of your day", "+45 minutes with us"]) await expect(page.getByText(perk, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Yes, add it · +$199" }).click();
+  await expect(page.getByText("✓ Candid photos added")).toBeVisible();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Yes, add it · +$199" }).click();
   await expect.poll(() => asked.some((u) => u.includes("film=1"))).toBe(true);
   await pickLateTime(page);
   await page.getByRole("button", { name: "Next: your details" }).click();
-  await expect(page.getByText(/Our Little Story \+ Tiny Life · \$448/)).toBeVisible();
+  await expect(page.getByText(/Our Little Story \+ candid photos · \$448/)).toBeVisible();
   await hydrated(page, "#request-firstName");
   for (const [k, v] of Object.entries({ firstName: "Ana", mobile: "305-555-0188", email: "ana.addon@example.com", zip: "33139" })) await page.fill(`#request-${k}`, v);
   await page.waitForTimeout(3200);
@@ -46,7 +50,13 @@ test("Our Little Story + the add-on: longer times, +$199 on the price, sent with
 
   await page.goto("/book?bundle=tiny-life-at-home");
   await hydrated(page, "#request-title");
-  await expect(page.getByRole("checkbox", { name: /Add Tiny Life at Home moments/ })).toHaveCount(0);
+  await expect(page.getByText("Want candid photos too?")).toHaveCount(0);
+
+  // not born yet: there's no day to check, so only the note that it can be added later
+  await page.goto("/book?bundle=our-little-story&when=due");
+  await hydrated(page, "#request-title");
+  await expect(page.getByText("Want candid photos and a tiny movie too? You can add them when we set your day.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Yes, add it/ })).toHaveCount(0);
 });
 
 test("after paying, Tiny Life asks the family name, how many people (+$75 over 5) and who's joining; no names", async ({ page }) => {

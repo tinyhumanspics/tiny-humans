@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 
 type Upload = (b: Blob) => Promise<{ src: string }>;
 type Note = { kind: "ok" | "error"; text: string } | null;
-type SlotPath = ["landing" | "about" | "email", number];
+type SlotPath = ["landing" | "about" | "email" | "bigBox", number];
 
 const newId = () => `photo-${Math.random().toString(36).slice(2, 9)}`;
 const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "New photo";
@@ -88,6 +88,7 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
     const next = clone(media);
     if (path[0] === "landing") next.landing[path[1]] = photo;
     else if (path[0] === "about") next.about[path[1]] = photo;
+    else if (path[0] === "bigBox") next.bigBox = [photo];
     else (next.email ??= emptyThemeMedia().email)[path[1]] = photo;
     await saveMedia(next, path.join("-"), okText);
   };
@@ -147,6 +148,18 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
         </MediaSections>
       ))}
 
+      <FixedPlaceholderGroup
+        definition={MEDIA_GROUPS.bigBox}
+        kind="bigBox"
+        photos={media.bigBox ?? []}
+        inherited={base?.bigBox}
+        inheritedLabel={baseLabel}
+        emptyNote="No picture yet: the box shows only its words"
+        themeId={themeId}
+        busy={busy}
+        replace={replace}
+        setSlot={setSlot}
+      />
 
       <FixedPlaceholderGroup
         definition={MEDIA_GROUPS.about}
@@ -198,22 +211,25 @@ function CopyFrom({ id, label, from, into, busy, copying, onCopy }: { id: string
   );
 }
 
-function FixedPlaceholderGroup({ definition, kind, photos, inherited, inheritedNotes, inheritedLabel, themeId, busy, replace, setSlot }: {
+function FixedPlaceholderGroup({ definition, kind, photos, inherited, inheritedNotes, inheritedLabel, emptyNote, themeId, busy, replace, setSlot }: {
   definition: { label: string; where: string; slots: string[]; order?: number[]; wide?: number[] };
-  kind: "landing" | "about";
+  kind: "landing" | "about" | "bigBox";
   photos: (PortfolioPhoto | null)[];
   /** The Original theme's pictures (shown in empty slots of other themes). */
   inherited?: (PortfolioPhoto | null)[];
   /** Per slot: replaces "Same as the … theme" (e.g. a landing slot showing the About Us photo). */
   inheritedNotes?: (string | undefined)[];
   inheritedLabel: string;
+  /** What an empty slot shows on the website, when it isn't a "photo coming soon" card. */
+  emptyNote?: string;
   themeId: TinyHumansTheme;
   busy: string | null;
   replace: (path: SlotPath, current: PortfolioPhoto | null, slotName: string, e: ChangeEvent<HTMLInputElement>) => Promise<void>;
   setSlot: (path: SlotPath, photo: PortfolioPhoto | null, okText: string) => Promise<void>;
 }) {
   return (
-    <MediaFold title={definition.label} summary={countLine(photos, definition.slots.length, inherited?.some(Boolean) ? "using other photos for now" : "photo coming soon")} where={`${definition.where} These photos are shown without captions.`}>
+    <MediaFold title={definition.label} summary={emptyNote && !photos.some(Boolean) && !inherited?.some(Boolean) ? "no picture yet" : countLine(photos, definition.slots.length, inherited?.some(Boolean) ? "using other photos for now" : "photo coming soon")}
+      where={definition.slots.length > 1 ? `${definition.where} These photos are shown without captions.` : definition.where}>
       <div className={styles.slotGrid}>
         {(definition.order ?? definition.slots.map((_, i) => i)).map((i) => (
           <Slot
@@ -224,11 +240,12 @@ function FixedPlaceholderGroup({ definition, kind, photos, inherited, inheritedN
             inherited={inherited?.[i]}
             inheritedLabel={inheritedLabel}
             inheritedNote={inheritedNotes?.[i]}
+            emptyNote={emptyNote}
             builtIn={null}
             wide={definition.wide?.includes(i)}
             busy={busy === `${kind}-${i}`}
             onReplace={(e) => replace([kind, i], photos[i] ?? null, `${definition.label} · ${definition.slots[i]}`, e)}
-            onReset={() => setSlot([kind, i], null, `${definition.label} · ${definition.slots[i]} removed. ${inheritedNotes?.[i] ? `${inheritedNotes[i]} again.` : inherited?.[i] ? `The ${inheritedLabel} theme's picture is showing again.` : "The placeholder is showing again."}`)}
+            onReset={() => setSlot([kind, i], null, `${definition.label} · ${definition.slots[i]} removed. ${inheritedNotes?.[i] ? `${inheritedNotes[i]} again.` : inherited?.[i] ? `The ${inheritedLabel} theme's picture is showing again.` : emptyNote ? `${emptyNote}.` : "The placeholder is showing again."}`)}
             onDetails={(p) => setSlot([kind, i], p, "Photo details saved.")}
             resetLabel="Remove picture"
             captions={false}

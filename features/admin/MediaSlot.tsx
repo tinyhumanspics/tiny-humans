@@ -13,12 +13,14 @@ import { cn } from "@/lib/cn";
  * picture, where it comes from, a few tags and one button. "Edit" opens everything else in a dialog: replace, remove,
  * the section tools (`children`), the words under/for the photo and their Spanish (filled in for the owner).
  */
-export default function MediaSlot({ name, groupLabel, custom, inherited, inheritedLabel, inheritedNote, note, round, wide, builtIn, busy, onReplace, onReset, onDetails, resetLabel = "Use built-in picture", captions = true, spanishLive = false, tags, children }: {
+export default function MediaSlot({ name, groupLabel, custom, inherited, inheritedLabel, inheritedNote, emptyNote = "Photo coming soon", note, round, wide, builtIn, busy, onReplace, onReset, onDetails, resetLabel = "Use built-in picture", captions = true, spanishLive = false, tags, children }: {
   name: string; groupLabel: string; custom: PortfolioPhoto | null; builtIn: PortfolioPhoto | null; busy: boolean;
   /** The Original theme's picture for this slot (shown when this theme has none). */
   inherited?: PortfolioPhoto | null; inheritedLabel?: string;
   /** Overrides "Same as the … theme" (e.g. the email photo borrowed from About Us). */
   inheritedNote?: string;
+  /** Under an empty slot, when it isn't a "photo coming soon" card on the website. */
+  emptyNote?: string;
   /** Round preview (the email shows this photo as a circle). */
   round?: boolean;
   /** 3:2 preview (the big top photo shows in that shape on every screen). */
@@ -38,7 +40,7 @@ export default function MediaSlot({ name, groupLabel, custom, inherited, inherit
   const shown = custom ?? inherited ?? builtIn;
   const [open, setOpen] = useState(false);
   const id = useId();
-  const source = custom ? (note ?? "Your picture") : inherited ? (inheritedNote ?? `Same as the ${inheritedLabel} theme`) : builtIn ? "Built-in picture" : round ? "No photo: the email skips it" : "Photo coming soon";
+  const source = custom ? (note ?? "Your picture") : inherited ? (inheritedNote ?? `Same as the ${inheritedLabel} theme`) : builtIn ? "Built-in picture" : round ? "No photo: the email skips it" : emptyNote;
   return (
     <div className={styles.slot}>
       <p className={cn(styles.slotName, "chalk-soft")}>{name}</p>

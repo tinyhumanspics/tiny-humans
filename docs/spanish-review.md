@@ -3,6 +3,21 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 14, 2026: the candid photos box on /book
+
+| Key | English | Spanish |
+|---|---|---|
+| `bookingRequest.when.offer.title` | Want candid photos too? | ¿Quieres también fotos espontáneas? |
+| `bookingRequest.when.offer.photos` | +{photos} candid photos | +{photos} fotos espontáneas |
+| `bookingRequest.when.offer.movie` | A 25–35 second tiny movie of your day | Una película corta de 25 a 35 segundos de tu día |
+| `bookingRequest.when.offer.time` | +{minutes} minutes with us | +{minutes} minutos con nosotros |
+| `bookingRequest.when.offer.yes` | Yes, add it · +{price} | Sí, las quiero · +{price} |
+| `bookingRequest.when.offer.line` | +{photos} candid photos, a tiny movie of your day, +{minutes} min · +{price} | +{photos} fotos espontáneas, una película corta de tu día, +{minutes} min · +{price} |
+| `bookingRequest.when.offer.added` | ✓ Candid photos added | ✓ Fotos espontáneas agregadas |
+| `bookingRequest.when.offer.remove` | Remove | Quitar |
+| `bookingRequest.when.offer.later` | Want candid photos and a tiny movie too? You can add them when we set your day. | ¿Quieres también fotos espontáneas y una película corta? Puedes agregarlas cuando elijamos tu día. |
+| `bookingRequest.when.filmName` | candid photos | fotos espontáneas |
+
 ## Owner, Dec 13, 2026: Baby photos and Candid photos on /portfolio
 
 | Key | English | Spanish |
@@ -333,7 +348,6 @@ Humans: publicaciones, Stories y Reels", intro and fine print.
 | Key | English | Spanish |
 |---|---|---|
 | `landing.offer.lifestyle` | {bundle}: no backdrops, no posing. Your {photos} candid photos and your tiny movie arrive within 5 days, in a download link. | {bundle}: sin fondos y sin poses. Tus {photos} fotos espontáneas y tu película corta llegan dentro de 5 días, en un enlace de descarga. |
-| `bookingRequest.when.film` | Add Tiny Life at Home moments: +{minutes} min, +{photos} candid photos and a 25–35 second tiny movie of your day, +{price} | Agrega momentos Tiny Life at Home: +{minutes} min, +{photos} fotos espontáneas y una película corta de 25 a 35 segundos de tu día, +{price} |
 | `bookingRequest.sent.stepLifestyle` | We come to your home with our cameras: no backdrops, no posing. | Vamos a tu casa con nuestras cámaras: sin fondos y sin poses. |
 | `bookingFlow.confirmation.arrivalLifestyle` | We arrive a few minutes before your session to get our cameras ready. Your session time stays the same. | Llegamos unos minutos antes de tu sesión para preparar nuestras cámaras. La hora de tu sesión no cambia. |
 | `bookingFlow.depositReturn.paidTextLifestyle` | A few quick things so we come ready: your home address, your baby's age, your family name and who's joining. | Unas cositas para llegar preparados: la dirección de tu casa, la edad de tu bebé, el nombre de tu familia y quiénes nos acompañan. |
