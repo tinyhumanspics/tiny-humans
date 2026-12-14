@@ -84,6 +84,8 @@ const EN = {
     "Thank you for having us in your home! Our portfolio is how other parents get to know our work, and we're still growing it. Letting us add your photos would help us so much, and we'd truly appreciate it. It's your choice, and your gallery is the same either way.",
   babiesLabel: "Your little one",
   whereH: "May we add your photos to our portfolio?",
+  /** Right under the question (owner, Dec 13). */
+  whereNote: "This could help us reach more families and show them what a session at home is like. It would mean a lot to us!",
   portfolio: {
     portfolio: {
       label: "Yes, add our photos to the portfolio",
@@ -152,6 +154,7 @@ const ES: WaiverWords = {
     "¡Gracias por recibirnos en tu casa! Otros padres conocen nuestro trabajo por nuestro portafolio, y todavía lo estamos haciendo crecer. Si nos dejas agregar tus fotos, nos ayudas muchísimo y te lo agradecemos de corazón. Tú decides, y tu galería es la misma en cualquier caso.",
   babiesLabel: "Tu pequeño",
   whereH: "¿Podemos agregar tus fotos a nuestro portafolio?",
+  whereNote: "Esto nos ayudaría a llegar a más familias y a mostrarles cómo es una sesión en casa. ¡Significaría mucho para nosotros!",
   portfolio: {
     portfolio: {
       label: "Sí, agreguen nuestras fotos al portafolio",
@@ -305,6 +308,7 @@ export function waiverSnapshot(lang: WaiverLanguage, facts: WaiverFacts, kind: W
     intro: w.intro,
     facts: `${w.babiesLabel}: ${facts.babyNames ?? "—"}${everyone} · ${facts.familyName} · ${facts.dateLabel}`,
     whereHeading: w.whereH,
+    whereNote: w.whereNote,
     portfolio: PORTFOLIO_ANSWERS.map((key) => ({ key, ...w.portfolio[key] })),
     moreHeading: w.moreH,
     uses: usesFor(kind).map((key) => ({ key: key as WaiverUse, label: w.uses[key] ?? key })),
@@ -320,7 +324,7 @@ export function waiverSnapshot(lang: WaiverLanguage, facts: WaiverFacts, kind: W
 
 type CurrentSnapshot = ReturnType<typeof waiverSnapshot>;
 /** A stored snapshot: releases signed before v4 (Dec 13) have only Yes or No choices, no portfolio question. */
-export type WaiverSnapshot = Omit<CurrentSnapshot, "portfolio" | "moreHeading" | "labels"> & Partial<Pick<CurrentSnapshot, "portfolio" | "moreHeading">> & { labels: Omit<CurrentSnapshot["labels"], "chosen"> & { chosen?: string } };
+export type WaiverSnapshot = Omit<CurrentSnapshot, "whereNote" | "portfolio" | "moreHeading" | "labels"> & Partial<Pick<CurrentSnapshot, "whereNote" | "portfolio" | "moreHeading">> & { labels: Omit<CurrentSnapshot["labels"], "chosen"> & { chosen?: string } };
 
 /** "Website, IG + FB, Ads" or "None: keep photos private". */
 export function usesSummary(uses: Partial<WaiverUses>): string {

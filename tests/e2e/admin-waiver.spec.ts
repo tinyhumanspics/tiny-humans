@@ -110,6 +110,7 @@ test("the parent reads, chooses, signs and taps Done; the owners tap Next back t
   // what a yes means comes first: our promises, then the question, with every place it includes; nothing is picked for them
   const options = page.getByRole("radiogroup", { name: "May we add your photos to our portfolio?" }).getByRole("radio");
   await expect(options).toHaveCount(3);
+  await expect(page.getByText("This could help us reach more families", { exact: false })).toBeVisible();
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(1); // only "Parent", under About you
   await expect(page.getByText("Includes our website, and Instagram and Facebook posts, Stories and Reels", { exact: false })).toBeVisible();
   const top = async (name: string) => (await page.getByRole("heading", { name }).boundingBox())!.y;

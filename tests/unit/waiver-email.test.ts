@@ -23,6 +23,7 @@ describe("the parent's copy of the photo and video release (owner, Nov 11)", () 
     const mail = await waiverCopyEmail(details("en"), { themeId: "default" });
     expect(mail.subject).toBe("Your signed photo and video release");
     expect(mail.html).toContain("May we add your photos to our portfolio?");
+    expect(mail.text).toContain("This could help us reach more families");
     expect(mail.text).toContain("✓ Your answer: Yes, add our photos to the portfolio. Includes our website, and Instagram and Facebook posts, Stories and Reels");
     expect(mail.text).toContain("   No, keep our photos private. We won't use them");
     expect(mail.text.match(/Your answer/g)).toHaveLength(1);
@@ -47,6 +48,7 @@ describe("the parent's copy of the photo and video release (owner, Nov 11)", () 
     expect(old.text).toContain("✗ No  Tiny Humans Instagram and Facebook: posts, Stories and Reels");
     expect(old.text).toContain("✓ Yes  Behind-the-scenes photos (we don't show your faces, only the setup we create)");
     expect(old.text).not.toContain("add your photos to our portfolio");
+    expect(old.text).not.toContain("reach more families");
     expect(old.html).not.toContain("Your answer");
     expect(old.text.indexOf("Where we may share them")).toBeLessThan(old.text.indexOf("What we promise"));
   });

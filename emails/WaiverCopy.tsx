@@ -129,6 +129,7 @@ export function WaiverCopy({ details: d, theme: t, images, locale, signatureSrc 
                 <p style={h2}>{s.whereHeading}</p>
                 {portfolio && (
                   <>
+                    <p style={p}>{s.whereNote}</p>
                     <Portfolio options={portfolio} chosen={s.labels.chosen} />
                     <p style={h2}>{s.moreHeading}</p>
                   </>
@@ -186,7 +187,7 @@ export async function waiverCopyEmail(d: WaiverCopyDetails, opts: Options): Prom
     "",
     ...(portfolio ? [...promises, ""] : []),
     s.whereHeading,
-    ...(portfolio ? [...portfolio.map((o) => `${o.chosen ? `✓ ${s.labels.chosen}: ` : "   "}${o.label}. ${o.detail}`), "", s.moreHeading ?? ""] : []),
+    ...(portfolio ? [s.whereNote ?? "", ...portfolio.map((o) => `${o.chosen ? `✓ ${s.labels.chosen}: ` : "   "}${o.label}. ${o.detail}`), "", s.moreHeading ?? ""] : []),
     ...choices.map((c) => `${c.on ? x.yes : x.no}  ${c.label}`),
     ...(firstName ? ["", firstName.heading, `${firstName.on ? x.yes : x.no}  ${firstName.label}`] : []),
     ...(portfolio ? [] : ["", ...promises]),

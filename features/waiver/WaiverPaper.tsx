@@ -30,6 +30,7 @@ export default function WaiverPaper({ snapshot, portfolio, choices, firstName, y
       <h2 className={css.paperH} id="w-portfolio">{snapshot.whereHeading}</h2>
       {snapshot.portfolio && (
         <>
+          <p id="w-portfolio-note">{snapshot.whereNote}</p>
           {portfolio}
           <h2 className={css.paperH}>{snapshot.moreHeading}</h2>
         </>
@@ -80,7 +81,7 @@ export function YesNo({ id, value, onChange, yes, no, missing = false, children 
  */
 export function PortfolioPick({ options, value, onChange, missing }: { options: NonNullable<WaiverSnapshot["portfolio"]>; value: PortfolioAnswer | undefined; onChange: (answer: PortfolioAnswer) => void; missing: boolean }) {
   return (
-    <div role="radiogroup" aria-labelledby="w-portfolio" className={css.choices}>
+    <div role="radiogroup" aria-labelledby="w-portfolio" aria-describedby="w-portfolio-note" className={css.choices}>
       {options.map((o) => (
         <label key={o.key} className={value === o.key ? `${css.option} ${css.optionOn}` : missing ? `${css.option} ${css.answerMissing}` : css.option}>
           <input type="radio" name="w-portfolio" className={css.dot} checked={value === o.key} onChange={() => onChange(o.key)} aria-describedby={`w-portfolio-${o.key}`} aria-labelledby={`w-portfolio-${o.key}-label`} />
