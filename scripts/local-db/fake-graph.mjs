@@ -140,6 +140,7 @@ http
       const b = JSON.parse(body || "{}");
       const folder = ensurePath(String(b.folder ?? ""));
       if (b.video) addItem(folder.id, path.basename(b.video), false, /\.mov$/i.test(b.video) ? "video/quicktime" : "video/mp4").local = b.video;
+      if (b.raw) addItem(folder.id, path.basename(b.raw), false, "application/octet-stream").local = b.raw; // a camera RAW file on this computer
       const n = Math.min(500, Number(b.count) || 0);
       for (let k = 1; k <= n; k++) addItem(folder.id, `IMG_${String(4000 + k).padStart(4, "0")}.jpg`, false, "image/jpeg");
       return send(res, 201, asJson(folder));

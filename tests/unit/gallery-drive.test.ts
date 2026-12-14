@@ -123,6 +123,20 @@ describe("OneDrive client folders", () => {
     expect((await listPhotos(f.final.id)).map((p) => p.name)).toEqual(["IMG_1.jpg"]);
   });
 
+  test("RAW files are photos in the sneak peek, never in the finished photos (owner, Dec 13)", async () => {
+    const { countImages, listPhotos } = await import("@/lib/gallery/drive");
+    const peek = add("Sneak peek", "root");
+    add("DSC2.ARW", peek, "application/octet-stream");
+    add("DSC1.arw", peek, "image/x-sony-arw");
+    const family = add("Family", peek);
+    // the camera saved this one twice, as RAW and as JPG: it shows once
+    add("DSC3.ARW", family, "application/octet-stream");
+    add("DSC3.JPG", family, "image/jpeg");
+    expect((await listPhotos(peek, true)).map((p) => p.name)).toEqual(["DSC1.arw", "DSC2.ARW", "DSC3.JPG"]);
+    expect(await countImages(peek)).toBe(3);
+    expect((await listPhotos(peek)).map((p) => p.name)).toEqual(["DSC3.JPG"]);
+  });
+
   test("counts photos (and photos in section folders), not other files", async () => {
     const peek = add("Sneak peek", "root");
     for (let i = 0; i < 3; i++) add(`IMG_${i}.jpg`, peek, "image/jpeg");

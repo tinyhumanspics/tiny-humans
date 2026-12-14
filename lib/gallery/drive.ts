@@ -2,7 +2,8 @@ import "server-only";
 import { GraphAuthError } from "@/lib/microsoft/auth";
 import { microsoftConfig } from "@/lib/microsoft/config";
 import { GraphError, graphFetch } from "@/lib/microsoft/graph";
-import { numberedName } from "./names";
+import { isRaw, numberedName } from "./names";
+import { developed, findPreview } from "./raw";
 
 /**
  * The Tiny Humans OneDrive (brief 09), through the Microsoft app the site already uses for Outlook (app-only token,
@@ -176,11 +177,19 @@ export async function listClientFolders(): Promise<DriveFolder[]> {
 }
 
 const IMAGE_EXT = /\.(jpe?g|png|heic|heif|webp|tiff?)$/i;
-const isImage = (i: { name: string; file?: { mimeType?: string } }) => Boolean(i.file) && (i.file?.mimeType?.startsWith("image/") || IMAGE_EXT.test(i.name));
+const isImage = (i: { name: string; file?: { mimeType?: string } }) => Boolean(i.file) && !isRaw(i.name) && (i.file?.mimeType?.startsWith("image/") || IMAGE_EXT.test(i.name));
+const bare = (name: string) => name.replace(/\.[^.]+$/, "").toLowerCase();
 
-/** How many photos are in a folder (subfolders count too: the gallery's sections live there). */
+/** The photos among a folder's files, A to Z. `raw`: the camera's RAW files too, unless the same photo is there as a JPG. */
+function photosIn(items: RawItem[], raw: boolean): RawItem[] {
+  const images = items.filter(isImage);
+  const have = new Set(images.map((i) => bare(i.name)));
+  return [...images, ...(raw ? items.filter((i) => i.file && isRaw(i.name) && !have.has(bare(i.name))) : [])].sort(byName);
+}
+
+/** How many photos are in a folder, RAW files too (subfolders count too: the gallery's sections live there). */
 export async function countImages(folderId: string): Promise<number> {
-  return (await listPhotos(folderId)).length;
+  return (await listPhotos(folderId, true)).length;
 }
 
 export interface DrivePhoto {
@@ -192,12 +201,15 @@ export interface DrivePhoto {
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" });
 
-/** The photos in a folder and in its subfolders (sections), A to Z by file name; sections in folder-name order. */
-export async function listPhotos(folderId: string): Promise<DrivePhoto[]> {
+/**
+ * The photos in a folder and in its subfolders (sections), A to Z by file name; sections in folder-name order.
+ * `raw`: RAW files count as photos (the sneak peek; never the finished photos, which families download).
+ */
+export async function listPhotos(folderId: string, raw = false): Promise<DrivePhoto[]> {
   const items = await children(folderId);
-  const top = items.filter(isImage).sort(byName).map((i) => ({ id: i.id, name: i.name, section: null }));
+  const top = photosIn(items, raw).map((i) => ({ id: i.id, name: i.name, section: null }));
   const subs = items.filter((i) => i.folder).sort(byName).slice(0, 10);
-  const inSubs = await Promise.all(subs.map(async (sub) => (await children(sub.id)).filter(isImage).sort(byName).map((i) => ({ id: i.id, name: i.name, section: sub.name }))));
+  const inSubs = await Promise.all(subs.map(async (sub) => photosIn(await children(sub.id), raw).map((i) => ({ id: i.id, name: i.name, section: sub.name }))));
   return [...top, ...inSubs.flat()];
 }
 
@@ -229,6 +241,29 @@ export async function thumbnailBytes(itemId: string, size: "medium" | "large" | 
   }
   if (!img.ok) throw new GraphError(img.status, "thumbnailDownload", "Could not download the thumbnail");
   return Buffer.from(await img.arrayBuffer());
+}
+
+const LONG_SIDE = { medium: 176, large: 800, c1600x1600: 1600 } as const;
+const HEAD_BYTES = 1_000_000;
+
+/** A RAW photo as a JPEG: the one the camera saved inside it (see raw.ts), or OneDrive's own copy when there's none. */
+export async function rawPhotoBytes(itemId: string, size: keyof typeof LONG_SIDE): Promise<Buffer> {
+  const { url } = await downloadUrl(itemId);
+  const piece = async (from: number, length: number) => {
+    let res: Response;
+    try {
+      res = await fetch(url, { cache: "no-store", headers: { range: `bytes=${from}-${from + length - 1}` } });
+    } catch {
+      throw new GraphError(0, "NetworkError", "Could not read the RAW photo");
+    }
+    if (res.status !== 206) throw new GraphError(res.status, "rawDownload", "Could not read the RAW photo");
+    return Buffer.from(await res.arrayBuffer());
+  };
+  const head = await piece(0, HEAD_BYTES);
+  const found = findPreview(head);
+  if (!found) return thumbnailBytes(itemId, size);
+  const jpeg = found.at + found.length <= head.length ? head.subarray(found.at, found.at + found.length) : await piece(found.at, found.length);
+  return developed(jpeg, found.turn, LONG_SIDE[size]);
 }
 
 /**

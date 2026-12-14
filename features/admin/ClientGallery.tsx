@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
+import { isRaw } from "@/lib/gallery/names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView, TestFamily } from "@/lib/gallery/types";
 import type { Lead } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
@@ -210,7 +211,7 @@ const Thumbs = ({ picks, more = 0 }: { picks: AdminGalleryView["picks"]; more?: 
   <div className={styles.slotTags}>
     {picks.map((p) => (
       // eslint-disable-next-line @next/next/no-img-element -- a private OneDrive thumbnail, owner only
-      <img key={p.id} className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}`} alt={p.name} loading="lazy" />
+      <img key={p.id} className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}${isRaw(p.name) ? "?raw=1" : ""}`} alt={p.name} loading="lazy" />
     ))}
     {more > 0 && <span className={cn(styles.hintSmall, "chalk-soft")}>+{more} more</span>}
   </div>

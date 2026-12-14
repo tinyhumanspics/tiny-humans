@@ -49,3 +49,6 @@ export function welcomeName(b: { babyName: string | null; familyName: string | n
   if (/\b(family|familia)\b/i.test(typed) || words === 2) return { name: typed, family: false };
   return { name: typed && words === 1 ? typed : tidy(b.parentName).split(" ")[0], family: true };
 }
+
+/** A camera RAW file (see raw.ts). */
+export const isRaw = (fileName: string) => /\.(arw|cr2|cr3|dng|nef|orf|raf|rw2)$/i.test(fileName);

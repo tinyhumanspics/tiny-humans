@@ -21,13 +21,13 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
-- 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked sneak peek,
+- 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked sneak peek (RAW ok),
   hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
-  final page: hearts, downloads once paid, /g/<token> family link, "extras ready" email. 4: logo until paid
+  final page: hearts, downloads once paid, /g/<token> link, "extras ready" email. 4: logo until paid
   (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
   "Send the gallery email again" in Deliver (EN/ES).
-- Video (0059): Tiny Life (not the add-on) gets "Finalized video"; /gallery: Photos | Video, plays once paid.
+- Video (0059): Tiny Life (not the add-on) gets "Finalized video"; /gallery: Photos | Video, once paid.
 - Next (owner): live test.
 
 ## Next on main

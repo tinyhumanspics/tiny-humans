@@ -24,7 +24,7 @@ import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listP
 import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { canChoose, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
-import { welcomeName } from "./names";
+import { isRaw, welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
 /**
@@ -105,18 +105,19 @@ function folderCache<T>(read: (folderId: string) => Promise<T[]>) {
     },
   };
 }
-const photoCache = folderCache(listPhotos);
+const peekCache = folderCache((folderId) => listPhotos(folderId, true));
+const finalCache = folderCache((folderId) => listPhotos(folderId));
 const videoCache = folderCache(listVideos);
-/** The sneak peek photos. */
-export const peekPhotos = (g: GalleryRow) => photoCache.get(`${g.id}:peek`, g.peekFolderId);
+/** The sneak peek photos, straight from the camera: RAW files too (owner, Dec 13). */
+export const peekPhotos = (g: GalleryRow) => peekCache.get(g.id, g.peekFolderId);
 /** The owner just changed something (delivered, saved): read the folders again on the next request. */
 export function forgetPhotos(galleryId: string): void {
-  photoCache.forget(`${galleryId}:peek`);
-  photoCache.forget(`${galleryId}:final`);
+  peekCache.forget(galleryId);
+  finalCache.forget(galleryId);
   videoCache.forget(galleryId);
 }
 /** The edited photos: the family's OneDrive "Finished pictures" folder (and its subfolders), as the owner exports them. */
-export const finalPhotos = (g: GalleryRow) => photoCache.get(`${g.id}:final`, g.finalFolderId);
+export const finalPhotos = (g: GalleryRow) => finalCache.get(g.id, g.finalFolderId);
 /** The edited video: "Finalized video" (owner, Dec 12). A problem with it never keeps the family from their photos. */
 async function finalVideos(g: GalleryRow): Promise<DriveVideo[]> {
   try {
@@ -443,10 +444,11 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
  * "SNEAK PEEK" (the gallery's switch). Finished (and the video's still picture): the logo alone while unpaid (see
  * markFinal). None once closed.
  */
-export async function familyPhoto(emailHash: string, galleryId: string, itemId: string, asked: boolean): Promise<{ watermark: boolean; final: boolean }> {
+export async function familyPhoto(emailHash: string, galleryId: string, itemId: string, asked: boolean): Promise<{ watermark: boolean; final: boolean; raw?: boolean }> {
   const { g, b } = await owned(emailHash, galleryId);
   if (g.stage === "closed") throw new GalleryError("closed");
   if (delivered(g) && (await isFinal(g, itemId))) return { watermark: await markFinal(g, b, asked), final: true };
-  if (!(await peekPhotos(g)).some((p) => p.id === itemId)) throw new GalleryError("photo");
-  return { watermark: g.watermark, final: false };
+  const photo = (await peekPhotos(g)).find((p) => p.id === itemId);
+  if (!photo) throw new GalleryError("photo");
+  return { watermark: g.watermark, final: false, raw: isRaw(photo.name) };
 }
