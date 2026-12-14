@@ -9,6 +9,7 @@ import { babiesLabel } from "@/lib/booking/extra-babies";
 import { familyLabel } from "@/lib/booking/family";
 import type { HealthReport } from "@/lib/monitoring/events";
 import type { BookingRequestRow } from "@/lib/db/schema";
+import { coversFamily, usesFor, type AskedAlso, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
 import { formatUsMobile } from "@/lib/requests/types";
 import { requestWhen } from "./RequestReceived";
 
@@ -446,6 +447,42 @@ export async function internalPicksInEmail(p: { reference: string; parentName: s
     subject: `Picks in: ${p.parentName} chose ${p.sentNow} ${extra ? "extra " : ""}${p.sentNow === 1 ? "photo" : "photos"} (${baby})`,
     html,
     text: text(["PICKS IN", "", `${p.parentName} sent ${p.sentNow} ${extra ? "extra " : ""}picks for ${baby}. Their picks are also on their card in /admin → Leads.`, `Reply to reach ${first}.`], rows),
+    attachments: [],
+  };
+}
+
+/** The owner's words for the choices after the portfolio question, in the release's order. */
+const ALSO: Record<AskedAlso, string> = { btsPhotos: "Behind-the-scenes photos", bts: "Behind-the-scenes videos", film: "Their tiny movie", ads: "Ads" };
+
+/**
+ * A family said yes to the portfolio (owner, Dec 13: "receive the email if they said yes"), on the iPad or on their phone:
+ * what they allow and what they don't, and their signed release.
+ */
+export async function internalPortfolioYesEmail(p: { reference: string; parentName: string; babyNames: string | null; kind: WaiverKind; uses: WaiverUses; firstNameOk: boolean; signedAt: Date; releaseUrl: string; leadUrl: string }): Promise<RenderedEmail> {
+  const whose = p.babyNames ? `Baby ${p.babyNames}` : p.parentName;
+  const faces = p.uses.portfolio;
+  const hidden = coversFamily(p.kind) ? "only photos where no one's face can be seen" : "only photos where baby's face can't be seen";
+  const rows: [string, string][] = [
+    ["Family", p.parentName],
+    ["Baby", p.babyNames ?? "No name yet"],
+    ["Portfolio", `Yes: website, Instagram and Facebook${faces ? "" : `, ${hidden}`}`],
+    ...usesFor(p.kind).map((k): [string, string] => [ALSO[k], p.uses[k] ? "Yes" : "No"]),
+    ["First name in captions", p.firstNameOk ? "Yes" : "No"],
+    ["Signed", eastern(p.signedAt)],
+    ["Booking reference", p.reference],
+    ["See the signed release", p.releaseUrl],
+    ["Open their card", p.leadUrl],
+  ];
+  const summary = (
+    <>
+      <b>{p.parentName}</b> said <b>yes</b>: you can add <b>{whose}</b>&apos;s photos to the portfolio{faces ? "." : <>, <b>{hidden}</b>.</>}
+    </>
+  );
+  const html = await renderHtml(<InternalLayout banner={faces ? "THEY SAID YES" : "YES, WITHOUT FACES"} bannerBg={C.green} bannerFg={C.yellow} summary={summary} rows={rows} footer="Their answers are also on their card in /admin → Leads. They can change their mind at any time." />);
+  return {
+    subject: `${faces ? "They said yes to the portfolio" : "They said yes to the portfolio, without faces"}: ${p.parentName}${p.babyNames ? ` (${whose})` : ""}`,
+    html,
+    text: text([faces ? "THEY SAID YES" : "YES, WITHOUT FACES", "", `${p.parentName} said yes: you can add ${whose}'s photos to the portfolio${faces ? "" : `, ${hidden}`}.`], rows),
     attachments: [],
   };
 }

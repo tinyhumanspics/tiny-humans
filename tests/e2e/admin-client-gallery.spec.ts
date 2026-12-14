@@ -215,7 +215,7 @@ test("2 · Their picks: the portfolio question asked again in their gallery, and
   await shows({ answer: "waiting", at: null }, "they didn't answer, so their photos stay private.", "final");
   await shows({ answer: "declined", at }, "they said no, thanks (Dec 13, 2026). Their photos stay private.");
   await shows({ answer: "portfolio", at }, "they said yes (Dec 13, 2026)! Their new release is signed.");
-  await shows({ answer: "faceless", at }, "they said yes, without baby's face (Dec 13, 2026). Their new release is signed.");
+  await shows({ answer: "faceless", at }, "they said yes, but without showing any faces (Dec 13, 2026). Their new release is signed.");
   await shows({ answer: "private", at }, "they signed to keep their photos private (Dec 13, 2026).");
 });
 

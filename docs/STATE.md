@@ -6,8 +6,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
   dashboard For/During month, Coming up, Slots, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
-  Release v4: portfolio yes / no face / private; Yes/No on BTS, ads; signed before we leave.
-  A no: asked again in /gallery after picks (0060).
+  Release v4: portfolio yes / no face / private; Yes/No on BTS, ads.
+  A no: asked again in /gallery after picks (0060). A yes: emails us.
   Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
 - Reviews slider (home, /es, ad page): 2/slide, 6 newest.

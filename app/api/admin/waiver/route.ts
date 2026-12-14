@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { NO_STORE, waiverError, waiverGuard } from "@/lib/waiver/route";
-import { sendWaiverCopy, signWaiver, waiverContext } from "@/lib/waiver/server";
+import { sendWaiverEmails, signWaiver, waiverContext } from "@/lib/waiver/server";
 import { referenceSchema, signSchema } from "@/lib/waiver/validation";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +28,8 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Please check the form." }, { status: 400, headers: NO_STORE });
   try {
     const saved = await signWaiver(parsed.data, req.headers.get("user-agent"));
-    // the parent's copy by email, right after the iPad shows Done (owner, Nov 11)
-    after(() => sendWaiverCopy(saved.id));
+    // the parent's copy by email, right after the iPad shows Done (owner, Nov 11), and a note to the owner for a yes (Dec 13)
+    after(() => sendWaiverEmails(saved.id));
     return NextResponse.json({ saved }, { status: 201, headers: NO_STORE });
   } catch (err) {
     return waiverError(err, "sign");

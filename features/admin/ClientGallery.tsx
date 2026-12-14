@@ -200,7 +200,7 @@ function secondAskLine({ secondAsk: ask, stage }: AdminGalleryView): string | nu
     declined: `they said no, thanks${on}. Their photos stay private.`,
     private: `they signed to keep their photos private${on}.`,
     portfolio: `✓ they said yes${on}! Their new release is signed.`,
-    faceless: `✓ they said yes, without baby's face${on}. Their new release is signed.`,
+    faceless: `✓ they said yes, but without showing any faces${on}. Their new release is signed.`,
   }[ask.answer];
   return `Portfolio, asked again after they sent their picks: ${said}`;
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { isLifestyle } from "@/config/backdrops";
+import { site } from "@/config/site";
 import { hasFilm } from "@/lib/booking/extra-babies";
 import { createHash } from "node:crypto";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
@@ -9,11 +10,11 @@ import { getCatalog } from "@/lib/pricing/server";
 import { getDb, isDatabaseConfigured, isUndefinedTable } from "@/lib/db/client";
 import { bookingConsents, bookings, galleries, photoWaivers, type Booking, type GalleryRow, type PhotoWaiver } from "@/lib/db/schema";
 import { log } from "@/lib/log";
-import { waiverCopyEmail } from "@/lib/email";
-import { sendEmail } from "@/lib/email/resend";
+import { internalPortfolioYesEmail, waiverCopyEmail } from "@/lib/email";
+import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
 import { waiverCopyUrl } from "@/lib/payments/link";
-import { waiverFacts } from "./facts";
+import { childNames, waiverFacts } from "./facts";
 import { secondAskOf, type SecondAsk } from "./second-ask";
 import { photosConsentOf, waiverKindOf, waiverSnapshot, waiverVersionFor, WAIVER_USES, type WaiverKind, type WaiverLanguage, type WaiverSnapshot, type WaiverUses } from "./text";
 import type { ResignView, SignedWaiver, WaiverChild, WaiverContext, WaiverSummary } from "./types";
@@ -264,18 +265,26 @@ export async function revokeWaiverForBooking(bookingId: string, note: string): P
 }
 
 /**
- * The parent's copy of the release, emailed the moment they sign (owner, Nov 11): the exact words they signed, their
- * choices, signature and time, in the language they signed in, to the booking's email. Best effort: an email problem
- * never touches the signed record (it's sent after the iPad shows Done).
+ * The emails after a family signs, on the iPad or from their phone: their own copy, and when they said yes to the
+ * portfolio, a note to the owner (owner, Dec 13). Best effort: an email problem never touches the signed record.
  */
-export async function sendWaiverCopy(id: string): Promise<void> {
-  let reference: string | undefined;
+export async function sendWaiverEmails(id: string): Promise<void> {
   try {
     const w = await getSignedWaiver(id);
     if (!w || w.status !== "signed") return;
-    reference = w.reference;
     const row = await bookingByReference(w.reference);
-    if (!row?.email) return;
+    await Promise.all([row?.email ? sendCopy(w, row.email) : null, photosConsentOf(w.uses) ? tellOwner(w, row?.email) : null]);
+  } catch (err) {
+    log.error("waiver.copy", "Emails after signing not sent", { error: err as Error });
+  }
+}
+
+/**
+ * The parent's copy of the release, emailed the moment they sign (owner, Nov 11): the exact words they signed, their
+ * choices, signature and time, in the language they signed in, to the booking's email.
+ */
+async function sendCopy(w: SignedWaiver, to: string): Promise<void> {
+  try {
     const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
     const mail = await waiverCopyEmail(
       {
@@ -288,13 +297,35 @@ export async function sendWaiverCopy(id: string): Promise<void> {
         snapshot: w.snapshot,
         sha256: w.sha256,
         signaturePng: w.signature.replace(/^data:image\/png;base64,/, ""),
-        copyUrl: waiverCopyUrl(id),
+        copyUrl: waiverCopyUrl(w.id),
       },
       { themeId },
     );
-    await sendEmail({ scope: "resend.waiver_copy", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, reference: w.reference, idempotencyKey: `waiver-copy-${id}` });
+    await sendEmail({ scope: "resend.waiver_copy", to, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, reference: w.reference, idempotencyKey: `waiver-copy-${w.id}` });
   } catch (err) {
-    log.error("waiver.copy", "Signed copy email not sent", { error: err as Error, reference });
+    log.error("waiver.copy", "Signed copy email not sent", { error: err as Error, reference: w.reference });
+  }
+}
+
+/** "They said yes to the portfolio" to the owner, with what they allow; answering it writes to the family. */
+async function tellOwner(w: SignedWaiver, replyTo?: string): Promise<void> {
+  try {
+    const admin = `${site.url.replace(/\/$/, "")}/admin`;
+    const mail = await internalPortfolioYesEmail({
+      reference: w.reference,
+      parentName: w.familyName,
+      babyNames: childNames(w.children, "en"),
+      kind: waiverKindOf(w.version),
+      uses: w.uses,
+      firstNameOk: w.firstNameOk,
+      signedAt: new Date(w.signedAt),
+      releaseUrl: `${admin}/waiver/signed/${w.id}`,
+      leadUrl: `${admin}/leads?lead=${encodeURIComponent(w.reference)}`,
+    });
+    const cfg = emailConfig();
+    await sendEmail({ scope: "resend.internal", from: cfg.internalFrom, to: cfg.notify, subject: mail.subject, html: mail.html, text: mail.text, replyTo, reference: w.reference, idempotencyKey: `waiver-yes-${w.id}` });
+  } catch (err) {
+    log.error("waiver.owner", "The owner's \"they said yes\" email not sent", { error: err as Error, reference: w.reference });
   }
 }
 

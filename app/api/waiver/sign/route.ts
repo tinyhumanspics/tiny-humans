@@ -4,7 +4,7 @@ import { log } from "@/lib/log";
 import { verifyWaiverResign } from "@/lib/payments/link";
 import { allow, clientIp } from "@/lib/rate-limit";
 import { BODY_LIMITS, TOO_LARGE, readJson, tooLargeResponse } from "@/lib/security/body";
-import { resignView, sendWaiverCopy, signFromLink, WaiverInputError, WaiverNotReadyError } from "@/lib/waiver/server";
+import { resignView, sendWaiverEmails, signFromLink, WaiverInputError, WaiverNotReadyError } from "@/lib/waiver/server";
 import { linkSignSchema } from "@/lib/waiver/validation";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** POST {s, sign}: the parent tapped Done. Saved like the iPad (the old release becomes superseded), then their copy by email. */
+/** POST {s, sign}: the parent tapped Done. Saved like the iPad (the old release becomes superseded), then the emails. */
 export async function POST(req: Request) {
   if (!(await allow("waiverLink", clientIp(req)))) return tooMany();
   const raw = await readJson(req, BODY_LIMITS.waiver);
@@ -48,8 +48,8 @@ export async function POST(req: Request) {
   try {
     const out = await signFromLink(sign, req.headers.get("user-agent"));
     if ("state" in out) return out.state === "signed" ? NextResponse.json(out, { status: 409, headers: NO_STORE }) : invalid();
-    // the parent's copy by email, as on the iPad (owner, Nov 11)
-    after(() => sendWaiverCopy(out.id));
+    // the parent's copy by email, as on the iPad (owner, Nov 11), and a note to the owner when they said yes (Dec 13)
+    after(() => sendWaiverEmails(out.id));
     return NextResponse.json({ saved: out }, { status: 201, headers: NO_STORE });
   } catch (err) {
     return failed(err, "sign");
