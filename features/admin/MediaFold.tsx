@@ -7,9 +7,9 @@ import { cn } from "@/lib/cn";
  * complicated to understand"): its name, a short summary ("2 pictures · both yours"), then where it shows and the
  * pictures. Native <details>, so it works with the keyboard and screen readers without extra code.
  */
-export default function MediaFold({ title, summary, where, open = false, children }: { title: string; summary: string; where: ReactNode; open?: boolean; children: ReactNode }) {
+export default function MediaFold({ title, summary, where, children }: { title: string; summary: string; where: ReactNode; children: ReactNode }) {
   return (
-    <details className={cn(styles.mediaGroup, styles.mediaFold)} open={open}>
+    <details className={cn(styles.mediaGroup, styles.mediaFold)}>
       <summary className={styles.mediaFoldHead}>
         <h3 className={cn(styles.mediaGroupTitle, styles.mediaFoldTitle, "chalk")}>{title}</h3>
         <span className={cn(styles.mediaFoldSummary, "chalk-soft")}>{summary}</span>

@@ -1,10 +1,14 @@
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { altOf, BUILT_IN, buildFeedFromMedia, chunkSections, emptyThemeMedia, fallbackMediaFor, feedPhotos, resolveMedia, withoutBoxes, type MediaSection } from "@/config/media";
 import { portfolio, type PortfolioPhoto } from "@/config/portfolio";
-import { defaultSettings, parseSettings, SettingsInputError, storedSettings } from "@/lib/settings/defaults";
+import { allPhotoSources, defaultSettings, parseSettings, SettingsInputError, storedSettings } from "@/lib/settings/defaults";
+import { autofillSettingsSpanish } from "@/lib/i18n/spanish-autofill";
 import { spanishOwnerCopyIssues } from "@/i18n/publication-audit";
 import type { SiteSettings } from "@/lib/settings/types";
-import { liveMedia } from "@/components/providers/SiteSettingsProvider";
+import { liveMedia, SiteSettingsProvider } from "@/components/providers/SiteSettingsProvider";
+import Portfolio from "@/features/home/Portfolio";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 
@@ -209,5 +213,57 @@ describe("public pages (brief 05)", () => {
     expect(altOf({ ...photo(1), alt: "UPDATED 10" }, "fallback")).toBe("fallback");
     expect(altOf(standIn, "fallback")).toBe("Baby during tummy time on a cream blanket");
     expect(altOf({ ...photo(1), alt: "Newborn David" }, "fallback")).toBe("Newborn David");
+  });
+});
+
+describe("candid photos on the portfolio page (owner, Dec 13)", () => {
+  const theme = (baby: PortfolioPhoto[], candid: PortfolioPhoto[] | null) => ({ ...emptyThemeMedia(), sections: chunkSections(baby), candid });
+  const ids = (list: PortfolioPhoto[]) => list.map((p) => p.id);
+  const page = (s: SiteSettings, locale: "en" | "es" = "en") =>
+    renderToStaticMarkup(createElement(SiteSettingsProvider, { initial: s, locale } as ComponentProps<typeof SiteSettingsProvider>, createElement(Portfolio, { messages: (locale === "es" ? es : en).home.portfolio as typeof en.home.portfolio, locale })));
+
+  test("each theme keeps its own: its photos, else the Original theme's; they never reach the home or ad page", () => {
+    const s = settingsWith({ default: theme(photos(1, 2), photos(20, 2)), christmas: theme(photos(3, 2), photos(30, 3)), newYear: theme(photos(5, 1), null), thanksgiving: theme(photos(7, 1), []) });
+    const live = (themeId: SiteSettings["themeId"]) => liveMedia({ ...s, themeId });
+    expect(ids(live("christmas").candid)).toEqual(["photo-30", "photo-31", "photo-32"]);
+    expect(ids(live("newYear").candid)).toEqual(["photo-20", "photo-21"]);
+    expect(ids(live("thanksgiving").candid)).toEqual([]);
+    expect(ids(live("christmas").gallery)).toEqual(["photo-3", "photo-4"]);
+    expect(ids(feedPhotos(live("christmas")))).toEqual(["photo-3", "photo-4"]);
+  });
+
+  test("saved and read back whole; settings from before have none", () => {
+    const s = settingsWith({ default: theme(photos(1, 2), photos(20, 3)) });
+    expect(parseSettings(JSON.parse(JSON.stringify(storedSettings(s))))).toEqual(s);
+    expect(settingsWith({ default: legacyDefault }).media.default?.candid).toBeNull();
+    // the same id in both parts would mix up a family's inspiration
+    expect(ids(settingsWith({ default: theme(photos(1, 1), photos(1, 2)) }).media.default!.candid!)).toEqual(["photo-1-candid-1", "photo-2"]);
+    expect(() => settingsWith({ default: theme([], photos(1, 61)) })).toThrow(SettingsInputError);
+  });
+
+  test("a candid photo another theme still shows keeps its file", () => {
+    const s = settingsWith({ christmas: theme([], photos(30, 1)), newYear: theme([], photos(30, 1)) });
+    expect(allPhotoSources({ ...s, media: { newYear: s.media.newYear } })).toEqual([photo(30).src]);
+  });
+
+  test("their Spanish is filled in when they're saved; the Spanish page leaves out one without it", async () => {
+    const s = settingsWith({ default: theme(photos(1, 1), [photo(20, false)]) });
+    expect(liveMedia(s, "es").candid).toEqual([]);
+    const { settings } = await autofillSettingsSpanish(s, async (texts) => texts.map((t) => `ES:${t}`));
+    expect(liveMedia(settings, "es").candid.map((p) => p.title)).toEqual(["ES:Photo 20"]);
+  });
+
+  test("the page: no buttons until there's a candid photo, then Baby photos (open first) and Candid photos, in both languages", () => {
+    const without = page(settingsWith({ default: theme(photos(1, 2), null) }));
+    expect(without).not.toContain("Candid photos");
+    expect(without.match(/Open photo/g)).toHaveLength(2);
+    const both = settingsWith({ default: theme(photos(1, 2), photos(20, 3)) });
+    expect(page(both)).toMatch(/aria-pressed="true">Baby photos<\/button><button[^>]*aria-pressed="false">Candid photos</);
+    expect(page(both).match(/Open photo/g)).toHaveLength(2);
+    expect(page(both, "es")).toMatch(/aria-pressed="true">Fotos de bebés<\/button><button[^>]*aria-pressed="false">Fotos espontáneas</);
+    // only candid photos: they show, still with no buttons
+    const only = page(settingsWith({ default: theme([], photos(20, 3)) }));
+    expect(only).not.toContain("aria-pressed");
+    expect(only.match(/Open photo/g)).toHaveLength(3);
   });
 });

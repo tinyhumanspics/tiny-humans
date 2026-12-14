@@ -21,7 +21,7 @@ const newId = () => `photo-${Math.random().toString(36).slice(2, 9)}`;
 const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "New photo";
 const clone = (m: ThemeMedia): ThemeMedia => JSON.parse(JSON.stringify(m));
 const ABOUT_NOTE = "Using the About Us photo";
-const PICK_NOTE = "Using the first ad-page photo from “Little moments”";
+const PICK_NOTE = "Using the first ad-page photo from “Baby photos”";
 /** A part's one-line summary: "2 pictures · 1 of your own". */
 const countLine = (photos: (PortfolioPhoto | null | undefined)[], total: number, others: string) => {
   const own = photos.filter(Boolean).length;
@@ -36,19 +36,19 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
   const [themeId, setThemeId] = useState<TinyHumansTheme>(settings.themeId);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<Note>(null);
-  const [copyFrom, setCopyFrom] = useState<TinyHumansTheme | "">("");
   const media = settings.media[themeId] ?? emptyThemeMedia();
   /** Other themes show the Original theme's picture wherever they have none of their own. */
   const base = themeId === "default" ? undefined : settings.media.default;
   const baseLabel = themes.default.label;
   const live = themeId === settings.themeId;
   // empty landing slots: the Original theme's landing photo, else the matching About Us photo, and for the big top
-  // photo the first ad-page pick from "Little moments" (as on the website)
+  // photo the first ad-page pick from the baby photos (as on the website)
   const firstPick = resolveMedia(media, base).gallery[0] ?? null;
   const landingFromAbout = LANDING_FROM_ABOUT.map((a) => (a === null ? firstPick : (media.about?.[a] ?? base?.about?.[a] ?? null)));
   const landingInherited = MEDIA_GROUPS.landing.slots.map((_, i) => base?.landing?.[i] ?? landingFromAbout[i]);
   const landingNotes = MEDIA_GROUPS.landing.slots.map((_, i) => (!base?.landing?.[i] && landingFromAbout[i] ? (LANDING_FROM_ABOUT[i] === null ? PICK_NOTE : ABOUT_NOTE) : undefined));
   const label = themes[themeId].label;
+  const themesWithCandid = THEME_IDS.filter((id) => id !== themeId && settings.media[id]?.candid?.length);
 
   const saveMedia = async (next: ThemeMedia, key: string, okText: string) => {
     setBusy(key);
@@ -64,12 +64,17 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
   };
 
   // owner, Nov 16: one theme's pictures into another in one go (e.g. Thanksgiving's on Christmas for now)
-  const copyTheme = async () => {
-    if (!copyFrom) return;
+  const copyTheme = async (copyFrom: TinyHumansTheme) => {
     const from = themes[copyFrom].label;
     if (!window.confirm(`Copy every picture from ${from} into ${label}? The pictures ${label} has now are replaced; ${from} keeps its own.`)) return;
     await saveMedia(clone(settings.media[copyFrom] ?? emptyThemeMedia()), "copy", `${label} now has all of ${from}'s pictures.`);
-    setCopyFrom("");
+  };
+
+  // owner, Dec 13: the same for the candid photos alone, so the theme keeps its other pictures
+  const copyCandid = async (copyFrom: TinyHumansTheme) => {
+    const from = themes[copyFrom].label;
+    if (media.candid?.length && !window.confirm(`Copy the candid photos from ${from} into ${label}? The candid photos ${label} has now are replaced; ${from} keeps its own.`)) return;
+    await saveMedia({ ...media, candid: structuredClone(settings.media[copyFrom]?.candid ?? []) }, "copy-candid", `${label} now has ${from}'s candid photos.`);
   };
 
   const toPhoto = async (file: File, previous?: PortfolioPhoto | null): Promise<PortfolioPhoto> => {
@@ -115,16 +120,7 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
         Editing: <b>{label}</b> {live ? <span className={styles.mediaLiveTag}>live on the site now</span> : <span className={styles.mediaOffTag}>not the active theme</span>}
       </p>
       {themeId !== "default" && <p className={cn(styles.hintSmall, "chalk-soft")}>Any spot you leave empty here shows the {baseLabel} theme&apos;s picture, so only replace the ones you want different.</p>}
-      <div className={styles.copyTheme}>
-        <label htmlFor="media-copy-from" className="chalk-soft">Copy all pictures from</label>
-        <select id="media-copy-from" className={styles.input} value={copyFrom} disabled={busy !== null} onChange={(e) => setCopyFrom(e.target.value as TinyHumansTheme | "")}>
-          <option value="">Choose a theme</option>
-          {THEME_IDS.filter((id) => id !== themeId).map((id) => (
-            <option key={id} value={id}>{themes[id].label}</option>
-          ))}
-        </select>
-        <button type="button" className={styles.smallButton} disabled={!copyFrom || busy !== null} onClick={copyTheme}>{busy === "copy" ? "Copying…" : `Copy into ${label}`}</button>
-      </div>
+      <CopyFrom key={themeId} id="media-copy-from" label="Copy all pictures from" from={THEME_IDS.filter((id) => id !== themeId)} into={label} busy={busy !== null} copying={busy === "copy"} onCopy={copyTheme} />
       <TranslationStatus />
 
 
@@ -141,9 +137,15 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
         setSlot={setSlot}
       />
 
-      <MediaSections media={media} base={base} themeId={themeId} isOriginal={themeId === "default"} themeLabel={label} baseLabel={baseLabel} spanishLive={settings.spanishPublished}
-        busy={busy} setBusy={setBusy} saveMedia={saveMedia} toPhoto={toPhoto}
-        fail={(err, fallback) => setNote({ kind: "error", text: err instanceof Error ? err.message : fallback })} />
+      {(["baby", "candid"] as const).map((part) => (
+        <MediaSections key={part} part={part} media={media} base={base} themeId={themeId} isOriginal={themeId === "default"} themeLabel={label} baseLabel={baseLabel} spanishLive={settings.spanishPublished}
+          busy={busy} setBusy={setBusy} saveMedia={saveMedia} toPhoto={toPhoto}
+          fail={(err, fallback) => setNote({ kind: "error", text: err instanceof Error ? err.message : fallback })}>
+          {part === "candid" && themesWithCandid.length > 0 && (
+            <CopyFrom key={themeId} id="media-copy-candid" label="Copy the candid photos from" from={themesWithCandid} into={label} busy={busy !== null} copying={busy === "copy-candid"} onCopy={copyCandid} />
+          )}
+        </MediaSections>
+      ))}
 
 
       <FixedPlaceholderGroup
@@ -178,6 +180,21 @@ export default function MediaPanel({ settings, onSave, upload }: { settings: Sit
       </MediaFold>
       {note && <p className={cn(note.kind === "ok" ? styles.ok : styles.error, styles.mediaNote)} role={note.kind === "error" ? "alert" : "status"}>{note.text}</p>}
     </section>
+  );
+}
+
+/** "Copy … from [theme]" into the theme being edited. */
+function CopyFrom({ id, label, from, into, busy, copying, onCopy }: { id: string; label: string; from: TinyHumansTheme[]; into: string; busy: boolean; copying: boolean; onCopy: (from: TinyHumansTheme) => Promise<void> }) {
+  const [picked, setPicked] = useState<TinyHumansTheme | "">("");
+  return (
+    <div className={styles.copyTheme}>
+      <label htmlFor={id} className="chalk-soft">{label}</label>
+      <select id={id} className={styles.input} value={picked} disabled={busy} onChange={(e) => setPicked(e.target.value as TinyHumansTheme | "")}>
+        <option value="">Choose a theme</option>
+        {from.map((t) => <option key={t} value={t}>{themes[t].label}</option>)}
+      </select>
+      <button type="button" className={styles.smallButton} disabled={!picked || busy} onClick={async () => { if (picked) await onCopy(picked); setPicked(""); }}>{copying ? "Copying…" : `Copy into ${into}`}</button>
+    </div>
   );
 }
 

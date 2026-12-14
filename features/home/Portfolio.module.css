@@ -15,6 +15,13 @@
 .trigger:hover { transform: rotate(calc(var(--tilt) * -0.8)) translateY(-4px); --chalkbox-opacity: 1; }
 .trigger:focus-visible { outline-offset: 8px; }
 
+/* Baby photos | Candid photos (owner, Dec 13), like Photos | Video in a family's gallery */
+.parts { display: flex; gap: 12px; margin: -6px 0 28px; }
+.parts button { min-width: 190px; min-height: 52px; padding: 6px 18px; border: 2.5px solid var(--chalk-dim); border-radius: 14px 10px 13px 11px; background: none; font-family: var(--font-chalk); font-size: 1.4rem; line-height: 1.15; color: var(--chalk-muted); cursor: pointer; }
+.parts button[aria-pressed="true"] { border-color: var(--sun-yellow); color: var(--sun-yellow); }
+@media (max-width: 560px) { .parts button { flex: 1; min-width: 0; padding: 6px 10px; } }
+.parts + .pickHint { margin-top: 0; }
+
 /* "Tap any picture…" under the heading (owner, Nov 11) */
 .pickHint { margin: -14px 0 30px; max-width: 60ch; font-size: 1.15rem; color: var(--sun-yellow); }
 

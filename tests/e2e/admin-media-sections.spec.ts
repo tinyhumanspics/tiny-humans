@@ -15,16 +15,16 @@ async function photosPage(page: Page) {
   });
   await page.goto("/admin/photos");
   // each part of the page is folded to one line: open the portfolio's pictures
-  await page.locator("summary").filter({ has: page.getByRole("heading", { name: "Portfolio Page (Little Moments)", exact: true }) }).click();
+  await page.locator("summary").filter({ has: page.getByRole("heading", { name: "Portfolio Page: Baby photos", exact: true }) }).click();
   return state;
 }
 
 const saved = (page: Page, text: string) => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
 const dialog = (page: Page) => page.locator("dialog[open]");
 /** A picture's card (its tags) and its Edit dialog. */
-const card = (page: Page, n: number) => page.getByRole("button", { name: `Edit Portfolio Page (Little Moments) Image ${n}`, exact: true }).locator("xpath=..");
+const card = (page: Page, n: number) => page.getByRole("button", { name: `Edit Portfolio Page: Baby photos Image ${n}`, exact: true }).locator("xpath=..");
 async function editPicture(page: Page, n: number) {
-  await page.getByRole("button", { name: `Edit Portfolio Page (Little Moments) Image ${n}`, exact: true }).click();
+  await page.getByRole("button", { name: `Edit Portfolio Page: Baby photos Image ${n}`, exact: true }).click();
   await expect(dialog(page)).toBeVisible();
   return dialog(page);
 }
@@ -33,7 +33,7 @@ async function closeDialog(page: Page) {
   await expect(dialog(page)).toHaveCount(0);
 }
 
-test("Little Moments is one list: add (newest first, owner Dec 3), order and remove pictures; no sections or boxes (owner, Nov 11)", async ({ page }, testInfo) => {
+test("Baby photos is one list: add (newest first, owner Dec 3), order and remove pictures; no sections or boxes (owner, Nov 11)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "The owner form only needs desktop regression coverage");
   const state = await photosPage(page);
   const builtIn = BUILT_IN.sections.flatMap((s) => s.photos);
@@ -43,11 +43,11 @@ test("Little Moments is one list: add (newest first, owner Dec 3), order and rem
   await expect(page.getByRole("button", { name: "+ Add a section" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /box/i })).toHaveCount(0);
   await expect(page.getByText("Show the “Book a memory like this one” boxes", { exact: false })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Edit Portfolio Page \(Little Moments\) Image \d+$/ })).toHaveCount(builtIn.length);
+  await expect(page.getByRole("button", { name: /^Edit Portfolio Page: Baby photos Image \d+$/ })).toHaveCount(builtIn.length);
 
   // new pictures go in front, in the order picked; the pictures already there keep their order
-  await page.getByLabel("Add pictures to Little Moments").setInputFiles(["public/portfolio/tiny-toes.jpg", "public/portfolio/first-smile.jpg"]);
-  await saved(page, "2 pictures added at the start of the gallery.");
+  await page.getByLabel("Add pictures to the baby photos").setInputFiles(["public/portfolio/tiny-toes.jpg", "public/portfolio/first-smile.jpg"]);
+  await saved(page, "2 pictures added at the start of the baby photos.");
   expect(photos()).toHaveLength(builtIn.length + 2);
   // saved behind the scenes as sections of up to 12 with no box (an older version of the site still reads it)
   expect(state.saved.media.default!.sections!.every((s) => s.photos.length <= MEDIA_GROUPS.sections.maxPhotos && s.prompt === false)).toBe(true);
@@ -122,7 +122,7 @@ test("drag a picture by its handle to another place, or send it to the top from 
   expect(photos()).toEqual([ids[3], ids[0], ids[1], ids[2], ...ids.slice(4)]);
 
   // Edit → To the top
-  await page.getByRole("button", { name: "Edit Portfolio Page (Little Moments) Image 6", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Portfolio Page: Baby photos Image 6", exact: true }).click();
   await dialog(page).getByRole("button", { name: "Move Image 6 to the top" }).click();
   await saved(page, "Image 6 moved to the top.");
   expect(photos()).toEqual([ids[5], ids[3], ids[0], ids[1], ids[2], ids[4], ...ids.slice(6)]);

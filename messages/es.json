@@ -18,6 +18,11 @@
         { "title": "¿Quieres un momento como este?", "text": "Cada etapa pasa rápido. Guardemos este momento." }
       ],
       "ctaLabel": "Reserva un recuerdo como este",
+      "parts": {
+        "label": "Elige qué fotos ver",
+        "baby": "Fotos de bebés",
+        "candid": "Fotos espontáneas"
+      },
       "pickHint": "Toca cualquier foto para verla completa y usarla como inspiración para tu sesión.",
       "photoAlt": "Foto de una sesión en casa de Tiny Humans",
       "openPhoto": "Abrir foto {current} de {total}: {alt}",

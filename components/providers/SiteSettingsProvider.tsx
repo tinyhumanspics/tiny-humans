@@ -15,7 +15,7 @@ interface Ctx {
   theme: ThemeDefinition;
   /** Pictures for the active theme, by website section. */
   media: ResolvedMedia;
-  /** "Little moments" photos in feed order (lightbox, inspiration links). */
+  /** Every portfolio photo, baby and candid: a family can pick any of them as their inspiration. */
   photos: PortfolioPhoto[];
   /** Apply settings immediately (used by /admin after saving). */
   applySettings: (s: SiteSettings) => void;
@@ -47,14 +47,13 @@ export function SiteSettingsProvider({ initial, locale = "en", children }: { ini
   const applySettings = useCallback((s: SiteSettings) => setSettings(s), []);
 
   const value = useMemo<Ctx>(() => {
-    // one resolve, so the feed's photos are the same objects as `photos` (the lightbox finds them by identity)
     const media = liveMedia(settings, locale);
     return {
       settings,
       themeId: theme.id,
       theme,
       media,
-      photos: feedPhotos(media),
+      photos: [...feedPhotos(media), ...media.candid],
       applySettings,
       ready,
       locale,

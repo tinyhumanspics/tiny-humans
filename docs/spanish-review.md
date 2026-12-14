@@ -3,6 +3,13 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 13, 2026: Baby photos and Candid photos on /portfolio
+
+| Key | English | Spanish |
+|---|---|---|
+| `home.portfolio.parts.label` | Choose which photos to see | Elige qué fotos ver |
+| `home.portfolio.parts.baby` / `candid` | Baby photos / Candid photos | Fotos de bebés / Fotos espontáneas |
+
 ## Owner, Dec 13, 2026: the portfolio question asked once more in the gallery, after they send their picks
 
 | Key | English | Spanish |

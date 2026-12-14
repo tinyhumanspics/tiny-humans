@@ -24,7 +24,7 @@ export default function MediaSlot({ name, groupLabel, custom, inherited, inherit
   /** 3:2 preview (the big top photo shows in that shape on every screen). */
   wide?: boolean;
   onReplace: (e: ChangeEvent<HTMLInputElement>) => void; onReset: () => void; onDetails: (p: PortfolioPhoto) => void; resetLabel?: string;
-  /** Show the caption field (pictures in "Little moments" show a caption under the photo). */
+  /** Show the caption field (portfolio pictures show a caption under the photo). */
   captions?: boolean;
   /** Replaces "Your picture" under the thumbnail. */
   note?: string;

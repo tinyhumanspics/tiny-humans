@@ -15,7 +15,7 @@ export const MEDIA_GROUPS = {
   },
   landing: {
     label: "Home Page and Ad Page",
-    where: `The same photos show on the home page and the ad page (/home-sweet-home): the big photo at the top (a real in-home newborn photo; a family's photo only with their signed release; phones and computers show it in the same 3:2 shape as its preview here), one next to “${en.landing.why.title}” and one in “${en.landing.meet.title}”. Until you add one, the top photo is the first photo picked for the ad page in “Little moments”, and the other two use the matching About Us photo (“Behind the scenes”, “Adrian & Alondra”).`,
+    where: `The same photos show on the home page and the ad page (/home-sweet-home): the big photo at the top (a real in-home newborn photo; a family's photo only with their signed release; phones and computers show it in the same 3:2 shape as its preview here), one next to “${en.landing.why.title}” and one in “${en.landing.meet.title}”. Until you add one, the top photo is the first photo picked for the ad page in “Baby photos”, and the other two use the matching About Us photo (“Behind the scenes”, “Adrian & Alondra”).`,
     // saved choices keep their place (index); `order` is how /admin lists them (the big top photo first)
     slots: ["Why at home", "Who's coming", "Big top photo"],
     order: [2, 0, 1],
@@ -33,12 +33,17 @@ export const MEDIA_GROUPS = {
     slots: ["Meet your photographers"],
   },
   sections: {
-    label: "Portfolio Page (Little Moments)",
+    label: "Portfolio Page: Baby photos",
     where: `The babies' photos on the Portfolio page (/portfolio), in this order: new pictures go first (newest to oldest) until you move them. Families tap one to see it whole and can use it as the inspiration for their session. The ones you put “on the ad page” also show on the home page and the ad page.`,
     maxSections: 10,
     maxPhotos: 12,
     /** Pictures that can be picked for the ad landing page's gallery. */
     landingPicks: 6,
+  },
+  candid: {
+    label: "Portfolio Page: Candid photos",
+    where: "The natural, unposed photos on the Portfolio page (/portfolio). With the first one you add, the page gets two buttons, “Baby photos” and “Candid photos”; until then visitors only see the baby photos. Families can use one as the inspiration for their session, like the baby photos. Only add families who said yes to the portfolio in their release.",
+    maxPhotos: 60,
   },
 };
 
@@ -69,6 +74,8 @@ export interface ThemeMedia {
   sections: MediaSection[] | null;
   /** Ids of the section pictures picked for the ad landing page (max 6); empty = the first 6. */
   landingPicks: string[];
+  /** "Candid photos" on the portfolio page (owner, Dec 13); null = the Original theme's. */
+  candid: PortfolioPhoto[] | null;
 }
 
 /** "Little moments" as saved before sections existed: three groups of 3 pictures, each with its box, then extra pictures. */
@@ -107,6 +114,7 @@ export function emptyThemeMedia(): ThemeMedia {
     email: MEDIA_GROUPS.email.slots.map(() => null),
     sections: null,
     landingPicks: [],
+    candid: null,
   };
 }
 
@@ -160,6 +168,8 @@ export interface ResolvedMedia {
   landing: (PortfolioPhoto | null)[];
   about: (PortfolioPhoto | null)[];
   sections: ResolvedSection[];
+  /** The portfolio page's candid photos; none = the page shows only the baby photos, with no buttons. */
+  candid: PortfolioPhoto[];
   /** The ad landing page's gallery: the pictures picked in /admin, else the first 6 (skipping the two title photos). */
   gallery: PortfolioPhoto[];
 }
@@ -200,6 +210,7 @@ export function resolveMedia(m: ThemeMedia | undefined, fallback?: ThemeMedia, l
     }),
     about: about.map((photo) => localizedPhoto(photo, locale)),
     sections: resolved,
+    candid: (media.candid ?? f?.candid ?? []).map((photo) => localizedPhoto(photo, locale)).filter(Boolean) as PortfolioPhoto[],
     gallery: (picked.length ? picked : all.filter((p) => !titleIds.has(p.id))).slice(0, MEDIA_GROUPS.sections.landingPicks),
   };
 }
@@ -236,6 +247,7 @@ export const withoutStandIns = (r: ResolvedMedia): ResolvedMedia => ({
   landing: r.landing.map((p) => (real(p) ? p : null)),
   about: r.about.map((p) => (real(p) ? p : null)),
   sections: r.sections.map((s) => ({ photos: s.photos.filter(real), prompt: s.prompt && real(s.prompt.photo) ? s.prompt : null })),
+  candid: r.candid.filter(real),
   gallery: r.gallery.filter(real),
 });
 
@@ -255,7 +267,7 @@ export function chunkSections(photos: PortfolioPhoto[], previous: MediaSection[]
   return out;
 }
 
-/** Photos in feed order (for the lightbox and inspiration links). */
+/** The baby photos, in feed order. */
 export const feedPhotos = (r: ResolvedMedia) => r.sections.flatMap((s) => s.photos);
 
 /** Home page "Little moments" feed: each section's pictures in rows of 3, then its box (when switched on). */

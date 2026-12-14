@@ -18,6 +18,11 @@
         { "title": "Want a moment like this?", "text": "Milestones grow fast. Let's catch this one." }
       ],
       "ctaLabel": "Book a memory like this one",
+      "parts": {
+        "label": "Choose which photos to see",
+        "baby": "Baby photos",
+        "candid": "Candid photos"
+      },
       "pickHint": "Tap any picture to see it whole, and use it as the inspiration for your session.",
       "photoAlt": "A photo from a Tiny Humans home session",
       "openPhoto": "Open photo {current} of {total}: {alt}",

@@ -13,7 +13,7 @@ test("older photo settings safely have no Spanish drafts", async ({}, testInfo) 
     },
   });
   expect(parsed.media.default?.title[0]?.spanish).toBeNull();
-  // nothing in "Little moments" was changed: the built-in sections (with their reviewed Spanish wording) stay in use
+  // none of the baby photos were changed: the built-in sections (with their reviewed Spanish wording) stay in use
   expect(parsed.media.default?.sections).toBeNull();
 });
 
@@ -45,8 +45,8 @@ test("the owner can save Spanish photo details and box wording, or have it fille
   await expect(page.getByRole("heading", { name: "Pictures by website section" })).toBeVisible();
   await expect(page.getByText(/Spanish fills itself in/)).toBeVisible();
 
-  await page.locator("summary", { hasText: "Portfolio Page (Little Moments)" }).click();
-  await page.getByRole("button", { name: "Edit Portfolio Page (Little Moments) Image 1", exact: true }).click();
+  await page.locator("summary", { hasText: "Portfolio Page: Baby photos" }).click();
+  await page.getByRole("button", { name: "Edit Portfolio Page: Baby photos Image 1", exact: true }).click();
   const photo = page.locator("dialog[open]");
   // Built-in placeholders carry complete Spanish metadata; clear one field to exercise the partial-draft guard.
   await photo.getByLabel("Description for screen readers (Spanish)", { exact: true }).fill("");

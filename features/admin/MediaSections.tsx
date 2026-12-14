@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { chunkSections, MEDIA_GROUPS, resolveMedia, sectionsFor, type ThemeMedia } from "@/config/media";
 import type { PortfolioPhoto } from "@/config/portfolio";
 import AdminDialog from "./AdminDialog";
@@ -25,18 +25,22 @@ const nearestSpot = (spots: Drag["spots"], x: number, y: number) =>
 const SCROLL_EDGE = 80;
 
 const { maxSections, maxPhotos, landingPicks: maxPicks } = MEDIA_GROUPS.sections;
-/** Pictures in "Little moments" (saved as sections of `maxPhotos` behind the scenes; see `chunkSections`). */
-const MAX = maxSections * maxPhotos;
+/** The portfolio page's two parts. The baby photos are saved as sections of `maxPhotos` behind the scenes (see `chunkSections`). */
+const PARTS = {
+  baby: { group: MEDIA_GROUPS.sections, name: "baby photos", max: maxSections * maxPhotos },
+  candid: { group: MEDIA_GROUPS.candid, name: "candid photos", max: MEDIA_GROUPS.candid.maxPhotos },
+};
 /** Titles made from camera / export file names ("IMG 7378", "TinyHumans DSC09689 Vertical"): parents see the title as their inspo. */
 const looksLikeFileName = (title: string) => /^(img|dsc|dscf|pxl|mvimg|screenshot|new photo)\b|^photo \d+$|\d{4,}|tinyhumans|_/i.test(title.trim());
 
 /**
- * Photos / Media → "Little moments" for one theme (owner, Nov 11: one list, no sections or boxes): add, replace, order
- * and remove pictures, their words (English + Spanish; the title is what parents see when they use one as their
- * inspiration) and which ones show on the ad page. A theme other than Original shows the Original theme's pictures
+ * Photos / Media → the portfolio page's baby photos (owner, Nov 11: one list, no sections or boxes) or candid photos
+ * (owner, Dec 13) for one theme: add, replace, order and remove pictures, their words (English + Spanish; the title is what parents see when they use one as their
+ * inspiration) and which baby photos show on the ad page. A theme other than Original shows the Original theme's pictures
  * until something changes here, then it gets its own copy. Every change saves at once, like the rest of this page.
  */
-export default function MediaSections({ media, base, themeId, isOriginal, themeLabel, baseLabel, spanishLive, busy, setBusy, fail, saveMedia, toPhoto, openByDefault = false }: {
+export default function MediaSections({ part, media, base, themeId, isOriginal, themeLabel, baseLabel, spanishLive, busy, setBusy, fail, saveMedia, toPhoto, children }: {
+  part: keyof typeof PARTS;
   media: ThemeMedia;
   /** The Original theme's pictures (undefined while editing the Original theme, or before it has any). */
   base?: ThemeMedia;
@@ -49,9 +53,9 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
   setBusy: (key: string | null) => void;
   fail: (err: unknown, fallback: string) => void;
   saveMedia: (next: ThemeMedia, key: string, okText: string) => Promise<void>;
-  /** Open this part when the page loads. */
-  openByDefault?: boolean;
   toPhoto: (file: File, previous?: PortfolioPhoto | null) => Promise<PortfolioPhoto>;
+  /** More tools above the pictures (copy the candid photos from another theme). */
+  children?: ReactNode;
 }) {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -62,20 +66,24 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
     const d = dragRef.current;
     if (d) { cancelAnimationFrame(d.raf); window.removeEventListener("keydown", d.onKey); }
   }, []);
+  const baby = part === "baby";
+  const { group, name: partName, max } = PARTS[part];
   const { sections, landingPicks } = sectionsFor(media, base);
-  const photos = sections.flatMap((s) => s.photos);
-  const inheriting = !media.sections && !isOriginal;
-  const builtIn = isOriginal && !media.sections;
+  const photos = baby ? sections.flatMap((s) => s.photos) : (media.candid ?? base?.candid ?? []);
+  const own = baby ? media.sections : media.candid;
+  // a theme with no candid photos anywhere has nothing to say about the Original theme's
+  const inheriting = !own && !isOriginal && (baby || photos.length > 0);
+  const builtIn = baby && isOriginal && !own;
   // what the ad landing page shows right now (the ticked pictures, else the first 6 that aren't title photos): the ticks match it
-  const onLanding = new Set(resolveMedia(media, base).gallery.map((p) => p.id));
+  const onLanding = new Set(baby ? resolveMedia(media, base).gallery.map((p) => p.id) : []);
   const automatic = landingPicks.length === 0;
   const landingFull = onLanding.size >= maxPicks;
 
   const edit = (key: string, okText: string, change: (d: Draft) => void) => {
     const draft: Draft = { photos: [...photos], picks: [...landingPicks] };
     change(draft);
-    const copied = inheriting ? ` The ${themeLabel} theme now has its own pictures (the ${baseLabel} theme didn't change).` : "";
-    return saveMedia({ ...media, sections: chunkSections(draft.photos, sections), landingPicks: draft.picks }, key, `${okText}${copied}`);
+    const copied = inheriting ? ` The ${themeLabel} theme now has its own ${baby ? "pictures" : partName} (the ${baseLabel} theme didn't change).` : "";
+    return saveMedia(baby ? { ...media, sections: chunkSections(draft.photos, sections), landingPicks: draft.picks } : { ...media, candid: draft.photos }, key, `${okText}${copied}`);
   };
 
   const withFiles = async (key: string, e: ChangeEvent<HTMLInputElement>, limit: number, handle: (files: File[]) => Promise<void>) => {
@@ -156,27 +164,28 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
   };
 
   const restart = async () => {
-    await saveMedia({ ...media, sections: null, landingPicks: [] }, "sections-restart", `The ${themeLabel} theme shows the ${baseLabel} theme's pictures again.`);
+    await saveMedia(baby ? { ...media, sections: null, landingPicks: [] } : { ...media, candid: null }, `${part}-restart`, `The ${themeLabel} theme shows the ${baseLabel} theme's ${baby ? "pictures" : partName} again.`);
     setConfirmRestart(false);
   };
 
-  const summary = `${photos.length} picture${photos.length === 1 ? "" : "s"} · ${onLanding.size} on the ad page`;
+  const summary = baby || photos.length ? `${photos.length} picture${photos.length === 1 ? "" : "s"}${baby ? ` · ${onLanding.size} on the ad page` : ""}` : "none yet";
 
   return (
-    <MediaFold title={MEDIA_GROUPS.sections.label} summary={summary} open={openByDefault}
-      where={<>{MEDIA_GROUPS.sections.where} To move a picture, drag it by the handle in its top corner. Press <b>Edit</b> on a picture to replace it, move it, change its words (parents see its title as their inspiration) or put it on the ad page.</>}>
+    <MediaFold title={group.label} summary={summary}
+      where={<>{group.where} To move a picture, drag it by the handle in its top corner. Press <b>Edit</b> on a picture to replace it, move it{baby ? ", change its words (parents see its title as their inspiration) or put it on the ad page" : " or change its words (parents see its title as their inspiration)"}.</>}>
+      {children}
       {inheriting && (
         <p className={cn(styles.sectionNote, "chalk-soft")}>
-          The {themeLabel} theme uses the {baseLabel} theme&apos;s pictures. Change anything below and the {themeLabel} theme gets its own copy; the {baseLabel} theme stays as it is.
+          The {themeLabel} theme uses the {baseLabel} theme&apos;s {baby ? "pictures" : partName}. Change anything below and the {themeLabel} theme gets its own copy; the {baseLabel} theme stays as it is.
         </p>
       )}
-      {!inheriting && !isOriginal && (
+      {own && !isOriginal && (baby || Boolean(base?.candid?.length)) && (
         <div className={styles.sectionRestart}>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>The {themeLabel} theme has its own pictures.</p>
-          <button type="button" className={styles.smallButton} onClick={() => setConfirmRestart(true)} disabled={busy !== null}>Start over from the {baseLabel} theme&apos;s pictures</button>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>The {themeLabel} theme has its own {baby ? "pictures" : partName}.</p>
+          <button type="button" className={styles.smallButton} onClick={() => setConfirmRestart(true)} disabled={busy !== null}>Start over from the {baseLabel} theme&apos;s {baby ? "pictures" : partName}</button>
         </div>
       )}
-      <p className={cn(styles.sectionNote, "chalk-soft")}>
+      {baby && <p className={cn(styles.sectionNote, "chalk-soft")}>
         <b>Ad page (/home-sweet-home):</b>{" "}
         {automatic
           ? `shows the first ${onLanding.size} pictures (tagged “On the ad page”). To choose them yourself, open Edit on a picture.`
@@ -190,20 +199,20 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
             </button>
           </>
         )}
-      </p>
+      </p>}
 
-      {!photos.length && <p className={cn(styles.hintSmall, "chalk-soft")}>No pictures yet: the gallery is hidden on the website until you add one.</p>}
+      {!photos.length && <p className={cn(styles.hintSmall, "chalk-soft")}>{baby ? "No pictures yet: the gallery is hidden on the website until you add one." : "No candid photos yet: visitors only see the baby photos until you add one."}</p>}
       <div ref={gridRef} className={styles.slotGrid}>
         {/* newest first (owner, Dec 3): new pictures go in front, next to this tile; dragging or Edit still moves any of them */}
-        {photos.length < MAX && (
+        {photos.length < max && (
           <label data-sort-top className={cn(styles.addTile, "chalk-soft")}>
-            <input type="file" accept="image/*" multiple className={styles.visuallyHidden} disabled={busy !== null} aria-label="Add pictures to Little Moments"
-              onChange={(e) => withFiles("moments-add", e, MAX - photos.length, async (files) => {
+            <input type="file" accept="image/*" multiple className={styles.visuallyHidden} disabled={busy !== null} aria-label={`Add pictures to the ${partName}`}
+              onChange={(e) => withFiles(`${part}-add`, e, max - photos.length, async (files) => {
                 const added: PortfolioPhoto[] = [];
                 for (const f of files) added.push(await toPhoto(f));
-                await edit("moments-add", `${added.length} picture${added.length > 1 ? "s" : ""} added at the start of the gallery.`, (d) => { d.photos.unshift(...added); });
+                await edit(`${part}-add`, `${added.length} picture${added.length > 1 ? "s" : ""} added at the start of the ${partName}.`, (d) => { d.photos.unshift(...added); });
               })} />
-            {busy === "moments-add" ? "Adding…" : "+ Add pictures"}
+            {busy === `${part}-add` ? "Adding…" : "+ Add pictures"}
           </label>
         )}
         {photos.map((photo, pi) => {
@@ -222,7 +231,7 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
                   </svg>
                 </span>
               )}
-              <MediaSlot name={name} groupLabel={MEDIA_GROUPS.sections.label} custom={photo} builtIn={null} busy={busy === photoKey} spanishLive={spanishLive}
+              <MediaSlot name={name} groupLabel={group.label} custom={photo} builtIn={null} busy={busy === photoKey} spanishLive={spanishLive}
                 note={inheriting ? `Same as the ${baseLabel} theme` : photo.src.startsWith("/portfolio/") ? "Built-in picture" : undefined}
                 tags={shown && <span className={styles.tag}>On the ad page</span>}
                 onReplace={(e) => withFiles(photoKey, e, 1, async ([file]) => {
@@ -252,7 +261,7 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
                   <button type="button" className={styles.smallButton} disabled={pi === 0 || busy !== null} aria-label={`Move ${name} to the top`}
                     onClick={() => edit(photoKey, `${name} moved to the top.`, (d) => { d.photos.unshift(...d.photos.splice(pi, 1)); })}>To the top</button>
                 </div>
-                <label className={styles.toggle}>
+                {baby && <label className={styles.toggle}>
                   <input type="checkbox" checked={shown} disabled={busy !== null || (!shown && landingFull)} aria-label={`${name}: on the ad page`}
                     onChange={(e) => {
                       // the first change while it's automatic starts from the pictures showing now
@@ -264,20 +273,20 @@ export default function MediaSections({ media, base, themeId, isOriginal, themeL
                       return edit(photoKey, ok, (d) => { d.picks = next; });
                     }} />
                   <span className="chalk-soft">Show on the ad page{automatic && shown ? " (picked automatically)" : ""}</span>
-                </label>
+                </label>}
               </MediaSlot>
             </div>
           );
         })}
       </div>
-      {photos.length >= MAX && <p className={cn(styles.hintSmall, "chalk-soft")}>That&apos;s the most pictures ({MAX}). Remove one to add another.</p>}
+      {photos.length >= max && <p className={cn(styles.hintSmall, "chalk-soft")}>That&apos;s the most pictures ({max}). Remove one to add another.</p>}
       {builtIn && <p className={cn(styles.hintSmall, "chalk-soft")}>These are the built-in pictures until you change something.</p>}
 
       {confirmRestart && (
-        <AdminDialog labelledBy="moments-restart-t" describedBy="moments-restart-d" onClose={() => setConfirmRestart(false)} busy={busy !== null}>
-          <h3 id="moments-restart-t" className={cn(styles.h3, "chalk")}>Start over from the {baseLabel} theme&apos;s pictures?</h3>
-          <p id="moments-restart-d" className={cn(styles.muted, "chalk-soft")}>
-            The {themeLabel} theme&apos;s own Little Moments pictures are deleted, and it shows the {baseLabel} theme&apos;s pictures again. This can&apos;t be undone.
+        <AdminDialog labelledBy={`${part}-restart-t`} describedBy={`${part}-restart-d`} onClose={() => setConfirmRestart(false)} busy={busy !== null}>
+          <h3 id={`${part}-restart-t`} className={cn(styles.h3, "chalk")}>Start over from the {baseLabel} theme&apos;s {baby ? "pictures" : partName}?</h3>
+          <p id={`${part}-restart-d`} className={cn(styles.muted, "chalk-soft")}>
+            The {themeLabel} theme&apos;s own {partName} are deleted, and it shows the {baseLabel} theme&apos;s {baby ? "pictures" : partName} again. This can&apos;t be undone.
           </p>
           <div className={styles.photoBar}>
             <button type="button" className={styles.smallButton} onClick={() => setConfirmRestart(false)} disabled={busy !== null}>Cancel</button>

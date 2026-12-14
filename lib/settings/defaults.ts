@@ -89,6 +89,14 @@ function parseLegacy(o: Record<string, unknown>, allowDataUrls: boolean, id: str
   };
 }
 
+/** Ids pick the box picture, the landing pictures and booking inspiration: unique within the theme (`used`). */
+const uniqueIds = (photos: PortfolioPhoto[], used: Set<string>, part: string | number) =>
+  photos.map((p, i) => {
+    const id = used.has(p.id) ? `${p.id}-${part}-${i + 1}` : p.id;
+    used.add(id);
+    return id === p.id ? p : { ...p, id };
+  });
+
 function parseSections(list: unknown[], allowDataUrls: boolean, id: string): MediaSection[] {
   const { maxSections, maxPhotos } = MEDIA_GROUPS.sections;
   if (list.length > maxSections) throw new SettingsInputError(`Too many sections in ${id} (max ${maxSections}).`);
@@ -98,12 +106,7 @@ function parseSections(list: unknown[], allowDataUrls: boolean, id: string): Med
     const s = (raw ?? {}) as Record<string, unknown>;
     const ps = Array.isArray(s.photos) ? s.photos.filter(Boolean) : [];
     if (ps.length > maxPhotos) throw new SettingsInputError(`Too many pictures in section ${si + 1} (max ${maxPhotos}).`);
-    // ids pick the box picture, the landing pictures and booking inspiration: keep them unique within the theme
-    const photos = parsePhotos(ps, allowDataUrls, `${id} section ${si + 1}`).map((p, i) => {
-      const unique = photoIds.has(p.id) ? `${p.id}-${si + 1}-${i + 1}` : p.id;
-      photoIds.add(unique);
-      return unique === p.id ? p : { ...p, id: unique };
-    });
+    const photos = uniqueIds(parsePhotos(ps, allowDataUrls, `${id} section ${si + 1}`), photoIds, si + 1);
     let sectionId = str(s.id, 40).replace(/[^a-z0-9-]/gi, "") || `section-${si + 1}`;
     if (sectionIds.has(sectionId)) sectionId = `${sectionId}-${si + 1}`;
     sectionIds.add(sectionId);
@@ -132,6 +135,11 @@ function parseThemeMedia(raw: unknown, allowDataUrls: boolean, id: string, legac
     const ids = new Set(m.sections.flatMap((s) => s.photos.map((p) => p.id)));
     const picks = Array.isArray(o.landingPicks) ? o.landingPicks : [];
     m.landingPicks = [...new Set(picks.filter((p): p is string => typeof p === "string" && ids.has(p)))].slice(0, MEDIA_GROUPS.sections.landingPicks);
+  }
+  if (Array.isArray(o.candid)) {
+    const { maxPhotos } = MEDIA_GROUPS.candid;
+    if (o.candid.length > maxPhotos) throw new SettingsInputError(`Too many candid photos in ${id} (max ${maxPhotos}).`);
+    m.candid = uniqueIds(parsePhotos(o.candid, allowDataUrls, `${id} candid photos`), new Set((m.sections ?? []).flatMap((s) => s.photos.map((p) => p.id))), "candid");
   }
   return m;
 }
@@ -165,7 +173,7 @@ export function parseSettings(input: unknown, { allowDataUrls = false } = {}): S
 /** Every custom photo in every theme. */
 export function allMediaPhotos(s: SiteSettings): PortfolioPhoto[] {
   return Object.values(s.media).flatMap((m) =>
-    m ? [...m.title, ...m.landing, ...m.about, ...(m.email ?? []), ...(m.sections ?? []).flatMap((s) => s.photos)].filter(Boolean) as PortfolioPhoto[] : [],
+    m ? [...m.title, ...m.landing, ...m.about, ...(m.email ?? []), ...(m.sections ?? []).flatMap((s) => s.photos), ...(m.candid ?? [])].filter(Boolean) as PortfolioPhoto[] : [],
   );
 }
 

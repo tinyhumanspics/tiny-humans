@@ -67,7 +67,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-29 · Maps: Apple Maps · owner
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
-- 2026-12-03 · Top photo 3:2; Little Moments newest first, drag · owner
+- 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
 - 2026-12-12 · /book: saved copy when Outlook is slow; live check to book · owner
 - 2026-12-12 · Finished video (Tiny Life); once paid · owner
 - 2026-12-13 · Tiny Life: family greeting, own reminders · owner

@@ -11,7 +11,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
 - Reviews slider (home, /es, ad page): 2/slide, 6 newest.
-- /admin Little Moments: newest first; drag by the grip, or Edit → To the top.
+- /portfolio: Baby | Candid photos, per theme, each copyable. /admin: newest first; drag.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
 - Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`.

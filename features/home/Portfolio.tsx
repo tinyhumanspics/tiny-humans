@@ -7,7 +7,7 @@ import PinnedPhoto from "@/components/ui/PinnedPhoto/PinnedPhoto";
 import PortfolioLightbox from "@/features/home/PortfolioLightbox";
 import Reveal from "@/components/layout/Reveal/Reveal";
 import { fill } from "@/lib/email/messages";
-import { altOf } from "@/config/media";
+import { altOf, feedPhotos } from "@/config/media";
 import type { AppLocale } from "@/i18n/config";
 import en from "@/messages/en.json";
 import { cn } from "@/lib/cn";
@@ -15,9 +15,11 @@ import styles from "./Portfolio.module.css";
 
 const tapes = ["yellow", undefined, "blue", undefined, "white", "yellow", undefined, "blue", undefined] as const;
 
+const PARTS = ["baby", "candid"] as const;
+
 /**
- * The portfolio page (owner, Nov 16: its own page, only the babies' photos): the live theme's "Little moments" photos
- * (/admin → Photos → Portfolio page). A parent taps a picture to see it whole and can use it as the inspiration for
+ * The portfolio page (owner, Nov 16: its own page): the live theme's baby photos and, once it has any, its candid ones,
+ * with two buttons to go from one to the other (owner, Dec 13; /admin → Photos → Portfolio Page). A parent taps a picture to see it whole and can use it as the inspiration for
  * their session (the viewer's button opens the bundles with it picked). A photo wall (owner, Nov 16: design B): pinned
  * prints, each at its own shape, in columns (2 on phones, 3 on computers).
  */
@@ -25,8 +27,12 @@ export default function Portfolio({ messages = en.home.portfolio, locale = "en" 
   const id = "portfolio";
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const triggers = useRef<(HTMLButtonElement | null)[]>([]);
-  const { photos } = useSiteSettings();
-  const portfolio = photos.map((photo) => ({ ...photo, alt: altOf(photo, messages.photoAlt) }));
+  const [picked, setPicked] = useState<(typeof PARTS)[number]>("baby");
+  const { media } = useSiteSettings();
+  const photos = { baby: feedPhotos(media), candid: media.candid };
+  const both = photos.baby.length > 0 && photos.candid.length > 0;
+  const part = both ? picked : photos.candid.length ? "candid" : "baby";
+  const portfolio = photos[part].map((photo) => ({ ...photo, alt: altOf(photo, messages.photoAlt) }));
 
   const close = () => {
     const i = openIndex;
@@ -38,6 +44,13 @@ export default function Portfolio({ messages = en.home.portfolio, locale = "en" 
     <section id={id} className={styles.section} aria-labelledby={`${id}-title`}>
       <div className="container">
         <SectionHeading id={`${id}-title`} title={messages.title} subtitle={messages.subtitle} slot="portfolio" level={1} />
+        {both && (
+          <div className={styles.parts} role="group" aria-label={messages.parts.label}>
+            {PARTS.map((p) => (
+              <button key={p} type="button" aria-pressed={part === p} onClick={() => setPicked(p)}>{messages.parts[p]}</button>
+            ))}
+          </div>
+        )}
         {portfolio.length > 0 && <p className={cn(styles.pickHint, "chalk-soft")}>{messages.pickHint}</p>}
         <ul className={styles.wall}>
           {portfolio.map((photo, i) => (
