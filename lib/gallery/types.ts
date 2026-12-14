@@ -38,8 +38,11 @@ export interface AdminGalleryView {
   secondAsk: { answer: SecondAsk["answer"]; at: string | null } | null;
   /** Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought. */
   picks: { id: string; name: string; sent: boolean; extra: boolean }[];
-  /** OneDrive → <family>/Their picks: its link and how many photos are in it (null until the first picks). */
-  picksFolder: { webUrl: string | null; count: number | null } | null;
+  /**
+   * OneDrive → <family>/Their picks ("Their picks updated" when they chose again): its name, link and how many photos
+   * are in it (null until the first picks). `again`: when they sent the new ones, after "Unlock picks".
+   */
+  picksFolder: { name: string; webUrl: string | null; count: number | null; again: string | null } | null;
   /** "3 · Deliver": the Finished pictures folder now, the cover and note, and once delivered, when it closes. */
   final: {
     /** Photos in Finished pictures (null when OneDrive didn't answer). */

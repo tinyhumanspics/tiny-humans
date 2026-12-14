@@ -10,7 +10,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   A no: asked again in /gallery after picks (0060). A yes: emails us.
   Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
-- Reviews slider (home, /es, ad page): 2/slide, 6 newest.
+- Reviews slider: 2/slide, 6 newest.
 - /portfolio: Baby | Candid photos, per theme, each copyable. /admin: newest first; drag.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
@@ -21,8 +21,8 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
-- 1–2 (0053): OneDrive folder on confirmation, Settings switch; /gallery code login, watermarked sneak peek (RAW ok),
-  hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
+- 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked sneak peek (RAW ok),
+  hearts up to the limit (+ extras), send → Their picks (again → “… updated”) + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token> link, "extras ready" email. 4: logo until paid
   (Deliver switch), review card, cron: "closes in 7 days" + day-90 close, Terms promise.
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.

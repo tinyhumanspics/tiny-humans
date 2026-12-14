@@ -421,7 +421,7 @@ export async function internalPhotoExtrasEmail(p: { reference: string; parentNam
  * A family sent their sneak peek picks (brief 09): how many, which ones are extra photos they bought (`bought`: file
  * names; owner, Dec 13), where they were copied, a link to their card.
  */
-export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; sentNow: number; sentTotal: number; limit: number; bought: string[]; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
+export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; again: boolean; sentNow: number; sentTotal: number; limit: number; bought: string[]; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
   const first = firstName(p.parentName);
   const baby = p.babyName?.trim() ? `Baby ${p.babyName.trim()}` : p.parentName;
   const extra = p.sentTotal > p.sentNow;
@@ -436,17 +436,21 @@ export async function internalPicksInEmail(p: { reference: string; parentName: s
     ["Booking reference", p.reference],
     ["Open their card", p.leadUrl],
   ];
-  const summary = (
+  const summary = p.again ? (
+    <>
+      <b>{p.parentName}</b> chose again for <b>{baby}</b>: <b>{p.sentNow}</b> {p.sentNow === 1 ? "photo" : "photos"}. Use these, not the ones from before.
+    </>
+  ) : (
     <>
       <b>{p.parentName}</b> sent <b>{p.sentNow}</b> {extra ? "extra " : ""}
       {p.sentNow === 1 ? "pick" : "picks"} for <b>{baby}</b>. Time to edit!
     </>
   );
-  const html = await renderHtml(<InternalLayout banner="PICKS IN" bannerBg={C.blue} bannerFg="#ffffff" summary={summary} rows={rows} footer="Their picks are also on their card in /admin → Leads." />);
+  const html = await renderHtml(<InternalLayout banner={p.again ? "PICKS UPDATED" : "PICKS IN"} bannerBg={C.blue} bannerFg="#ffffff" summary={summary} rows={rows} footer="Their picks are also on their card in /admin → Leads." />);
   return {
-    subject: `Picks in: ${p.parentName} chose ${p.sentNow} ${extra ? "extra " : ""}${p.sentNow === 1 ? "photo" : "photos"} (${baby})`,
+    subject: `${p.again ? "Picks updated" : "Picks in"}: ${p.parentName} chose ${p.again ? "again, " : ""}${p.sentNow} ${extra ? "extra " : ""}${p.sentNow === 1 ? "photo" : "photos"} (${baby})`,
     html,
-    text: text(["PICKS IN", "", `${p.parentName} sent ${p.sentNow} ${extra ? "extra " : ""}picks for ${baby}. Their picks are also on their card in /admin → Leads.`, `Reply to reach ${first}.`], rows),
+    text: text([p.again ? "PICKS UPDATED" : "PICKS IN", "", `${p.parentName} ${p.again ? `chose again for ${baby}: ${p.sentNow} ${p.sentNow === 1 ? "photo" : "photos"}. Use these, not the ones from before.` : `sent ${p.sentNow} ${extra ? "extra " : ""}picks for ${baby}.`} Their picks are also on their card in /admin → Leads.`, `Reply to reach ${first}.`], rows),
     attachments: [],
   };
 }

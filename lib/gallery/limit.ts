@@ -55,6 +55,14 @@ export function canChoose(g: { stage: string; finalOnly: boolean }, limit: PickL
 }
 
 /**
+ * Did they choose again after "Unlock picks" (owner, Dec 14)? Unlocking clears when each pick was sent, so then every
+ * sent pick is newer than the first time they sent them (`firstSentAt`). Extras sent later keep the older ones' dates.
+ */
+export function choseAgain(firstSentAt: Date | null, sentAt: Date[]): boolean {
+  return firstSentAt != null && sentAt.length > 0 && sentAt.every((d) => d > firstSentAt);
+}
+
+/**
  * After delivery: extra picks sent since the gallery was delivered or the owner last said "your extra photos are
  * ready" (the family sees "being edited, here within N hours" until then).
  */

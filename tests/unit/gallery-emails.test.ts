@@ -19,7 +19,7 @@ describe("client gallery emails (brief 09)", () => {
   });
 
   test("Picks in (to the owner): how many, the folder, extra rounds say so", async () => {
-    const base = { reference: "TH-1", parentName: "Maria Lopez", babyName: "Mateo", bundleName: "Our Little Story", limit: 20, folder: "OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks", leadUrl: "https://example.com/admin/leads?lead=TH-1", at: new Date("2026-12-01T20:14:00Z") };
+    const base = { reference: "TH-1", parentName: "Maria Lopez", babyName: "Mateo", bundleName: "Our Little Story", limit: 20, folder: "OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks", leadUrl: "https://example.com/admin/leads?lead=TH-1", again: false, at: new Date("2026-12-01T20:14:00Z") };
     const first = await internalPicksInEmail({ ...base, sentNow: 20, sentTotal: 20, bought: [] });
     expect(first.subject).toBe("Picks in: Maria Lopez chose 20 photos (Baby Mateo)");
     expect(first.text).toContain("Picks: 20 of 20");
@@ -30,6 +30,11 @@ describe("client gallery emails (brief 09)", () => {
     // which ones they bought (owner, Dec 13)
     expect(extra.text).toContain("Extra photos they bought: 2: IMG_0021.jpg, IMG_0022.jpg");
     expect(first.text).not.toContain("Extra photos they bought");
+    // after "Unlock picks" (owner, Dec 14)
+    const again = await internalPicksInEmail({ ...base, again: true, sentNow: 20, sentTotal: 20, bought: [], folder: "OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks updated" });
+    expect(again.subject).toBe("Picks updated: Maria Lopez chose again, 20 photos (Baby Mateo)");
+    expect(again.text).toContain("Maria Lopez chose again for Baby Mateo: 20 photos. Use these, not the ones from before.");
+    expect(again.text).toContain("Their picks updated");
   });
 
   test("the sneak peek email no longer says what the bundle includes (owner, Dec 3)", async () => {

@@ -21,10 +21,10 @@ import { secondAskFor } from "@/lib/waiver/server";
 import { bookingPayUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensurePicksFolder, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
-import { bundlePhotos, extraPicks, pendingExtras } from "./limit";
+import { bundlePhotos, choseAgain, extraPicks, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -329,7 +329,9 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
   let picksFolder: AdminGalleryView["picksFolder"] = null;
   if (g.picksFolderId && isMicrosoftConfigured()) {
     const f = await getFolder(g.picksFolderId).catch(() => null);
-    picksFolder = { webUrl: f?.webUrl ?? null, count: f ? await countImages(f.id).catch(() => null) : null };
+    const sent = picks.flatMap((p) => p.sentAt ?? []);
+    const again = choseAgain(g.picksSentAt, sent) ? new Date(Math.min(...sent.map(Number))).toISOString() : null;
+    picksFolder = { name: f?.name ?? PICKS_FOLDER, webUrl: f?.webUrl ?? null, again, count: f ? await countImages(f.id).catch(() => null) : null };
   }
   const extra = new Set(extraPicks(limit, picks));
   return {
@@ -415,7 +417,7 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
     .where(eq(galleries.id, g.id));
 }
 
-/** "Unlock picks": they can change their picks and send them again (nothing in OneDrive is removed). */
+/** "Unlock picks": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */
 export async function unlockPicks(row: Booking): Promise<void> {
   const g = await needGallery(row);
   const db = getDb();
@@ -423,13 +425,13 @@ export async function unlockPicks(row: Booking): Promise<void> {
   await db.update(galleries).set({ stage: "peek", updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
-/** "Copy again": every sent pick into Their picks (a file already there is replaced). */
+/** "Copy again": every sent pick into their picks folder (a file already there is replaced). */
 export async function copyPicksAgain(row: Booking): Promise<void> {
   const g = await needGallery(row);
   const db = getDb();
   const sent = (await db.select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))).filter((p) => p.sentAt);
   if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
-  const picks = await ensurePicksFolder(g.clientFolderId!);
+  const picks = await picksFolderFor({ clientFolderId: g.clientFolderId!, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, sent.map((p) => p.sentAt!)));
   if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
   const photos = await peekPhotos(g);
   await copyInto(picks.id, sent.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));

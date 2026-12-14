@@ -20,10 +20,10 @@ import type { ExtraLine } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { secondAskFor } from "@/lib/waiver/server";
 import { emailHashOf, newCode } from "./auth";
-import { copyInto, copyName, downloadUrl, driveProblem, ensurePicksFolder, listPhotos, listVideos, type DrivePhoto, type DriveVideo } from "./drive";
+import { copyInto, copyName, downloadUrl, driveProblem, listPhotos, listVideos, picksFolderFor, type DrivePhoto, type DriveVideo } from "./drive";
 import { isClosed } from "./closing";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
-import { canChoose, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
+import { canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
 import { isRaw, welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
@@ -377,7 +377,7 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
 /**
  * "Send my picks" (and later "Send my N extra picks"): they can't change them after this. The first time, the gallery
  * moves to Editing. After the answer goes out: the new picks are copied into OneDrive → Their picks, and the owner
- * gets "Picks in".
+ * gets "Picks in". After "Unlock picks" it's the Sneak peek step again, so these go into a new folder (picksFolderFor).
  */
 export async function sendPicks(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
   const { g, b } = await owned(emailHash, galleryId);
@@ -389,8 +389,10 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   if (limit.full) throw new GalleryError("closed");
   if (picks.length > limit.total) throw new GalleryError("full", limit.total);
   const now = new Date();
-  await db.update(galleryPicks).set({ sentAt: now }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt)));
-  if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, updatedAt: now }).where(eq(galleries.id, g.id));
+  const marked = await db.update(galleryPicks).set({ sentAt: now }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt))).returning({ itemId: galleryPicks.itemId });
+  // sent from two phones at once: the other one already copies them and emails the owner
+  if (!marked.length) return familyGallery(emailHash, galleryId, locale);
+  if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, picksFolderId: null, updatedAt: now }).where(eq(galleries.id, g.id));
   const run = () => afterPicks(g.id, b, picks, limit, now);
   try {
     after(run);
@@ -400,23 +402,25 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   return familyGallery(emailHash, galleryId, locale);
 }
 
-/** Copies the new picks (not sent before) into Their picks and emails the owner. Never throws. */
+/** Copies the new picks (not sent before) into their picks folder and emails the owner. Never throws. */
 async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryPicks.$inferSelect)[], limit: PickLimit, at: Date): Promise<void> {
   const db = getDb();
   const fresh = picks.filter((p) => !p.sentAt);
   let folder = "not copied (see their card)";
+  let again = false;
   try {
     const [g] = await db.select().from(galleries).where(eq(galleries.id, galleryId)).limit(1);
     if (g?.clientFolderId) {
-      const target = await ensurePicksFolder(g.clientFolderId);
+      again = fresh.length === picks.length && choseAgain(g.picksSentAt, [at]);
+      const target = await picksFolderFor({ clientFolderId: g.clientFolderId, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
       if (target.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: target.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
       const photos = await peekPhotos(g);
       await copyInto(target.id, fresh.map(({ itemId }) => photos.find((p) => p.id === itemId)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: copyName(p) })));
-      folder = `OneDrive › Tiny Humans/Clients/${g.folderName ?? "…"}/Their picks`;
+      folder = `OneDrive › Tiny Humans/Clients/${g.folderName ?? "…"}/${target.name}`;
     }
   } catch (err) {
     log.error("gallery", "Picks not copied", { error: err as Error, reference: b.bookingReference });
-    await reportFailure("onedrive", `Picks not copied into Their picks: ${driveProblem(err)}`, { severity: "error", ref: b.bookingReference });
+    await reportFailure("onedrive", `Picks not copied into their picks folder: ${driveProblem(err)}`, { severity: "error", ref: b.bookingReference });
   }
   try {
     const mail = await internalPicksInEmail({
@@ -424,6 +428,7 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
       parentName: b.parentName,
       babyName: b.babyName,
       bundleName: b.packageName,
+      again,
       sentNow: fresh.length,
       sentTotal: picks.length,
       limit: limit.total,

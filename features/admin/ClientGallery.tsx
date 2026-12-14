@@ -176,7 +176,7 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
   if (g.limit.full || !bought) return null;
   const status = !chosen.length
     ? `They haven't chosen ${bought === 1 ? "it" : "them"} yet (${g.picks.length} of ${g.limit.total} chosen so far). You'll see ${bought === 1 ? "it" : "them"} here when they do.`
-    : `${chosen.length < bought ? `${chosen.length} of ${bought} chosen so far. ` : ""}${chosen.some((p) => !p.sent) ? "They haven't pressed Send yet. After they do, the site copies them into Their picks." : copied ? "✓ Sent, and copied into Their picks with the rest." : "✓ Sent."}`;
+    : `${chosen.length < bought ? `${chosen.length} of ${bought} chosen so far. ` : ""}${chosen.some((p) => !p.sent) ? "They haven't pressed Send yet. After they do, the site copies them into their picks folder." : copied ? `✓ Sent, and copied into ${g.picksFolder!.name} with the rest.` : "✓ Sent."}`;
   return (
     <div className={cn(styles.offerBox, styles.boughtBox)} role="group" aria-label="Extra photos they bought">
       <p className={styles.leadLine}><b>They bought {bought} extra {bought === 1 ? "photo" : "photos"}</b></p>
@@ -506,23 +506,24 @@ export function ClientGalleryBoxes({
           {askLine && <p className={cn(styles.leadLine, "chalk-soft")}>{askLine}</p>}
           {g.picksFolder && (
             <p className={cn(styles.hintSmall, "chalk-soft")}>
-              {missingCopies ? `${g.picksFolder.count} of ${sent.length} copied into OneDrive › Clients/${f!.name}/Their picks so far.` : `✓ Copied into OneDrive › Clients/${f!.name}/Their picks`}
+              {missingCopies ? `${g.picksFolder.count} of ${sent.length} copied into OneDrive › Clients/${f!.name}/${g.picksFolder.name} so far.` : `✓ Copied into OneDrive › Clients/${f!.name}/${g.picksFolder.name}`}
             </p>
           )}
+          {g.picksFolder?.again && <p className={cn(styles.leadLine, "chalk-soft")}>They chose again on {day(g.picksFolder.again)}. These are the new ones: you can trash the older picks folder in OneDrive.</p>}
           <p className={styles.contactActions}>
             {g.picksFolder?.webUrl && (
-              <a className={styles.smallButton} href={g.picksFolder.webUrl} target="_blank" rel="noopener noreferrer">Open Their picks</a>
+              <a className={styles.smallButton} href={g.picksFolder.webUrl} target="_blank" rel="noopener noreferrer">Open {g.picksFolder.name}</a>
             )}
             {sent.length > 0 && (missingCopies || !g.picksFolder) && (
-              <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("copy", () => api.galleryAction(lead.reference, { action: "copy" }), "Copying into Their picks. OneDrive takes a few seconds.")}>
+              <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("copy", () => api.galleryAction(lead.reference, { action: "copy" }), "Copying into their picks folder. OneDrive takes a few seconds.")}>
                 {busy === "copy" ? "Copying…" : "Copy again"}
               </button>
             )}
-            <button type="button" className={styles.smallButton} disabled={busy !== null || !sent.length} onClick={() => run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Picks unlocked. They can change them and send again.")}>
+            <button type="button" className={styles.smallButton} disabled={busy !== null || !sent.length} onClick={() => run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Picks unlocked. When they send again, the new ones go into a new folder: Their picks updated.")}>
               {busy === "unlock" ? "Unlocking…" : "Unlock picks"}
             </button>
           </p>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop. If you unlock their picks and they choose again, the new ones go into &ldquo;Their picks updated&rdquo;.</p>
         </div>
       )}
 

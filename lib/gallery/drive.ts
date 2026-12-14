@@ -14,6 +14,8 @@ export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
 export const PEEK_FOLDER = "Sneak peek";
 export const FINAL_FOLDER = "Finished pictures";
 export const PICKS_FOLDER = "Their picks";
+/** They chose again after "Unlock picks" (owner, Dec 14): the new picks get their own folder, and the owner trashes the old one. */
+export const UPDATED_PICKS_FOLDER = "Their picks updated";
 /** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
 export const VIDEO_FOLDER = "Finalized video";
 const SCOPE = "gallery.drive";
@@ -74,9 +76,22 @@ async function ensureFolder(parentId: string | "root", name: string): Promise<Ra
   return (await createFolder(parentId, name)) ?? (await childByName(parentId, name))!;
 }
 
-/** "Their picks" inside the family's folder (made the first time a family sends picks). */
-export async function ensurePicksFolder(clientFolderId: string): Promise<DriveFolder> {
-  return toFolder(await ensureFolder(clientFolderId, PICKS_FOLDER));
+/** A new folder there: "<name>", or "<name> 2", "<name> 3"… when the name is taken. */
+async function createNumbered(parentId: string, name: string): Promise<RawItem> {
+  for (let n = 1; n <= 30; n++) {
+    const made = await createFolder(parentId, numberedName(name, n));
+    if (made) return made;
+  }
+  throw new GraphError(409, "nameAlreadyExists", `Too many folders named "${name}"`);
+}
+
+/**
+ * Where a family's picks go: the folder they already have; else "Their picks" the first time, or a new "Their picks
+ * updated" when they chose `again`. The older folder is never changed or removed.
+ */
+export async function picksFolderFor(g: { clientFolderId: string; picksFolderId: string | null }, again: boolean): Promise<DriveFolder> {
+  const current = g.picksFolderId ? await getFolder(g.picksFolderId) : null;
+  return current ?? toFolder(await (again ? createNumbered(g.clientFolderId, UPDATED_PICKS_FOLDER) : ensureFolder(g.clientFolderId, PICKS_FOLDER)));
 }
 
 /** "Finalized video" inside the folder of a family who gets a video. */
@@ -114,13 +129,7 @@ export interface FamilyFolders {
 
 /** `Clients/<name>` (or "<name> 2", "<name> 3"… when taken) with `Sneak peek` and `Finished pictures` inside. */
 export async function createClientFolders(name: string): Promise<FamilyFolders> {
-  const client = await inClients(async (parent) => {
-    for (let n = 1; n <= 30; n++) {
-      const made = await createFolder(parent, numberedName(name, n));
-      if (made) return made;
-    }
-    throw new GraphError(409, "nameAlreadyExists", "Too many client folders with this name");
-  });
+  const client = await inClients((parent) => createNumbered(parent, name));
   return { client: toFolder(client), ...(await ensureSubfolders(client.id)) };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { photosLabelOf } from "@/lib/booking/terms";
 import type { Booking, BookingTerm } from "@/lib/db/schema";
-import { FALLBACK_PICKS, bundlePhotos, canChoose, extraPicks, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
+import { FALLBACK_PICKS, bundlePhotos, canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
 
 vi.mock("server-only", () => ({}));
 
@@ -72,5 +72,18 @@ describe("how many photos a family can choose (owner, Dec 3)", () => {
     expect(pendingExtras(picks, [at("05"), at("11")])).toBe(1);
     expect(pendingExtras(picks, [at("05"), at("13")])).toBe(0);
     expect(pendingExtras([{ sentAt: null }], [at("05"), null])).toBe(0);
+  });
+});
+
+describe("did they choose again after Unlock picks (owner, Dec 14)", () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 11, day, 15));
+  test("only when every sent pick is newer than the first time they sent them", () => {
+    expect(choseAgain(null, [])).toBe(false);
+    expect(choseAgain(at(4), [])).toBe(false);
+    expect(choseAgain(at(4), [at(4), at(4)])).toBe(false);
+    // extras bought and sent later: the first ones keep their date
+    expect(choseAgain(at(4), [at(4), at(4), at(9)])).toBe(false);
+    expect(choseAgain(at(4), [at(14), at(14)])).toBe(true);
+    expect(choseAgain(at(4), [at(14), at(14), at(16)])).toBe(true);
   });
 });

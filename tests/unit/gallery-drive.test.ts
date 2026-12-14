@@ -182,11 +182,29 @@ describe("sneak peek photos and Their picks", () => {
   test("copies go into Their picks inside OneDrive, by name, replacing (Copy again makes no duplicates)", async () => {
     const client = add("Baby Ana", "root");
     const photo = add("IMG_1.jpg", client, "image/jpeg");
-    const { copyInto, ensurePicksFolder } = await import("@/lib/gallery/drive");
-    const picks = await ensurePicksFolder(client);
+    const { copyInto, picksFolderFor } = await import("@/lib/gallery/drive");
+    const picks = await picksFolderFor({ clientFolderId: client, picksFolderId: null }, false);
     expect(pathOf(picks.id)).toBe("Baby Ana/Their picks");
-    expect((await ensurePicksFolder(client)).id).toBe(picks.id);
+    expect((await picksFolderFor({ clientFolderId: client, picksFolderId: null }, false)).id).toBe(picks.id);
     await copyInto(picks.id, [{ id: photo, name: "Family - IMG_1.jpg" }]);
     expect(calls.filter((c) => c.startsWith("POST") && c.includes(`/items/${photo}/copy`))).toHaveLength(1);
+  });
+
+  test("they chose again: a new folder each time, the older ones stay as they are (owner, Dec 14)", async () => {
+    const client = add("Baby Ana", "root");
+    const { picksFolderFor } = await import("@/lib/gallery/drive");
+    const first = await picksFolderFor({ clientFolderId: client, picksFolderId: null }, false);
+    add("IMG_1.jpg", first.id, "image/jpeg");
+    const second = await picksFolderFor({ clientFolderId: client, picksFolderId: null }, true);
+    expect(pathOf(second.id)).toBe("Baby Ana/Their picks updated");
+    expect((await picksFolderFor({ clientFolderId: client, picksFolderId: null }, true)).name).toBe("Their picks updated 2");
+    // extras bought later go with the new picks, even when the owner renamed that folder
+    items.get(second.id)!.name = "Editing these";
+    expect((await picksFolderFor({ clientFolderId: client, picksFolderId: second.id }, true)).id).toBe(second.id);
+    expect([...items.values()].filter((i) => i.parentId === first.id)).toHaveLength(1);
+    expect(calls.every((c) => !/^(DELETE|PATCH)/.test(c))).toBe(true);
+    // the owner trashed it: a new one, never mixed into the older picks
+    items.delete(second.id);
+    expect((await picksFolderFor({ clientFolderId: client, picksFolderId: second.id }, true)).name).toBe("Their picks updated");
   });
 });

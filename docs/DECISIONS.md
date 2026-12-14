@@ -40,11 +40,11 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
-- 2026-11-14 · Admin: 5 screens (Today/Week, Requests, Availability, Prices, Settings + theme) · Carlos
+- 2026-11-14 · Admin: 5 screens (Today/Week, Requests, Availability, Prices, Settings) · Carlos
 - 2026-11-14 · Tailwind v4 migration, tokens first, after the cuts · Carlos
-- 2026-11-14 · Texting manual until a business line, carrier registration and lawyer-OK consent · Carlos
+- 2026-11-14 · Texting manual until a business line and lawyer-OK consent · Carlos
 - 2026-11-14 · Spanish stays live; fix the /es defects · Carlos
-- 2026-11-14 · Seasonal themes: one data entry each (colors, logo, hero photo), switched by hand · Carlos
+- 2026-11-14 · Seasonal themes: one data entry each, switched by hand · Carlos
 - 2026-11-14 · Migrations run in the production build; a failure stops the deploy · brief 01
 - 2026-11-14 · Failure alerts + daily health email → ALERT_EMAIL (support@) · owner
 - 2026-10-15 · /admin: chalkboard design, no light/dark mode, no site footer (Nov 24) · owner
@@ -74,3 +74,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-13 · Tiny Life: family greeting, own reminders · owner
 - 2026-12-13 · Sneak peek shows RAW; finished = JPG · owner
 - 2026-12-14 · /book: candid box, no pop-up · owner
+- 2026-12-14 · Chose again: "Their picks updated" · owner

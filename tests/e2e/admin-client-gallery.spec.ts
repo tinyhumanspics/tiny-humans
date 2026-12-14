@@ -150,13 +150,13 @@ test("switch on: the number they can choose, then Email the sneak peek replaces 
 test("their picks: thumbnails, copied into Their picks, Copy again and Unlock picks", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
-  const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false }, picksFolder: { webUrl: "https://onedrive.example/picks", count: 2 } });
+  const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false }, picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null } });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await page.route("**/api/admin/client-gallery", (route) => {
     const body = route.request().postDataJSON() as { action: string };
     sent.push(body.action);
-    const g = body.action === "copy" ? { ...editing, picksFolder: { webUrl: "https://onedrive.example/picks", count: 3 } } : gallery({ stage: "peek", picks: picks.map((p) => ({ ...p, sent: false })), limit: editing.limit, picksFolder: { webUrl: "https://onedrive.example/picks", count: 3 } });
+    const g = body.action === "copy" ? { ...editing, picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 3, again: null } } : gallery({ stage: "peek", picks: picks.map((p) => ({ ...p, sent: false })), limit: editing.limit, picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 3, again: null } });
     return route.fulfill({ json: { view: made(true, 36, g), lead } });
   });
   await openCard(page, made(true, 36, editing));
@@ -167,9 +167,15 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   await page.getByRole("button", { name: "Copy again" }).click();
   await expect(page.getByText("✓ Copied into OneDrive › Clients/Baby Mateo/Their picks")).toBeVisible();
   await page.getByRole("button", { name: "Unlock picks" }).click();
-  await expect(page.getByRole("status")).toHaveText("Picks unlocked. They can change them and send again.");
+  await expect(page.getByRole("status")).toHaveText("Picks unlocked. When they send again, the new ones go into a new folder: Their picks updated.");
   await expect(page.getByRole("button", { name: "Unlock picks" })).toBeDisabled();
   expect(sent).toEqual(["copy", "unlock"]);
+
+  // they chose again (owner, Dec 14): the card names the new folder and says the older one can go
+  await openCard(page, made(true, 36, { ...editing, picksFolder: { name: "Their picks updated", webUrl: "https://onedrive.example/updated", count: 3, again: "2026-12-14T15:00:00.000Z" } }));
+  await expect(page.getByText("✓ Copied into OneDrive › Clients/Baby Mateo/Their picks updated")).toBeVisible();
+  await expect(page.getByText("They chose again on Dec 14, 2026. These are the new ones: you can trash the older picks folder in OneDrive.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Their picks updated" })).toHaveAttribute("href", "https://onedrive.example/updated");
 });
 
 test("extra photos they bought: how many, which ones, and whether they're sent (owner, Dec 13)", async ({ page }, testInfo) => {
@@ -177,7 +183,7 @@ test("extra photos they bought: how many, which ones, and whether they're sent (
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   const limit = { owner: null, bundle: 20, extras: 5, total: 25, full: false };
   const picks = (n: number, sent: number) => Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: `IMG_${i + 1}.jpg`, sent: i < sent, extra: i >= 20 }));
-  const at = (n: number, sent: number, copied: number) => made(true, 36, gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", limit, picks: picks(n, sent), picksFolder: { webUrl: "https://onedrive.example/picks", count: copied } }));
+  const at = (n: number, sent: number, copied: number) => made(true, 36, gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", limit, picks: picks(n, sent), picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: copied, again: null } }));
   const box = page.getByRole("group", { name: "Extra photos they bought" });
 
   await openCard(page, at(20, 20, 20));
