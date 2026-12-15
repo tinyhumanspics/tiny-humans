@@ -11,7 +11,12 @@
 .day { margin-top: 14px; }
 .dayTitle { margin: 0 0 6px; font-family: var(--font-chalk); font-weight: 400; font-size: 1.3rem; color: var(--sun-yellow); }
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 640px; }
-.session { display: grid; gap: 2px; padding: 10px 14px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 24%, transparent); border-radius: 12px; }
+.session { position: relative; display: grid; gap: 2px; padding: 10px 14px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 24%, transparent); border-radius: 12px; }
+/* the family's name opens their lead, and so does a tap anywhere on the card; the buttons sit above (owner, Dec 15) */
+.sessionLink { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.sessionCover { position: absolute; inset: 0; z-index: 1; border-radius: 10px; }
+.session:has(.sessionCover:hover) { border-color: color-mix(in srgb, var(--chalk-white) 55%, transparent); }
+.sessionActions { position: relative; z-index: 2; }
 .sessionTime { font-family: var(--font-chalk); font-size: 1.35rem; color: var(--chalk-white); }
 .sessionWho { font-size: 1.08rem; color: var(--chalk-white); }
 .sessionWhere { font-size: 0.98rem; color: var(--chalk-muted); overflow-wrap: anywhere; }

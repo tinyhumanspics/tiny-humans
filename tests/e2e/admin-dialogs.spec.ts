@@ -134,6 +134,9 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   await expect(comingUp.getByRole("link", { name: "Open Maria's shoot day sheet" })).toHaveAttribute("href", "/admin/shoots/2026-11-25#s-b-TH-1");
   await expect(comingUp.getByRole("link", { name: "Maria's signed waiver" })).toHaveText("✓ Signed waiver");
   await expect(comingUp.getByRole("link", { name: "Ana's waiver signature" })).toHaveAttribute("href", "/admin/waiver/TH-2");
+  // the card opens the family's details in Leads (owner, Dec 15)
+  await expect(comingUp.getByRole("link", { name: "Maria Lopez: details in Leads" })).toHaveAttribute("href", "/admin/leads?lead=TH-1&tab=confirmed");
+  await expect(comingUp.getByRole("link", { name: "Ana Diaz: details in Leads" })).toHaveAttribute("href", "/admin/leads?lead=TH-2&tab=confirmed");
 
   // this month first: money, bookings and leads
   const numbers = page.getByRole("region", { name: "November 2026" });
@@ -225,4 +228,8 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   expect(asked.at(-1)).toBe("from=2025-01-01&to=2025-12-31");
   await before.getByRole("button", { name: "Year 2026" }).click();
   await expect(page.getByRole("region", { name: "2026", exact: true }).getByRole("heading", { name: "This year so far" })).toBeVisible();
+
+  // a tap anywhere on a Coming up card (not its buttons) goes to that family in Leads (owner, Dec 15)
+  await page.getByRole("region", { name: "Coming up" }).getByRole("listitem").filter({ hasText: "Ana Diaz" }).click({ position: { x: 200, y: 16 } });
+  await expect(page).toHaveURL(/\/admin\/leads/);
 });

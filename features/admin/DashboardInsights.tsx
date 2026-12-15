@@ -23,6 +23,9 @@ const shortDollars = (cents: number) => (cents >= 100_000 ? `$${(cents / 100_000
 
 /* ---------------- sessions coming up (today + 6 days) ---------------- */
 
+/** The family's folder in Leads: Confirmed lists the coming sessions first, rescheduled ones too. */
+const leadHref = (reference: string) => `/admin/leads?lead=${encodeURIComponent(reference)}&tab=confirmed`;
+
 export function ComingUp({ data }: { data: Dashboard }) {
   const days = new Map<string, DashboardSession[]>();
   for (const s of data.upcoming) days.set(s.date, [...(days.get(s.date) ?? []), s]);
@@ -30,7 +33,7 @@ export function ComingUp({ data }: { data: Dashboard }) {
   return (
     <section className={styles.block} aria-labelledby="dash-upcoming">
       <h2 id="dash-upcoming" className={cn(admin.h3, "chalk")}>Coming up</h2>
-      <p className={cn(admin.hintSmall, "chalk-soft")}>Confirmed sessions today and the next 6 days (Miami time).</p>
+      <p className={cn(admin.hintSmall, "chalk-soft")}>Confirmed sessions today and the next 6 days (Miami time). Tap a family for their details in Leads.</p>
       {days.size === 0 ? (
         <p className={cn(styles.empty, "chalk-soft")}>No confirmed sessions in the next 7 days.</p>
       ) : (
@@ -40,11 +43,16 @@ export function ComingUp({ data }: { data: Dashboard }) {
             <ul className={styles.sessions}>
               {sessions.map((s) => (
                 <li key={s.reference} className={styles.session}>
+                  {/* a tap anywhere on the card but its buttons opens the family's lead (owner, Dec 15); the name is the link for keyboards */}
+                  <Link href={leadHref(s.reference)} className={styles.sessionCover} aria-hidden="true" tabIndex={-1} />
                   <span className={cn(styles.sessionTime, "chalk")}>
                     {formatTimeLabel(s.start)} – {formatTimeLabel(s.end)}
                   </span>
                   <span className={cn(styles.sessionWho, "chalk-soft")}>
-                    {s.parentName} · {s.bundleName}
+                    <Link href={leadHref(s.reference)} className={styles.sessionLink} aria-label={`${s.parentName}: details in Leads`}>
+                      {s.parentName}
+                    </Link>{" "}
+                    · {s.bundleName}
                     {s.status === "rescheduled" && <span className={styles.tag}>Rescheduled</span>}
                   </span>
                   <span className={cn(styles.sessionWhere, "chalk-soft")}>{s.location}</span>
@@ -67,7 +75,7 @@ export function ComingUp({ data }: { data: Dashboard }) {
 function SessionActions({ s }: { s: DashboardSession }) {
   const first = s.parentName.split(" ")[0];
   return (
-    <p className={admin.contactActions}>
+    <p className={cn(admin.contactActions, styles.sessionActions)}>
       <a className={admin.smallButton} href={telHref(s.phone)} aria-label={`Call ${s.parentName}`}>Call</a>
       <a className={admin.smallButton} href={smsHref(s.phone, "")} aria-label={`Text ${s.parentName}`}>Text</a>
       <a className={admin.smallButton} href={`mailto:${s.email}`} aria-label={`Email ${s.parentName}`}>Email</a>
