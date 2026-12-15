@@ -1,8 +1,8 @@
 import { addDaysKey } from "@/lib/booking/timezone";
 
 /**
- * The dashboard's dates (owner, Nov 25): this month when /admin opens, the month before or after with the arrows, or
- * any from–to range. Studio dates (YYYY-MM-DD, Miami), both days included. Shared by the server and the page.
+ * The dashboard's dates (owner, Nov 25): this month when /admin opens, the month before or after with the arrows, a
+ * whole year (owner, Dec 15: "see 2026 and how much we've done"), or any from–to range. Studio dates (YYYY-MM-DD, Miami), both days included. Shared by the server and the page.
  */
 export interface DashboardPeriod {
   from: string;
@@ -34,6 +34,14 @@ export function shiftMonth(dateKey: string, n: number): DashboardPeriod {
   const [y, m] = dateKey.split("-").map(Number);
   return monthOf(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10));
 }
+
+/** The calendar year that contains a studio date, or the one `n` years after (before, when negative). */
+export function yearOf(dateKey: string, n = 0): DashboardPeriod {
+  const y = Number(dateKey.slice(0, 4)) + n;
+  return { from: `${y}-01-01`, to: `${y}-12-31` };
+}
+
+export const isWholeYear = (p: DashboardPeriod) => p.from.endsWith("-01-01") && p.to === `${p.from.slice(0, 4)}-12-31`;
 
 export const isWholeMonth = (p: DashboardPeriod) => {
   const m = monthOf(p.from);
@@ -75,8 +83,9 @@ export function bucketStarts(p: DashboardPeriod, unit: BucketUnit): string[] {
 
 const fmt = (key: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts }).format(new Date(`${key}T12:00:00Z`));
 
-/** "November 2026"; "Nov 3 – 20, 2026"; "Dec 15, 2026 – Jan 10, 2027". */
+/** "2026"; "November 2026"; "Nov 3 – 20, 2026"; "Dec 15, 2026 – Jan 10, 2027". */
 export function periodLabel(p: DashboardPeriod): string {
+  if (isWholeYear(p)) return p.from.slice(0, 4);
   if (isWholeMonth(p)) return fmt(p.from, { month: "long", year: "numeric" });
   if (p.from === p.to) return fmt(p.from, { month: "short", day: "numeric", year: "numeric" });
   if (p.from.slice(0, 4) !== p.to.slice(0, 4)) return `${fmt(p.from, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(p.to, { month: "short", day: "numeric", year: "numeric" })}`;

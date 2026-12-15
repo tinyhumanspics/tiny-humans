@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketLabel, bucketStarts, monthOf, parsePeriod, periodLabel, shiftMonth, unitFor, weekStartKey } from "@/lib/admin/dashboard-period";
+import { bucketLabel, bucketStarts, isWholeYear, monthOf, parsePeriod, periodLabel, shiftMonth, unitFor, weekStartKey, yearOf } from "@/lib/admin/dashboard-period";
 import { problemRows, summarizePeriod, type DashboardBookingRow, type DashboardPaymentRow, type DashboardRequestRow, type DashboardShootRow } from "@/lib/admin/dashboard-summary";
 
 const tz = "America/New_York";
@@ -52,6 +52,14 @@ describe("dashboard dates (owner, Nov 25: this month by default, other months or
 
   it("names the dates the way the owner reads them", () => {
     expect(periodLabel({ from: "2026-11-01", to: "2026-11-30" })).toBe("November 2026");
+    // a whole year (owner, Dec 15): its own button and arrows, months on the chart
+    expect(yearOf("2026-11-25")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(yearOf("2026-11-25", -1)).toEqual({ from: "2025-01-01", to: "2025-12-31" });
+    expect(isWholeYear(yearOf("2028-02-29"))).toBe(true);
+    expect(isWholeYear({ from: "2026-01-01", to: "2026-12-30" })).toBe(false);
+    expect(periodLabel(yearOf("2026-06-01"))).toBe("2026");
+    expect(parsePeriod("2026-01-01", "2026-12-31", "2026-11-25")).toEqual({ period: yearOf("2026-11-25") });
+    expect(unitFor(yearOf("2026-11-25"))).toBe("month");
     expect(periodLabel({ from: "2026-11-03", to: "2026-11-20" })).toBe("Nov 3 – 20, 2026");
     expect(periodLabel({ from: "2026-10-03", to: "2026-11-20" })).toBe("Oct 3 – Nov 20, 2026");
     expect(periodLabel({ from: "2026-12-15", to: "2027-01-10" })).toBe("Dec 15, 2026 – Jan 10, 2027");

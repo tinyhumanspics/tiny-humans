@@ -3,7 +3,7 @@
 import { RELEASE_WORD } from "@/lib/waiver/text";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { bucketKey, bucketLabel, daysBetween, isWholeMonth, MAX_PERIOD_DAYS, monthOf, periodLabel, shiftMonth, type DashboardPeriod } from "@/lib/admin/dashboard-period";
+import { bucketKey, bucketLabel, daysBetween, isWholeMonth, isWholeYear, MAX_PERIOD_DAYS, monthOf, periodLabel, shiftMonth, yearOf, type DashboardPeriod } from "@/lib/admin/dashboard-period";
 import type { Dashboard, DashboardBucket, DashboardEmailProblem, DashboardLeadMonth, DashboardSession, DashboardShare } from "@/lib/admin/dashboard-types";
 import { addDaysKey } from "@/lib/booking/timezone";
 import { formatLongDate, formatTimeLabel } from "@/lib/booking/dates";
@@ -93,19 +93,26 @@ export const shortDate = (key: string, opts: Intl.DateTimeFormatOptions) => new 
 const monthName = (key: string, today: string) => shortDate(key, key.slice(0, 4) === today.slice(0, 4) ? { month: "long" } : { month: "long", year: "numeric" });
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** How the tiles name the period: "this month", "in October", "in these dates". */
+/** How the tiles name the period: "this month", "this year", "in October", "in 2025", "in these dates". */
 export function periodWords(data: Dashboard) {
   const thisMonth = monthOf(data.today);
+  const thisYear = yearOf(data.today);
   const isThisMonth = data.period.from === thisMonth.from && data.period.to === thisMonth.to;
+  const isThisYear = data.period.from === thisYear.from && data.period.to === thisYear.to;
   const whole = isWholeMonth(data.period);
-  const name = isThisMonth ? "this month" : whole ? monthName(data.period.from, data.today) : "these dates";
+  const year = isWholeYear(data.period);
+  const name = isThisMonth ? "this month" : isThisYear ? "this year" : whole ? monthName(data.period.from, data.today) : year ? data.period.from.slice(0, 4) : "these dates";
+  const now = isThisMonth || isThisYear;
   return {
     isThisMonth,
+    isThisYear,
     whole,
-    /** "this month", "December", "these dates" */
+    /** a whole calendar year (owner, Dec 15) */
+    year,
+    /** "this month", "this year", "December", "2025", "these dates" */
     name,
-    when: isThisMonth ? "this month" : `in ${name}`,
-    during: isThisMonth ? "This month so far" : `During ${name}`,
+    when: now ? name : `in ${name}`,
+    during: isThisMonth ? "This month so far" : isThisYear ? "This year so far" : `During ${name}`,
   };
 }
 
@@ -118,9 +125,11 @@ export function PeriodNumbers({ data, busy, error, onPick, children }: { data: D
   const [from, setFrom] = useState(data.period.from);
   const [to, setTo] = useState(data.period.to);
   const [formError, setFormError] = useState<string | null>(null);
-  const { isThisMonth, whole, name, when, during } = periodWords(data);
+  const { isThisMonth, isThisYear, whole, year, name, when, during } = periodWords(data);
   const prev = shiftMonth(data.period.from, -1);
   const next = shiftMonth(data.period.from, 1);
+  const lastYear = yearOf(data.period.from, -1);
+  const nextYear = yearOf(data.period.from, 1);
   const t = data.totals;
   const show = (e: FormEvent) => {
     e.preventDefault();
@@ -163,9 +172,24 @@ export function PeriodNumbers({ data, busy, error, onPick, children }: { data: D
             </button>
           </>
         )}
+        {year && (
+          <>
+            <button type="button" className={admin.smallButton} onClick={() => onPick(lastYear)} aria-label={`Previous year: ${periodLabel(lastYear)}`}>
+              ‹ {periodLabel(lastYear)}
+            </button>
+            <button type="button" className={admin.smallButton} onClick={() => onPick(nextYear)} aria-label={`Next year: ${periodLabel(nextYear)}`}>
+              {periodLabel(nextYear)} ›
+            </button>
+          </>
+        )}
         {!isThisMonth && (
           <button type="button" className={admin.smallButton} onClick={() => onPick(null)}>
             This month
+          </button>
+        )}
+        {!isThisYear && (
+          <button type="button" className={admin.smallButton} onClick={() => onPick(yearOf(data.today))}>
+            Year {data.today.slice(0, 4)}
           </button>
         )}
         <button type="button" className={cn(admin.smallButton, picking && admin.smallButtonOn)} aria-expanded={picking} aria-controls="dash-dates" onClick={openPicker}>
@@ -189,8 +213,8 @@ export function PeriodNumbers({ data, busy, error, onPick, children }: { data: D
       <p className={cn(admin.hintSmall, "chalk-soft")} aria-live="polite">
         {busy
           ? "Loading…"
-          : isThisMonth
-            ? `Month so far, through today (${shortDate(data.today, { month: "short", day: "numeric" })}). Miami time.`
+          : isThisMonth || isThisYear
+            ? `${isThisMonth ? "Month" : "Year"} so far, through today (${shortDate(data.today, { month: "short", day: "numeric" })}). Miami time.`
             : data.period.from > data.today
               ? "Still to come: the shoots already on your calendar. Paid, booked and leads fill in as the days come."
               : "Miami time."}

@@ -110,6 +110,7 @@ test("the dashboard opens on this month, steps to other months and picks dates",
     if (!q.has("from")) return route.fulfill({ json: november });
     if (q.get("from") === "2026-10-01") return route.fulfill({ json: october });
     if (q.get("from") === "2026-12-01") return route.fulfill({ json: december });
+    if (q.get("to")?.endsWith("-12-31") && q.get("from")?.endsWith("-01-01")) return route.fulfill({ json: month(q.get("from")!, 365, { paidCents: 1234500, bookings: 31, leads: 58 }) });
     return route.fulfill({ json: month(q.get("from")!, 45, { paidCents: 59400, bookings: 5, leads: 12 }) });
   });
   // the slots (owner, Dec 12) load on their own: November's first try meets a calendar that doesn't answer
@@ -209,4 +210,19 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   expect(asked.at(-1)).toBe("from=2026-12-01&to=2026-12-31");
   await page.getByRole("region", { name: "By day" }).getByRole("button", { name: "Shoots" }).click();
   await expect(page.getByRole("region", { name: "By day" }).getByText("Shoots on your calendar each day.")).toBeVisible();
+
+  // a whole year (owner, Dec 15: "see 2026 and how much we've done"), then the year before, and back
+  await decemberNumbers.getByRole("button", { name: "Year 2026" }).click();
+  const year = page.getByRole("region", { name: "2026", exact: true });
+  await expect(year.getByRole("heading", { name: "This year so far" })).toBeVisible();
+  await expect(year.getByText("Year so far, through today (Nov 25). Miami time.")).toBeVisible();
+  await expect(year.getByText("$12,345", { exact: true })).toBeVisible();
+  await expect(year.getByRole("button", { name: "Year 2026" })).toHaveCount(0);
+  expect(asked.at(-1)).toBe("from=2026-01-01&to=2026-12-31");
+  await year.getByRole("button", { name: "Previous year: 2025" }).click();
+  const before = page.getByRole("region", { name: "2025", exact: true });
+  await expect(before.getByRole("heading", { name: "During 2025" })).toBeVisible();
+  expect(asked.at(-1)).toBe("from=2025-01-01&to=2025-12-31");
+  await before.getByRole("button", { name: "Year 2026" }).click();
+  await expect(page.getByRole("region", { name: "2026", exact: true }).getByRole("heading", { name: "This year so far" })).toBeVisible();
 });
