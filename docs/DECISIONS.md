@@ -22,7 +22,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 ## Tracking
 - 2026-11-14 · Meta's checkout-start event retired: nothing fires when /book opens · Carlos
 - 2026-11-14 · Lead fires when a request is saved (browser + CAPI, one event_id, once per 30 d) · Carlos
-- 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA); bookings link to it · Carlos
+- 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA) · Carlos
 - 2026-11-14 · Schedule = booking: pay-link deposit paid or owner marks booked; reuses request match data · Carlos
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
 
@@ -76,4 +76,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-14 · /book: candid box, no popup · owner
 - 2026-12-14 · Chose again: "Their picks updated" · owner
 - 2026-12-15 · Cozy Wrap + 1 prop per look (nest, swing, bed) · owner
-- 2026-12-15 · Extra look $75 + 3 photos; owner adds photos per family · owner
+- 2026-12-15 · Extra look $75 + 3 photos; owner adds photos; twins $125 · owner

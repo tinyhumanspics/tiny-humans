@@ -169,7 +169,7 @@ test("the menu's /book: the bundles side by side with the middle one checked and
   // under the rows: the picked bundle's looks (owner, Nov 24); from 640 px every card also lists its features
   await expect(page.locator("main fieldset [aria-live]")).toContainText("Little Moments · 1 look");
   await expect(page.locator("main fieldset [aria-live]")).toContainText("Cozy Wrap: our signature pose, baby swaddled and sleeping on your choice of backdrop.");
-  await page.getByText("Twins? +$75 per extra baby").click();
+  await page.getByText("Twins? +$125 per extra baby").click();
   await pickTime(page, 1);
   await details(page);
   await expect(page.getByText(/· Little Moments · \$/)).toBeVisible();
