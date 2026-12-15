@@ -13,6 +13,8 @@ import type { LeadExtrasOrder } from "@/lib/photo-extras/types";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { accessFor } from "@/lib/booking/access";
 import { backdropsFor } from "@/lib/booking/backdrops";
+import { setupsOf } from "@/config/backdrops";
+import { propsAllowed } from "@/config/props";
 import { amountDueCents, nextCharge } from "@/lib/booking/after-session";
 import { depositPaidCents, depositsFor, heldForDeposit } from "@/lib/deposit/server";
 import { depositPageUrl } from "@/lib/deposit/flow";
@@ -273,7 +275,8 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     address: r.locationAddress,
     access: x.access.find((a) => a.bookingId === r.id)?.notes ?? null,
     travel: { feeCents: r.travelFeeCents, miles: r.travelMiles },
-    backdrops: ((b) => (b ? { picks: b.picks, source: b.source, at: b.updatedAt.toISOString() } : null))(x.backdrops.find((b) => b.bookingId === r.id)),
+    backdrops: ((b) => (b ? { picks: b.picks, props: b.props, source: b.source, at: b.updatedAt.toISOString() } : null))(x.backdrops.find((b) => b.bookingId === r.id)),
+    propsAllowed: propsAllowed(setupsOf(r.packageInclusions ?? [])),
     notes: r.notes,
     inspirationPhotoId: r.inspirationPhotoId,
     calendarLinked: Boolean(r.outlookEventId) && r.status !== "cancelled",

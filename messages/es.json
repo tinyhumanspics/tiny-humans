@@ -341,8 +341,8 @@
       "zip": "Código postal",
       "zipHint": "Para calcular el traslado. Gratis a menos de {miles} millas de Miami Beach.",
       "zipHintPlain": "Para calcular el traslado.",
-      "props": "Ideas para los accesorios (opcional)",
-      "propsHint": "¿Una canastita, una camita, colores que te encantan? Cuéntanos o pega un enlace de Pinterest.",
+      "props": "Colores o ideas (opcional)",
+      "propsHint": "Colores que te encantan o un enlace de Pinterest. Después de reservar, eliges un accesorio por estilo: canastita, columpio o camita.",
       "consent": "Envíenme mensajes sobre esta solicitud. Pueden aplicar tarifas. Responde STOP para dejar de recibirlos.",
       "due": "Fecha esperada: {date}",
       "send": "Solicitar este horario",
@@ -484,6 +484,22 @@
           "white": "Blanco",
           "beige": "Beige",
           "wooden": "Madera"
+        }
+      },
+      "props": {
+        "title": "Tu segundo estilo",
+        "titleMany": "Tus estilos 2 y 3",
+        "pickOne": "Arropadito, nuestra pose estrella, siempre es tu primer estilo. Para tu segundo estilo, elige un accesorio.",
+        "pickMany": "Arropadito, nuestra pose estrella, siempre es tu primer estilo. Para los estilos 2 y 3, elige dos accesorios, uno por estilo.",
+        "names": {
+          "nest": "Nidito",
+          "swing": "Columpio Mágico",
+          "bed": "Dulces Sueños"
+        },
+        "what": {
+          "nest": "canastita",
+          "swing": "columpio",
+          "bed": "camita"
         }
       },
       "consents": {
@@ -635,6 +651,7 @@
       "missingHome": "Agrega tu dirección y ciudad para que podamos llegar.",
       "stepBackdrop": "2. Tu fondo",
       "stepBackdrops": "2. Tus fondos",
+      "stepLooks": "2. Tus estilos y fondos",
       "saveBackdrops": "Guardar y seguir",
       "savingBackdrops": "Guardando…",
       "skipBackdrops": "Aún no sé, lo elijo después",

@@ -428,6 +428,20 @@
       "when": 1797214395965,
       "tag": "0060_gallery_portfolio_ask",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797361613285,
+      "tag": "0061_backdrop_props",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797361613742,
+      "tag": "0062_bundle_looks_props",
+      "breakpoints": true
     }
   ]
 }

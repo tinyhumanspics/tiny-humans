@@ -20,8 +20,8 @@ import { confirmText, requestWhenText } from "./texts";
 import { scheduleOwnerBooked } from "@/lib/tracking/schedule";
 import { formatUsMobile, type RequestConfirmed } from "./types";
 
-/** How a family's prop ideas start the booking's notes (read by the owners, so always English). */
-const PROP_IDEAS_LABEL = "Prop ideas";
+/** How a family's colors or ideas start the booking's notes (read by the owners, so always English). */
+const PROP_IDEAS_LABEL = "Colors or ideas";
 
 /**
  * The owner's buttons on a request (/admin → Requests, brief 02). "Confirm & send pay link" books it through the

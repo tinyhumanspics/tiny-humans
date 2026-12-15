@@ -120,7 +120,7 @@ test("Tiny Life at Home: picked from its card link, our cameras instead of backd
   // no backdrops: no prop-ideas box on the details screen; the first free time (another test may hold one that day)
   await pickTime(page, 3);
   await details(page, { firstName: "Lia", mobile: "305-555-0177", email: "lia.request@example.com", zip: "33139" });
-  await expect(page.getByLabel(/Prop ideas/)).toHaveCount(0);
+  await expect(page.getByLabel(/Colors or ideas/)).toHaveCount(0);
   await send(page);
   await expect(page.getByText("We come to your home with our cameras: no backdrops, no posing.")).toBeVisible();
   await expect(page.getByText("We come to your home with lights, backdrops and wraps.")).toHaveCount(0);
@@ -168,7 +168,7 @@ test("the menu's /book: the bundles side by side with the middle one checked and
   await page.getByRole("radio", { name: /Little Moments/ }).check();
   // under the rows: the picked bundle's looks (owner, Nov 24); from 640 px every card also lists its features
   await expect(page.locator("main fieldset [aria-live]")).toContainText("Little Moments · 1 look");
-  await expect(page.locator("main fieldset [aria-live]")).toContainText("Cozy Wrap: baby swaddled and sleeping on your choice of backdrop.");
+  await expect(page.locator("main fieldset [aria-live]")).toContainText("Cozy Wrap: our signature pose, baby swaddled and sleeping on your choice of backdrop.");
   await page.getByText("Twins? +$75 per extra baby").click();
   await pickTime(page, 1);
   await details(page);

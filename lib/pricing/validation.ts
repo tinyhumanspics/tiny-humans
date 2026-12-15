@@ -3,9 +3,11 @@ import { isDateKey } from "@/lib/validation/date-key";
 
 const money = z.number().finite().min(0).max(100000);
 const dateKey = z.string().refine(isDateKey, "Choose a real calendar date.");
+/** A bundle's looks, one per line (300: Our Family Story lists its props, owner Dec 15). */
+const DESCRIPTION_MAX = 300;
 const translatedBundleSchema = z.object({
   name: z.string().trim().max(60),
-  description: z.string().trim().max(200).optional().nullable(),
+  description: z.string().trim().max(DESCRIPTION_MAX).optional().nullable(),
   badge: z.string().trim().max(24).optional().nullable(),
   offerLabel: z.string().trim().max(30).optional().nullable(),
   features: z.array(z.string().trim().max(80)).max(12),
@@ -16,7 +18,7 @@ export const bundleInputSchema = z
     id: z.string().trim().max(64).optional(),
     name: z.string().trim().min(2, "Add a bundle name.").max(60),
     price: money,
-    description: z.string().trim().max(200).optional().nullable(),
+    description: z.string().trim().max(DESCRIPTION_MAX).optional().nullable(),
     durationMinutes: z.number().int().min(15, "Sessions must be at least 15 minutes.").max(480),
     photos: z.string().trim().max(20).optional().nullable(),
     badge: z.string().trim().max(24).optional().nullable(),

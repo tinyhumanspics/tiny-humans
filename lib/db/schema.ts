@@ -334,6 +334,8 @@ export const bookingBackdrops = pgTable(
   {
     bookingId: uuid("booking_id").primaryKey().references(() => bookings.id, { onDelete: "cascade" }),
     picks: jsonb("picks").$type<string[]>().notNull(),
+    /** The prop for each look after Cozy Wrap (config/props.ts; owner, Dec 15): one for Our Little Story, two for Our Family Story. */
+    props: jsonb("props").$type<string[]>().notNull().default([]),
     /** "booking" (picked while booking) | "family" (changed later on the backdrop page) */
     source: text("source").notNull().default("booking"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

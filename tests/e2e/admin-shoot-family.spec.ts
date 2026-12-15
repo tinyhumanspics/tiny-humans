@@ -24,7 +24,7 @@ const RIVERAS: ShootDetail = {
     backdropsAllowed: 3, people: "Baby + parents + siblings", siblings: true,
     babies: [{ name: "David", age: "Newborn (0–2 weeks)", gender: "boy" }, { name: "Mia", age: "Newborn (0–2 weeks)", gender: "girl" }],
     family: [{ role: "mom", name: "Ana" }, { role: "dad" }, { role: "brother", name: "Leo" }],
-    backdrops: [], addons: [{ name: "Extra baby", quantity: 1, extraMinutes: 30 }], pick: null, notes: null,
+    backdrops: [], props: [], addons: [{ name: "Extra baby", quantity: 1, extraMinutes: 30 }], pick: null, notes: null,
     address: "200 Alhambra Cir, Coral Gables, FL 33134", city: "Coral Gables", mapUrl: "https://maps.apple.com/?daddr=200%20Alhambra", deposit: null,
   },
   inspoTitle: "Inspo for David and Mia", whoLine: "David, newborn (0–2 weeks) and Mia, newborn (0–2 weeks), with Mom (Ana), Dad, Brother (Leo)",

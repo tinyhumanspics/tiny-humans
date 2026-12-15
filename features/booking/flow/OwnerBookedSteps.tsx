@@ -6,19 +6,22 @@ import { babyAgeOptions } from "@/config/booking";
 import { formatMoney } from "@/lib/pricing/engine";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import BackdropPicker from "@/features/booking/backdrops/BackdropPicker";
+import PropPicker from "@/features/booking/backdrops/PropPicker";
+import { propNames } from "@/lib/booking/backdrop-names";
 import { JOINING_GROUPS, type JoiningGroup, type LinkBaby, type LinkDetails, type LinkHome } from "@/lib/deposit/types";
 import { fill } from "@/lib/email/messages";
 import { cn } from "@/lib/cn";
 import type en from "@/messages/en.json";
 import styles from "./Booking.module.css";
 import { offeredOnly } from "@/config/backdrops";
+import { offeredProps } from "@/config/props";
 
 /**
  * A family's link once the deposit is paid (decision #22: the $50 first, these right after, on the same page), for a
  * session the owner confirmed for them (/admin → Requests): 1) their home address (owner Nov 16: no texting it; the ZIP
  * is the request's), each baby's age (required, owner Nov 20: it tells us which outfits to bring) and, optional, the
  * name and boy or girl (owner Nov 19), 2) their backdrops (as many as the bundle's setups, or "not sure yet"; none for
- * a bundle without backdrops).
+ * a bundle without backdrops), with the prop for each look after Cozy Wrap (owner, Dec 15: one per look).
  */
 export default function OwnerBookedSteps({ link, reference, signature, messages, headingRef }: { link: LinkDetails; reference: string; signature: string; messages: typeof en.bookingFlow; headingRef: RefObject<HTMLHeadingElement | null> }) {
   const t = messages.depositReturn;
@@ -26,8 +29,12 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
   const allowed = link.backdrops.allowed;
   const savedAtStart = link.backdrops.picks;
   const [picks, setPicks] = useState<string[]>(() => offeredOnly(savedAtStart));
-  // null = still choosing; [] = "not sure yet"; else what was saved
-  const [saved, setSaved] = useState<string[] | null>(savedAtStart.length ? savedAtStart : null);
+  // the props for the looks after Cozy Wrap: one per look (0 = a bundle with one look)
+  const propsMax = link.backdrops.propsAllowed;
+  const pr = messages.details.props;
+  const [props, setProps] = useState<string[]>(() => offeredProps(link.backdrops.props));
+  // null = still choosing; nothing picked = "not sure yet"; else what was saved
+  const [saved, setSaved] = useState<{ picks: string[]; props: string[] } | null>(savedAtStart.length || link.backdrops.props.length ? { picks: savedAtStart, props: link.backdrops.props } : null);
   // the home: saved when it has a street (a request books with the ZIP only)
   const [home, setHome] = useState({ street: link.home.street, city: link.home.city, accessNotes: link.home.accessNotes });
   // saved once it has a street and every baby's age (an address saved before the age was asked opens again)
@@ -57,7 +64,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
 
   const post = async (path: string, body: Record<string, unknown>) => {
     const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ b: reference, k: signature, ...body }) });
-    const data = (await res.json().catch(() => null)) as { error?: string; picks?: string[]; home?: LinkHome; babies?: LinkBaby[] } | null;
+    const data = (await res.json().catch(() => null)) as { error?: string; picks?: string[]; props?: string[]; home?: LinkHome; babies?: LinkBaby[] } | null;
     if (!res.ok || !data) throw new Error(data?.error || t.error);
     return data;
   };
@@ -102,11 +109,12 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (!picks.length) return;
+    if (!picks.length && !props.length) return;
     setBusy("save");
     setError(null);
     try {
-      setSaved((await post("/api/booking/deposit/backdrops", { picks })).picks ?? picks);
+      const data = await post("/api/booking/deposit/backdrops", { picks, ...(propsMax ? { props } : {}) });
+      setSaved({ picks: data.picks ?? picks, props: data.props ?? props });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -212,22 +220,29 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
 
       {allowed > 0 && (
       <div className={styles.ownerStep}>
-        <h3 className={cn(styles.ownerStepTitle, "chalk")}>{allowed > 1 ? t.stepBackdrops : t.stepBackdrop}</h3>
+        <h3 className={cn(styles.ownerStepTitle, "chalk")}>{propsMax ? t.stepLooks : allowed > 1 ? t.stepBackdrops : t.stepBackdrop}</h3>
         {saved === null ? (
           <form className={styles.ownerForm} noValidate onSubmit={save}>
+            {propsMax > 0 && (
+              <>
+                <p className={cn(styles.ownerStepNote, "chalk-soft")}>{propsMax > 1 ? pr.pickMany : pr.pickOne}</p>
+                <PropPicker max={propsMax} value={props} onChange={setProps} label={propsMax > 1 ? pr.titleMany : pr.title} names={pr.names} what={pr.what} />
+                <p className={cn(styles.label, "chalk-soft")}>{allowed > 1 ? messages.details.backdrops.titleMany : messages.details.backdrops.title}</p>
+              </>
+            )}
             <BackdropPicker max={allowed} value={picks} onChange={setPicks} label={allowed > 1 ? messages.details.backdrops.titleMany : messages.details.backdrops.title} names={names} />
             <div className={styles.depositActions}>
-              <ChalkButton variant="solid" type="submit" disabled={busy !== null || !picks.length} seed={101}>
+              <ChalkButton variant="solid" type="submit" disabled={busy !== null || (!picks.length && !props.length)} seed={101}>
                 {busy === "save" ? t.savingBackdrops : t.saveBackdrops}
               </ChalkButton>
-              <ChalkButton variant="outline" onClick={() => (setSaved([]), setError(null))} disabled={busy !== null} seed={102}>
+              <ChalkButton variant="outline" onClick={() => (setSaved({ picks: [], props: [] }), setError(null))} disabled={busy !== null} seed={102}>
                 {t.skipBackdrops}
               </ChalkButton>
             </div>
           </form>
         ) : (
           <p className={cn(styles.confirmText, "chalk-soft")}>
-            {saved.length ? fill(t.backdropsSaved, { list: saved.map((id) => names[id] ?? id).join(", ") }) : t.backdropsLater}{" "}
+            {saved.picks.length || saved.props.length ? fill(t.backdropsSaved, { list: [...(saved.props.length ? [propNames(saved.props, { names: pr.names }, messages.review.and)] : []), ...saved.picks.map((id) => names[id] ?? id)].join(", ") }) : t.backdropsLater}{" "}
             <button type="button" className={styles.ownerStepChange} onClick={() => setSaved(null)}>
               {t.changeBackdrops}
             </button>

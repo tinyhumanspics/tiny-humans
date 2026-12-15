@@ -268,12 +268,17 @@ function ShootBlock({
         {s.bundleName ? ` · ${s.bundleName}` : ""}
         {b ? ` · ${b.reference}` : ""}
       </p>
-      {b && b.backdrops.length > 0 && (
-        <p className={css.swatches} aria-label="Backdrops they picked">
+      {b && b.backdrops.length + b.props.length > 0 && (
+        <p className={css.swatches} aria-label="Backdrops and props they picked">
           {b.backdrops.map((x) => (
             <span key={x.id} className={cn(css.sw, "chalk-soft")}>
               <i style={{ background: x.color }} aria-hidden="true" />
               {x.name}
+            </span>
+          ))}
+          {b.props.map((p) => (
+            <span key={p} className={cn(css.sw, "chalk-soft")}>
+              {p}
             </span>
           ))}
         </p>

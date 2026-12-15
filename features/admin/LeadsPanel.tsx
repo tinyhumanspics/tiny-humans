@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/pricing/engine";
 import { lineName } from "@/lib/photo-extras/format";
 import { formatLongDate, formatTimeLabel } from "@/lib/booking/dates";
 import { ACCESS_LABEL, travelOwnerLine } from "@/lib/booking/templates";
-import { backdropNames } from "@/lib/booking/backdrop-names";
+import { backdropNames, propNames } from "@/lib/booking/backdrop-names";
 import { findPhoto, useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import RescheduleFlow from "@/features/booking/RescheduleFlow";
@@ -448,6 +448,8 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHe
     ...(lead.backdrops !== undefined
       ? [["Backdrop", lead.backdrops?.picks.length ? `${backdropNames(lead.backdrops.picks)}${lead.backdrops.source === "family" ? ` (changed by the family ${when(lead.backdrops.at)})` : ""}` : "Not chosen yet"] as [string, string]]
       : []),
+    // the props for the looks after Cozy Wrap (owner, Dec 15): bundles with 2+ looks
+    ...(lead.backdrops?.props.length ? [["Props", propNames(lead.backdrops.props)] as [string, string]] : lead.propsAllowed ? [["Props", "Not chosen yet"] as [string, string]] : []),
     ["Notes", lead.notes || "None"],
     ["Inspiration", inspiration || "None"],
     ...consentRows(lead),

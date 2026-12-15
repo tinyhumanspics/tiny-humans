@@ -76,8 +76,8 @@ export interface DepositOffer {
 export interface LinkDetails {
   /** Their first name. */
   name: string;
-  /** How many backdrops the bundle allows + what's picked. */
-  backdrops: { allowed: number; picks: string[] };
+  /** How many backdrops the bundle allows + what's picked; the props for the looks after Cozy Wrap the same way (owner, Dec 15). */
+  backdrops: { allowed: number; picks: string[]; propsAllowed: number; props: string[] };
   /** Their home as saved (the ZIP comes from the request). */
   home: LinkHome;
   /** One per baby; empty = nothing to ask. */

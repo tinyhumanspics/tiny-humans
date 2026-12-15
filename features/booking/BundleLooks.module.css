@@ -6,9 +6,10 @@
   border: 2px dashed color-mix(in srgb, var(--sun-yellow) 55%, transparent);
   background: color-mix(in srgb, var(--sun-yellow) 6%, transparent);
 }
-.title { margin: 0 0 4px; font-family: var(--font-chalk); font-size: 1.2rem; line-height: 1.2; color: var(--sun-yellow); }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 1rem; line-height: 1.35; color: var(--chalk-white); }
-.list li { position: relative; padding-left: 16px; }
+.title { margin: 0 0 6px; font-family: var(--font-chalk); font-size: 1.3rem; line-height: 1.2; letter-spacing: 0.02em; color: var(--sun-yellow); }
+/* a bit bigger, with a little more room between letters and lines (owner, Dec 15: "it's all together and hard to read") */
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 1.08rem; line-height: 1.45; letter-spacing: 0.025em; color: var(--chalk-white); }
+.list li { position: relative; padding-left: 18px; }
 .list li::before { content: "•"; position: absolute; left: 2px; top: 0; color: var(--sun-yellow); }
 .name {
   font-weight: 400; color: var(--chalk-white);

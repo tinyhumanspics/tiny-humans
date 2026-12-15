@@ -59,6 +59,7 @@ const MORALES: ShootDetail = {
     babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)", gender: null }],
     family: [],
     backdrops: [{ id: "cream", name: "Cream", color: "#efe3cc" }, { id: "wooden", name: "Wooden", color: "#9a6a42" }],
+    props: [],
     addons: [{ name: "Extra baby", quantity: 1, extraMinutes: 30 }],
     pick: { id: "basket-nap", title: "Basket nap", src: "/portfolio/basket-nap.jpg" },
     notes: "Sofia sleeps best right after her 9:00 feed.",

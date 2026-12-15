@@ -2,7 +2,7 @@ import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { NO_STORE, invalidLink, manageFail, tokenOk, tooMany } from "@/lib/booking/manage-api";
 import { afterBackdropChange, getBackdropView, saveBackdropsWithToken } from "@/lib/booking/backdrop-page";
-import { backdropPicks, homeInput } from "@/lib/booking/validation";
+import { backdropPicks, homeInput, propPicks } from "@/lib/booking/validation";
 import { allow, clientIp } from "@/lib/rate-limit";
 import { BODY_LIMITS, TOO_LARGE, readJson, tooLargeResponse } from "@/lib/security/body";
 
@@ -24,6 +24,8 @@ const line = (max: number) => z.string().trim().max(max);
 const body = z.object({
   token: z.string(),
   picks: backdropPicks,
+  // the props for the looks after Cozy Wrap (owner, Dec 15)
+  props: propPicks.optional(),
   // "Prepare for your session": the rest of the page (left out = unchanged)
   home: homeInput.optional(),
   babyNames: z.array(line(80)).max(3).optional(),
@@ -31,7 +33,7 @@ const body = z.object({
   photos: z.boolean().optional(),
 });
 
-/** POST {token, picks, home?, babyNames?, babyGenders?, photos?}: the family prepares their session (until the day before it). */
+/** POST {token, picks, props?, home?, babyNames?, babyGenders?, photos?}: the family prepares their session (until the day before it). */
 export async function POST(req: Request) {
   if (!(await allow("managePost", clientIp(req)))) return tooMany();
   const input = await readJson(req, BODY_LIMITS.small);
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
     const { token, ...input } = p.data;
     const { view, row, before, changed } = await saveBackdropsWithToken(token, input);
     // studio email + Outlook event, after the response (never slows down or fails the save)
-    if (changed) after(() => afterBackdropChange(row, before, input.picks));
+    if (changed) after(() => afterBackdropChange(row, before, { picks: view.picks, props: view.props }));
     return NextResponse.json({ backdrop: view }, { headers: NO_STORE });
   } catch (err) {
     return manageFail(err, "api.backdrop.post");

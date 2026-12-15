@@ -117,7 +117,9 @@ export interface Lead {
   /** Gate code, parking, concierge (from the booking form). */
   access?: string | null;
   /** Backdrop picks (ids) and where they came from ("booking" form or the "family" backdrop page). */
-  backdrops?: { picks: string[]; source: string; at: string } | null;
+  backdrops?: { picks: string[]; props: string[]; source: string; at: string } | null;
+  /** How many props the bundle gets for its looks after Cozy Wrap (owner, Dec 15); 0 or left out = none. */
+  propsAllowed?: number;
   /** Travel fee charged on top of the bundle and the estimated miles (feeCents null = fees were off). */
   travel?: { feeCents: number | null; miles: number | null };
   notes: string | null;

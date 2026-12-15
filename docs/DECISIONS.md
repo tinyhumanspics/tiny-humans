@@ -3,7 +3,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Booking path
 - 2026-11-14 · One booking path: /book (+ /es); every link goes there · Carlos
-- 2026-11-14 · /book: when (day + time or due date) → details (name, mobile, email, ZIP; consent unticked) → sent · Carlos
+- 2026-11-14 · /book: when (day + time or due date) → details (name, mobile, email, ZIP; consent off) → sent · Carlos
 - 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
 - 2026-11-14 · A dated request holds its slot 12 h; confirmed = 48 h hold + pay link · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
@@ -28,15 +28,15 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Offer
 - 2026-11-14 · Focus: in-home newborns, bookable by due date; milestones later · Carlos
-- 2026-11-14 · Three newborn tiers, middle "Most loved"; prices, hours, setups, photos in /admin; no % discounts · Carlos
+- 2026-11-14 · Three newborn tiers, middle "Most loved"; prices, hours, setups, photos in /admin; no % off · Carlos
 - 2026-11-14 · Service area: Miami first; travel to Orlando, fee shown before paying · Carlos
-- 2026-11-29 · Travel fee: ZIP estimate only (map services need their logo); brief 3 shelved · owner
+- 2026-11-29 · Travel fee: ZIP estimate only (map services need a logo); brief 3 shelved · owner
 - 2026-10-06 · Free return visit if the baby can't settle · owner
-- 2026-10-06 · FAQ safety: warm room, clean hands, no unsupported poses (composites), parent at arm's reach, no fragrance · owner
+- 2026-10-06 · FAQ safety: warm room, clean hands, composites for unsupported poses, parent near, no fragrance · owner
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-12-04 · Own gallery (09) default: daily folders for upcoming, 90 d (+30), white 40% mark till paid; 12-05 Pixieset families may finish here · owner
+- 2026-12-04 · Own gallery (09): daily folders, 90 d (+30), white 40% mark till paid; 12-05 Pixieset families finish here · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
@@ -55,7 +55,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe or arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
-- 2026-11-19 · Leads open on Confirmed; Past after 10 days; emails log; DMs: prefilled booking link · owner
+- 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: prefilled booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
 - 2026-11-20 · Day-before email; photo extras (RAW too); edits in 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
@@ -69,9 +69,10 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
-- 2026-12-12 · /book: saved copy when Outlook is slow; live check to book · owner
+- 2026-12-12 · /book: saved copy if Outlook is slow; live check · owner
 - 2026-12-12 · Finished video (Tiny Life); once paid · owner
-- 2026-12-13 · Tiny Life: family greeting, own reminders · owner
+- 2026-12-13 · Tiny Life: family greeting, reminders · owner
 - 2026-12-13 · Sneak peek shows RAW; finished = JPG · owner
-- 2026-12-14 · /book: candid box, no pop-up · owner
+- 2026-12-14 · /book: candid box, no popup · owner
 - 2026-12-14 · Chose again: "Their picks updated" · owner
+- 2026-12-15 · Cozy Wrap + 1 prop per look (nest, swing, bed) · owner

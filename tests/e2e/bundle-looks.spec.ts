@@ -5,7 +5,7 @@ import { hydrated } from "./fixtures/hydration";
 
 /**
  * Owner, Nov 24: every bundle says what it includes, look by look (the bundles page, home, the ad page, and /book once a
- * bundle is picked); bundles with 2+ setups ask for prop ideas on /book, which the owner sees on the request.
+ * bundle is picked); bundles with 2+ setups ask for colors or ideas on /book (props are picked after booking), which the owner sees on the request.
  */
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -17,11 +17,12 @@ test("the bundles page: each card lists its looks instead of the setups line", a
   await page.goto("/bundles");
   const card = (name: string) => page.getByRole("article", { name });
   await expect(card("Little Moments")).toContainText("1 look");
-  await expect(card("Little Moments")).toContainText("Cozy Wrap: baby swaddled and sleeping on your choice of backdrop.");
+  await expect(card("Little Moments")).toContainText("Cozy Wrap: our signature pose, baby swaddled and sleeping on your choice of backdrop.");
   await expect(card("Our Little Story")).toContainText("2 looks");
-  await expect(card("Our Little Story")).toContainText("Little Nest: a second backdrop with a prop, like a basket or tiny bed.");
-  await expect(card("Our Family Story")).toContainText("3 looks plus family");
-  await expect(card("Our Family Story")).toContainText("Family Hug: photos with mom, dad and siblings.");
+  await expect(card("Our Little Story")).toContainText("Look 2, pick one prop: Little Nest (basket), Swing Time (swing) or Dreamland (tiny bed).");
+  await expect(card("Our Family Story")).toContainText("3 looks plus the whole family");
+  await expect(card("Our Family Story")).toContainText("Looks 2 and 3, pick two props: Little Nest (basket), Swing Time (swing), Dreamland (tiny bed).");
+  await expect(card("Our Family Story")).toContainText("Family Hug: baby with mom or dad, with siblings, and all together.");
   for (const name of ["Little Moments", "Our Little Story", "Our Family Story"]) await expect(card(name)).not.toContainText(/\d setups?/);
 });
 
@@ -37,7 +38,7 @@ async function toDetails(page: Page) {
   await hydrated(page, "#request-firstName");
 }
 
-test("/book: the picked bundle's looks, and prop ideas for bundles with 2+ looks", async ({ page }) => {
+test("/book: the picked bundle's looks, and colors or ideas for bundles with 2+ looks", async ({ page }) => {
   const posted: Record<string, unknown>[] = [];
   // the request itself isn't needed here: keep what the page sends and answer like a busy server
   await page.route("**/api/booking/request", (r) => {
@@ -46,23 +47,23 @@ test("/book: the picked bundle's looks, and prop ideas for bundles with 2+ looks
   });
   await page.goto("/book?bundle=our-little-story");
   await expect(page.getByText("Our Little Story · 2 looks")).toBeVisible();
-  await expect(page.getByText("Little Nest: a second backdrop with a prop, like a basket or tiny bed.")).toBeVisible();
+  await expect(page.getByText("Look 2, pick one prop: Little Nest (basket), Swing Time (swing) or Dreamland (tiny bed).")).toBeVisible();
   await toDetails(page);
-  await expect(page.getByLabel("Prop ideas (optional)")).toBeVisible();
+  await expect(page.getByLabel("Colors or ideas (optional)")).toBeVisible();
   for (const [k, v] of Object.entries({ firstName: "Dana", mobile: "305-555-0122", email: "dana.props@example.com", zip: "33139" })) await page.fill(`#request-${k}`, v);
-  await page.getByLabel("Prop ideas (optional)").fill("  A wicker basket and something sage green  ");
+  await page.getByLabel("Colors or ideas (optional)").fill("  A wicker basket and something sage green  ");
   await page.waitForTimeout(3200);
   await page.getByRole("button", { name: "Request this time" }).click();
   await expect.poll(() => posted.at(-1)?.propIdeas).toBe("A wicker basket and something sage green");
 
-  // Little Moments has one look: no prop ideas
+  // Little Moments has one look: no colors or ideas box
   await page.goto("/book?bundle=little-moments");
   await expect(page.getByText("Little Moments · 1 look")).toBeVisible();
   await toDetails(page);
-  await expect(page.getByLabel("Prop ideas (optional)")).toHaveCount(0);
+  await expect(page.getByLabel("Colors or ideas (optional)")).toHaveCount(0);
 });
 
-test("Requests: the family's prop ideas are on their request", async ({ page }) => {
+test("Requests: the family's colors or ideas are on their request", async ({ page }) => {
   await signedInAdmin(page);
   const item: RequestListItem = {
     id: "00000000-0000-4000-8000-000000000031", reference: "TH-R-20261124-3131", createdAt: new Date(Date.now() - 60_000).toISOString(), locale: "en",
@@ -73,5 +74,5 @@ test("Requests: the family's prop ideas are on their request", async ({ page }) 
   };
   await page.route("**/api/admin/requests", (r) => r.fulfill({ json: { requests: [item] } }));
   await page.goto("/admin/requests");
-  await expect(page.getByText("Prop ideas: A wicker basket and something sage green")).toBeVisible();
+  await expect(page.getByText("Colors or ideas: A wicker basket and something sage green")).toBeVisible();
 });

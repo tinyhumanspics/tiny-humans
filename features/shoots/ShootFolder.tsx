@@ -104,6 +104,7 @@ export default function ShootFolder({ shootKey }: { shootKey: string }) {
               {x.name}
             </li>
           ))}
+          {b?.props.map((p) => <li key={p}>{p} prop</li>)}
           {b?.addons.map((a) => (
             <li key={a.name}>
               {a.name}

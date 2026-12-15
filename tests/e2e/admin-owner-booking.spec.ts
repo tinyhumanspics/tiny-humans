@@ -37,7 +37,7 @@ test("the mom's link before paying: her time, the total with travel, the refund 
 });
 
 test("the mom's link after paying: her home address (owner, Nov 16), her baby's age (required, Nov 20) and name and boy or girl (optional, Nov 19), then her backdrops (two for Our Little Story)", async ({ page }) => {
-  await page.route("**/api/booking/deposit/status?*", (route) => route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 2, picks: [] }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }] }) }));
+  await page.route("**/api/booking/deposit/status?*", (route) => route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 2, picks: [], propsAllowed: 1, props: [] }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }] }) }));
   const homes: unknown[] = [];
   await page.route("**/api/booking/deposit/home", (route) => {
     const body = route.request().postDataJSON() as { b: string; k: string; home: { street: string; city: string; accessNotes: string }; babies?: { name: string; gender: string; age: string }[] };
@@ -46,9 +46,9 @@ test("the mom's link after paying: her home address (owner, Nov 16), her baby's 
   });
   const saved: unknown[] = [];
   await page.route("**/api/booking/deposit/backdrops", (route) => {
-    const body = route.request().postDataJSON() as { b: string; k: string; picks: string[] };
+    const body = route.request().postDataJSON() as { b: string; k: string; picks: string[]; props?: string[] };
     saved.push(body);
-    return route.fulfill({ json: { picks: body.picks } });
+    return route.fulfill({ json: { picks: body.picks, props: body.props } });
   });
   await page.goto(`${LINK}&paid=1`);
   await expect(page.getByRole("heading", { name: "You're booked!" })).toBeVisible();
@@ -77,8 +77,9 @@ test("the mom's link after paying: her home address (owner, Nov 16), her baby's 
   await page.getByLabel("City").press("Enter");
   await expect(page.getByText("We'll come to 1500 Bay Rd, Apt 1204, Miami Beach, FL 33139. For Mia · Girl · Newborn (0–2 weeks).")).toBeVisible();
   expect(homes).toEqual([{ b: "TH-20261112-4459", k: "sig", home: { street: "1500 Bay Rd, Apt 1204", city: "Miami Beach", accessNotes: "Gate 4321" }, babies: [{ name: "Mia", gender: "girl", age: "Newborn (0–2 weeks)" }] }]);
-  // 2. her backdrops
-  await expect(page.getByRole("heading", { name: "2. Your backdrops" })).toBeVisible();
+  // 2. her second look (owner, Dec 15: Cozy Wrap first, then one prop) and her backdrops
+  await expect(page.getByRole("heading", { name: "2. Your looks and backdrops" })).toBeVisible();
+  await page.getByRole("group", { name: "Your second look" }).getByRole("button", { name: /Dreamland/ }).click();
   const picker = page.getByRole("group", { name: "Pick your backdrops" });
   await picker.getByRole("button").nth(0).click();
   await picker.getByRole("button").nth(4).click();
@@ -92,14 +93,15 @@ test("the mom's link after paying: her home address (owner, Nov 16), her baby's 
 
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByText(/^Saved: /)).toBeVisible();
-  expect(saved).toEqual([{ b: "TH-20261112-4459", k: "sig", picks: expect.arrayContaining([]) }]);
+  await expect(page.getByText(/^Saved: Dreamland, /)).toBeVisible();
+  expect(saved).toEqual([{ b: "TH-20261112-4459", k: "sig", picks: expect.arrayContaining([]), props: ["bed"] }]);
   expect((saved[0] as { picks: string[] }).picks).toHaveLength(2);
 });
 
 test("the mom's link after paying: “Not sure yet” skips the backdrops; Change brings them back", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "iphone-safari", "One phone covers it");
   await page.route("**/api/booking/deposit/status?*", (route) =>
-    route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 1, picks: [] }, home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [] }) }),
+    route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 1, picks: [], propsAllowed: 0, props: [] }, home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [] }) }),
   );
   await page.goto("/book?bundle=little-moments&deposit=TH-20261112-0001&k=sig");
   // an address already on the booking (saved on an earlier visit) shows as saved

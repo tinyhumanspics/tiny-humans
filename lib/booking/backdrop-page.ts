@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { bookingRules } from "@/config/booking";
 import { setupsOf } from "@/config/backdrops";
+import { offeredProps, propsAllowed } from "@/config/props";
 import { getDb } from "@/lib/db/client";
 import { bookingAccess, bookingBabies, bookingConsents, bookings, type Booking } from "@/lib/db/schema";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
@@ -12,7 +13,7 @@ import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { updateCalendarEventBody } from "@/lib/microsoft/calendar";
 import { accessFor } from "./access";
 import { babiesFor, saveBabyGenders, type GenderChoice } from "./addons";
-import { backdropsFor, saveBackdrops } from "./backdrops";
+import { backdropsFor, saveBackdrops, type Looks } from "./backdrops";
 import { findByCancelToken } from "./cancellation";
 import { BookingError } from "./errors";
 import { detailsFromRow, homeOf } from "./details";
@@ -37,6 +38,9 @@ export interface BackdropView {
   /** How many they can pick (one per setup). */
   setups: number;
   picks: string[];
+  /** The props for their looks after Cozy Wrap (owner, Dec 15): how many (setups - 1) and which they picked. */
+  propsAllowed: number;
+  props: string[];
   /** Until the day before the session (Miami time), and not cancelled. */
   canChange: boolean;
   status: "active" | "cancelled" | "past";
@@ -53,6 +57,8 @@ export interface BackdropView {
 /** What the page saves: the backdrops, and the rest when the page sends it. */
 export interface PrepareInput {
   picks: string[];
+  /** Left out = unchanged. */
+  props?: string[];
   home?: { street: string; city: string; accessNotes?: string };
   babyNames?: string[];
   babyGenders?: GenderChoice[];
@@ -82,6 +88,8 @@ async function viewOf(row: Booking, now = new Date()): Promise<BackdropView> {
     firstName: row.parentName.split(" ")[0],
     setups: setupsOf(row.packageInclusions ?? []),
     picks: saved?.picks ?? [],
+    propsAllowed: propsAllowed(setupsOf(row.packageInclusions ?? [])),
+    props: saved?.props ?? [],
     canChange: status === "active" && canChangeBackdrop(row, now),
     status,
     home: { ...homeOf(row.locationAddress), accessNotes: access?.notes ?? "" },
@@ -105,15 +113,17 @@ export async function getBackdropView(token: string): Promise<BackdropView> {
  * Saves the family's details; returns the booking (updated), its backdrops before, and whether anything for the
  * calendar event changed (the studio email + Outlook follow after the response).
  */
-export async function saveBackdropsWithToken(token: string, input: PrepareInput): Promise<{ view: BackdropView; row: Booking; before: string[]; changed: boolean }> {
+export async function saveBackdropsWithToken(token: string, input: PrepareInput): Promise<{ view: BackdropView; row: Booking; before: Looks; changed: boolean }> {
   let row = await rowFor(token);
   if (!canChangeBackdrop(row)) throw new BookingError("reschedule_closed", closedText());
   const setups = setupsOf(row.packageInclusions ?? []);
   if (input.picks.length > setups) throw new BookingError("invalid_request", `Pick up to ${setups}.`);
+  if ((input.props?.length ?? 0) > propsAllowed(setups)) throw new BookingError("invalid_request", `Pick up to ${propsAllowed(setups)}.`);
   const old = await viewOf(row);
   const db = getDb();
-  await saveBackdrops(row.id, input.picks, "family");
-  let changed = old.picks.join() !== input.picks.join();
+  const props = input.props ? offeredProps(input.props) : undefined;
+  await saveBackdrops(row.id, input.picks, "family", props);
+  let changed = old.picks.join() !== input.picks.join() || (props !== undefined && props.join() !== old.props.join());
   if (input.home) {
     const line = formatAddress({ street: input.home.street.trim(), city: input.home.city.trim(), zip: old.home.zip });
     if (line !== row.locationAddress) {
@@ -144,15 +154,15 @@ export async function saveBackdropsWithToken(token: string, input: PrepareInput)
     await db.insert(bookingConsents).values({ bookingId: row.id, photos: input.photos, photosAt }).onConflictDoUpdate({ target: bookingConsents.bookingId, set: { photos: input.photos, photosAt } });
     changed = true;
   }
-  return { view: await viewOf(row), row, before: old.picks, changed };
+  return { view: await viewOf(row), row, before: { picks: old.picks, props: old.props }, changed };
 }
 
-/** After a change: the studio email (backdrops changed), then the Outlook event rebuilt from the booking. Never throws. */
-export async function afterBackdropChange(row: Booking, before: string[], after: string[]): Promise<void> {
-  if (before.join() !== after.join()) {
+/** After a change: the studio email (backdrops or props changed), then the Outlook event rebuilt from the booking. Never throws. */
+export async function afterBackdropChange(row: Booking, before: Looks, after: Looks): Promise<void> {
+  if (before.picks.join() !== after.picks.join() || before.props.join() !== after.props.join()) {
     try {
-      const mail = await internalBackdropEmail({ reference: row.bookingReference, parentName: row.parentName, email: row.email, phone: row.phone, bundleName: row.packageName, date: row.sessionDate, start: localTime(row.sessionStart, row.timezone), before, after });
-      await sendEmail({ scope: "resend.internal", from: emailConfig().internalFrom, to: emailConfig().notify, subject: mail.subject, html: mail.html, text: mail.text, replyTo: row.email, idempotencyKey: `backdrop/${row.bookingReference}/${after.join("+") || "none"}/${Date.now()}`, reference: row.bookingReference });
+      const mail = await internalBackdropEmail({ reference: row.bookingReference, parentName: row.parentName, email: row.email, phone: row.phone, bundleName: row.packageName, date: row.sessionDate, start: localTime(row.sessionStart, row.timezone), before, after, propsAllowed: propsAllowed(setupsOf(row.packageInclusions ?? [])) });
+      await sendEmail({ scope: "resend.internal", from: emailConfig().internalFrom, to: emailConfig().notify, subject: mail.subject, html: mail.html, text: mail.text, replyTo: row.email, idempotencyKey: `backdrop/${row.bookingReference}/${[...after.props, ...after.picks].join("+") || "none"}/${Date.now()}`, reference: row.bookingReference });
     } catch (err) {
       log.error("backdrop", "Studio email not sent", { reference: row.bookingReference, error: err as Error });
     }

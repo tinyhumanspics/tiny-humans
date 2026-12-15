@@ -5,7 +5,9 @@ import type { BookingConsents, BookingContact, SessionAddress } from "./types";
 import type { BookingTravel } from "@/lib/travel/types";
 import type { BookingDepositInfo } from "@/lib/deposit/types";
 import type { DepositOutcome } from "@/lib/deposit/refund";
-import { backdropNames } from "./backdrop-names";
+import { backdropNames, propNames } from "./backdrop-names";
+import { setupsOf } from "@/config/backdrops";
+import { propsAllowed } from "@/config/props";
 import { babiesLabel, type BookingBaby } from "./extra-babies";
 import { familyLabel, type FamilyMember } from "./family";
 
@@ -31,6 +33,8 @@ export interface BookingDetails {
   travel?: BookingTravel;
   /** Backdrop picks (ids), if they chose already. */
   backdrops?: string[];
+  /** The props for the looks after Cozy Wrap (ids, config/props.ts), if they chose already (owner, Dec 15). */
+  props?: string[];
   /** The saved address line, when the details are rebuilt from a booking row (instead of `address`). */
   location?: string;
   /** The deposit paid while booking (none = booked without a deposit). */
@@ -186,6 +190,7 @@ export function eventBodyHtml(d: BookingDetails): string {
     ["Address", d.location ?? formatAddress(d.address)],
     [ACCESS_LABEL, d.address.accessNotes],
     ["Backdrop", d.backdrops?.length ? backdropNames(d.backdrops) : "Not chosen yet"],
+    ["Props", d.props?.length ? propNames(d.props) : propsAllowed(setupsOf([d.bundle.setups, ...(d.bundle.features ?? [])])) ? "Not chosen yet" : undefined],
     ["Inspiration photo", d.inspirationTitle],
     ["Notes", d.contact.notes],
     ...consentRows(d.consents),

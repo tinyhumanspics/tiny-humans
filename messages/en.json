@@ -173,8 +173,8 @@
       "zip": "ZIP code",
       "zipHint": "So we can check travel. Free within {miles} miles of Miami Beach.",
       "zipHintPlain": "So we can check travel.",
-      "props": "Prop ideas (optional)",
-      "propsHint": "A basket, a tiny bed, colors you love? Tell us, or paste a Pinterest link.",
+      "props": "Colors or ideas (optional)",
+      "propsHint": "Colors you love, or a Pinterest link. After you book, you'll pick one prop per look: basket, swing or tiny bed.",
       "consent": "Text me about this request. Msg & data rates may apply. Reply STOP to stop.",
       "due": "Due date: {date}",
       "send": "Request this time",
@@ -316,6 +316,22 @@
           "white": "White",
           "beige": "Beige",
           "wooden": "Wooden"
+        }
+      },
+      "props": {
+        "title": "Your second look",
+        "titleMany": "Your looks 2 and 3",
+        "pickOne": "Cozy Wrap, our signature pose, is always your first look. For your second look, pick one prop.",
+        "pickMany": "Cozy Wrap, our signature pose, is always your first look. For looks 2 and 3, pick two props, one per look.",
+        "names": {
+          "nest": "Little Nest",
+          "swing": "Swing Time",
+          "bed": "Dreamland"
+        },
+        "what": {
+          "nest": "basket",
+          "swing": "swing",
+          "bed": "tiny bed"
         }
       },
       "consents": {
@@ -467,6 +483,7 @@
       "missingHome": "Add your street address and city so we can find you.",
       "stepBackdrop": "2. Your backdrop",
       "stepBackdrops": "2. Your backdrops",
+      "stepLooks": "2. Your looks and backdrops",
       "saveBackdrops": "Save and continue",
       "savingBackdrops": "Saving…",
       "skipBackdrops": "Not sure yet, I'll choose later",

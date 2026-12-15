@@ -79,6 +79,8 @@ export interface ShootBookingFacts {
   /** Who else is in the photos, as the parent listed them (bundles that include the family). */
   family: FamilyMember[];
   backdrops: ShootBackdrop[];
+  /** The props they picked for their looks after Cozy Wrap ("Swing Time (swing)"; owner, Dec 15). */
+  props: string[];
   addons: ShootAddon[];
   /** The site photo they picked while booking. */
   pick: { id: string; title: string; src: string } | null;

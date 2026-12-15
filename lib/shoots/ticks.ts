@@ -5,6 +5,7 @@ import type { BringLists, BringSection, ShootDetail, SignaturePose } from "./typ
  * - an inspo / BTS card:          `inspo:<inspo id>`
  * - a "What we always bring" item: `bring:<date>:<section id>:<hash of the item>`
  * - a backdrop:                    `bring:<date>:bd:<shoot key>:<backdrop id>`
+ * - a prop for a look:             `bring:<date>:pr:<shoot key>:<prop id>` (shown with the backdrops)
  * - a family's extra / add-on:     `bring:<date>:<shoot key>:<hash>`
  * - a signature pose of a shoot:   `pose:<shoot key>:<pose id>`
  * The shoot key is stable ("b-<reference>" for bookings), and item keys come from the item's text, so renaming an
@@ -22,6 +23,7 @@ export function hashText(text: string): string {
 export const inspoKey = (inspoId: string) => `inspo:${inspoId}`;
 export const sectionItemKey = (date: string, sectionId: string, text: string) => `bring:${date}:${sectionId}:${hashText(text)}`;
 export const backdropKey = (date: string, shootKey: string, backdropId: string) => `bring:${date}:bd:${shootKey}:${backdropId}`;
+export const propKey = (date: string, shootKey: string, prop: string) => `bring:${date}:pr:${shootKey}:${hashText(prop)}`;
 export const extraKey = (date: string, shootKey: string, text: string) => `bring:${date}:${shootKey}:${hashText(text)}`;
 export const addonKey = (date: string, shootKey: string, name: string) => extraKey(date, shootKey, `addon:${name}`);
 export const poseKey = (shootKey: string, poseId: string) => `pose:${shootKey}:${poseId}`;
@@ -36,13 +38,14 @@ export const TICK_KEY = new RegExp(
 type BringShoot = Pick<ShootDetail, "key" | "tabLabel" | "booking" | "bringExtra">;
 
 /**
- * "What to bring" for a day: each family's backdrops, their booked add-ons + "Bring extra", then every section from
+ * "What to bring" for a day: each family's backdrops and props, their booked add-ons + "Bring extra", then every section from
  * What we always bring that has items, in order.
  */
 export function bringLists(date: string, shoots: BringShoot[], sections: BringSection[]): BringLists {
-  const backdrops = shoots.flatMap((s) =>
-    (s.booking?.backdrops ?? []).map((b) => ({ key: backdropKey(date, s.key, b.id), text: `${b.name} backdrop`, who: s.tabLabel, color: b.color })),
-  );
+  const backdrops = shoots.flatMap((s) => [
+    ...(s.booking?.backdrops ?? []).map((b) => ({ key: backdropKey(date, s.key, b.id), text: `${b.name} backdrop`, who: s.tabLabel, color: b.color })),
+    ...(s.booking?.props ?? []).map((p) => ({ key: propKey(date, s.key, p), text: `${p} prop`, who: s.tabLabel })),
+  ]);
   const extras = shoots.flatMap((s) => [
     ...(s.booking?.addons ?? []).map((a) => ({
       key: addonKey(date, s.key, a.name),

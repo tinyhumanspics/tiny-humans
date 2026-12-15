@@ -99,6 +99,7 @@ export async function detailsFromRow(row: Booking): Promise<BookingDetails> {
     consents: consent ? { sms: consent.sms, photos: consent.photos } : undefined,
     travel: { feeCents: row.travelFeeCents, miles: row.travelMiles },
     backdrops: picks?.picks,
+    props: picks?.props,
     deposit: depositInfoOf(deposit),
   };
 }

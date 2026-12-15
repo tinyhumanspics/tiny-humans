@@ -37,3 +37,12 @@
 
 /* "Prepare for your session": room above each part (home, baby, backdrops, photos) */
 .sectionTitle { margin-top: 26px; }
+
+/* the props for the looks after Cozy Wrap (owner, Dec 15): three drawn props, under the same taps as the backdrops */
+.propGrid { max-width: 420px; }
+@media (min-width: 720px) {
+  .propGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.prop { background: color-mix(in srgb, var(--chalk-white) 6%, transparent); border-style: dashed; }
+.on .prop { background: color-mix(in srgb, var(--sun-yellow) 10%, transparent); }
+.what { margin-top: -4px; font-size: 0.9rem; line-height: 1.2; text-align: center; opacity: 0.8; }

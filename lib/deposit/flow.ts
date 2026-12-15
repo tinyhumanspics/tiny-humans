@@ -39,7 +39,8 @@ import { refundDeposit } from "./refund";
 import { dbReason, depositOf } from "./server";
 import { DEPOSIT_HOLD_MINUTES, isJoiningGroup, isOwnerBooked, payPageWindow, type DepositReturnState, type LinkBaby, type LinkDetails, type LinkHome } from "./types";
 import { isLifestyle, setupsOf } from "@/config/backdrops";
-import { backdropsFor, saveBackdrops } from "@/lib/booking/backdrops";
+import { offeredProps, propsAllowed } from "@/config/props";
+import { backdropsFor, saveBackdrops, type Looks } from "@/lib/booking/backdrops";
 import { getCatalog } from "@/lib/pricing/server";
 import { markRequestBooked } from "@/lib/requests/store";
 
@@ -209,7 +210,8 @@ async function linkDetailsOf(row: Booking): Promise<LinkDetails> {
           maxExtra: bundle?.extraPerson?.active ? bundle.extraPerson.maxExtra : 0,
         }
       : null;
-  return { name: row.parentName.split(" ")[0], backdrops: { allowed: bundle ? setupsOf([bundle.setups, ...bundle.features]) : 1, picks: saved[0]?.picks ?? [] }, home, babies, film, lifestyle };
+  const allowed = bundle ? setupsOf([bundle.setups, ...bundle.features]) : 1;
+  return { name: row.parentName.split(" ")[0], backdrops: { allowed, picks: saved[0]?.picks ?? [], propsAllowed: propsAllowed(allowed), props: saved[0]?.props ?? [] }, home, babies, film, lifestyle };
 }
 
 const reload = async (id: string) => (await getDb().select().from(bookings).where(eq(bookings.id, id)).limit(1))[0];
@@ -273,16 +275,21 @@ export async function saveLinkHome(
   return { home: { ...homeOf(line), accessNotes: notes }, babies: babies && before.length ? await linkBabiesOf(row.id) : before, row: (await reload(row.id)) ?? row };
 }
 
-/** The family's backdrop picks on their link (a booking the owner made). Returns them, the picks before and the booking. */
-export async function saveLinkBackdrops(reference: string, picks: string[]): Promise<{ picks: string[]; before: string[]; row: Booking }> {
+/**
+ * The family's backdrop picks on their link (a booking the owner made), with the props for their looks after Cozy Wrap
+ * (owner, Dec 15; left out = kept). Returns what was saved, what was there before and the booking.
+ */
+export async function saveLinkBackdrops(reference: string, picks: string[], props?: string[]): Promise<{ saved: Looks; before: Looks; row: Booking }> {
   const [row] = await getDb().select().from(bookings).where(eq(bookings.bookingReference, reference)).limit(1);
   if (!row || !linkOpen(row)) throw new BookingError("invalid_request", (row?.locale === "es" ? es : en).bookingFlow.depositReturn.invalidTitle);
   const bundle = (await getCatalog()).find((b) => b.id === row.packageId);
   const allowed = bundle ? setupsOf([bundle.setups, ...bundle.features]) : 1;
   const kept = [...new Set(picks)].slice(0, allowed);
-  const before = (await backdropsFor([row.id]).catch(() => []))[0]?.picks ?? [];
-  await saveBackdrops(row.id, kept, "family");
-  return { picks: kept, before, row };
+  const [old] = await backdropsFor([row.id]).catch(() => []);
+  const before = { picks: old?.picks ?? [], props: old?.props ?? [] };
+  const keptProps = props ? offeredProps(props).slice(0, propsAllowed(allowed)) : before.props;
+  await saveBackdrops(row.id, kept, "family", keptProps);
+  return { saved: { picks: kept, props: keptProps }, before, row };
 }
 
 export type PaidOutcome = "confirmed" | "confirming" | "failed" | "recorded" | "unknown";

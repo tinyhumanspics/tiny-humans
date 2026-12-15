@@ -2,7 +2,8 @@ import { formatMoney } from "@/lib/pricing/engine";
 import { formatLongDate, formatTimeLabel } from "@/lib/booking/dates";
 import { ACCESS_LABEL, consentRows, depositOwnerRows, formatAddress, pricingRows, totalDueCents, travelOwnerLine, type BookingDetails, type CancellationDetails, type RescheduleDetails } from "@/lib/booking/templates";
 import { renderHtml } from "@/lib/email/render";
-import { backdropNames } from "@/lib/booking/backdrop-names";
+import { backdropNames, propNames } from "@/lib/booking/backdrop-names";
+import type { Looks } from "@/lib/booking/backdrops";
 import type { RenderedEmail } from "@/lib/email/types";
 import { InternalLayout, INTERNAL_COLORS as C } from "./components/InternalLayout";
 import { babiesLabel } from "@/lib/booking/extra-babies";
@@ -41,6 +42,7 @@ export async function internalNewBookingEmail(d: BookingDetails, createdAt: Date
     ["Session address", d.location ?? formatAddress(d.address)],
     [ACCESS_LABEL, d.address.accessNotes || "None"],
     ["Backdrop", d.backdrops?.length ? backdropNames(d.backdrops) : "Not chosen yet"],
+    ...(d.props?.length ? [["Props", propNames(d.props)] as [string, string]] : []),
     ["Customer notes", d.contact.notes || "None"],
     ["Inspiration photo", d.inspirationTitle || "None"],
     ...consentRows(d.consents),
@@ -63,8 +65,13 @@ export async function internalNewBookingEmail(d: BookingDetails, createdAt: Date
   return { subject: `New Tiny Humans Booking — ${d.contact.parentName} — ${formatLongDate(d.date)}`, html, text: text(["NEW BOOKING"], rows), attachments: [] };
 }
 
-/** The family picked or changed their backdrop on the backdrop page. */
-export async function internalBackdropEmail(b: { reference: string; parentName: string; email: string; phone: string; bundleName: string; date: string; start: string; before: string[]; after: string[] }): Promise<RenderedEmail> {
+/**
+ * The family picked or changed their backdrop on the backdrop page, or the props for their looks after Cozy Wrap
+ * (owner, Dec 15: one per look; `propsAllowed` 0 = a bundle without them).
+ */
+export async function internalBackdropEmail(b: { reference: string; parentName: string; email: string; phone: string; bundleName: string; date: string; start: string; before: Looks; after: Looks; propsAllowed: number }): Promise<RenderedEmail> {
+  const backdrops = (ids: string[]) => (ids.length ? backdropNames(ids) : "Not chosen yet");
+  const props = (ids: string[]) => (ids.length ? propNames(ids) : "Not chosen yet");
   const rows: [string, string][] = [
     ["Booking reference", b.reference],
     ["Customer name", b.parentName],
@@ -72,8 +79,9 @@ export async function internalBackdropEmail(b: { reference: string; parentName: 
     ["Phone", b.phone],
     ["Bundle", b.bundleName],
     ["Session", `${formatLongDate(b.date)} at ${formatTimeLabel(b.start)}`],
-    ["Backdrop now", b.after.length ? backdropNames(b.after) : "Not chosen yet"],
-    ["Before", b.before.length ? backdropNames(b.before) : "Not chosen yet"],
+    ...(b.propsAllowed ? ([["Props now", props(b.after.props)], ["Props before", props(b.before.props)]] as [string, string][]) : []),
+    ["Backdrop now", backdrops(b.after.picks)],
+    ["Before", backdrops(b.before.picks)],
   ];
   const html = await renderHtml(
     <InternalLayout
@@ -82,7 +90,13 @@ export async function internalBackdropEmail(b: { reference: string; parentName: 
       bannerFg="#ffffff"
       summary={
         <>
-          <b>{b.parentName}</b> chose <b>{b.after.length ? backdropNames(b.after) : "no backdrop yet"}</b> for their session on <b>{formatLongDate(b.date)}</b>. The Outlook event has been updated.
+          <b>{b.parentName}</b> chose <b>{b.after.picks.length ? backdropNames(b.after.picks) : "no backdrop yet"}</b>
+          {b.after.props.length ? (
+            <>
+              {" "}and <b>{propNames(b.after.props)}</b>
+            </>
+          ) : null}{" "}
+          for their session on <b>{formatLongDate(b.date)}</b>. The Outlook event has been updated.
         </>
       }
       rows={rows}

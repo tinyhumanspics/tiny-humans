@@ -38,6 +38,7 @@ const booking = (over: Partial<BookingSource> = {}): BookingSource => ({
   babies: [],
   family: [],
   backdropPicks: ["cream"],
+  propPicks: [],
   addons: [],
   pick: { id: "basket-nap", title: "Basket nap", src: "/portfolio/basket-nap.jpg" },
   notes: "  Sofia sleeps best right after her 9:00 feed.  ",
@@ -124,11 +125,16 @@ describe("shoots: what a booking feeds in", () => {
   });
 
   test("backdrop check: fewer picks than the bundle allows adds a Still to confirm line", () => {
-    expect(autoConfirmOf({ backdrops: [{ id: "cream", name: "Cream", color: "#fff" }], backdropsAllowed: 2 })).toEqual([
+    expect(autoConfirmOf({ backdrops: [{ id: "cream", name: "Cream", color: "#fff" }], backdropsAllowed: 2, props: ["Swing Time (swing)"] })).toEqual([
       "Backdrops: 1 of 2 picked. The family picks the rest on their backdrop page.",
     ]);
-    expect(autoConfirmOf({ backdrops: [], backdropsAllowed: 1 })).toEqual(["Backdrops: 0 of 1 picked. The family picks the rest on their backdrop page."]);
-    expect(autoConfirmOf({ backdrops: [{ id: "white", name: "White", color: "#fff" }], backdropsAllowed: 1 })).toEqual([]);
+    expect(autoConfirmOf({ backdrops: [], backdropsAllowed: 1, props: [] })).toEqual(["Backdrops: 0 of 1 picked. The family picks the rest on their backdrop page."]);
+    expect(autoConfirmOf({ backdrops: [{ id: "white", name: "White", color: "#fff" }], backdropsAllowed: 1, props: [] })).toEqual([]);
+    // the props for the looks after Cozy Wrap (owner, Dec 15): one per look
+    expect(autoConfirmOf({ backdrops: [], backdropsAllowed: 3, props: ["Dreamland (tiny bed)"] })).toEqual([
+      "Backdrops: 0 of 3 picked. The family picks the rest on their backdrop page.",
+      "Props: 1 of 2 picked (one per look after Cozy Wrap). The family picks them on their backdrop page.",
+    ]);
     expect(autoConfirmOf(null)).toEqual([]);
   });
 
@@ -149,7 +155,9 @@ describe("shoots: folder view", () => {
     const d = shootDetail(bookingFacts(booking()), null, [item(IDS[1], "bts"), item(IDS[0], "inspo")]);
     expect(d).toMatchObject({ key: "b-TH-20261103-4821", id: null, title: "The Morales family", start: "09:00", said: "Sofia sleeps best right after her 9:00 feed.", saidFromBooking: true, inspoCount: 1, btsCount: 1, place: "Miami Beach" });
     expect(d.inspo.map((i) => i.group)).toEqual(["inspo", "bts"]);
-    expect(d.autoConfirm).toHaveLength(1);
+    // 1 of 2 backdrops, and Our Little Story's prop for its second look not picked yet (owner, Dec 15)
+    expect(d.autoConfirm).toEqual(["Backdrops: 1 of 2 picked. The family picks the rest on their backdrop page.", "Props: 0 of 1 picked (one per look after Cozy Wrap). The family picks them on their backdrop page."]);
+    expect(bookingFacts(booking({ propPicks: ["bed", "old", "nest"] })).props).toEqual(["Little Nest (basket)", "Dreamland (tiny bed)"]);
   });
 
   test("the owners' row wins (an empty What they asked for stays empty), but never the day or time", () => {

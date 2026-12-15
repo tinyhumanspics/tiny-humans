@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { afterBackdropChange } from "@/lib/booking/backdrop-page";
+import { NO_LOOKS } from "@/lib/booking/backdrops";
 import { BookingError } from "@/lib/booking/errors";
 import { homeInput } from "@/lib/booking/validation";
 import { saveLinkHome } from "@/lib/deposit/flow";
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   try {
     const saved = await saveLinkHome(reference, home.data, babies.data, film.data);
     // the calendar event (once paid) gets the address; same picks before and after, so no backdrop email
-    after(() => afterBackdropChange(saved.row, [], []));
+    after(() => afterBackdropChange(saved.row, NO_LOOKS, NO_LOOKS));
     return NextResponse.json({ home: saved.home, babies: saved.babies }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     if (err instanceof BookingError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });

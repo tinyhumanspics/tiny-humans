@@ -42,6 +42,7 @@ async function factsOf(rows: Booking[]): Promise<ShootBookingFacts[]> {
     familyFor(ids),
   ]);
   const picksOf = new Map(backdrops.map((b) => [b.bookingId, b.picks]));
+  const propsOf = new Map(backdrops.map((b) => [b.bookingId, b.props]));
   const depositOf = new Map(deposits.map((d) => [d.bookingId, d]));
   return rows.map((r) => {
     const photo = r.inspirationPhotoId ? photos.find((p) => p?.id === r.inspirationPhotoId) : undefined;
@@ -63,6 +64,7 @@ async function factsOf(rows: Booking[]): Promise<ShootBookingFacts[]> {
       babies: babies.get(r.id) ?? [],
       family: family.get(r.id) ?? [],
       backdropPicks: picksOf.get(r.id) ?? [],
+      propPicks: propsOf.get(r.id) ?? [],
       addons: (addons.get(r.id) ?? []).map((a) => ({ name: a.name, quantity: a.quantity, extraMinutes: a.extraMinutes })),
       pick: photo ? { id: photo.id, title: photo.title?.trim() || "Their pick", src: photo.src } : null,
       notes: r.notes,

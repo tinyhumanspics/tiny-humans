@@ -191,7 +191,7 @@ function RequestCard({ r, api, now, onChanged }: { r: RequestListItem; api: Admi
       </p>
       {r.propIdeas && (
         <p className={cn(styles.leadLine, "chalk-soft")}>
-          <b>Prop ideas:</b> {r.propIdeas}
+          <b>Colors or ideas:</b> {r.propIdeas}
         </p>
       )}
       {r.link && <p className={cn(styles.leadLine, "chalk-soft")}>{`${r.link.babies.map((b) => [b.name, b.gender === "boy" ? "Boy" : b.gender === "girl" ? "Girl" : "", b.age].filter(Boolean).join(", ")).join(" · ")} · came by ${r.link.source}`}</p>}

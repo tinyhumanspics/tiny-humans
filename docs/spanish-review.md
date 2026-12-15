@@ -3,6 +3,18 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 15, 2026: one prop per look after Cozy Wrap (Prepare page, pay link, bundle looks)
+
+| Key | English | Spanish |
+|---|---|---|
+| `bookingFlow.details.props.title` / `titleMany` | Your second look / Your looks 2 and 3 | Tu segundo estilo / Tus estilos 2 y 3 |
+| `bookingFlow.details.props.pickOne` | Cozy Wrap, our signature pose, is always your first look. For your second look, pick one prop. | Arropadito, nuestra pose estrella, siempre es tu primer estilo. Para tu segundo estilo, elige un accesorio. |
+| `bookingFlow.details.props.pickMany` | … For looks 2 and 3, pick two props, one per look. | … Para los estilos 2 y 3, elige dos accesorios, uno por estilo. |
+| `bookingFlow.details.props.names` / `what` | Little Nest (basket), Swing Time (swing), Dreamland (tiny bed) | Nidito (canastita), Columpio Mágico (columpio), Dulces Sueños (camita) |
+| `bookingFlow.depositReturn.stepLooks` | 2. Your looks and backdrops | 2. Tus estilos y fondos |
+| `bookingRequest.details.props` / `propsHint` | Colors or ideas (optional) / … After you book, you'll pick one prop per look: basket, swing or tiny bed. | Colores o ideas (opcional) / … Después de reservar, eliges un accesorio por estilo: canastita, columpio o camita. |
+| Bundle looks (/admin → Pricing, Spanish) | "our signature pose", "Look 2, pick one prop", "Looks 2 and 3, pick two props" | "nuestra pose estrella", "Estilo 2, elige un accesorio", "Estilos 2 y 3, elige dos accesorios" |
+
 ## Owner, Dec 14, 2026: the candid photos box on /book
 
 | Key | English | Spanish |

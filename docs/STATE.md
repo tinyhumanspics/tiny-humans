@@ -1,11 +1,11 @@
-# State (Dec 14, 2026)
+# State (Dec 15, 2026)
 
 From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the owner", ask Carlos.
 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
-  dashboard For/During month, Coming up, Slots, email problems. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
+  dashboard For/During month, Coming up, Slots, email issues. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
   Release v4: portfolio yes / no face / private; Yes/No on BTS, ads.
   A no: asked again in /gallery after picks (0060). A yes: emails us.
   Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
@@ -18,7 +18,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
 - /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
 - /book calendar: Outlook slow/down → saved copy (0058); none → Try again + alert.
-- Pay link (#22): $50 first, then home + ages (required) + backdrops; saves rebuild the Outlook event.
+- Pay link (#22): $50, then home + ages + backdrops. It + Prepare: 1 prop per look after Cozy Wrap (0061-62).
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
 - 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked sneak peek (RAW ok),
@@ -39,7 +39,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Dec 10 booking's address: their link/Prepare page, or an /admin "Edit address".
-- Policy words ("your baby sets the pace" in hero subs) → brief 06.
+- Policy words ("baby sets the pace") → brief 06.
 - plan/OWNER-ACTIONS.md 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
@@ -50,6 +50,6 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - Migrations: `npm run db:generate`, add-only, safe twice (drops: owner OK + `-- destructive-ok:`).
 - ADMIN_SESSION_SECRET signs pay, due-date, extras and waiver links: never rotate it.
 - iCloud folder: never git stash/switch there (use a worktree). Owner's dev server on :3000: stop yours by port.
-  `next dev` may append to AGENTS.md (agent rules): revert it. docs/DECISIONS.md is at 6 KB: shorten as you add.
+  `next dev` may append to AGENTS.md: revert it. docs/DECISIONS.md is at 6 KB: shorten as you add.
 - e2e: reduced motion (intro spec opts out); hydrated() first; calendarReady(); a day per browser; no Spanish, Pixel
   or database. Fixture dates age: date by today. Run unit tests after docs edits too.

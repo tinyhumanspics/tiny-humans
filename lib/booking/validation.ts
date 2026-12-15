@@ -1,5 +1,6 @@
 import { z } from "@/lib/validation/zod";
 import { OFFERED_BACKDROP_IDS } from "@/config/backdrops";
+import { PROPS } from "@/config/props";
 import { daysBetweenDateKeys, isDateKey } from "@/lib/validation/date-key";
 
 /** Server-side validation of booking inputs. Never trust the browser form alone. */
@@ -16,6 +17,12 @@ export const backdropPicks = z
   .array(z.enum(OFFERED_BACKDROP_IDS))
   .max(3)
   .refine((a) => new Set(a).size === a.length, "Pick each backdrop only once.");
+
+/** Props for the looks after Cozy Wrap (owner, Dec 15): offered ones, no repeats, at most 2 (the server keeps the bundle's count). */
+export const propPicks = z
+  .array(z.enum(PROPS))
+  .max(2)
+  .refine((a) => new Set(a).size === a.length, "Pick each prop only once.");
 
 /** A family's home on their links (the Prepare page, the deposit link): street with apt or unit, city, gate notes. */
 export const homeInput = z.object({ street: text(200).min(4, "Add your street address."), city: text(100).min(2, "Add your city."), accessNotes: text(300).optional() });

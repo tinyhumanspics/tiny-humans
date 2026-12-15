@@ -1,4 +1,6 @@
 import { BACKDROPS, setupsOf } from "@/config/backdrops";
+import { PROPS, propsAllowed } from "@/config/props";
+import { propNames } from "@/lib/booking/backdrop-names";
 import { includesSiblings } from "@/lib/booking/bundle-traits";
 import en from "@/messages/en.json";
 import { mapsHref } from "./links";
@@ -30,6 +32,8 @@ export interface BookingSource {
   /** A session with a tiny movie (owner, Nov 28): "The Morales Family · 6 people · Parents, Siblings", from their link. */
   party?: string | null;
   backdropPicks: string[];
+  /** The props for the looks after Cozy Wrap (config/props.ts ids). */
+  propPicks: string[];
   addons: ShootAddon[];
   pick: { id: string; title: string; src: string } | null;
   notes: string | null;
@@ -102,6 +106,7 @@ export function bookingFacts(b: BookingSource): ShootBookingFacts {
     babies,
     family: b.family,
     backdrops,
+    props: PROPS.filter((p) => b.propPicks.includes(p)).map((p) => propNames([p])),
     addons: b.addons,
     pick: b.pick,
     notes: b.notes?.trim() || null,
@@ -145,8 +150,12 @@ export function whoLineOf(facts: (Pick<ShootBookingFacts, "babies" | "siblings">
   return joinNames(babies) + family + (facts.party ? ` · ${facts.party}` : "");
 }
 
-/** Lines the booking adds to "Still to confirm" by itself: backdrops the family hasn't picked yet. */
-export function autoConfirmOf(facts: Pick<ShootBookingFacts, "backdrops" | "backdropsAllowed"> | null): string[] {
-  if (!facts || facts.backdrops.length >= facts.backdropsAllowed) return [];
-  return [`Backdrops: ${facts.backdrops.length} of ${facts.backdropsAllowed} picked. The family picks the rest on their backdrop page.`];
+/** Lines the booking adds to "Still to confirm" by itself: backdrops and props the family hasn't picked yet. */
+export function autoConfirmOf(facts: Pick<ShootBookingFacts, "backdrops" | "backdropsAllowed" | "props"> | null): string[] {
+  if (!facts) return [];
+  const props = propsAllowed(facts.backdropsAllowed);
+  return [
+    ...(facts.backdrops.length < facts.backdropsAllowed ? [`Backdrops: ${facts.backdrops.length} of ${facts.backdropsAllowed} picked. The family picks the rest on their backdrop page.`] : []),
+    ...(facts.props.length < props ? [`Props: ${facts.props.length} of ${props} picked (one per look after Cozy Wrap). The family picks them on their backdrop page.`] : []),
+  ];
 }
