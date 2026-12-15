@@ -37,6 +37,16 @@ export interface Bundle {
    * tiny movie. Owner-editable like extraBaby; offers and codes never apply to it.
    */
   film?: FilmAddon | null;
+  /** An extra look (owner, Dec 15): one more prop past the included ones, with more photos. Bundles with props only. */
+  extraLook?: ExtraLookAddon | null;
+}
+
+export interface ExtraLookAddon {
+  active: boolean;
+  /** Dollars per extra look, added after the bundle's own price. */
+  price: number;
+  /** Edited photos each extra look adds. */
+  extraPhotos: number;
 }
 
 export interface FilmAddon {

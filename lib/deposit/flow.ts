@@ -18,7 +18,7 @@ import { noticeHoursFor } from "@/lib/booking/terms";
 import type { BookingResult } from "@/lib/booking/types";
 import { getDb, isMissingTable, isOverlapViolation, isUniqueViolation } from "@/lib/db/client";
 import { bookingAccess, bookingBabies, bookingDeposits, bookingEmails, bookings, discountCodes, type Booking, type BookingDeposit } from "@/lib/db/schema";
-import { addonsFor, babiesFor, saveBabyGenders, setExtraPeople, type GenderChoice } from "@/lib/booking/addons";
+import { addonsFor, babiesFor, saveBabyGenders, setAddonLine, type GenderChoice } from "@/lib/booking/addons";
 import { extraPersonLine, hasFilm } from "@/lib/booking/extra-babies";
 import { formatAddress } from "@/lib/booking/templates";
 import { depositAbandonedEmail, depositLinkEmail, internalDepositUnpaidEmail, ownerBookedEmail, ownerBookedSms } from "@/lib/email";
@@ -41,6 +41,8 @@ import { DEPOSIT_HOLD_MINUTES, isJoiningGroup, isOwnerBooked, payPageWindow, typ
 import { isLifestyle, setupsOf } from "@/config/backdrops";
 import { offeredProps, propsAllowed } from "@/config/props";
 import { backdropsFor, saveBackdrops, type Looks } from "@/lib/booking/backdrops";
+import { familyLooks, syncExtraLooks } from "@/lib/booking/extras";
+import { checkFamilyProps } from "@/lib/booking/extras-lines";
 import { getCatalog } from "@/lib/pricing/server";
 import { markRequestBooked } from "@/lib/requests/store";
 
@@ -190,12 +192,13 @@ const linkOpen = (row: Booking, now = new Date()) => isOwnerBooked(row) && ["pen
  * for the movie, how many people and who's joining, as saved.
  */
 async function linkDetailsOf(row: Booking): Promise<LinkDetails> {
-  const [bundle, saved, home, babies, addons] = await Promise.all([
+  const [bundle, saved, home, babies, addons, looks] = await Promise.all([
     getCatalog().then((all) => all.find((b) => b.id === row.packageId)).catch(() => undefined),
     backdropsFor([row.id]).catch(() => []),
     linkHomeOf(row),
     linkBabiesOf(row.id).catch(() => []),
     addonsFor([row.id]).then((m) => m.get(row.id) ?? []).catch(() => []),
+    familyLooks(row).catch(() => ({ offer: null, paid: false })),
   ]);
   const lifestyle = Boolean(bundle && isLifestyle(bundle.features));
   const babyCount = Math.max(babies.length, 1);
@@ -211,7 +214,7 @@ async function linkDetailsOf(row: Booking): Promise<LinkDetails> {
         }
       : null;
   const allowed = bundle ? setupsOf([bundle.setups, ...bundle.features]) : 1;
-  return { name: row.parentName.split(" ")[0], backdrops: { allowed, picks: saved[0]?.picks ?? [], propsAllowed: propsAllowed(allowed), props: saved[0]?.props ?? [] }, home, babies, film, lifestyle };
+  return { name: row.parentName.split(" ")[0], backdrops: { allowed, picks: saved[0]?.picks ?? [], propsAllowed: propsAllowed(allowed), props: saved[0]?.props ?? [], extraLook: looks.offer }, home, babies, film, lifestyle };
 }
 
 const reload = async (id: string) => (await getDb().select().from(bookings).where(eq(bookings.id, id)).limit(1))[0];
@@ -269,7 +272,7 @@ export async function saveLinkHome(
         .update(bookings)
         .set({ familyName: film.familyName?.trim() || null, partySize: film.people, partyGroups: film.groups.filter(isJoiningGroup), updatedAt: new Date() })
         .where(eq(bookings.id, row.id));
-      await setExtraPeople(row.id, extraPersonLine(bundle, count, film.people - count));
+      await setAddonLine(row.id, "extra_person", extraPersonLine(bundle, count, film.people - count));
     }
   }
   return { home: { ...homeOf(line), accessNotes: notes }, babies: babies && before.length ? await linkBabiesOf(row.id) : before, row: (await reload(row.id)) ?? row };
@@ -287,8 +290,15 @@ export async function saveLinkBackdrops(reference: string, picks: string[], prop
   const kept = [...new Set(picks)].slice(0, allowed);
   const [old] = await backdropsFor([row.id]).catch(() => []);
   const before = { picks: old?.picks ?? [], props: old?.props ?? [] };
-  const keptProps = props ? offeredProps(props).slice(0, propsAllowed(allowed)) : before.props;
+  const keptProps = props ? offeredProps(props) : before.props;
+  // props past the included ones are extra looks on their pay link (owner, Dec 15)
+  const looks = props ? await familyLooks(row) : null;
+  if (looks) {
+    const wrong = checkFamilyProps({ count: keptProps.length, saved: before.props.length, included: propsAllowed(allowed), offer: looks.offer, paid: looks.paid });
+    if (wrong) throw new BookingError("invalid_request", wrong);
+  }
   await saveBackdrops(row.id, kept, "family", keptProps);
+  if (looks) await syncExtraLooks(row, keptProps.length, looks.offer);
   return { saved: { picks: kept, props: keptProps }, before, row };
 }
 

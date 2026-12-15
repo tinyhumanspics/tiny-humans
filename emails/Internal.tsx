@@ -69,9 +69,12 @@ export async function internalNewBookingEmail(d: BookingDetails, createdAt: Date
  * The family picked or changed their backdrop on the backdrop page, or the props for their looks after Cozy Wrap
  * (owner, Dec 15: one per look; `propsAllowed` 0 = a bundle without them).
  */
-export async function internalBackdropEmail(b: { reference: string; parentName: string; email: string; phone: string; bundleName: string; date: string; start: string; before: Looks; after: Looks; propsAllowed: number }): Promise<RenderedEmail> {
+export async function internalBackdropEmail(b: { reference: string; parentName: string; email: string; phone: string; bundleName: string; date: string; start: string; before: Looks; after: Looks; propsAllowed: number; extraLookCents?: number }): Promise<RenderedEmail> {
   const backdrops = (ids: string[]) => (ids.length ? backdropNames(ids) : "Not chosen yet");
   const props = (ids: string[]) => (ids.length ? propNames(ids) : "Not chosen yet");
+  // props past the included ones are extra looks on their pay link (owner, Dec 15)
+  const extra = (ids: string[]) => Math.max(0, ids.length - b.propsAllowed);
+  const extraText = (n: number) => (n ? `${n}${b.extraLookCents ? ` (+${formatMoney(n * b.extraLookCents)} on their pay link)` : ""}` : "None");
   const rows: [string, string][] = [
     ["Booking reference", b.reference],
     ["Customer name", b.parentName],
@@ -80,6 +83,7 @@ export async function internalBackdropEmail(b: { reference: string; parentName: 
     ["Bundle", b.bundleName],
     ["Session", `${formatLongDate(b.date)} at ${formatTimeLabel(b.start)}`],
     ...(b.propsAllowed ? ([["Props now", props(b.after.props)], ["Props before", props(b.before.props)]] as [string, string][]) : []),
+    ...(b.propsAllowed && (extra(b.after.props) || extra(b.before.props)) ? ([["Extra looks now", extraText(extra(b.after.props))], ["Extra looks before", extraText(extra(b.before.props))]] as [string, string][]) : []),
     ["Backdrop now", backdrops(b.after.picks)],
     ["Before", backdrops(b.before.picks)],
   ];

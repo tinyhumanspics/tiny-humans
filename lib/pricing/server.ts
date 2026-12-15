@@ -67,6 +67,7 @@ export async function getCatalog(): Promise<Bundle[]> {
     const extra = addons.find((a) => a.bundleId === r.id && a.kind === "extra_baby");
     const person = addons.find((a) => a.bundleId === r.id && a.kind === "extra_person");
     const film = addons.find((a) => a.bundleId === r.id && a.kind === "film");
+    const look = addons.find((a) => a.bundleId === r.id && a.kind === "extra_look");
     return ({
     id: r.id,
     name: r.name,
@@ -88,6 +89,7 @@ export async function getCatalog(): Promise<Bundle[]> {
     extraBaby: extra ? { active: extra.active, price: extra.unitPriceCents / 100, extraMinutes: extra.extraMinutes, extraPhotos: extra.extraPhotos, maxBabies: extra.maxQuantity + 1 } : null,
     extraPerson: person ? { active: person.active, price: person.unitPriceCents / 100, maxExtra: person.maxQuantity } : null,
     film: film ? { active: film.active, price: film.unitPriceCents / 100, extraMinutes: film.extraMinutes, extraPhotos: film.extraPhotos } : null,
+    extraLook: look ? { active: look.active, price: look.unitPriceCents / 100, extraPhotos: look.extraPhotos } : null,
   });
   });
 }
@@ -317,6 +319,15 @@ export async function saveBundle(input: BundleInput): Promise<string> {
       .values({ bundleId: id, kind: "film", name: "Tiny Life at Home moments", active: f.active, unitPriceCents: toCents(f.price), extraMinutes: f.extraMinutes, extraPhotos: f.extraPhotos, maxQuantity: 1, sortOrder: 2, updatedAt: new Date() })
       .onConflictDoUpdate({ target: [bundleAddons.bundleId, bundleAddons.kind], set: { active: f.active, unitPriceCents: toCents(f.price), extraMinutes: f.extraMinutes, extraPhotos: f.extraPhotos, updatedAt: new Date() } })
       .catch((err) => log.error("pricing.db", "Tiny Life add-on not saved (run migration 0051)", { bundleId: id, error: err as Error }));
+  }
+  // extra looks (owner, Dec 15): bundles with props only; migration 0064 allows the kind
+  if (input.extraLook) {
+    const x = input.extraLook;
+    await db
+      .insert(bundleAddons)
+      .values({ bundleId: id, kind: "extra_look", name: "Extra look", active: x.active, unitPriceCents: toCents(x.price), extraMinutes: 0, extraPhotos: x.extraPhotos, maxQuantity: 2, sortOrder: 3, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: [bundleAddons.bundleId, bundleAddons.kind], set: { active: x.active, unitPriceCents: toCents(x.price), extraPhotos: x.extraPhotos, updatedAt: new Date() } })
+      .catch((err) => log.error("pricing.db", "Extra look price not saved (run migration 0064)", { bundleId: id, error: err as Error }));
   }
   return id;
 }

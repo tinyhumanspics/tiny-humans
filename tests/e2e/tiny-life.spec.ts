@@ -63,7 +63,7 @@ test("Our Little Story + the add-on: longer times, +$199 on the price, sent with
 
 test("after paying, Tiny Life asks the family name, how many people (+$75 over 5) and who's joining; no names", async ({ page }) => {
   const REF = "TH-20261205-4821";
-  const link = { name: "Maria", backdrops: { allowed: 0, picks: [], propsAllowed: 0, props: [] }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }], lifestyle: true, film: { familyName: "", people: 3, groups: [], included: 5, extraCents: 7500, maxExtra: 5 } };
+  const link = { name: "Maria", backdrops: { allowed: 0, picks: [], propsAllowed: 0, props: [], extraLook: null }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }], lifestyle: true, film: { familyName: "", people: 3, groups: [], included: 5, extraCents: 7500, maxExtra: 5 } };
   await page.route("**/api/booking/deposit/status?*", (r) => r.fulfill({ json: { state: "confirmed", booking: { id: REF, reference: REF }, link } }));
   const saved: Record<string, unknown>[] = [];
   await page.route("**/api/booking/deposit/home", (r) => {

@@ -82,6 +82,8 @@ export interface AdminApi {
   emailExtrasLink(reference: string): Promise<Lead>;
   /** "Check with Stripe": asks Stripe whether this booking was paid (backup for a missed webhook). */
   checkPayment(reference: string): Promise<Lead>;
+  /** Looks & extras (owner, Dec 15): the family's props (past the included ones = extra looks) and/or photos to add. */
+  saveLookExtras(reference: string, change: { props?: string[]; photos?: number }): Promise<Lead>;
   /** The "Delivered" tick on a paid photo extras order (sends nothing). */
   setExtrasDelivered(reference: string, orderId: string, delivered: boolean): Promise<Lead>;
   /* pricing & promotions (owner only) */
@@ -257,6 +259,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
   checkPayment: async (reference) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/payment-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
+  saveLookExtras: async (reference, change) =>
+    (await json<{ lead: Lead }>(await fetch("/api/admin/leads/look-extras", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, ...change }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-delivered", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, orderId, delivered }) }))).lead,
   getGallerySwitch: async () => json(await fetch("/api/admin/client-gallery/settings", { cache: "no-store" })),

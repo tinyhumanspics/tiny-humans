@@ -58,6 +58,8 @@ export const noDepositLead: Lead = {
       next: { kind: "balance", amountCents: 14900 },
       status: "unpaid",
       paidAt: null,
+      extrasOwedCents: 0,
+      extrasPaidCents: 0,
       link: "https://www.tinyhumans.photography/pay?b=TH-20261008-TEST&s=test",
       linkEmail: null,
     },

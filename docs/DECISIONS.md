@@ -21,7 +21,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Tracking
 - 2026-11-14 · Meta's checkout-start event retired: nothing fires when /book opens · Carlos
-- 2026-11-14 · Lead fires when a request is saved (browser + CAPI, shared event_id, once per person per 30 d) · Carlos
+- 2026-11-14 · Lead fires when a request is saved (browser + CAPI, one event_id, once per 30 d) · Carlos
 - 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA); bookings link to it · Carlos
 - 2026-11-14 · Schedule = booking: pay-link deposit paid or owner marks booked; reuses request match data · Carlos
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
@@ -32,11 +32,11 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Service area: Miami first; travel to Orlando, fee shown before paying · Carlos
 - 2026-11-29 · Travel fee: ZIP estimate only (map services need a logo); brief 3 shelved · owner
 - 2026-10-06 · Free return visit if the baby can't settle · owner
-- 2026-10-06 · FAQ safety: warm room, clean hands, composites for unsupported poses, parent near, no fragrance · owner
+- 2026-10-06 · FAQ safety: warm room, clean hands, composites, parent near, no fragrance · owner
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-12-04 · Own gallery (09): daily folders, 90 d (+30), white 40% mark till paid; 12-05 Pixieset families finish here · owner
+- 2026-12-04 · Own gallery (09): daily folders, 90 d (+30), 40% mark till paid; Pixieset families finish here · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
@@ -51,7 +51,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases never change (new words = new version); siblings: family one; v4 portfolio yes / no face / private, a no asked again after picks (12-13); link · owner
+- 2026-11-11 · Signed releases never change (new words = new version); siblings: family one; v4 yes / no face / private; no → asked again · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe or arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
@@ -76,3 +76,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-14 · /book: candid box, no popup · owner
 - 2026-12-14 · Chose again: "Their picks updated" · owner
 - 2026-12-15 · Cozy Wrap + 1 prop per look (nest, swing, bed) · owner
+- 2026-12-15 · Extra look $75 + 3 photos; owner adds photos per family · owner

@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, or, sql, type
 import { bookingRules } from "@/config/booking";
 import { addDaysKey, todayInZone, zonedTimeToUtc } from "@/lib/booking/timezone";
 import { getDb, isMissingTable } from "@/lib/db/client";
-import { bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookingRescheduleHistory, bookings, dueDateReservations, emailEvents, photoExtraOrders } from "@/lib/db/schema";
+import { bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookingRescheduleHistory, bookingTopups, bookings, dueDateReservations, emailEvents, photoExtraOrders } from "@/lib/db/schema";
 import { sessionIsOn } from "@/lib/deposit/server";
 import { emailNameOf } from "@/lib/email/delivery";
 import { emailConfig } from "@/lib/email/resend";
@@ -64,7 +64,7 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
   const within = (col: Column) => and(gte(col, start), lt(col, end));
   const totalCents = sql<number>`coalesce(${bookings.finalPriceCents}, ${bookings.packagePrice} * 100) + coalesce(${bookings.addonsTotalCents}, 0) + coalesce(${bookings.travelFeeCents}, 0)`.mapWith(Number);
   const db = getDb();
-  const [rows, upcoming, [reschedules], emailRows, [problems], requests, sessionPaid, depositsKept, dueDeposits, extras, shoots, emailProblems] = await Promise.all([
+  const [rows, upcoming, [reschedules], emailRows, [problems], requests, sessionPaid, topupsPaid, depositsKept, dueDeposits, extras, shoots, emailProblems] = await Promise.all([
     db
       .select({
         createdAt: bookings.createdAt,
@@ -125,6 +125,12 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
       .from(bookingPayments)
       .where(and(eq(bookingPayments.status, "paid"), within(bookingPayments.paidAt)))
       .catch(orNone<{ paidAt: Date | null; cents: number }>("card payments")),
+    // extras added after a booking was paid in full (owner, Dec 15), paid with the same link
+    db
+      .select({ paidAt: bookingTopups.paidAt, cents: bookingTopups.amountCents })
+      .from(bookingTopups)
+      .where(and(eq(bookingTopups.status, "paid"), within(bookingTopups.paidAt)))
+      .catch(orNone<{ paidAt: Date | null; cents: number }>("extras payments")),
     db
       .select({ paidAt: bookingDeposits.paidAt, cents: bookingDeposits.amountCents })
       .from(bookingDeposits)
@@ -158,7 +164,7 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
   ]);
   const paid = (list: { paidAt: Date | null; cents: number }[], kind: DashboardPaymentRow["kind"]): DashboardPaymentRow[] =>
     list.flatMap((r) => (r.paidAt ? [{ paidAt: r.paidAt, cents: r.cents, kind }] : []));
-  const payments = [...paid(sessionPaid, "session"), ...paid(depositsKept, "deposit"), ...paid(dueDeposits, "deposit"), ...paid(extras, "extras")];
+  const payments = [...paid(sessionPaid, "session"), ...paid(topupsPaid, "session"), ...paid(depositsKept, "deposit"), ...paid(dueDeposits, "deposit"), ...paid(extras, "extras")];
   const waivers = await waiversForBookings(upcoming.map((s) => s.id));
   const summary = summarizePeriod({ bookings: rows as DashboardBookingRow[], requests, payments, shoots }, p, unit, timeZone);
   const emailsWith = (status: string) => Number(emailRows.find((r) => r.status === status)?.n ?? 0);

@@ -37,6 +37,7 @@ export const devBundles: Bundle[] = [
     badge: "Most loved",
     extraBaby: { active: true, price: 75, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 },
     film: { active: true, price: 199, extraMinutes: 45, extraPhotos: 10 },
+    extraLook: { active: true, price: 75, extraPhotos: 3 },
   },
   {
     id: "forever-little",
@@ -53,6 +54,7 @@ export const devBundles: Bundle[] = [
     extraBaby: { active: true, price: 75, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 },
     film: { active: true, price: 199, extraMinutes: 45, extraPhotos: 10 },
     extraPerson: { active: true, price: 75, maxExtra: 5 },
+    extraLook: { active: true, price: 75, extraPhotos: 3 },
   },
   {
     id: "tiny-life-at-home",

@@ -284,6 +284,35 @@ export const bookingPayments = pgTable(
 export type BookingPayment = typeof bookingPayments.$inferSelect;
 
 /**
+ * Extras added after the booking was paid in full (owner, Dec 15: an extra look added at the shoot after they paid):
+ * the same pay link charges just what was added, and each such payment is a row here, so the session payment above
+ * keeps what they paid first. Owed = booked total - deposit - session payment - paid top-ups.
+ */
+export const bookingTopups = pgTable(
+  "booking_topups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
+    amountCents: integer("amount_cents").notNull(),
+    /** "open" (payment page created) | "paid" */
+    status: text("status").notNull().default("open"),
+    stripeSessionId: text("stripe_session_id").notNull(),
+    stripePaymentIntent: text("stripe_payment_intent"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("booking_topups_session_idx").on(t.stripeSessionId),
+    index("booking_topups_booking_idx").on(t.bookingId),
+    check("booking_topups_status_check", sql`${t.status} in ('open', 'paid')`),
+    check("booking_topups_amount_check", sql`${t.amountCents} > 0`),
+  ],
+);
+
+export type BookingTopup = typeof bookingTopups.$inferSelect;
+
+/**
  * Optional permissions from the booking form (texts about the session; featuring the photos on the website and social
  * media), with when each was given or changed. A separate table so a missing migration can never break bookings.
  */

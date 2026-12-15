@@ -21,7 +21,8 @@ export const backdropPicks = z
 /** Props for the looks after Cozy Wrap (owner, Dec 15): offered ones, no repeats, at most 2 (the server keeps the bundle's count). */
 export const propPicks = z
   .array(z.enum(PROPS))
-  .max(2)
+  // every prop: the ones past the bundle's are extra looks (owner, Dec 15), checked against the offer when saved
+  .max(PROPS.length)
   .refine((a) => new Set(a).size === a.length, "Pick each prop only once.");
 
 /** A family's home on their links (the Prepare page, the deposit link): street with apt or unit, city, gate notes. */

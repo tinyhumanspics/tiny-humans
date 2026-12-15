@@ -8,7 +8,11 @@ export const EXTRA_BABY_KIND = "extra_baby" as const;
 export const EXTRA_PERSON_KIND = "extra_person" as const;
 /** The Tiny Life at Home add-on on a newborn bundle (owner, Nov 28): same visit, longer, more photos, a tiny movie. */
 export const FILM_KIND = "film" as const;
-export const ADDON_KINDS = [EXTRA_BABY_KIND, EXTRA_PERSON_KIND, FILM_KIND] as const;
+/** Extra looks (owner, Dec 15): props past the included ones, added after booking by the family or the owner. */
+export const EXTRA_LOOK_KIND = "extra_look" as const;
+/** Edited photos the owner adds for a family in Leads (owner, Dec 15), at the gallery's price per extra photo. */
+export const EXTRA_PHOTO_KIND = "extra_photo" as const;
+export const ADDON_KINDS = [EXTRA_BABY_KIND, EXTRA_PERSON_KIND, FILM_KIND, EXTRA_LOOK_KIND, EXTRA_PHOTO_KIND] as const;
 export type AddonKind = (typeof ADDON_KINDS)[number];
 export const DEFAULT_EXTRA_BABY: ExtraBabyAddon = { active: true, price: 75, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 };
 export const DEFAULT_EXTRA_PERSON: ExtraPersonAddon = { active: true, price: 75, maxExtra: 5 };

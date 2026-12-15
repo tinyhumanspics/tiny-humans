@@ -1,6 +1,7 @@
 "use client";
 
-import { isLifestyle } from "@/config/backdrops";
+import { isLifestyle, setupsOf } from "@/config/backdrops";
+import { propsAllowed } from "@/config/props";
 import { useEffect, useState } from "react";
 import AdminDialog from "./AdminDialog";
 import type { AdminBundle, Bundle } from "@/lib/pricing/types";
@@ -71,6 +72,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
                     </p>
                     {b.extraPerson?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Extra family members: +{formatMoney(toCents(b.extraPerson.price))} per person over {FAMILY_INCLUDED_PEOPLE} (babies count) · up to {b.extraPerson.maxExtra} extra</p>}
                     {b.film?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Tiny Life add-on: +{formatMoney(toCents(b.film.price))}, +{b.film.extraMinutes} min and +{b.film.extraPhotos} candid photos, plus a tiny movie</p>}
+                    {b.extraLook?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Extra look: +{formatMoney(toCents(b.extraLook.price))} with +{b.extraLook.extraPhotos} photos per extra prop</p>}
                     {b.extraBaby?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Twins/triplets: +{formatMoney(toCents(b.extraBaby.price))}, +{b.extraBaby.extraMinutes} min and +{b.extraBaby.extraPhotos} photos per extra baby · max {b.extraBaby.maxBabies} babies</p>}
                     <p className={cn(styles.hintSmall, "chalk-soft")}>Spanish website copy: {b.spanish ? "ready for review" : "not added yet"}</p>
                   </div>
@@ -422,6 +424,11 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
   const [filmMinutes, setFilmMinutes] = useState(String(bundle?.film?.extraMinutes ?? 45));
   const [filmPhotos, setFilmPhotos] = useState(String(bundle?.film?.extraPhotos ?? 10));
   const offersAddon = !isLifestyle(features);
+  // extra looks (owner, Dec 15): only bundles whose looks get props (2+ setups)
+  const offersLooks = propsAllowed(setupsOf(features)) > 0 || Boolean(bundle?.extraLook);
+  const [lookOn, setLookOn] = useState(bundle?.extraLook?.active ?? true);
+  const [lookPrice, setLookPrice] = useState(String(bundle?.extraLook?.price ?? 75));
+  const [lookPhotos, setLookPhotos] = useState(String(bundle?.extraLook?.extraPhotos ?? 3));
   const [extraPersonOn, setExtraPersonOn] = useState(bundle?.extraPerson?.active ?? true);
   const [extraPersonPrice, setExtraPersonPrice] = useState(String(bundle?.extraPerson?.price ?? 75));
   const [maxExtraPeople, setMaxExtraPeople] = useState(String(bundle?.extraPerson?.maxExtra ?? 5));
@@ -468,6 +475,7 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
         extraBaby: { active: extraBabyOn, price: Number(extraBabyPrice), extraMinutes: Number(extraBabyMinutes), extraPhotos: Number(extraBabyPhotos), maxBabies: Number(maxBabies) },
         ...(familyBundle ? { extraPerson: { active: extraPersonOn, price: Number(extraPersonPrice), maxExtra: Number(maxExtraPeople) } } : {}),
         ...(offersAddon && (filmOn || bundle?.film) ? { film: { active: filmOn, price: Number(filmPrice), extraMinutes: Number(filmMinutes), extraPhotos: Number(filmPhotos) } } : {}),
+        ...(offersLooks ? { extraLook: { active: lookOn, price: Number(lookPrice), extraPhotos: Number(lookPhotos) } } : {}),
       });
     } catch (e) {
       setErr(errText(e, "Couldn't save."));
@@ -545,6 +553,18 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
             </div>
           )}
           <p className={cn(styles.hintSmall, "chalk-soft")}>Same visit, plus a 25–35 second tiny movie. The add-on stays full price even with a special offer or discount code, and the extra minutes are blocked on your calendar. Changes apply to new bookings only.</p>
+        </div>
+      )}
+      {offersLooks && (
+        <div className={styles.offerBox}>
+          <label className={styles.toggle}><input type="checkbox" checked={lookOn} onChange={(e) => setLookOn(e.target.checked)} /><span className="chalk-soft">Let families add an extra look (one more prop)</span></label>
+          {lookOn && (
+            <div className={styles.editorGrid}>
+              <label className={cn(styles.label, "chalk-soft")}>Per extra look ($)<input className={styles.input} type="number" min={0} step="0.01" value={lookPrice} onChange={(e) => setLookPrice(e.target.value)} /></label>
+              <label className={cn(styles.label, "chalk-soft")}>Extra edited photos<input className={styles.input} type="number" min={0} max={100} step={1} value={lookPhotos} onChange={(e) => setLookPhotos(e.target.value)} /></label>
+            </div>
+          )}
+          <p className={cn(styles.hintSmall, "chalk-soft")}>After booking, families can pick another prop as an extra look (or you add it in Leads). It goes on their pay link at full price, even with a special offer or discount code. The session length doesn&apos;t change.</p>
         </div>
       )}
       {familyBundle && (

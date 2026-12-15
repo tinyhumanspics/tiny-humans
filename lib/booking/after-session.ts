@@ -14,6 +14,7 @@ import { depositOf, depositPaidCents } from "@/lib/deposit/server";
 import type { AppLocale } from "@/i18n/config";
 import { localePath } from "@/i18n/path";
 import { extrasOfferFor } from "@/lib/photo-extras/server";
+import { extrasOwedAfterPaid } from "./extras";
 
 /**
  * Emails the owner sends from /admin after a session: "Send sneak peek" (thank-you + Pixieset gallery to choose their
@@ -182,9 +183,14 @@ export async function resendGalleryEmail(row: Booking, galleryUrl: string, local
 export async function sendPaymentLinkEmail(row: Booking) {
   if (row.status === "cancelled") throw new BookingError("invalid_request", "This booking is cancelled.");
   const next = nextCharge(row, await depositOf(row.id));
-  const amountCents = next.amountCents;
+  let amountCents = next.amountCents;
   if (amountCents <= 0) throw new BookingError("invalid_request", "There's nothing to pay for this booking.");
-  if (next.kind === "balance" && (await isPaid(row.id))) throw new BookingError("invalid_request", "This booking is already paid.");
+  // paid in full, then extras were added (owner, Dec 15): the link charges just those
+  const owed = next.kind === "balance" ? await extrasOwedAfterPaid(row, amountCents) : null;
+  if (owed !== null) {
+    if (owed <= 0) throw new BookingError("invalid_request", "This booking is already paid.");
+    amountCents = owed;
+  }
   const link = bookingPayUrl(row.bookingReference, row.locale);
   if (!link) throw new BookingError("server_error", "Payment links need ADMIN_SESSION_SECRET.");
   const db = getDb();

@@ -45,6 +45,7 @@ export const bundleInputSchema = z
     extraPerson: z.object({ active: z.boolean(), price: money, maxExtra: z.number().int().min(1).max(9) }).optional(),
     /** The Tiny Life add-on (owner, Nov 28): newborn bundles; +price, +minutes, +photos and a tiny movie. */
     film: z.object({ active: z.boolean(), price: money, extraMinutes: z.number().int().min(0).max(240), extraPhotos: z.number().int().min(0).max(100) }).optional(),
+    extraLook: z.object({ active: z.boolean(), price: money, extraPhotos: z.number().int().min(0).max(100) }).optional(),
   })
   .refine((b) => !b.offer?.enabled || (b.offer.price > 0 && b.offer.price < b.price), "The offer price must be lower than the regular price.")
   .refine((b) => !b.offer?.enabled || Boolean(b.offer.endsOn), "Add the date the offer ends.")

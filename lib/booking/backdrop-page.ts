@@ -14,6 +14,9 @@ import { updateCalendarEventBody } from "@/lib/microsoft/calendar";
 import { accessFor } from "./access";
 import { babiesFor, saveBabyGenders, type GenderChoice } from "./addons";
 import { backdropsFor, saveBackdrops, type Looks } from "./backdrops";
+import { familyLooks, syncExtraLooks } from "./extras";
+import { checkFamilyProps, extrasIn, type LookOffer } from "./extras-lines";
+import { addonsFor } from "./addons";
 import { findByCancelToken } from "./cancellation";
 import { BookingError } from "./errors";
 import { detailsFromRow, homeOf } from "./details";
@@ -41,6 +44,10 @@ export interface BackdropView {
   /** The props for their looks after Cozy Wrap (owner, Dec 15): how many (setups - 1) and which they picked. */
   propsAllowed: number;
   props: string[];
+  /** Extra looks they can add themselves (owner, Dec 15): price, photos and how many; null = none (or paid in full). */
+  extraLook: LookOffer | null;
+  /** Paid in full: extra looks already on the booking stay (they can swap the props, not add or drop one). */
+  paid: boolean;
   /** Until the day before the session (Miami time), and not cancelled. */
   canChange: boolean;
   status: "active" | "cancelled" | "past";
@@ -73,13 +80,15 @@ export function canChangeBackdrop(row: Booking, now = new Date()): boolean {
 }
 
 async function viewOf(row: Booking, now = new Date()): Promise<BackdropView> {
-  const [[saved], [access], babies, [consent]] = await Promise.all([
+  const [[saved], [access], babies, [consent], looks] = await Promise.all([
     backdropsFor([row.id]),
     accessFor([row.id]),
     babiesFor([row.id]),
     getDb().select().from(bookingConsents).where(eq(bookingConsents.bookingId, row.id)).limit(1).catch(() => []),
+    familyLooks(row),
   ]);
   const status = row.status === "cancelled" ? "cancelled" : row.sessionStart.getTime() <= now.getTime() ? "past" : "active";
+  const canChange = status === "active" && canChangeBackdrop(row, now);
   return {
     bundleId: row.packageId,
     bundleName: row.packageName,
@@ -90,7 +99,9 @@ async function viewOf(row: Booking, now = new Date()): Promise<BackdropView> {
     picks: saved?.picks ?? [],
     propsAllowed: propsAllowed(setupsOf(row.packageInclusions ?? [])),
     props: saved?.props ?? [],
-    canChange: status === "active" && canChangeBackdrop(row, now),
+    extraLook: canChange ? looks.offer : null,
+    paid: looks.paid,
+    canChange,
     status,
     home: { ...homeOf(row.locationAddress), accessNotes: access?.notes ?? "" },
     babyNames: (babies.get(row.id) ?? [{ name: row.babyName ?? undefined }]).map((b) => b.name ?? ""),
@@ -118,12 +129,17 @@ export async function saveBackdropsWithToken(token: string, input: PrepareInput)
   if (!canChangeBackdrop(row)) throw new BookingError("reschedule_closed", closedText());
   const setups = setupsOf(row.packageInclusions ?? []);
   if (input.picks.length > setups) throw new BookingError("invalid_request", `Pick up to ${setups}.`);
-  if ((input.props?.length ?? 0) > propsAllowed(setups)) throw new BookingError("invalid_request", `Pick up to ${propsAllowed(setups)}.`);
   const old = await viewOf(row);
-  const db = getDb();
   const props = input.props ? offeredProps(input.props) : undefined;
+  if (props) {
+    const wrong = checkFamilyProps({ count: props.length, saved: old.props.length, included: propsAllowed(setups), offer: old.extraLook, paid: old.paid });
+    if (wrong) throw new BookingError("invalid_request", wrong);
+  }
+  const db = getDb();
   await saveBackdrops(row.id, input.picks, "family", props);
   let changed = old.picks.join() !== input.picks.join() || (props !== undefined && props.join() !== old.props.join());
+  // props past the included ones are extra looks on their pay link (owner, Dec 15)
+  if (props && (await syncExtraLooks(row, props.length, old.extraLook))) changed = true;
   if (input.home) {
     const line = formatAddress({ street: input.home.street.trim(), city: input.home.city.trim(), zip: old.home.zip });
     if (line !== row.locationAddress) {
@@ -161,7 +177,8 @@ export async function saveBackdropsWithToken(token: string, input: PrepareInput)
 export async function afterBackdropChange(row: Booking, before: Looks, after: Looks): Promise<void> {
   if (before.picks.join() !== after.picks.join() || before.props.join() !== after.props.join()) {
     try {
-      const mail = await internalBackdropEmail({ reference: row.bookingReference, parentName: row.parentName, email: row.email, phone: row.phone, bundleName: row.packageName, date: row.sessionDate, start: localTime(row.sessionStart, row.timezone), before, after, propsAllowed: propsAllowed(setupsOf(row.packageInclusions ?? [])) });
+      const look = extrasIn((await addonsFor([row.id])).get(row.id) ?? []).look;
+      const mail = await internalBackdropEmail({ reference: row.bookingReference, parentName: row.parentName, email: row.email, phone: row.phone, bundleName: row.packageName, date: row.sessionDate, start: localTime(row.sessionStart, row.timezone), before, after, propsAllowed: propsAllowed(setupsOf(row.packageInclusions ?? [])), extraLookCents: look?.unitPriceCents });
       await sendEmail({ scope: "resend.internal", from: emailConfig().internalFrom, to: emailConfig().notify, subject: mail.subject, html: mail.html, text: mail.text, replyTo: row.email, idempotencyKey: `backdrop/${row.bookingReference}/${[...after.props, ...after.picks].join("+") || "none"}/${Date.now()}`, reference: row.bookingReference });
     } catch (err) {
       log.error("backdrop", "Studio email not sent", { reference: row.bookingReference, error: err as Error });
@@ -171,7 +188,7 @@ export async function afterBackdropChange(row: Booking, before: Looks, after: Lo
 }
 
 /** Rebuilds the Outlook event's description and location from the saved booking (same rows as when it was booked). */
-async function refreshCalendarEvent(row: Booking): Promise<void> {
+export async function refreshCalendarEvent(row: Booking): Promise<void> {
   if (!row.outlookEventId || row.status === "cancelled" || !isMicrosoftConfigured()) return;
   await updateCalendarEventBody(row.outlookEventId, eventBodyHtml(await detailsFromRow(row)), row.locationAddress);
 }

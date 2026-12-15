@@ -226,7 +226,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
             {propsMax > 0 && (
               <>
                 <p className={cn(styles.ownerStepNote, "chalk-soft")}>{propsMax > 1 ? pr.pickMany : pr.pickOne}</p>
-                <PropPicker max={propsMax} value={props} onChange={setProps} label={propsMax > 1 ? pr.titleMany : pr.title} names={pr.names} what={pr.what} />
+                <PropPicker max={link.backdrops.extraLook ? propsMax : Math.max(propsMax, link.backdrops.props.length)} value={props} onChange={setProps} label={propsMax > 1 ? pr.titleMany : pr.title} text={pr} extra={link.backdrops.extraLook} />
                 <p className={cn(styles.label, "chalk-soft")}>{allowed > 1 ? messages.details.backdrops.titleMany : messages.details.backdrops.title}</p>
               </>
             )}

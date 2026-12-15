@@ -4,21 +4,21 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
-- Owner (Nov 23–30): intro each home load; Shoots: Signature poses, Family photos; bundle looks; prop ideas;
-  dashboard For/During month, Coming up, Slots, email issues. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
+- Owner (Nov 23–30): intro each load; Shoots: Signature poses, Family photos; bundle looks; dashboard
+  For/During month, Coming up, Slots, email issues. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
   Release v4: portfolio yes / no face / private; Yes/No on BTS, ads.
-  A no: asked again in /gallery after picks (0060). A yes: emails us.
-  Quick changes. Edits in 3–5 days. Leads: View details (?lead=&tab=);
+  A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
 - Reviews slider: 2/slide, 6 newest.
 - /portfolio: Baby | Candid photos, per theme, each copyable. /admin: newest first; drag.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
-- Ad page /home-sweet-home (+/es): no menu, H1 by `?c=a|b|c`.
-- Travel: ZIP estimate only (no map service logo); brief 3 shelved: plan/shelved/*.patch.
+- Ad page /home-sweet-home: no menu, H1 by `?c=a|b|c`.
+- Travel: ZIP estimate only; brief 3 shelved: plan/shelved/*.patch.
 - /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
 - /book calendar: Outlook slow/down → saved copy (0058); none → Try again + alert.
-- Pay link (#22): $50, then home + ages + backdrops. It + Prepare: 1 prop per look after Cozy Wrap (0061-62).
+- Pay link (#22): $50, then home + ages + backdrops. It + Prepare: 1 prop per look after Cozy Wrap (0061-62);
+  extra prop = extra look $75 + 3 photos (0064). Leads → Looks & extras: props, photos; paid → top-up (0063).
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
 - 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked sneak peek (RAW ok),

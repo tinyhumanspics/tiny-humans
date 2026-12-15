@@ -157,7 +157,7 @@ export default function BackdropPage({ locale = "en", messages = en.backdropPage
                   <>
                     <h2 className={cn(styles.currentTitle, pickerStyles.sectionTitle, "chalk")}>{view.propsAllowed > 1 ? pr.titleMany : pr.title}</h2>
                     <p className={cn(styles.text, "chalk-soft")}>{view.propsAllowed > 1 ? pr.pickMany : pr.pickOne}</p>
-                    <PropPicker max={view.propsAllowed} value={props} onChange={setProps} label={view.propsAllowed > 1 ? pr.titleMany : pr.title} names={pr.names} what={pr.what} />
+                    <PropPicker max={view.extraLook ? view.propsAllowed : Math.max(view.propsAllowed, view.props.length)} value={props} onChange={setProps} label={view.propsAllowed > 1 ? pr.titleMany : pr.title} text={pr} extra={view.extraLook} />
                   </>
                 )}
                 {/* a bundle without backdrops (Tiny Life at Home): nothing to pick */}

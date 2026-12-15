@@ -3,6 +3,7 @@ import type { WaiverKind } from "@/lib/waiver/text";
 import type { AddonLine, BookingBaby } from "@/lib/booking/extra-babies";
 import type { FamilyMember } from "@/lib/booking/family";
 import type { LeadExtrasOrder } from "@/lib/photo-extras/types";
+import type { LookOffer } from "@/lib/booking/extras-lines";
 import type { AppLocale } from "@/i18n/config";
 
 /** A booking as shown in /admin > Leads (no raw technical ids). */
@@ -77,6 +78,9 @@ export interface AfterSessionStatus {
     next: { kind: "deposit" | "balance"; amountCents: number };
     status: "unpaid" | "open" | "paid";
     paidAt: string | null;
+    /** Extras added after it was paid in full (owner, Dec 15): still owed (the link charges just these) and paid. */
+    extrasOwedCents: number;
+    extrasPaidCents: number;
     /** The booking's payment link (never expires; null if cancelled or nothing to pay). */
     link: string | null;
     /** Last "Email the link". */
@@ -120,6 +124,11 @@ export interface Lead {
   backdrops?: { picks: string[]; props: string[]; source: string; at: string } | null;
   /** How many props the bundle gets for its looks after Cozy Wrap (owner, Dec 15); 0 or left out = none. */
   propsAllowed?: number;
+  /**
+   * Extra looks and photos added after booking (owner, Dec 15): what's on it, and the prices the owner adds more at
+   * (offer null = the bundle has no extra looks; photoCents null = no price per extra photo set in Pricing).
+   */
+  lookExtras?: { offer: LookOffer | null; looks: number; looksCents: number; photos: number; photoCents: number | null };
   /** Travel fee charged on top of the bundle and the estimated miles (feeCents null = fees were off). */
   travel?: { feeCents: number | null; miles: number | null };
   notes: string | null;

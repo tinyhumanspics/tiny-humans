@@ -30,12 +30,13 @@ export async function saveBookingAddons(bookingId: string, babies: BookingBaby[]
 }
 
 /**
- * The extra-person line after the family says how many people are coming (Tiny Life at Home and its add-on, owner
- * Nov 28): replaces any earlier one and keeps the booking's add-on total equal to its lines. Returns the new total.
+ * One kind of add-on line set after booking (the extra-person line when the family says how many people are coming,
+ * owner Nov 28; extra looks and added photos, owner Dec 15): replaces any earlier line of that kind and keeps the
+ * booking's add-on total equal to its lines. Returns the new total.
  */
-export async function setExtraPeople(bookingId: string, line: AddonLine | null): Promise<number> {
+export async function setAddonLine(bookingId: string, kind: AddonKind, line: AddonLine | null): Promise<number> {
   const db = getDb();
-  await db.delete(bookingAddons).where(and(eq(bookingAddons.bookingId, bookingId), eq(bookingAddons.kind, "extra_person")));
+  await db.delete(bookingAddons).where(and(eq(bookingAddons.bookingId, bookingId), eq(bookingAddons.kind, kind)));
   if (line) {
     await db.insert(bookingAddons).values({ bookingId, kind: line.kind, name: line.name, quantity: line.quantity, unitPriceCents: line.unitPriceCents, totalPriceCents: line.totalCents, extraMinutes: line.extraMinutes, extraPhotos: line.extraPhotos });
   }

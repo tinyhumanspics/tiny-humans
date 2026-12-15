@@ -22,12 +22,12 @@ describe("one prop per look after Cozy Wrap", () => {
     expect(allowed).toEqual({ "little-moments": 0, "our-little-story": 1, "forever-little": 2, "tiny-life-at-home": 0 });
   });
 
-  test("only the three props, each once, at most two", () => {
+  test("only the three props, each once (all three: the extra ones are extra looks)", () => {
     expect(PROPS).toEqual(["nest", "swing", "bed"]);
     expect(propPicks.parse(["swing"])).toEqual(["swing"]);
     expect(propPicks.safeParse(["swing", "swing"]).success).toBe(false);
     expect(propPicks.safeParse(["balloons"]).success).toBe(false);
-    expect(propPicks.safeParse(["nest", "swing", "bed"]).success).toBe(false);
+    expect(propPicks.parse(["nest", "swing", "bed"])).toEqual(["nest", "swing", "bed"]);
     expect(offeredProps(["bed", "old", "nest"])).toEqual(["nest", "bed"]);
   });
 

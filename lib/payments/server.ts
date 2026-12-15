@@ -1,15 +1,18 @@
 import "server-only";
 import { dueDepositExpired, dueDepositPaid } from "@/lib/due-date/server";
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { site } from "@/config/site";
 import { getDb } from "@/lib/db/client";
-import { bookingPayments, bookings, type Booking } from "@/lib/db/schema";
+import { bookingPayments, bookingTopups, bookings, type Booking, type BookingPayment } from "@/lib/db/schema";
 import { formatLongDate } from "@/lib/booking/dates";
 import { AFTER_KINDS, findByEmailLink, nextCharge } from "@/lib/booking/after-session";
 import { depositOf, depositPaidCents } from "@/lib/deposit/server";
 import { depositPageExpired, depositPaid } from "@/lib/deposit/flow";
 import { formatMoney } from "@/lib/pricing/engine";
 import { addonsFor } from "@/lib/booking/addons";
+import type { AddonLine } from "@/lib/booking/extra-babies";
+import { topupsPaidCents } from "@/lib/booking/extras";
+import { topupOwedCents } from "@/lib/booking/extras-lines";
 import { bookingDeposits, type BookingDeposit } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { handleExtrasEvent } from "@/lib/photo-extras/server";
@@ -71,7 +74,8 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
   const messages = row.locale === "es" ? es : en;
   const db = getDb();
   const [payment] = await db.select().from(bookingPayments).where(eq(bookingPayments.bookingId, row.id)).limit(1);
-  if (payment?.status === "paid") return { status: "already" };
+  // paid in full, then extras were added (owner, Dec 15): the same link charges just those
+  if (payment?.status === "paid") return openTopup(row, payment, amount, now);
   try {
     if (payment?.stripeSessionId) {
       const last = await getCheckoutSession(payment.stripeSessionId);
@@ -90,7 +94,7 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
     const perLine = saved.length > 0 && saved.reduce((sum, a) => sum + a.totalCents, 0) === addonsCents;
     const extraLines = [
       ...(perLine
-        ? saved.map((a) => ({ name: a.kind === "film" ? messages.deposit.stripe.filmAddon : a.kind === "extra_person" ? messages.deposit.stripe.extraPeople : messages.deposit.stripe.extraBabies, amountCents: a.totalCents }))
+        ? saved.map((a) => ({ name: stripeLineName(a, messages), amountCents: a.totalCents }))
         : addonsCents > 0 ? [{ name: messages.deposit.stripe.extraBabies, amountCents: addonsCents }] : []),
       ...(travelCents > 0 ? [{ name: fill(messages.bookingFlow.details.travel.stripeLine, { miles: String(row.travelMiles ?? "") }), amountCents: travelCents }] : []),
     ];
@@ -120,6 +124,68 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
     log.error("payments", "Could not open the payment page", { reference: row.bookingReference, error: err as Error });
     return { status: "error" };
   }
+}
+
+/** An add-on line's name on the Stripe page, in the family's language. */
+function stripeLineName(a: AddonLine, messages: typeof en): string {
+  const m = messages.deposit.stripe;
+  if (a.kind === "film") return m.filmAddon;
+  if (a.kind === "extra_person") return m.extraPeople;
+  if (a.kind === "extra_look") return fill(m.extraLooks, { count: String(a.quantity) });
+  if (a.kind === "extra_photo") return fill(m.extraPhotos, { count: String(a.quantity) });
+  return m.extraBabies;
+}
+
+/**
+ * The pay link of a booking already paid in full when extras were added after (owner, Dec 15): a page for just what
+ * was added. Each one is a booking_topups row, so the first payment stays as it was.
+ */
+async function openTopup(row: Booking, payment: BookingPayment, dueCents: number, now: Date): Promise<PayOutcome> {
+  const db = getDb();
+  const owedNow = async () => topupOwedCents({ dueCents, paidCents: payment.amountCents, topupsPaidCents: await topupsPaidCents(row.id) });
+  let owed = await owedNow();
+  if (owed <= 0) return { status: "already" };
+  const messages = row.locale === "es" ? es : en;
+  try {
+    const [open] = await db.select().from(bookingTopups).where(and(eq(bookingTopups.bookingId, row.id), eq(bookingTopups.status, "open"))).orderBy(desc(bookingTopups.createdAt)).limit(1);
+    if (open) {
+      const last = await getCheckoutSession(open.stripeSessionId);
+      if (last.payment_status === "paid") {
+        await markTopupPaid(row.id, last);
+        owed = await owedNow();
+        if (owed <= 0) return { status: "already" };
+      } else if (last.status === "open" && last.url && last.amount_total === owed && last.expires_at * 1000 > now.getTime() + WINDOW_MS) return { redirect: last.url };
+    }
+    const session = await createCheckoutSession({
+      amountCents: owed,
+      productName: fill(messages.deposit.stripe.topupProduct, { bundle: row.packageName }),
+      description: fill(messages.deposit.stripe.balanceDescription, { reference: row.bookingReference, date: formatLongDate(row.sessionDate, row.locale) }),
+      customerEmail: row.email,
+      reference: row.bookingReference,
+      bookingId: row.id,
+      successUrl: statusUrl("paid", row.locale),
+      cancelUrl: statusUrl("cancelled", row.locale),
+      idempotencyKey: `topup/${row.id}/${owed}/${Math.floor(now.getTime() / WINDOW_MS)}`,
+      kind: "topup",
+    });
+    await db.insert(bookingTopups).values({ bookingId: row.id, amountCents: owed, status: "open", stripeSessionId: session.id }).onConflictDoNothing();
+    if (!session.url) throw new Error("Stripe returned no payment page URL");
+    log.info("payments", "Extras payment page opened", { reference: row.bookingReference });
+    return { redirect: session.url };
+  } catch (err) {
+    log.error("payments", "Could not open the extras payment page", { reference: row.bookingReference, error: err as Error });
+    return { status: "error" };
+  }
+}
+
+/** A paid extras page: its row (made if the page's row was never saved), once per Stripe page. */
+export async function markTopupPaid(bookingId: string, session: CheckoutSession): Promise<void> {
+  const now = new Date();
+  const values = { status: "paid", paidAt: now, stripePaymentIntent: session.payment_intent, amountCents: session.amount_total ?? 0, updatedAt: now };
+  await getDb()
+    .insert(bookingTopups)
+    .values({ bookingId, stripeSessionId: session.id, ...values })
+    .onConflictDoUpdate({ target: bookingTopups.stripeSessionId, set: values, setWhere: sql`${bookingTopups.status} <> 'paid'` });
 }
 
 /** The payment link of a booking whose deposit Stripe couldn't take while booking: a page for the deposit first. */
@@ -157,6 +223,25 @@ async function openDepositPayment(row: Booking, deposit: BookingDeposit, now: Da
   }
 }
 
+/** "Check with Stripe" on a booking paid in full: its unpaid extras pages (owner, Dec 15), if any. */
+async function checkTopupsWithStripe(row: Booking): Promise<void> {
+  const open = await getDb().select().from(bookingTopups).where(and(eq(bookingTopups.bookingId, row.id), eq(bookingTopups.status, "open")));
+  if (!open.length) return;
+  if (!isStripeConfigured()) throw new BookingError("invalid_request", "Stripe isn't connected (STRIPE_SECRET_KEY is missing in Vercel).");
+  try {
+    for (const t of open) {
+      const last = await getCheckoutSession(t.stripeSessionId);
+      if (last.payment_status === "paid") {
+        await markTopupPaid(row.id, last);
+        log.info("payments", "Extras payment found with Check with Stripe", { reference: row.bookingReference });
+      }
+    }
+  } catch (err) {
+    log.error("payments", "Check with Stripe failed", { reference: row.bookingReference, error: err as Error });
+    throw new BookingError("server_error", err instanceof StripeError ? `Stripe didn't answer (${err.code}). Please try again.` : "Couldn't check with Stripe. Please try again.");
+  }
+}
+
 /**
  * Owner's "Check with Stripe" (a backup for a missed webhook): the booking's last Checkout page, then every completed
  * Checkout page paid with the family's email, matched by the booking id in its metadata. Records a payment it finds.
@@ -164,7 +249,7 @@ async function openDepositPayment(row: Booking, deposit: BookingDeposit, now: Da
 export async function checkPaymentWithStripe(row: Booking): Promise<void> {
   const [[payment], deposit] = await Promise.all([getDb().select().from(bookingPayments).where(eq(bookingPayments.bookingId, row.id)).limit(1), depositOf(row.id)]);
   const depositWaiting = deposit?.status === "pending" || deposit?.status === "unpaid";
-  if (payment?.status === "paid" && !depositWaiting) return;
+  if (payment?.status === "paid" && !depositWaiting) return checkTopupsWithStripe(row);
   if (!isStripeConfigured()) throw new BookingError("invalid_request", "Stripe isn't connected (STRIPE_SECRET_KEY is missing in Vercel).");
   try {
     // the saved pages are only a shortcut: if Stripe can't return them, the email search below still runs
@@ -207,6 +292,11 @@ export async function handleStripeEvent(event: { type?: string; data?: { object?
   if (!session || !bookingId) return;
   // photo extras after the session (owner, Nov 20): their own orders, never the session payment or the deposit
   if (session.metadata?.kind === "photo_extras") return handleExtrasEvent(event);
+  // extras added after the booking was paid in full (owner, Dec 15): never the session payment itself
+  if (session.metadata?.kind === "topup") {
+    if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && session.payment_status === "paid") await markTopupPaid(bookingId, session);
+    return;
+  }
   // "Not born yet" deposits: the id is the due-date reservation's, never a booking's
   if (session.metadata?.kind === "due_deposit") {
     if (event.type === "checkout.session.expired") await dueDepositExpired(bookingId);

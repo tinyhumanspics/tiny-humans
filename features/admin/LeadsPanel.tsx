@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import AdminDialog from "./AdminDialog";
+import LookExtras from "./LookExtras";
 import type { AdminApi } from "@/lib/admin/client";
 import type { EmailStatus, Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, SentEmail } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
@@ -699,6 +700,7 @@ function PaidTag({ lead }: { lead: Lead }) {
   const deposit = d?.status === "paid" ? d.amountCents : 0;
   if (d?.status === "unpaid" && !a.ended) return <span className={cn(styles.statusPill, styles.unpaidPill)}>Deposit not paid</span>;
   if (a.payment.amountCents <= 0) return deposit ? <span className={cn(styles.statusPill, styles.paidPill)}>Paid {formatMoney(deposit)}</span> : null;
+  if (a.payment.status === "paid" && a.payment.extrasOwedCents > 0) return <span className={cn(styles.statusPill, styles.unpaidPill)}>Extras {formatMoney(a.payment.extrasOwedCents)} not paid</span>;
   if (a.payment.status === "paid") return <span className={cn(styles.statusPill, styles.paidPill)}>Paid {formatMoney(a.payment.amountCents + deposit)}</span>;
   if (a.ended) return <span className={cn(styles.statusPill, styles.unpaidPill)}>Not paid</span>;
   return deposit ? <span className={cn(styles.statusPill, styles.paidPill)}>Deposit {formatMoney(deposit)}</span> : null;
@@ -1182,11 +1184,11 @@ function PaymentPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onU
     p.amountCents <= 0
       ? "Nothing to pay"
       : p.status === "paid"
-        ? `Paid ${amount}${p.paidAt ? ` on ${when(p.paidAt)}` : ""}`
+        ? `Paid ${formatMoney(p.amountCents - p.extrasOwedCents)}${p.paidAt ? ` on ${when(p.paidAt)}` : ""}${p.extrasOwedCents > 0 ? `. ${formatMoney(p.extrasOwedCents)} for extras added after is not paid yet.` : ""}`
         : p.status === "open"
           ? `Not paid yet (${amount}). The family opened the payment page.`
           : `Not paid yet (${amount})`;
-  const showLink = p.link && (p.status !== "paid" || p.next.kind === "deposit");
+  const showLink = p.link && (p.status !== "paid" || p.next.kind === "deposit" || p.extrasOwedCents > 0);
   const copy = async () => {
     setErr(null);
     try {
@@ -1246,7 +1248,7 @@ function PaymentPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onU
           </div>
         )}
       </dl>
-      {(p.amountCents > 0 && p.status !== "paid") || d?.status === "unpaid" ? (
+      {(p.amountCents > 0 && p.status !== "paid") || p.extrasOwedCents > 0 || d?.status === "unpaid" ? (
         <div className={styles.photoBarRight}>
           <span className={cn(styles.hintSmall, "chalk-soft")}>Paid, but it still says not paid?</span>
           <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={check}>
@@ -1266,7 +1268,9 @@ function PaymentPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onU
           <p className={cn(styles.hintSmall, "chalk-soft")}>
             {p.next.kind === "deposit"
               ? `This link never expires. Before the session it takes the ${nextAmount} deposit; after that it charges the rest. Send it any time.`
-              : `${d === null ? "Created automatically when the booking was confirmed. " : ""}This link never expires and always charges ${amount}. Send it any time, before or after the session.`}
+              : p.status === "paid"
+                ? `They paid in full before the extras were added. The same link now charges just the ${formatMoney(p.extrasOwedCents)} for the extras.`
+                : `${d === null ? "Created automatically when the booking was confirmed. " : ""}This link never expires and always charges ${amount}. Send it any time, before or after the session.`}
           </p>
           <div className={styles.photoBarRight}>
             <a className={styles.smallButton} href={smsHref(lead.phone, en.emails.paymentLink.smsBody.replace("{name}", first).replace("{url}", p.link!))}>
@@ -1284,6 +1288,7 @@ function PaymentPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onU
       )}
       {note && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{note}</p>}
       {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
+      <LookExtras lead={lead} api={api} onUpdated={onUpdated} />
     </div>
   );
 }

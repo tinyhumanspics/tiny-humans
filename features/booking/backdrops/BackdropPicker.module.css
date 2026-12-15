@@ -46,3 +46,22 @@
 .prop { background: color-mix(in srgb, var(--chalk-white) 6%, transparent); border-style: dashed; }
 .on .prop { background: color-mix(in srgb, var(--sun-yellow) 10%, transparent); }
 .what { margin-top: -4px; font-size: 0.9rem; line-height: 1.2; text-align: center; opacity: 0.8; }
+
+/* extra looks (owner, Dec 15): a tap past the included props asks before it adds one to the balance */
+.asking .swatch { outline: 3px dashed var(--sun-yellow); outline-offset: 3px; }
+.asking .name { color: var(--sun-yellow); }
+.extraAsk {
+  max-width: 420px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 2px dashed var(--sun-yellow);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sun-yellow) 8%, transparent);
+}
+.extraTitle { margin: 0; font-family: var(--font-chalk); font-size: 1.2rem; line-height: 1.25; color: var(--sun-yellow); }
+.extraText { margin: 6px 0 0; line-height: 1.4; }
+.extraActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+.extraCancel { padding: 6px 2px; border: 0; background: none; color: var(--chalk-white); text-decoration: underline; cursor: pointer; font: inherit; }
+.extraCancel:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 2px; }
+.extraLine { max-width: 420px; margin: 12px 0 0; color: var(--sun-yellow); line-height: 1.4; }
+.extraHint { max-width: 420px; margin: 12px 0 0; line-height: 1.4; }

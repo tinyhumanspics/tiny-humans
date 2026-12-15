@@ -66,8 +66,11 @@ export function createCheckoutSession(input: {
   idempotencyKey: string;
   /** Separate full-price add-on/travel lines on the payment page. */
   extraLines?: { name: string; amountCents: number }[];
-  /** "deposit" (paid while booking), "balance" (the payment link) or "photo_extras"; the webhook tells them apart by this. */
-  kind?: "deposit" | "balance" | "due_deposit" | "photo_extras";
+  /**
+   * "deposit" (paid while booking), "balance" (the payment link), "topup" (the payment link again, for extras added
+   * after it was paid) or "photo_extras"; the webhook tells them apart by this.
+   */
+  kind?: "deposit" | "balance" | "due_deposit" | "photo_extras" | "topup";
   /** More metadata on the page and its payment (e.g. the photo extras order id). */
   metadata?: Record<string, string>;
   /** When the page expires (epoch seconds, 30 min to 24 h from now; Stripe's default is 24 h). */

@@ -5,7 +5,7 @@ import { and, count, desc, eq, gte, inArray, lt, lte, ne, notInArray, sql } from
 import { PAST_AFTER_DAYS, bookingRules } from "@/config/booking";
 import { addDaysKey, todayInZone } from "@/lib/booking/timezone";
 import { getDb, isMissingTable } from "@/lib/db/client";
-import { bookingCompletions, bookingConsents, bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookings, dueDateReservations, galleries, reviews, type Booking, type BookingAccess, type BookingBackdrops, type BookingConsent, type BookingDeposit, type BookingEmail, type BookingPayment, type BookingTerm, type EmailEvent, type Review, type SentEmailRow } from "@/lib/db/schema";
+import { bookingCompletions, bookingConsents, bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookingTopups, bookings, dueDateReservations, galleries, reviews, type Booking, type BookingAccess, type BookingBackdrops, type BookingConsent, type BookingDeposit, type BookingEmail, type BookingPayment, type BookingTerm, type EmailEvent, type Review, type SentEmailRow } from "@/lib/db/schema";
 import { emailEventsFor, emailNameOf, problemsOf, type EmailProblem } from "@/lib/email/delivery";
 import { sentEmailsFor } from "@/lib/email/sent-log";
 import { extrasForBookings, extrasOpenUntil, getExtrasSettings } from "@/lib/photo-extras/server";
@@ -35,6 +35,8 @@ import { waiversForBookings } from "@/lib/waiver/server";
 import { categoriesForCodes, getCatalog } from "@/lib/pricing/server";
 import type { WaiverSummary } from "@/lib/waiver/types";
 import type { AddonLine, BookingBaby } from "@/lib/booking/extra-babies";
+import { extrasIn, lookOfferOf, topupOwedCents } from "@/lib/booking/extras-lines";
+import type { Bundle } from "@/lib/pricing/types";
 
 const time = (d: Date, tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -74,6 +76,12 @@ interface Extras {
   extrasOpenDays: number | null;
   /** Booking id → its client gallery step (brief 09; best effort: none before migration 0053). */
   galleries: Map<string, { stage: string; picksSentAt: Date | null }>;
+  /** Bundle id → its extra-look offer as set in Pricing (owner, Dec 15). */
+  lookOffers: Map<string, Bundle["extraLook"]>;
+  /** The gallery's price per extra photo (Pricing → Photo extras): the owner adds photos at it in Leads. */
+  photoCents: number | null;
+  /** Booking id → extras paid after the booking was paid in full (best effort: none before migration 0063). */
+  topups: Map<string, number>;
 }
 
 /**
@@ -127,7 +135,7 @@ async function completions(bookingIds?: string[]): Promise<Map<string, Date>> {
   }
 }
 
-const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map() };
+const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map(), lookOffers: new Map(), photoCents: null, topups: new Map() };
 
 /** Reminder/after-session emails, payments and reviews of these bookings (empty if a table isn't there yet). */
 async function extrasFor(rows: Booking[]): Promise<Extras> {
@@ -139,7 +147,7 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
       log.error("leads", `Could not load ${what}`, { error: err as Error });
       return [] as T[];
     });
-  const [emails, payments, revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, done, catalog, sentEmails, extras, extrasSettings, galleryRows] = await Promise.all([
+  const [emails, payments, revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, done, catalog, sentEmails, extras, extrasSettings, galleryRows, topupRows] = await Promise.all([
     safe("emails", db.select().from(bookingEmails).where(inArray(bookingEmails.bookingId, bookingIds))),
     safe("payments", db.select().from(bookingPayments).where(inArray(bookingPayments.bookingId, bookingIds))),
     safe("reviews", db.select().from(reviews).where(inArray(reviews.bookingId, bookingIds))),
@@ -161,9 +169,12 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
     extrasForBookings(bookingIds),
     getExtrasSettings().catch(() => null),
     safe("galleries", db.select({ bookingId: galleries.bookingId, stage: galleries.stage, picksSentAt: galleries.picksSentAt }).from(galleries).where(inArray(galleries.bookingId, bookingIds))),
+    safe("extras payments", db.select({ bookingId: bookingTopups.bookingId, amountCents: bookingTopups.amountCents }).from(bookingTopups).where(and(inArray(bookingTopups.bookingId, bookingIds), eq(bookingTopups.status, "paid")))),
   ]);
+  const topups = new Map<string, number>();
+  for (const t of topupRows) topups.set(t.bookingId, (topups.get(t.bookingId) ?? 0) + t.amountCents);
   const familyBundles = new Map(catalog.map((b) => [b.id, asksFamily(b)]));
-  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])) };
+  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups };
 }
 
 /**
@@ -188,6 +199,9 @@ function afterOf(r: Booking, x: Extras): Lead["after"] {
   const next = nextCharge(r, deposit);
   const linkEmail = x.emails.filter((e) => e.bookingId === r.id && e.kind === "payment_link").sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
   const review = x.reviews.find((v) => v.bookingId === r.id);
+  // paid in full, then extras were added (owner, Dec 15): the same link charges just those
+  const extrasOwedCents = pay?.status === "paid" ? topupOwedCents({ dueCents: amountCents, paidCents: pay.amountCents, topupsPaidCents: x.topups.get(r.id) ?? 0 }) : 0;
+  const open = r.status === "confirmed" || r.status === "rescheduled";
   return {
     canSend: r.status === "confirmed" || r.status === "rescheduled",
     started: r.sessionStart.getTime() <= Date.now(),
@@ -200,7 +214,9 @@ function afterOf(r: Booking, x: Extras): Lead["after"] {
       next,
       status: pay?.status === "paid" ? "paid" : pay ? "open" : "unpaid",
       paidAt: iso(pay?.paidAt ?? null),
-      link: (r.status === "confirmed" || r.status === "rescheduled") && next.amountCents > 0 ? bookingPayUrl(r.bookingReference, r.locale) : null,
+      extrasOwedCents,
+      extrasPaidCents: x.topups.get(r.id) ?? 0,
+      link: open && next.amountCents > 0 && (pay?.status !== "paid" || extrasOwedCents > 0) ? bookingPayUrl(r.bookingReference, r.locale) : null,
       linkEmail: sent(linkEmail),
     },
     review: review ? { rating: review.rating, body: review.body, displayName: review.displayName, consentPublic: review.consentPublic, approved: review.approved, at: review.updatedAt.toISOString() } : null,
@@ -244,7 +260,20 @@ function extrasOf(r: Booking, x: Extras): Lead["extras"] {
     orders,
     paidCents: orders.filter((o) => o.status === "paid").reduce((sum, o) => sum + o.totalCents, 0),
     sessionTotalCents: (r.finalPriceCents ?? r.packagePrice * 100) + (r.addonsTotalCents ?? 0) + (r.travelFeeCents ?? 0),
-    sessionPaidCents: (payment?.status === "paid" ? payment.amountCents : 0) + depositPaidCents(deposit),
+    sessionPaidCents: (payment?.status === "paid" ? payment.amountCents : 0) + depositPaidCents(deposit) + (x.topups.get(r.id) ?? 0),
+  };
+}
+
+/** Extra looks and added photos on the card (owner, Dec 15): what's on the booking and what the owner can add. */
+function lookExtrasOf(r: Booking, x: Extras): Lead["lookExtras"] {
+  const now = extrasIn(x.addons.get(r.id) ?? []);
+  const offer = lookOfferOf({ extraLook: x.lookOffers.get(r.packageId) ?? null }, propsAllowed(setupsOf(r.packageInclusions ?? [])));
+  return {
+    offer: offer ?? (now.look ? { priceCents: now.look.unitPriceCents, photos: Math.round(now.look.extraPhotos / now.look.quantity), max: now.look.quantity } : null),
+    looks: now.look?.quantity ?? 0,
+    looksCents: now.look?.totalCents ?? 0,
+    photos: now.photo?.quantity ?? 0,
+    photoCents: now.photo?.unitPriceCents ?? x.photoCents,
   };
 }
 
@@ -277,6 +306,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     travel: { feeCents: r.travelFeeCents, miles: r.travelMiles },
     backdrops: ((b) => (b ? { picks: b.picks, props: b.props, source: b.source, at: b.updatedAt.toISOString() } : null))(x.backdrops.find((b) => b.bookingId === r.id)),
     propsAllowed: propsAllowed(setupsOf(r.packageInclusions ?? [])),
+    lookExtras: lookExtrasOf(r, x),
     notes: r.notes,
     inspirationPhotoId: r.inspirationPhotoId,
     calendarLinked: Boolean(r.outlookEventId) && r.status !== "cancelled",

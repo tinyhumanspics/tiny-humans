@@ -1,0 +1,61 @@
+import { describe, expect, test } from "vitest";
+import { extraLooksOf, maxProps } from "@/config/props";
+import { checkFamilyProps, extraLookLine, extraPhotoLine, extrasIn, lookOfferOf, shiftPhotos, topupOwedCents } from "@/lib/booking/extras-lines";
+import { ADDON_KINDS } from "@/lib/booking/extra-babies";
+import { devBundles } from "@/lib/pricing/dev-bundles";
+
+/** Extra looks ($75 with 3 photos) and the photos the owner adds in Leads (owner, Dec 15). */
+describe("extra looks and added photos", () => {
+  const offer = { priceCents: 7500, photos: 3, max: 1 };
+
+  test("an extra look is a prop past the included ones; Little Moments and Tiny Life get none", () => {
+    expect(extraLooksOf(2, 1)).toBe(1);
+    expect(extraLooksOf(3, 1)).toBe(2);
+    expect(extraLooksOf(1, 1)).toBe(0);
+    expect(maxProps(1, true)).toBe(3);
+    expect(maxProps(2, false)).toBe(2);
+    expect(maxProps(0, true)).toBe(0);
+    const story = devBundles.find((b) => b.id === "our-little-story");
+    expect(lookOfferOf(story, 1)).toEqual({ priceCents: 7500, photos: 3, max: 2 });
+    expect(lookOfferOf(devBundles.find((b) => b.id === "forever-little"), 2)).toEqual({ priceCents: 7500, photos: 3, max: 1 });
+    expect(lookOfferOf(story, 0)).toBeNull();
+    expect(lookOfferOf({ extraLook: { active: false, price: 75, extraPhotos: 3 } }, 1)).toBeNull();
+    expect(lookOfferOf({ extraLook: null }, 1)).toBeNull();
+  });
+
+  test("lines on the pay link: each look $75 with 3 photos, photos at the gallery's price, no extra time", () => {
+    expect(extraLookLine(2, 7500, 3)).toEqual({ kind: "extra_look", name: "Extra looks", quantity: 2, unitPriceCents: 7500, totalCents: 15000, extraMinutes: 0, extraPhotos: 6 });
+    expect(extraLookLine(0, 7500, 3)).toBeNull();
+    expect(extraPhotoLine(5, 1000)).toEqual({ kind: "extra_photo", name: "Extra photos", quantity: 5, unitPriceCents: 1000, totalCents: 5000, extraMinutes: 0, extraPhotos: 5 });
+    expect(extraPhotoLine(1, 1000)?.name).toBe("Extra photo");
+    expect(ADDON_KINDS).toContain("extra_look");
+    expect(ADDON_KINDS).toContain("extra_photo");
+    const look = extraLookLine(1, 7500, 3)!;
+    expect(extrasIn([look])).toEqual({ look, photo: undefined });
+  });
+
+  test("the booking's photo count moves with them", () => {
+    expect(shiftPhotos("20 edited digital photos", 3)).toBe("23 edited digital photos");
+    expect(shiftPhotos("23 edited digital photos", -3)).toBe("20 edited digital photos");
+    expect(shiftPhotos("8", 5)).toBe("13");
+    expect(shiftPhotos("2", -5)).toBe("0");
+    expect(shiftPhotos("", 3)).toBe("");
+    expect(shiftPhotos(null, 3)).toBe("");
+  });
+
+  test("paid in full, then extras added: the link charges just what's still owed", () => {
+    expect(topupOwedCents({ dueCents: 52500, paidCents: 45000, topupsPaidCents: 0 })).toBe(7500);
+    expect(topupOwedCents({ dueCents: 52500, paidCents: 45000, topupsPaidCents: 7500 })).toBe(0);
+    expect(topupOwedCents({ dueCents: 45000, paidCents: 45000, topupsPaidCents: 0 })).toBe(0);
+    expect(topupOwedCents({ dueCents: 40000, paidCents: 45000, topupsPaidCents: 0 })).toBe(0);
+  });
+
+  test("families add extra looks only while offered; once paid they can swap theirs, not add or drop one", () => {
+    expect(checkFamilyProps({ count: 2, saved: 1, included: 1, offer, paid: false })).toBeNull();
+    expect(checkFamilyProps({ count: 3, saved: 1, included: 1, offer: { ...offer, max: 2 }, paid: false })).toBeNull();
+    expect(checkFamilyProps({ count: 2, saved: 1, included: 1, offer: null, paid: false })).toBe("Pick up to 1.");
+    expect(checkFamilyProps({ count: 2, saved: 2, included: 1, offer: null, paid: true })).toBeNull();
+    expect(checkFamilyProps({ count: 1, saved: 2, included: 1, offer: null, paid: true })).toMatch(/already paid/);
+    expect(checkFamilyProps({ count: 1, saved: 1, included: 1, offer: null, paid: true })).toBeNull();
+  });
+});

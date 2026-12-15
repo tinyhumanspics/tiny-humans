@@ -37,7 +37,7 @@ test("the mom's link before paying: her time, the total with travel, the refund 
 });
 
 test("the mom's link after paying: her home address (owner, Nov 16), her baby's age (required, Nov 20) and name and boy or girl (optional, Nov 19), then her backdrops (two for Our Little Story)", async ({ page }) => {
-  await page.route("**/api/booking/deposit/status?*", (route) => route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 2, picks: [], propsAllowed: 1, props: [] }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }] }) }));
+  await page.route("**/api/booking/deposit/status?*", (route) => route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 2, picks: [], propsAllowed: 1, props: [], extraLook: null }, home: { street: "", city: "", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "" }] }) }));
   const homes: unknown[] = [];
   await page.route("**/api/booking/deposit/home", (route) => {
     const body = route.request().postDataJSON() as { b: string; k: string; home: { street: string; city: string; accessNotes: string }; babies?: { name: string; gender: string; age: string }[] };
@@ -101,7 +101,7 @@ test("the mom's link after paying: her home address (owner, Nov 16), her baby's 
 test("the mom's link after paying: “Not sure yet” skips the backdrops; Change brings them back", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "iphone-safari", "One phone covers it");
   await page.route("**/api/booking/deposit/status?*", (route) =>
-    route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 1, picks: [], propsAllowed: 0, props: [] }, home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [] }) }),
+    route.fulfill({ json: paid({ name: "Ana", backdrops: { allowed: 1, picks: [], propsAllowed: 0, props: [], extraLook: null }, home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [] }) }),
   );
   await page.goto("/book?bundle=little-moments&deposit=TH-20261112-0001&k=sig");
   // an address already on the booking (saved on an earlier visit) shows as saved
