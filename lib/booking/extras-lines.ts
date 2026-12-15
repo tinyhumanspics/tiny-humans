@@ -47,6 +47,26 @@ export function shiftPhotos(label: string | null | undefined, delta: number): st
   return text.replace(/\d+/g, (n) => String(Math.max(0, Number(n) + delta)));
 }
 
+/** The add-ons on a Stripe page, by kind ({ extra_look: 1, extra_photo: 2 }): what that payment covers. */
+export const addonCounts = (lines: AddonLine[]): Record<string, number> => Object.fromEntries(lines.map((l) => [l.kind, l.quantity]));
+
+/**
+ * The extras page after a full payment, one line per add-on (owner, Dec 15: the receipt says what they paid for): each
+ * add-on's count past what the first payment and the paid extras pages covered, at its own price. Null when that
+ * doesn't add up to what's owed; the page then has one "Added to your session" line.
+ */
+export function topupLines(lines: AddonLine[], first: Record<string, number> | null, paidTopups: (Record<string, number> | null)[], owedCents: number): AddonLine[] | null {
+  if (paidTopups.some((t) => t === null)) return null;
+  // a payment from before its add-ons were kept covered every add-on but the extras the owner adds in Leads
+  const covered: Record<string, number> = { ...(first ?? addonCounts(lines.filter((l) => l.kind !== EXTRA_LOOK_KIND && l.kind !== EXTRA_PHOTO_KIND))) };
+  for (const t of paidTopups) for (const [kind, n] of Object.entries(t ?? {})) covered[kind] = (covered[kind] ?? 0) + n;
+  const owed = lines.flatMap((l) => {
+    const n = l.quantity - (covered[l.kind] ?? 0);
+    return n > 0 ? [{ ...l, quantity: n, totalCents: n * l.unitPriceCents, extraPhotos: Math.round((l.extraPhotos / l.quantity) * n) }] : [];
+  });
+  return owed.length && owed.reduce((sum, l) => sum + l.totalCents, 0) === owedCents ? owed : null;
+}
+
 /** What's still owed after the booking was paid in full: extras added since, less the top-ups already paid. */
 export function topupOwedCents(o: { dueCents: number; paidCents: number; topupsPaidCents: number }): number {
   return Math.max(0, o.dueCents - o.paidCents - o.topupsPaidCents);

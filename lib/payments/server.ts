@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/pricing/engine";
 import { addonsFor } from "@/lib/booking/addons";
 import type { AddonLine } from "@/lib/booking/extra-babies";
 import { topupsPaidCents } from "@/lib/booking/extras";
-import { topupOwedCents } from "@/lib/booking/extras-lines";
+import { addonCounts, topupLines, topupOwedCents } from "@/lib/booking/extras-lines";
 import { bookingDeposits, type BookingDeposit } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { handleExtrasEvent } from "@/lib/photo-extras/server";
@@ -43,10 +43,12 @@ const WINDOW_MS = 10 * 60_000;
 export async function markPaid(bookingId: string, session: CheckoutSession): Promise<void> {
   const now = new Date();
   const values = { status: "paid", paidAt: now, stripeSessionId: session.id, stripePaymentIntent: session.payment_intent, updatedAt: now };
+  // the add-ons kept with the page are only this payment's when it's the same page (an older tab paid: not known)
+  const addons = sql`case when ${bookingPayments.stripeSessionId} = ${session.id} then ${bookingPayments.addons} else null end`;
   await getDb()
     .insert(bookingPayments)
     .values({ bookingId, amountCents: session.amount_total ?? 0, ...values })
-    .onConflictDoUpdate({ target: bookingPayments.bookingId, set: { ...values, amountCents: session.amount_total ?? sql`${bookingPayments.amountCents}` } });
+    .onConflictDoUpdate({ target: bookingPayments.bookingId, set: { ...values, addons, amountCents: session.amount_total ?? sql`${bookingPayments.amountCents}` } });
 }
 
 /** The booking behind a payment link: the signed booking link, or a token from an after-session/gallery email. */
@@ -99,6 +101,8 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
       ...(travelCents > 0 ? [{ name: fill(messages.bookingFlow.details.travel.stripeLine, { miles: String(row.travelMiles ?? "") }), amountCents: travelCents }] : []),
     ];
     const extrasCents = extraLines.reduce((sum, line) => sum + line.amountCents, 0);
+    // what this page charges for add-ons, so extras added after it's paid get their own lines (owner, Dec 15)
+    const addons = perLine ? addonCounts(saved) : addonsCents > 0 ? null : {};
     const split = extrasCents > 0 && amount - extrasCents > 0;
     const session = await createCheckoutSession({
       amountCents: split ? amount - extrasCents : amount,
@@ -115,8 +119,8 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
     });
     await db
       .insert(bookingPayments)
-      .values({ bookingId: row.id, amountCents: amount, status: "open", stripeSessionId: session.id, updatedAt: now })
-      .onConflictDoUpdate({ target: bookingPayments.bookingId, set: { amountCents: amount, stripeSessionId: session.id, updatedAt: now }, setWhere: sql`${bookingPayments.status} <> 'paid'` });
+      .values({ bookingId: row.id, amountCents: amount, status: "open", stripeSessionId: session.id, addons, updatedAt: now })
+      .onConflictDoUpdate({ target: bookingPayments.bookingId, set: { amountCents: amount, stripeSessionId: session.id, addons, updatedAt: now }, setWhere: sql`${bookingPayments.status} <> 'paid'` });
     if (!session.url) throw new Error("Stripe returned no payment page URL");
     log.info("payments", "Payment page opened", { reference: row.bookingReference });
     return { redirect: session.url };
@@ -138,7 +142,8 @@ function stripeLineName(a: AddonLine, messages: typeof en): string {
 
 /**
  * The pay link of a booking already paid in full when extras were added after (owner, Dec 15): a page for just what
- * was added. Each one is a booking_topups row, so the first payment stays as it was.
+ * was added, one line per add-on ("Extra looks × 1", "Extra photos × 2") so the receipt says what it's for. Each one
+ * is a booking_topups row, so the first payment stays as it was.
  */
 async function openTopup(row: Booking, payment: BookingPayment, dueCents: number, now: Date): Promise<PayOutcome> {
   const db = getDb();
@@ -156,19 +161,26 @@ async function openTopup(row: Booking, payment: BookingPayment, dueCents: number
         if (owed <= 0) return { status: "already" };
       } else if (last.status === "open" && last.url && last.amount_total === owed && last.expires_at * 1000 > now.getTime() + WINDOW_MS) return { redirect: last.url };
     }
+    const [lines, paid] = await Promise.all([
+      addonsFor([row.id]).then((all) => all.get(row.id) ?? []),
+      db.select({ addons: bookingTopups.addons }).from(bookingTopups).where(and(eq(bookingTopups.bookingId, row.id), eq(bookingTopups.status, "paid"))),
+    ]);
+    const items = topupLines(lines, payment.addons, paid.map((t) => t.addons), owed);
+    const [first, ...rest] = items ?? [];
     const session = await createCheckoutSession({
-      amountCents: owed,
-      productName: fill(messages.deposit.stripe.topupProduct, { bundle: row.packageName }),
+      amountCents: first ? first.totalCents : owed,
+      extraLines: rest.length ? rest.map((a) => ({ name: stripeLineName(a, messages), amountCents: a.totalCents })) : undefined,
+      productName: first ? stripeLineName(first, messages) : fill(messages.deposit.stripe.topupProduct, { bundle: row.packageName }),
       description: fill(messages.deposit.stripe.balanceDescription, { reference: row.bookingReference, date: formatLongDate(row.sessionDate, row.locale) }),
       customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
       successUrl: statusUrl("paid", row.locale),
       cancelUrl: statusUrl("cancelled", row.locale),
-      idempotencyKey: `topup/${row.id}/${owed}/${Math.floor(now.getTime() / WINDOW_MS)}`,
+      idempotencyKey: `topup/${row.id}/${owed}/${items ? "lines" : "one"}/${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "topup",
     });
-    await db.insert(bookingTopups).values({ bookingId: row.id, amountCents: owed, status: "open", stripeSessionId: session.id }).onConflictDoNothing();
+    await db.insert(bookingTopups).values({ bookingId: row.id, amountCents: owed, status: "open", stripeSessionId: session.id, addons: items ? addonCounts(items) : null }).onConflictDoNothing();
     if (!session.url) throw new Error("Stripe returned no payment page URL");
     log.info("payments", "Extras payment page opened", { reference: row.bookingReference });
     return { redirect: session.url };

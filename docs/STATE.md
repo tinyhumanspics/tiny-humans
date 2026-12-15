@@ -18,7 +18,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
 - /book calendar: Outlook slow/down → saved copy (0058); none → Try again + alert.
 - Pay link (#22): $50, then home + ages + backdrops. It + Prepare: 1 prop per look after Cozy Wrap (0061-62);
-  extra prop = extra look $75 + 5 photos (0064/0066; Tiny Life: owner adds any of 4 looks). Paid → top-up. Twins $125.
+  extra prop = extra look $75 + 5 photos (Tiny Life: owner adds 4 looks). Paid → top-up, 1 line/extra (0067).
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
 - 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked sneak peek (RAW ok),

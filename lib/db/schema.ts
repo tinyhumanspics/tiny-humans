@@ -275,6 +275,8 @@ export const bookingPayments = pgTable(
     stripeSessionId: text("stripe_session_id"),
     stripePaymentIntent: text("stripe_payment_intent"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    /** The add-ons its Stripe page charged, by kind ({ extra_look: 1 }), so extras added after are itemized (owner, Dec 15); null = not known. */
+    addons: jsonb("addons").$type<Record<string, number>>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -299,6 +301,8 @@ export const bookingTopups = pgTable(
     stripeSessionId: text("stripe_session_id").notNull(),
     stripePaymentIntent: text("stripe_payment_intent"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    /** The add-ons this page charged, by kind (one line each on Stripe); null = one "Added to your session" line. */
+    addons: jsonb("addons").$type<Record<string, number>>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

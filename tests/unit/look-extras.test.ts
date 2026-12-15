@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { extraLooksOf, lookChoices, LOOKS, maxProps, PROPS } from "@/config/props";
-import { checkFamilyProps, extraLookLine, extraPhotoLine, extrasIn, lookOfferOf, shiftPhotos, topupOwedCents } from "@/lib/booking/extras-lines";
+import { addonCounts, checkFamilyProps, extraLookLine, extraPhotoLine, extrasIn, lookOfferOf, shiftPhotos, topupLines, topupOwedCents } from "@/lib/booking/extras-lines";
+import type { AddonLine } from "@/lib/booking/extra-babies";
 import { ADDON_KINDS } from "@/lib/booking/extra-babies";
 import { devBundles } from "@/lib/pricing/dev-bundles";
 
@@ -64,5 +65,28 @@ describe("extra looks and added photos", () => {
     expect(checkFamilyProps({ count: 2, saved: 2, included: 1, offer: null, paid: true })).toBeNull();
     expect(checkFamilyProps({ count: 1, saved: 2, included: 1, offer: null, paid: true })).toMatch(/already paid/);
     expect(checkFamilyProps({ count: 1, saved: 1, included: 1, offer: null, paid: true })).toBeNull();
+  });
+
+  test("extras added after a full payment: one line each on Stripe, or one line when it doesn't add up (owner, Dec 15)", () => {
+    const look = (n: number) => extraLookLine(n, 7500, 5)!;
+    const photo = (n: number) => extraPhotoLine(n, 1300)!;
+    const twin: AddonLine = { kind: "extra_baby", name: "Extra baby", quantity: 1, unitPriceCents: 12500, totalCents: 12500, extraMinutes: 30, extraPhotos: 5 };
+    const short = (lines: AddonLine[] | null) => lines?.map(({ kind, quantity, totalCents }) => ({ kind, quantity, totalCents })) ?? null;
+    expect(addonCounts([look(1), photo(2)])).toEqual({ extra_look: 1, extra_photo: 2 });
+    // paid with one extra look, then the owner adds a look and 2 photos
+    expect(short(topupLines([look(2), photo(2)], { extra_look: 1 }, [], 10100))).toEqual([
+      { kind: "extra_look", quantity: 1, totalCents: 7500 },
+      { kind: "extra_photo", quantity: 2, totalCents: 2600 },
+    ]);
+    // that was paid too, then one more photo
+    expect(short(topupLines([look(2), photo(3)], { extra_look: 1 }, [{ extra_look: 1, extra_photo: 2 }], 1300))).toEqual([{ kind: "extra_photo", quantity: 1, totalCents: 1300 }]);
+    // nothing added when they paid
+    expect(short(topupLines([photo(3)], {}, [], 3900))).toEqual([{ kind: "extra_photo", quantity: 3, totalCents: 3900 }]);
+    // a payment from before the add-ons were kept: it covered the twins, not the extras added in Leads
+    expect(short(topupLines([twin, look(1)], null, [], 7500))).toEqual([{ kind: "extra_look", quantity: 1, totalCents: 7500 }]);
+    // doesn't add up, or an earlier extras page isn't known: one line
+    expect(topupLines([look(2)], { extra_look: 1 }, [], 5000)).toBeNull();
+    expect(topupLines([look(2)], { extra_look: 1 }, [null], 7500)).toBeNull();
+    expect(topupLines([look(1)], { extra_look: 1 }, [], 0)).toBeNull();
   });
 });

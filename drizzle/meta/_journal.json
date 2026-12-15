@@ -470,6 +470,13 @@
       "when": 1797367603918,
       "tag": "0066_looks_five_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797369639015,
+      "tag": "0067_payment_addons",
+      "breakpoints": true
     }
   ]
 }
