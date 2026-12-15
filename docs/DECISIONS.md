@@ -76,4 +76,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-14 · /book: candid box, no popup · owner
 - 2026-12-14 · Chose again: "Their picks updated" · owner
 - 2026-12-15 · Cozy Wrap + 1 prop per look (nest, swing, bed) · owner
-- 2026-12-15 · Extra look $75 + 3 photos; owner adds photos; twins $125 · owner
+- 2026-12-15 · Extra look $75 + 5 photos (Tiny Life: owner adds 4 looks); twins $125 · owner

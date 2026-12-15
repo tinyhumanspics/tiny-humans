@@ -331,11 +331,13 @@
         "extraCancel": "Cancel",
         "extraLine": "Extra looks: {count} · +{price}, with {photos} more photos",
         "names": {
+          "wrap": "Cozy Wrap",
           "nest": "Little Nest",
           "swing": "Swing Time",
           "bed": "Dreamland"
         },
         "what": {
+          "wrap": "swaddle",
           "nest": "basket",
           "swing": "swing",
           "bed": "tiny bed"

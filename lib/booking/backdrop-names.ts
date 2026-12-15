@@ -1,6 +1,6 @@
 import en from "@/messages/en.json";
 import { BACKDROPS } from "@/config/backdrops";
-import { PROPS } from "@/config/props";
+import { LOOKS } from "@/config/props";
 
 const names: Record<string, string> = en.emails.backdrops.names;
 
@@ -19,6 +19,6 @@ const props = en.bookingFlow.details.props;
  * studio emails, /admin), or just the names with the family's own words ("Columpio Mágico").
  */
 export function propNames(ids: readonly string[], words: { names: Record<string, string>; what?: Record<string, string> } = props, conjunction = "and"): string {
-  const list = PROPS.filter((p) => ids.includes(p)).map((p) => (words.what ? `${words.names[p] ?? p} (${words.what[p] ?? p})` : (words.names[p] ?? p)));
+  const list = LOOKS.filter((p) => ids.includes(p)).map((p) => (words.what ? `${words.names[p] ?? p} (${words.what[p] ?? p})` : (words.names[p] ?? p)));
   return list.length <= 1 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} ${conjunction} ${list[list.length - 1]}`;
 }

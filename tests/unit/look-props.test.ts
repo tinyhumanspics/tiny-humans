@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { setupsOf } from "@/config/backdrops";
-import { PROPS, offeredProps, propsAllowed } from "@/config/props";
+import { LOOKS, PROPS, offeredProps, propsAllowed } from "@/config/props";
 import { propNames } from "@/lib/booking/backdrop-names";
 import { propPicks } from "@/lib/booking/validation";
 import { devBundles } from "@/lib/pricing/dev-bundles";
@@ -36,7 +36,9 @@ describe("one prop per look after Cozy Wrap", () => {
     expect(propNames(["swing"], { names: en.bookingFlow.details.props.names })).toBe("Swing Time");
     expect(propNames(["swing", "bed"], { names: es.bookingFlow.details.props.names }, "y")).toBe("Columpio Mágico y Dulces Sueños");
     expect(propNames([])).toBe("");
-    for (const m of [en, es]) expect(Object.keys(m.bookingFlow.details.props.names)).toEqual([...PROPS]);
+    // Cozy Wrap is named too: on Tiny Life at Home the owner adds it as a look (owner, Dec 15)
+    for (const m of [en, es]) expect(Object.keys(m.bookingFlow.details.props.names)).toEqual([...LOOKS]);
+    expect(propNames(["bed", "wrap"])).toBe("Cozy Wrap (swaddle) and Dreamland (tiny bed)");
   });
 
   test("the Outlook event says which props, or that they're not chosen yet; a one-look bundle has no Props line", () => {

@@ -19,7 +19,7 @@ type PropsText = typeof en.bookingFlow.details.props;
  * The prop for each look after Cozy Wrap (owner, Dec 15: one per look, never several): taps work like the backdrops'
  * (room left: a tap adds; full: it swaps out the oldest; one look: a tap replaces; tapping a picked one removes it).
  * With an extra-look offer (owner, Dec 15), a tap past the included props asks first: add it as an extra look (+$75,
- * with 3 more photos) or use it instead of the oldest.
+ * with 5 more photos) or use it instead of the oldest.
  */
 export default function PropPicker({ max, value, onChange, label, text, extra }: { max: number; value: string[]; onChange: (props: string[]) => void; label: string; text: PropsText; extra?: LookOffer | null }) {
   const [asking, setAsking] = useState<string | null>(null);

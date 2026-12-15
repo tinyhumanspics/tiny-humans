@@ -43,6 +43,12 @@
 @media (min-width: 720px) {
   .propGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* the four looks on Tiny Life at Home in Leads (Cozy Wrap and the three props): two by two on a phone */
+.lookGrid { max-width: 420px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lookGrid .item:last-child { grid-column: auto; }
+@media (min-width: 720px) {
+  .lookGrid { max-width: 540px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .prop { background: color-mix(in srgb, var(--chalk-white) 6%, transparent); border-style: dashed; }
 .on .prop { background: color-mix(in srgb, var(--sun-yellow) 10%, transparent); }
 .what { margin-top: -4px; font-size: 0.9rem; line-height: 1.2; text-align: center; opacity: 0.8; }

@@ -4,6 +4,7 @@ import type { AddonLine, BookingBaby } from "@/lib/booking/extra-babies";
 import type { FamilyMember } from "@/lib/booking/family";
 import type { LeadExtrasOrder } from "@/lib/photo-extras/types";
 import type { LookOffer } from "@/lib/booking/extras-lines";
+import type { LookId } from "@/config/props";
 import type { AppLocale } from "@/i18n/config";
 
 /** A booking as shown in /admin > Leads (no raw technical ids). */
@@ -128,7 +129,8 @@ export interface Lead {
    * Extra looks and photos added after booking (owner, Dec 15): what's on it, and the prices the owner adds more at
    * (offer null = the bundle has no extra looks; photoCents null = no price per extra photo set in Pricing).
    */
-  lookExtras?: { offer: LookOffer | null; looks: number; looksCents: number; photos: number; photoCents: number | null };
+  /** choices: the looks he can tap (config/props lookChoices): the props, all four on Tiny Life at Home, none on Little Moments. */
+  lookExtras?: { offer: LookOffer | null; choices: LookId[]; looks: number; looksCents: number; photos: number; photoCents: number | null };
   /** Travel fee charged on top of the bundle and the estimated miles (feeCents null = fees were off). */
   travel?: { feeCents: number | null; miles: number | null };
   notes: string | null;

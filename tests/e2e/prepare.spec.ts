@@ -72,9 +72,9 @@ test("Prepare for your session: home, baby's name, boy or girl, backdrops and ph
   expect(sent).toEqual({ token: "test-token-0123456789", picks: ["blueAura"], props: ["swing"], home: { street: "1500 Bay Rd, Apt 4", city: "Miami Beach", accessNotes: "Gate 1234" }, babyNames: ["Mia"], babyGenders: ["girl"], photos: true });
 });
 
-test("an extra look (owner, Dec 15): a tap past the included prop asks first, $75 with 3 more photos", async ({ page }) => {
+test("an extra look (owner, Dec 15): a tap past the included prop asks first, $75 with 5 more photos", async ({ page }) => {
   let sent: { props: string[] } | null = null;
-  const offered = { ...view, home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, extraLook: { priceCents: 7500, photos: 3, max: 2 } };
+  const offered = { ...view, home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, extraLook: { priceCents: 7500, photos: 5, max: 2 } };
   await page.route("**/api/booking/backdrop*", async (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { backdrop: offered } });
     sent = route.request().postDataJSON() as { props: string[] };
@@ -84,12 +84,12 @@ test("an extra look (owner, Dec 15): a tap past the included prop asks first, $7
   await hydrated(page, "#prep-street");
   const looks = page.getByRole("group", { name: "Your second look" });
   await looks.getByRole("button", { name: /Little Nest/ }).click();
-  await expect(page.getByText("Want one more? Add another prop as an extra look: +$75, with 3 more photos.")).toBeVisible();
+  await expect(page.getByText("Want one more? Add another prop as an extra look: +$75, with 5 more photos.")).toBeVisible();
 
   // a second prop: asked first; "No" swaps it like before
   await looks.getByRole("button", { name: /Swing Time/ }).click();
   const ask = page.getByRole("alertdialog", { name: "Add Swing Time as an extra look?" });
-  await expect(ask).toContainText("+$75, with 3 more photos. It's added to what you pay after your session.");
+  await expect(ask).toContainText("+$75, with 5 more photos. It's added to what you pay after your session.");
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   expect(scan.violations).toEqual([]);
   await ask.getByRole("button", { name: "No, use it instead of Little Nest" }).click();
@@ -99,13 +99,13 @@ test("an extra look (owner, Dec 15): a tap past the included prop asks first, $7
   // yes: both stay, and the extra shows with its price
   await looks.getByRole("button", { name: /Dreamland/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Yes, add it" }).click();
-  await expect(page.getByText("Extra looks: 1 · +$75, with 3 more photos")).toBeVisible();
+  await expect(page.getByText("Extra looks: 1 · +$75, with 5 more photos")).toBeVisible();
   await looks.getByRole("button", { name: /Little Nest/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Yes, add it" }).click();
-  await expect(page.getByText("Extra looks: 2 · +$150, with 6 more photos")).toBeVisible();
+  await expect(page.getByText("Extra looks: 2 · +$150, with 10 more photos")).toBeVisible();
   // tapping one again takes it off
   await looks.getByRole("button", { name: /Little Nest/ }).click();
-  await expect(page.getByText("Extra looks: 1 · +$75, with 3 more photos")).toBeVisible();
+  await expect(page.getByText("Extra looks: 1 · +$75, with 5 more photos")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("main").getByRole("status")).toHaveText("Saved! See you on Tuesday, December 1, 2026.");
   expect(sent!.props).toEqual(["swing", "bed"]);

@@ -1,10 +1,10 @@
-import { maxProps, PROPS } from "@/config/props";
+import { lookChoices, maxProps, propsAllowed } from "@/config/props";
 import type { Bundle } from "@/lib/pricing/types";
 import { EXTRA_LOOK_KIND, EXTRA_PHOTO_KIND, type AddonLine } from "./extra-babies";
 
 /**
- * Extras added after booking (owner, Dec 15): extra looks (props past the included ones, $75 with 3 more photos on
- * Our Little Story and Our Family Story) and the edited photos the owner adds in Leads at the gallery's price per
+ * Extras added after booking (owner, Dec 15): extra looks (props past the included ones, $75 with 5 more photos on
+ * Our Little Story and Our Family Story; any of the four looks on Tiny Life at Home, added by the owner) and the edited photos the owner adds in Leads at the gallery's price per
  * extra photo. They are add-on lines like twins, so the pay link charges them. Pure: unit tested.
  */
 
@@ -13,14 +13,16 @@ export interface LookOffer {
   priceCents: number;
   /** Edited photos each extra look adds. */
   photos: number;
-  /** How many extra looks fit: the props not already included. */
+  /** How many extra looks fit: the looks not already included. */
   max: number;
 }
 
-export function lookOfferOf(bundle: Pick<Bundle, "extraLook"> | undefined, included: number): LookOffer | null {
+/** A bundle's extra-look offer for a booking with `setups` backdrops (setupsOf): none with one look (Little Moments). */
+export function lookOfferOf(bundle: Pick<Bundle, "extraLook"> | undefined, setups: number): LookOffer | null {
   const x = bundle?.extraLook;
-  if (!x?.active || included <= 0) return null;
-  return { priceCents: Math.round(x.price * 100), photos: x.extraPhotos, max: Math.max(0, PROPS.length - included) };
+  const choices = lookChoices(setups).length;
+  if (!x?.active || !choices) return null;
+  return { priceCents: Math.round(x.price * 100), photos: x.extraPhotos, max: Math.max(0, choices - propsAllowed(setups)) };
 }
 
 /** A booking's extra-look and added-photo lines, if any. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PROPS, extraLooksOf, type PropId } from "@/config/props";
+import { extraLooksOf, type LookId } from "@/config/props";
 import ChalkDoodle, { type DoodleShape } from "@/components/chalk/ChalkDoodle/ChalkDoodle";
 import type { AdminApi } from "@/lib/admin/client";
 import { propNames } from "@/lib/booking/backdrop-names";
@@ -13,7 +13,7 @@ import styles from "./Admin.module.css";
 import picker from "@/features/booking/backdrops/BackdropPicker.module.css";
 import en from "@/messages/en.json";
 
-const DOODLES: Record<PropId, DoodleShape> = { nest: "basket", swing: "swing", bed: "bed" };
+const DOODLES: Record<LookId, DoodleShape> = { wrap: "wrap", nest: "basket", swing: "swing", bed: "bed" };
 const NAMES = en.bookingFlow.details.props.names;
 const WHAT = en.bookingFlow.details.props.what;
 
@@ -21,7 +21,8 @@ type Change = { props?: string[]; photos?: number; title: string };
 
 /**
  * Looks & extras under the pay link (owner, Dec 15): the family's props as the same drawings they see (yellow =
- * chosen; past the included ones = extra looks, $75 with 3 photos each) and edited photos to add one at a time, at the
+ * chosen; past the included ones = extra looks, $75 with 5 photos each; on Tiny Life at Home all four looks, Cozy Wrap
+ * too, each one an extra look) and edited photos to add one at a time, at the
  * gallery's price per extra photo. Every change asks first and says what the pay link charges after.
  */
 export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onUpdated: (l: Lead) => void }) {
@@ -34,10 +35,13 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  if (!x || !pay || (included <= 0 && x.photoCents === null && !x.photos)) return null;
+  const choices = x?.choices ?? [];
+  // the drawings: a bundle with props, or Tiny Life at Home (no posed looks) while looks are on or some were added
+  const showLooks = choices.length > 0 && (included > 0 || Boolean(x?.offer) || saved.length > 0);
+  if (!x || !pay || (!showLooks && x.photoCents === null && !x.photos)) return null;
 
   const offer = x.offer;
-  const most = offer ? PROPS.length : included;
+  const most = offer ? choices.length : Math.max(included, saved.length);
   const looksCents = (props: number) => (offer ? extraLooksOf(props, included) * offer.priceCents : x.looksCents);
   const photosCents = (n: number) => n * (x.photoCents ?? 0);
   const changeCents = (c: Change) => (c.props ? looksCents(c.props.length) - x.looksCents : 0) + (c.photos !== undefined ? photosCents(c.photos) - photosCents(x.photos) : 0);
@@ -52,16 +56,16 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
     let title: string;
     if (saved.includes(id)) {
       next = saved.filter((p) => p !== id);
-      title = saved.length > included ? `Remove ${NAMES[id as PropId]}? It's one of their extra looks.` : `Remove ${NAMES[id as PropId]} from their looks?`;
+      title = saved.length > included ? `Remove ${NAMES[id as LookId]}? It's one of their extra looks.` : `Remove ${NAMES[id as LookId]} from their looks?`;
     } else if (saved.length < included) {
       next = [...saved, id];
-      title = `Add ${NAMES[id as PropId]} to their looks?`;
+      title = `Add ${NAMES[id as LookId]} to their looks?`;
     } else if (saved.length < most) {
       next = [...saved, id];
-      title = `Add ${NAMES[id as PropId]} as an extra look?`;
+      title = `Add ${NAMES[id as LookId]} as an extra look?`;
     } else {
       next = [...saved.slice(1), id];
-      title = `Use ${NAMES[id as PropId]} instead of ${NAMES[saved[0] as PropId]}?`;
+      title = `Use ${NAMES[id as LookId]} instead of ${NAMES[saved[0] as LookId]}?`;
     }
     setAsking({ props: next, title });
   };
@@ -95,15 +99,15 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
   return (
     <div className={styles.history}>
       <p className={cn(styles.h3, "chalk-soft")}>Looks &amp; extras</p>
-      {included > 0 && (
+      {showLooks && (
         <>
           <p className={cn(styles.hintSmall, "chalk-soft")}>
-            Cozy Wrap, then {included === 1 ? "1 prop" : `${included} props`} included.
+            {included > 0 ? `Cozy Wrap, then ${included === 1 ? "1 prop" : `${included} props`} included.` : "No posed looks included. Add any of these as a look."}
             {offer ? ` Each extra look is ${formatMoney(offer.priceCents)} with ${offer.photos} more photos.` : " Extra looks are off for this bundle (turn them on in Pricing)."}
             {" "}Tap a drawing to change it.
           </p>
-          <div role="group" aria-label="Their props" className={cn(picker.grid, picker.propGrid)}>
-            {PROPS.map((p) => {
+          <div role="group" aria-label={included > 0 ? "Their props" : "Their looks"} className={cn(picker.grid, choices.length > 3 ? picker.lookGrid : picker.propGrid)}>
+            {choices.map((p) => {
               const on = saved.includes(p);
               return (
                 <button key={p} type="button" aria-pressed={on} className={cn(picker.item, on && picker.on)} disabled={busy} onClick={() => tap(p)}>

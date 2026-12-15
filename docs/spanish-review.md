@@ -3,7 +3,7 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
-## Owner, Dec 15, 2026: extra looks ($75 with 3 photos) and photos the owner adds
+## Owner, Dec 15, 2026: extra looks ($75 with 5 photos) and photos the owner adds
 
 | Key | English | Spanish |
 |---|---|---|
@@ -13,6 +13,7 @@ updates messages/es.json and takes the key off this list. Sessions don't load th
 | `bookingFlow.details.props.extraLine` | Extra looks: {count} · +{price}, with {photos} more photos | Estilos extra: {count} · +{price}, con {photos} fotos más |
 | `extraLook(s)` / `addedPhoto(s)` (review labels, emails) | Extra look(s) / Extra photo(s) | Estilo(s) extra / Foto(s) extra |
 | `deposit.stripe.extraLooks` / `extraPhotos` / `topupProduct` | Extra looks × {count} / Extra photos × {count} / Added to your session · {bundle} | Estilos extra × {count} / Fotos extra × {count} / Agregado a tu sesión · {bundle} |
+| `bookingFlow.details.props.names.wrap` / `what.wrap` (Tiny Life looks the owner adds) | Cozy Wrap / swaddle | Arropadito / envueltito |
 
 ## Owner, Dec 15, 2026: one prop per look after Cozy Wrap (Prepare page, pay link, bundle looks)
 

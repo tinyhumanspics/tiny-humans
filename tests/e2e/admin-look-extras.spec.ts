@@ -5,7 +5,7 @@ import { noDepositLead, signedInAdmin } from "./fixtures/admin";
 
 /**
  * Looks & extras under the pay link (owner, Dec 15): the family's props as the same drawings (yellow = chosen), an
- * extra look past the included one ($75 with 3 photos), photos added one at a time at the gallery's price; every
+ * extra look past the included one ($75 with 5 photos), photos added one at a time at the gallery's price; every
  * change asks first and says what the pay link charges after. API faked.
  */
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -15,7 +15,7 @@ const base: Lead = {
   bundleName: "Our Little Story",
   propsAllowed: 1,
   backdrops: { picks: [], props: ["nest"], source: "family", at: "2026-10-09T16:00:00.000Z" },
-  lookExtras: { offer: { priceCents: 7500, photos: 3, max: 2 }, looks: 0, looksCents: 0, photos: 0, photoCents: 1000 },
+  lookExtras: { offer: { priceCents: 7500, photos: 5, max: 2 }, choices: ["nest", "swing", "bed"], looks: 0, looksCents: 0, photos: 0, photoCents: 1000 },
   after: { ...noDepositLead.after!, payment: { ...noDepositLead.after!.payment, amountCents: 45000, next: { kind: "balance", amountCents: 45000 } } },
 };
 const listOf = (lead: Lead): LeadList => ({ leads: [lead], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } });
@@ -46,12 +46,12 @@ test("the owner adds an extra look and photos for a family, each after a confirm
   await expect(page.getByText("Looks & extras")).toBeVisible();
   const props = page.getByRole("group", { name: "Their props" });
   await expect(props.getByRole("button", { name: /Little Nest/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Cozy Wrap, then 1 prop included. Each extra look is $75 with 3 more photos. Tap a drawing to change it.")).toBeVisible();
+  await expect(page.getByText("Cozy Wrap, then 1 prop included. Each extra look is $75 with 5 more photos. Tap a drawing to change it.")).toBeVisible();
 
   // first tap, then "are you sure": Cancel changes nothing
   await props.getByRole("button", { name: /Swing Time/ }).click();
   const ask = page.getByRole("alertdialog", { name: "Add Swing Time as an extra look?" });
-  await expect(ask).toContainText("Their pay link goes from $450 to $525. Their photos: +3.");
+  await expect(ask).toContainText("Their pay link goes from $450 to $525. Their photos: +5.");
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   expect(scan.violations).toEqual([]);
   await ask.getByRole("button", { name: "Cancel" }).click();
@@ -93,4 +93,51 @@ test("paid in full, then an extra look: the same link charges just the extra", a
   await expect(page.getByText(/Paid \$450 on .*\. \$75 for extras added after is not paid yet\./)).toBeVisible();
   await expect(page.getByText("They paid in full before the extras were added. The same link now charges just the $75 for the extras.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Email the link" })).toBeVisible();
+});
+
+test("Tiny Life at Home: the four looks, Cozy Wrap too, each one an extra look", async ({ page }) => {
+  await signedInAdmin(page);
+  let lead: Lead = {
+    ...base,
+    bundleId: "tiny-life-at-home",
+    bundleName: "Tiny Life at Home",
+    propsAllowed: 0,
+    backdrops: undefined,
+    lookExtras: { ...base.lookExtras!, offer: { priceCents: 7500, photos: 5, max: 4 }, choices: ["wrap", "nest", "swing", "bed"] },
+  };
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: listOf(lead) }));
+  await page.route("**/api/admin/leads/look-extras", async (route) => {
+    const body = route.request().postDataJSON() as { reference: string; props: string[] };
+    sent.push(body);
+    const looks = body.props.length;
+    lead = {
+      ...lead,
+      backdrops: { picks: [], props: body.props, source: "family", at: "2026-10-09T16:00:00.000Z" },
+      lookExtras: { ...lead.lookExtras!, looks, looksCents: looks * 7500 },
+      after: { ...lead.after!, payment: { ...lead.after!.payment, amountCents: 45000 + looks * 7500, next: { kind: "balance", amountCents: 45000 + looks * 7500 } } },
+    };
+    await route.fulfill({ json: { lead } });
+  });
+  await page.goto("/admin/leads");
+  await page.getByRole("button", { name: "View details" }).click();
+  await expect(page.getByText("No posed looks included. Add any of these as a look. Each extra look is $75 with 5 more photos. Tap a drawing to change it.")).toBeVisible();
+  const looks = page.getByRole("group", { name: "Their looks" });
+  await expect(looks.getByRole("button")).toHaveCount(4);
+  for (const name of ["Cozy Wrap", "Little Nest", "Swing Time", "Dreamland"]) await expect(looks.getByRole("button", { name: new RegExp(name) })).toHaveAttribute("aria-pressed", "false");
+
+  await looks.getByRole("button", { name: /Cozy Wrap/ }).click();
+  const ask = page.getByRole("alertdialog", { name: "Add Cozy Wrap as an extra look?" });
+  await expect(ask).toContainText("Their pay link goes from $450 to $525. Their photos: +5.");
+  await ask.getByRole("button", { name: "Yes, I'm sure" }).click();
+  await expect(page.getByText("Chosen: Cozy Wrap (swaddle). 1 extra look on the pay link: $75.")).toBeVisible();
+  await looks.getByRole("button", { name: /Dreamland/ }).click();
+  await page.getByRole("alertdialog", { name: "Add Dreamland as an extra look?" }).getByRole("button", { name: "Yes, I'm sure" }).click();
+  await expect(page.getByText("Chosen: Cozy Wrap (swaddle) and Dreamland (tiny bed). 2 extra looks on the pay link: $150.")).toBeVisible();
+  expect(sent).toEqual([
+    { reference: base.reference, props: ["wrap"] },
+    { reference: base.reference, props: ["wrap", "bed"] },
+  ]);
+  const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+  expect(scan.violations).toEqual([]);
 });

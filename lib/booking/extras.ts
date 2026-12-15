@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { bookingBackdrops, bookingPayments, bookingTerms, bookingTopups, type Booking } from "@/lib/db/schema";
 import { getAvailabilityRules } from "@/lib/availability/server";
 import { setupsOf } from "@/config/backdrops";
-import { extraLooksOf, offeredProps, PROPS, propsAllowed } from "@/config/props";
+import { extraLooksOf, lookChoices, propsAllowed } from "@/config/props";
 import { getExtrasSettings } from "@/lib/photo-extras/server";
 import { backdropsFor } from "./backdrops";
 import { getCatalog } from "@/lib/pricing/server";
@@ -69,16 +69,18 @@ async function shiftBookingPhotos(row: Booking, delta: number): Promise<void> {
 /** The props included with a booking's bundle (one per look after Cozy Wrap). */
 export const includedProps = (row: Booking) => propsAllowed(setupsOf(row.packageInclusions ?? []));
 
+const setupsOfRow = (row: Booking) => setupsOf(row.packageInclusions ?? []);
+
 /**
  * What a family may do with extra looks on their own pages (Prepare page, pay link): add them while their bundle
  * offers them and they still pay after (none once paid in full; the owner can still add one in Leads).
  */
 export async function familyLooks(row: Booking): Promise<{ offer: LookOffer | null; paid: boolean }> {
-  const included = includedProps(row);
-  if (included <= 0) return { offer: null, paid: false };
+  // only bundles with props after Cozy Wrap; on Tiny Life at Home the owner adds looks in Leads
+  if (includedProps(row) <= 0) return { offer: null, paid: false };
   const [catalog, payment] = await Promise.all([getCatalog().catch(() => []), paymentOf(row.id).catch(() => undefined)]);
   const paid = payment?.status === "paid";
-  return { offer: paid ? null : lookOfferOf(catalog.find((b) => b.id === row.packageId), included), paid };
+  return { offer: paid ? null : lookOfferOf(catalog.find((b) => b.id === row.packageId), setupsOfRow(row)), paid };
 }
 
 /** The extra looks a family's saved props add up to (props past the included ones). Returns whether they changed. */
@@ -88,19 +90,22 @@ export async function syncExtraLooks(row: Booking, props: number, offer: LookOff
 
 /**
  * The owner's taps in Leads (owner, Dec 15): the family's props (past the included ones = extra looks, the same
- * drawings they see) and/or how many edited photos to add, at the gallery's price per extra photo.
+ * drawings they see; on Tiny Life at Home any of the four looks, Cozy Wrap too, each an extra look) and/or how many
+ * edited photos to add, at the gallery's price per extra photo.
  */
 export async function saveOwnerExtras(row: Booking, input: { props?: string[]; photos?: number }): Promise<boolean> {
   if (row.status === "cancelled") throw new BookingError("invalid_request", "This booking is cancelled.");
-  const included = includedProps(row);
+  const setups = setupsOfRow(row);
+  const included = propsAllowed(setups);
+  const choices = lookChoices(setups);
   const [catalog, settings, lines] = await Promise.all([getCatalog().catch(() => []), getExtrasSettings().catch(() => null), addonsFor([row.id])]);
-  const offer = lookOfferOf(catalog.find((b) => b.id === row.packageId), included);
+  const offer = lookOfferOf(catalog.find((b) => b.id === row.packageId), setups);
   const priced = settings?.extraPhotoCents ? settings.extraPhotoCents : null;
   let looks: number | undefined;
   if (input.props) {
-    if (included <= 0) throw new BookingError("invalid_request", "This bundle has one look, so there are no props to pick.");
-    const props = offeredProps(input.props);
-    const most = offer || extrasIn(lines.get(row.id) ?? []).look ? PROPS.length : included;
+    if (!choices.length) throw new BookingError("invalid_request", "This bundle has one look, so there are no props to pick.");
+    const props = choices.filter((p) => input.props!.includes(p));
+    const most = offer || extrasIn(lines.get(row.id) ?? []).look ? choices.length : included;
     if (props.length > most) throw new BookingError("invalid_request", `Pick up to ${most}. Extra looks are off for this bundle in Pricing.`);
     const [old] = await backdropsFor([row.id]);
     const now = new Date();

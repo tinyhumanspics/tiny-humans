@@ -8,13 +8,24 @@ export const PROPS = ["nest", "swing", "bed"] as const;
 
 export type PropId = (typeof PROPS)[number];
 
+/**
+ * Every look the owner can tap in Leads (owner, Dec 15): Cozy Wrap and the three props. Cozy Wrap is a look of its own
+ * only for Tiny Life at Home (no posed looks included), where each one he adds is an extra look on their pay link.
+ */
+export const LOOKS = ["wrap", ...PROPS] as const;
+
+export type LookId = (typeof LOOKS)[number];
+
+/** The looks that can be picked for a bundle: the props after Cozy Wrap, all four with no posed looks (Tiny Life), none with one look (Little Moments). */
+export const lookChoices = (setups: number): readonly LookId[] => (setups === 0 ? LOOKS : setups > 1 ? PROPS : []);
+
 /** How many props a bundle gets: one per look after Cozy Wrap (its setups count, from setupsOf, minus one). */
 export const propsAllowed = (setups: number) => Math.max(0, setups - 1);
 
 /**
- * Extra looks (owner, Dec 15): a family on a bundle with props can add another prop as an extra look ($75 with 3 more
- * photos, /admin -> Pricing, bundle_addons kind "extra_look"); never Little Moments or Tiny Life at Home. Each prop
- * past the included ones is one extra look.
+ * Extra looks (owner, Dec 15): a family on a bundle with props can add another prop as an extra look ($75 with 5 more
+ * photos, /admin -> Pricing, bundle_addons kind "extra_look"); never Little Moments. On Tiny Life at Home only the
+ * owner adds looks (Leads). Each look past the included ones is one extra look.
  */
 export const extraLooksOf = (props: number, included: number) => Math.max(0, props - included);
 

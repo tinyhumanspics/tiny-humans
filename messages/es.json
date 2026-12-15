@@ -499,11 +499,13 @@
         "extraCancel": "Cancelar",
         "extraLine": "Estilos extra: {count} · +{price}, con {photos} fotos más",
         "names": {
+          "wrap": "Arropadito",
           "nest": "Nidito",
           "swing": "Columpio Mágico",
           "bed": "Dulces Sueños"
         },
         "what": {
+          "wrap": "envueltito",
           "nest": "canastita",
           "swing": "columpio",
           "bed": "camita"

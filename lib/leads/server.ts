@@ -14,7 +14,7 @@ import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { accessFor } from "@/lib/booking/access";
 import { backdropsFor } from "@/lib/booking/backdrops";
 import { setupsOf } from "@/config/backdrops";
-import { propsAllowed } from "@/config/props";
+import { lookChoices, propsAllowed } from "@/config/props";
 import { amountDueCents, nextCharge } from "@/lib/booking/after-session";
 import { depositPaidCents, depositsFor, heldForDeposit } from "@/lib/deposit/server";
 import { depositPageUrl } from "@/lib/deposit/flow";
@@ -267,9 +267,11 @@ function extrasOf(r: Booking, x: Extras): Lead["extras"] {
 /** Extra looks and added photos on the card (owner, Dec 15): what's on the booking and what the owner can add. */
 function lookExtrasOf(r: Booking, x: Extras): Lead["lookExtras"] {
   const now = extrasIn(x.addons.get(r.id) ?? []);
-  const offer = lookOfferOf({ extraLook: x.lookOffers.get(r.packageId) ?? null }, propsAllowed(setupsOf(r.packageInclusions ?? [])));
+  const setups = setupsOf(r.packageInclusions ?? []);
+  const offer = lookOfferOf({ extraLook: x.lookOffers.get(r.packageId) ?? null }, setups);
   return {
     offer: offer ?? (now.look ? { priceCents: now.look.unitPriceCents, photos: Math.round(now.look.extraPhotos / now.look.quantity), max: now.look.quantity } : null),
+    choices: [...lookChoices(setups)],
     looks: now.look?.quantity ?? 0,
     looksCents: now.look?.totalCents ?? 0,
     photos: now.photo?.quantity ?? 0,

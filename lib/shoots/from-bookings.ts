@@ -1,5 +1,5 @@
 import { BACKDROPS, setupsOf } from "@/config/backdrops";
-import { PROPS, propsAllowed } from "@/config/props";
+import { LOOKS, propsAllowed } from "@/config/props";
 import { propNames } from "@/lib/booking/backdrop-names";
 import { includesSiblings } from "@/lib/booking/bundle-traits";
 import en from "@/messages/en.json";
@@ -106,7 +106,7 @@ export function bookingFacts(b: BookingSource): ShootBookingFacts {
     babies,
     family: b.family,
     backdrops,
-    props: PROPS.filter((p) => b.propPicks.includes(p)).map((p) => propNames([p])),
+    props: LOOKS.filter((p) => b.propPicks.includes(p)).map((p) => propNames([p])),
     addons: b.addons,
     pick: b.pick,
     notes: b.notes?.trim() || null,

@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { extraLooksOf, maxProps } from "@/config/props";
+import { extraLooksOf, lookChoices, LOOKS, maxProps, PROPS } from "@/config/props";
 import { checkFamilyProps, extraLookLine, extraPhotoLine, extrasIn, lookOfferOf, shiftPhotos, topupOwedCents } from "@/lib/booking/extras-lines";
 import { ADDON_KINDS } from "@/lib/booking/extra-babies";
 import { devBundles } from "@/lib/pricing/dev-bundles";
 
-/** Extra looks ($75 with 3 photos) and the photos the owner adds in Leads (owner, Dec 15). */
+/** Extra looks ($75 with 5 photos) and the photos the owner adds in Leads (owner, Dec 15). */
 describe("extra looks and added photos", () => {
-  const offer = { priceCents: 7500, photos: 3, max: 1 };
+  const offer = { priceCents: 7500, photos: 5, max: 1 };
 
-  test("an extra look is a prop past the included ones; Little Moments and Tiny Life get none", () => {
+  test("an extra look is a look past the included ones; Little Moments gets none, Tiny Life any of the four", () => {
     expect(extraLooksOf(2, 1)).toBe(1);
     expect(extraLooksOf(3, 1)).toBe(2);
     expect(extraLooksOf(1, 1)).toBe(0);
@@ -16,11 +16,18 @@ describe("extra looks and added photos", () => {
     expect(maxProps(2, false)).toBe(2);
     expect(maxProps(0, true)).toBe(0);
     const story = devBundles.find((b) => b.id === "our-little-story");
-    expect(lookOfferOf(story, 1)).toEqual({ priceCents: 7500, photos: 3, max: 2 });
-    expect(lookOfferOf(devBundles.find((b) => b.id === "forever-little"), 2)).toEqual({ priceCents: 7500, photos: 3, max: 1 });
-    expect(lookOfferOf(story, 0)).toBeNull();
-    expect(lookOfferOf({ extraLook: { active: false, price: 75, extraPhotos: 3 } }, 1)).toBeNull();
-    expect(lookOfferOf({ extraLook: null }, 1)).toBeNull();
+    // by setups: Our Little Story 2, Our Family Story 3, Little Moments 1, Tiny Life at Home 0
+    expect(lookOfferOf(story, 2)).toEqual({ priceCents: 7500, photos: 5, max: 2 });
+    expect(lookOfferOf(devBundles.find((b) => b.id === "forever-little"), 3)).toEqual({ priceCents: 7500, photos: 5, max: 1 });
+    expect(lookOfferOf(devBundles.find((b) => b.id === "tiny-life-at-home"), 0)).toEqual({ priceCents: 7500, photos: 5, max: 4 });
+    expect(lookOfferOf(story, 1)).toBeNull();
+    expect(lookOfferOf({ extraLook: { active: false, price: 75, extraPhotos: 5 } }, 2)).toBeNull();
+    expect(lookOfferOf({ extraLook: null }, 2)).toBeNull();
+    expect(lookChoices(0)).toEqual(LOOKS);
+    expect(LOOKS).toEqual(["wrap", "nest", "swing", "bed"]);
+    expect(lookChoices(1)).toEqual([]);
+    expect(lookChoices(2)).toEqual(PROPS);
+    expect(lookChoices(3)).toEqual(PROPS);
   });
 
   test("lines on the pay link: each look $75 with 3 photos, photos at the gallery's price, no extra time", () => {
