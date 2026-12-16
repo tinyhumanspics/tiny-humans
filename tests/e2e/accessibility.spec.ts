@@ -142,7 +142,8 @@ test.describe("manual accessibility regression checks", () => {
   test("keyboard focus is visible on the main journeys", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "One keyboard pass is enough.");
     for (const path of ["/", "/bundles", "/book?bundle=little-moments", "/home-sweet-home", "/admin"]) {
-      await page.goto(path);
+      // settled first: /admin says "Opening the owner area…" (nothing to tab to) until it knows you're signed out
+      await page.goto(path, { waitUntil: "networkidle" });
       await page.keyboard.press("Tab");
       const focused = page.locator(":focus");
       await expect(focused).toBeVisible();
