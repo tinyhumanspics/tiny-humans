@@ -41,7 +41,7 @@ test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to 
     {
       key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z",
       kind: "deliver",
-      when: "late",
+      due: "2026-12-14",
       title: "Deliver Camila Torres’s 25 photos",
       sub: "Picks in Dec 9 · deliver by Dec 14",
       tag: "1 day late",
@@ -59,7 +59,7 @@ test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to 
 });
 
 test("the day the picks come in, it's in This week; a hand tick moves it to Done, which keeps the last 7 days", async () => {
-  expect((await getTodos(new Date("2026-12-09T20:00:00Z"))).items[0]).toMatchObject({ when: "week", tag: "Due in 5 days" });
+  expect((await getTodos(new Date("2026-12-09T20:00:00Z"))).items[0]).toMatchObject({ due: "2026-12-14", tag: "Due in 5 days" });
   h.ticks = [
     ["deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", "Deliver Camila Torres’s 25 photos", "2026-12-15 16:00:00+00"],
     ["request:R-1", "Answer Maria’s request", "2026-12-09 16:00:00+00"],
@@ -67,7 +67,7 @@ test("the day the picks come in, it's in This week; a hand tick moves it to Done
   ];
   h.own = [["6c6c6c6c-0000-4000-8000-000000000001", "Buy more newborn wraps", "2026-12-14", null, "2026-12-10 12:00:00+00"]];
   const list = await getTodos(new Date("2026-12-15T17:00:00Z"));
-  expect(list.items).toEqual([expect.objectContaining({ key: "own:6c6c6c6c-0000-4000-8000-000000000001", kind: "own", when: "mine", title: "Buy more newborn wraps", tag: "Was due Dec 14", urgent: true })]);
+  expect(list.items).toEqual([expect.objectContaining({ key: "own:6c6c6c6c-0000-4000-8000-000000000001", kind: "own", due: "2026-12-14", title: "Buy more newborn wraps", tag: "Was due Dec 14", urgent: true })]);
   // Dec 9 at 11:00 pm Miami is still 7 days back (Dec 9 to Dec 15); Dec 8 at 11:00 pm is not
   expect(list.done).toEqual([
     { key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", title: "Deliver Camila Torres’s 25 photos", day: "2026-12-15" },

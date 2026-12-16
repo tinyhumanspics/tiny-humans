@@ -15,8 +15,8 @@ import { createCalendarEvent, deleteCalendarEvent } from "@/lib/microsoft/calend
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { calendarFile } from "./ics";
-import { deliveryDue, monthDay, relativeDay, whenFor } from "./rules";
-import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList, TodoWhen } from "./types";
+import { deliveryDue, monthDay, relativeDay } from "./rules";
+import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList } from "./types";
 
 const timeZone = () => bookingRules.timeZone;
 const hhmm = (instant: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: timeZone(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instant);
@@ -117,7 +117,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     add({
       key: `deliver:${p.reference}:${p.picksSentAt!.toISOString()}`,
       kind: "deliver",
-      when: w.when,
+      due: w.due,
       title: deliverTitle(p.parentName, p.picks),
       sub: `Picks in ${monthDay(picksDay)} · deliver by ${monthDay(w.due)}`,
       tag: w.tag,
@@ -131,7 +131,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     add({
       key: `peek:${s.reference}`,
       kind: "peek",
-      when: "today",
+      due: today,
       title: `Send ${possessive(s.parentName)} sneak peek`,
       sub: `Shoot was ${formatShortDate(s.date)} · ${s.bundleName}`,
       tag: `Shoot ${relativeDay(s.date, today).toLowerCase()}`,
@@ -145,7 +145,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     add({
       key: `request:${r.id}`,
       kind: "request",
-      when: "today",
+      due: today,
       title: `Answer ${possessive(r.firstName)} request`,
       sub: [when, r.bundleName].filter(Boolean).join(" · "),
       tag: held ? `Held ${held} h more` : "New",
@@ -158,7 +158,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     add({
       key: `unpaid:${b.reference}:${b.start.toISOString()}`,
       kind: "unpaid",
-      when: b.date <= addDaysKey(today, 1) ? "today" : whenFor(b.date, today),
+      due: b.date <= addDaysKey(today, 1) ? today : b.date,
       title: `${b.parentName} hasn’t paid yet`,
       sub: `Shoot ${formatShortDate(b.date)} · ${formatTimeLabel(hhmm(b.start))} · ${b.bundleName}`,
       tag: `Shoot ${relativeDay(b.date, today).toLowerCase()}`,
@@ -171,7 +171,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     add({
       key: `waiver:${s.reference}:${s.date}`,
       kind: "waiver",
-      when: "today",
+      due: today,
       title: `${possessive(s.parentName)} waiver isn’t signed`,
       sub: `Shoot ${relativeDay(s.date, today).toLowerCase()}, ${formatShortDate(s.date)} · ${formatTimeLabel(s.start)}`,
       tag: relativeDay(s.date, today),
@@ -192,15 +192,14 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     const paidAt = o.paidAt ?? now;
     const hours = Math.max(0, ...lines.map((l) => (l.delivery?.unit === "days" ? l.delivery.amount * 24 : (l.delivery?.amount ?? 0))));
     const due = todayInZone(timeZone(), new Date(paidAt.getTime() + hours * 3_600_000));
-    const when: TodoWhen = whenFor(due, today);
     add({
       key: `extras:${o.id}`,
       kind: "extras",
-      when,
+      due,
       title: `Deliver ${possessive(o.parentName)} ${what.join(" and ") || "photo extras"}`,
       sub: `Photo extras paid ${monthDay(todayInZone(timeZone(), paidAt))}`,
-      tag: when === "late" ? "Late" : `By ${monthDay(due)}`,
-      urgent: when === "late",
+      tag: due < today ? "Late" : `By ${monthDay(due)}`,
+      urgent: due < today,
       href: leadHref(o.reference),
       go: "Open Photo extras",
     });
@@ -220,10 +219,10 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     open.push({
       key: `own:${t.id}`,
       kind: "own",
-      when: "mine",
+      due: t.dueOn,
       title: t.title,
       sub: t.dueOn && t.dueTime ? `Added by you · ${formatTimeLabel(t.dueTime)}` : "Added by you",
-      tag: t.dueOn ? (t.dueOn < today ? `Was due ${monthDay(t.dueOn)}` : relativeDay(t.dueOn, today) === "Today" || relativeDay(t.dueOn, today) === "Tomorrow" ? relativeDay(t.dueOn, today) : formatShortDate(t.dueOn)) : "",
+      tag: t.dueOn && t.dueOn < today ? `Was due ${monthDay(t.dueOn)}` : "",
       urgent: Boolean(t.dueOn && t.dueOn <= today),
       href: null,
       go: null,

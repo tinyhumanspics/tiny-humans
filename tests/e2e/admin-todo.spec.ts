@@ -3,14 +3,14 @@ import type { TodoItem, TodoList } from "@/lib/todo/types";
 import { signedInAdmin } from "./fixtures/admin";
 
 /**
- * To do (owner, Dec 16, Layout A): the coming shoots on top, then what to do in groups. The delivery to-do appears
+ * To do (owner, Dec 16, Layout A): the coming shoots on top, then what to do by date (Late, then each day). The delivery to-do appears
  * when the picks come in (due the 5th day), with "Add to calendar"; a tick moves one to the Done tab, which puts it back.
  * Emails that didn't arrive are one message, a line per family with how many, never to-dos.
  */
 const deliver: TodoItem = {
   key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z",
   kind: "deliver",
-  when: "late",
+  due: "2026-12-14",
   title: "Deliver Camila Torres’s 25 photos",
   sub: "Picks in Dec 9 · deliver by Dec 14",
   tag: "1 day late",
@@ -22,7 +22,7 @@ const deliver: TodoItem = {
 const request: TodoItem = {
   key: "request:5b0b5b0b-0000-4000-8000-000000000001",
   kind: "request",
-  when: "today",
+  due: "2026-12-15",
   title: "Answer Maria’s request",
   sub: "Fri, Jan 8 · 9:00 am · Tiny Life at Home",
   tag: "Held 22 h more",
@@ -86,7 +86,7 @@ test("To do: the tick hides one, Put back brings it back, and your own to-do is 
     if (body.action === "done" && body.done) state = list({ items: [request], done: [{ key: deliver.key, title: deliver.title, day: "2026-12-15" }, { key: "own:old", title: "Order thank-you cards", day: "2026-12-13" }] });
     else if (body.action === "done") state = list();
     else if (body.action === "add") {
-      state = list({ items: [deliver, request, { ...request, key: "own:6c6c6c6c-0000-4000-8000-000000000001", kind: "own", when: "mine", title: body.title!, sub: "Added by you · 3:30 pm", tag: "Fri, Dec 18", href: null, go: null, inCalendar: true }] });
+      state = list({ items: [deliver, request, { ...request, key: "own:6c6c6c6c-0000-4000-8000-000000000001", kind: "own", due: "2026-12-18", title: body.title!, sub: "Added by you · 3:30 pm", tag: "Fri, Dec 18", href: null, go: null, inCalendar: true }] });
       return route.fulfill({ json: { ...state, calendar: "added" } });
     }
     return route.fulfill({ json: state });
@@ -142,6 +142,43 @@ test("To do: the tick hides one, Put back brings it back, and your own to-do is 
     { action: "done", key: deliver.key, title: deliver.title, done: false },
     { action: "add", title: "Buy more newborn wraps", dueOn: "2026-12-18", dueTime: "15:30" },
   ]);
+});
+
+test("by date, no This week; Look by date opens a calendar with a dot on each day that has to-dos (owner, Dec 16)", async ({ page }) => {
+  const own = (key: string, title: string, due: string | null) => ({ ...request, key, kind: "own" as const, due, title, sub: "Added by you", tag: "", href: null, go: null });
+  await page.route("**/api/admin/todos", (route) =>
+    route.fulfill({ json: list({ upcoming: [], items: [deliver, request, own("own:1", "Pick up the new backdrop", "2026-12-21"), own("own:2", "Order thank-you cards", "2027-01-04"), own("own:3", "Clean the props", null)] }) }),
+  );
+  await page.goto("/admin/todo");
+  const titles = page.getByRole("heading", { level: 3 });
+  await expect(titles).toHaveText(["Late 1", "Today 1", "Mon, Dec 21 1", "Mon, Jan 4 1", "No date 1"]);
+  await expect(page.getByText("This week")).toHaveCount(0);
+
+  // the calendar shows only when asked
+  const dates = page.getByRole("group", { name: "Look by date" });
+  await expect(dates).toHaveCount(0);
+  await page.getByRole("button", { name: "Look by date" }).click();
+  await expect(dates.getByText("December 2026")).toBeVisible();
+  await expect(dates.getByRole("button", { name: "Mon, Dec 21: 1 to-do" })).toBeEnabled();
+  await expect(dates.getByRole("button", { name: "Mon, Dec 14: 1 to-do, late" })).toBeEnabled();
+  await expect(dates.getByRole("button", { name: "Tue, Dec 22: nothing to do" })).toBeDisabled();
+  await dates.getByRole("button", { name: "Next month: January 2027" }).click();
+  await expect(dates.getByText("January 2027")).toBeVisible();
+  await dates.getByRole("button", { name: "Previous month: December 2026" }).click();
+
+  // a day shows only its to-dos; Show all dates brings the rest back
+  await dates.getByRole("button", { name: "Mon, Dec 21: 1 to-do" }).click();
+  await expect(dates).toHaveCount(0);
+  await expect(page.getByText("Showing Mon, Dec 21.")).toBeVisible();
+  await expect(titles).toHaveText(["Mon, Dec 21 1"]);
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await page.getByRole("button", { name: "Show all dates" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(5);
+
+  // a late day says so
+  await page.getByRole("button", { name: "Look by date" }).click();
+  await dates.getByRole("button", { name: "Mon, Dec 14: 1 to-do, late" }).click();
+  await expect(titles).toHaveText(["Yesterday · late 1"]);
 });
 
 test("emails that didn't arrive: one message, a line per family with how many, not to-dos (owner, Dec 16)", async ({ page }) => {

@@ -7,19 +7,16 @@ import { cn } from "@/lib/cn";
 import { DONE_DAYS, EMAIL_PROBLEM_DAYS } from "@/config/todo";
 import { formatShortDate } from "@/lib/booking/dates";
 import { addDaysKey } from "@/lib/booking/timezone";
-import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList, TodoWhen } from "@/lib/todo/types";
+import { byDate, dueNow } from "@/lib/todo/rules";
+import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList } from "@/lib/todo/types";
 import AdminDialog from "./AdminDialog";
 import { ComingUp } from "./DashboardInsights";
 import admin from "./Admin.module.css";
 import styles from "./Todo.module.css";
 
-const GROUPS: { id: TodoWhen; title: string; chip: string }[] = [
-  { id: "late", title: "Late", chip: "Late" },
-  { id: "today", title: "Today", chip: "Today" },
-  { id: "week", title: "This week", chip: "This week" },
-  { id: "later", title: "Later", chip: "Later" },
-  { id: "mine", title: "Your own", chip: "Yours" },
-];
+/** "Today", "Tomorrow", "Yesterday", else "Sat, Dec 19". */
+const dayName = (day: string, today: string) =>
+  day === today ? "Today" : day === addDaysKey(today, 1) ? "Tomorrow" : day === addDaysKey(today, -1) ? "Yesterday" : formatShortDate(day);
 
 /** How the list fills itself (owner, Dec 16): shown under the list. */
 const RULES = [
@@ -48,7 +45,9 @@ const ADDED: Record<TodoCalendar | "none", string> = {
  */
 export default function TodoPanel({ api, list, error, onChange }: { api: AdminApi; list: TodoList | null; error: string | null; onChange: (list: TodoList) => void }) {
   const [view, setView] = useState<"todo" | "done">("todo");
-  const [filter, setFilter] = useState<"all" | TodoWhen>("all");
+  // the list goes by date; "Look by date" opens a small calendar, only when asked (owner, Dec 16)
+  const [picked, setPicked] = useState<string | null>(null);
+  const [calendar, setCalendar] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -90,12 +89,10 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
     setAdded(ADDED[saved.calendar ?? "none"]);
   };
 
-  const count = (id: TodoWhen) => list.items.filter((t) => t.when === id).length;
-  const late = count("late");
-  const chips = [{ id: "all" as const, chip: "All", n: list.items.length }, ...GROUPS.map((g) => ({ id: g.id, chip: g.chip, n: count(g.id) })).filter((g) => g.n > 0)];
-  const shown = GROUPS.filter((g) => filter === "all" || filter === g.id)
-    .map((g) => ({ ...g, items: list.items.filter((t) => t.when === g.id) }))
-    .filter((g) => g.items.length > 0);
+  const { late } = dueNow(list.items, list.today);
+  const onDay = picked ? list.items.filter((t) => t.due === picked) : [];
+  const shown = picked ? (onDay.length ? [{ id: picked, day: picked, items: onDay }] : []) : byDate(list.items, list.today);
+  const groupTitle = (g: (typeof shown)[number]) => (g.id === "late" ? "Late" : g.day ? `${dayName(g.day, list.today)}${g.day < list.today ? " · late" : ""}` : "No date");
 
   return (
     <section className={cn(admin.section, styles.page)} aria-label="To do">
@@ -124,27 +121,45 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
         <DoneTab list={list} busy={busy} onPutBack={(d) => void run(d.key, { action: "done", key: d.key, title: d.title, done: false })} />
       ) : (
         <>
-          <EmailIssues issues={list.emailIssues} />
-          <ComingUp data={list} />
-
-          <div className={styles.listTop}>
-            <h2 className={cn(admin.h3, "chalk")}>To do</h2>
-            {chips.length > 2 && (
-              <div className={styles.chips} role="group" aria-label="Show">
-                {chips.map((c) => (
-                  <button key={c.id} type="button" className={cn(styles.chip, "chalk-soft")} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
-                    {c.chip} <span className={styles.chipN}>{c.n}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* at the top, and only when asked: a calendar with a dot on each day that has to-dos (owner, Dec 16) */}
+          {list.items.some((t) => t.due) && (
+            <div className={styles.dateBar}>
+              <button type="button" className={cn(styles.chip, "chalk-soft")} aria-expanded={calendar} aria-controls="todo-calendar" onClick={() => setCalendar(!calendar)}>
+                {calendar ? "Close the calendar" : "Look by date"}
+              </button>
+            </div>
+          )}
+          {calendar && (
+            <TodoDates
+              items={list.items}
+              today={list.today}
+              picked={picked}
+              onPick={(day) => {
+                setPicked(day);
+                setCalendar(false);
+              }}
+            />
+          )}
+          {picked ? (
+            <p className={cn(styles.showing, "chalk-soft")}>
+              Showing {dayName(picked, list.today)}.{" "}
+              <button type="button" className={cn(admin.linkButton, "chalk-soft")} onClick={() => setPicked(null)}>
+                Show all dates
+              </button>
+            </p>
+          ) : (
+            <>
+              <EmailIssues issues={list.emailIssues} />
+              <ComingUp data={list} />
+              <h2 className={cn(admin.h3, styles.listTop, "chalk")}>To do</h2>
+            </>
+          )}
           {saveError && !adding && <p className={cn(admin.error, "chalk-soft")} role="alert">{saveError}</p>}
           {shown.length === 0 && <p className={cn(admin.hintSmall, "chalk-soft")}>All done. New ones show up here by themselves.</p>}
           {shown.map((g) => (
             <div key={g.id} className={styles.group}>
-              <h3 className={cn(styles.groupTitle, g.id === "late" && styles.groupLate, "chalk")}>
-                {g.title} <span className={styles.groupN}>{g.items.length}</span>
+              <h3 className={cn(styles.groupTitle, (g.id === "late" || (g.day !== null && g.day < list.today)) && styles.groupLate, "chalk")}>
+                {groupTitle(g)} <span className={styles.groupN}>{g.items.length}</span>
               </h3>
               <ul className={styles.items}>
                 {g.items.map((t) => (
@@ -250,10 +265,66 @@ function EmailIssues({ issues }: { issues: TodoEmailIssue[] }) {
   );
 }
 
+/** "Look by date" (owner, Dec 16): a month with a dot on each day that has to-dos (red when late); a day shows its to-dos. */
+function TodoDates({ items, today, picked, onPick }: { items: TodoItem[]; today: string; picked: string | null; onPick: (day: string) => void }) {
+  const [month, setMonth] = useState((picked ?? today).slice(0, 7));
+  const counts = new Map<string, number>();
+  for (const t of items) if (t.due) counts.set(t.due, (counts.get(t.due) ?? 0) + 1);
+  const [y, m] = month.split("-").map(Number);
+  const at = (n: number) => new Date(Date.UTC(y, m - 1 + n, 1));
+  const name = (n: number) => new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(at(n));
+  const blanks = at(0).getUTCDay();
+  const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return (
+    <div id="todo-calendar" className={styles.calendar} role="group" aria-label="Look by date">
+      <div className={styles.calHead}>
+        <button type="button" className={admin.smallButton} onClick={() => setMonth(at(-1).toISOString().slice(0, 7))} aria-label={`Previous month: ${name(-1)}`}>
+          ‹
+        </button>
+        <p className={cn(styles.calMonth, "chalk")} aria-live="polite">
+          {name(0)}
+        </p>
+        <button type="button" className={admin.smallButton} onClick={() => setMonth(at(1).toISOString().slice(0, 7))} aria-label={`Next month: ${name(1)}`}>
+          ›
+        </button>
+      </div>
+      <div className={styles.calGrid}>
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+          <span key={i} className={cn(styles.calWeekday, "chalk-soft")} aria-hidden="true">
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: blanks }, (_, i) => (
+          <span key={`blank-${i}`} />
+        ))}
+        {Array.from({ length }, (_, i) => {
+          const day = `${month}-${String(i + 1).padStart(2, "0")}`;
+          const n = counts.get(day) ?? 0;
+          return (
+            <button
+              key={day}
+              type="button"
+              className={cn(styles.calDay, day === today && styles.calToday)}
+              aria-pressed={picked === day}
+              aria-current={day === today ? "date" : undefined}
+              disabled={!n}
+              onClick={() => onPick(day)}
+              aria-label={`${formatShortDate(day)}: ${n === 0 ? "nothing to do" : n === 1 ? "1 to-do" : `${n} to-dos`}${n && day < today ? ", late" : ""}`}
+            >
+              {i + 1}
+              {n > 0 && <span className={cn(styles.calDot, day < today && styles.calDotLate)} aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+      <p className={cn(admin.hintSmall, "chalk-soft")}>A dot means there&apos;s something to do that day (red: late). Tap it to see what.</p>
+    </div>
+  );
+}
+
 /** The Done tab: what was finished in the last few days, by day, each with Put back. */
 function DoneTab({ list, busy, onPutBack }: { list: TodoList; busy: string | null; onPutBack: (d: TodoDone) => void }) {
   if (!list.done.length) return <p className={cn(admin.hintSmall, "chalk-soft")}>Nothing done in the last {DONE_DAYS} days yet. Ticked to-dos show up here.</p>;
-  const label = (day: string) => (day === list.today ? "Today" : day === addDaysKey(list.today, -1) ? "Yesterday" : formatShortDate(day));
   const days = [...new Set(list.done.map((d) => d.day))];
   return (
     <>
@@ -263,7 +334,7 @@ function DoneTab({ list, busy, onPutBack }: { list: TodoList; busy: string | nul
         return (
           <div key={day} className={styles.group}>
             <h3 className={cn(styles.groupTitle, "chalk")}>
-              {label(day)} <span className={styles.groupN}>{done.length}</span>
+              {dayName(day, list.today)} <span className={styles.groupN}>{done.length}</span>
             </h3>
             <ul className={styles.doneList}>
               {done.map((d) => (
@@ -284,8 +355,7 @@ function DoneTab({ list, busy, onPutBack }: { list: TodoList; busy: string | nul
 
 /** The dashboard's line under Coming up: what's for today, and a way in. */
 export function TodoLine({ list }: { list: TodoList }) {
-  const late = list.items.filter((t) => t.when === "late").length;
-  const today = list.items.filter((t) => t.when === "today").length;
+  const { late, today } = dueNow(list.items, list.today);
   return (
     <Link href="/admin/todo" className={cn(styles.banner, late > 0 && styles.bannerLate)}>
       <span className="chalk">

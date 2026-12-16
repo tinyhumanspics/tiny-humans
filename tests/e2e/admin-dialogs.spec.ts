@@ -117,14 +117,14 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: { leads: [], counts: { all: 4, pending: 0, confirmed: 3, rescheduled: 1, cancelled: 1, completed: 0, past: 0, not_paid: 0 }, total: 4, money: { unpaidCount: 2 } } }));
 
   // the To do line comes first; the coming shoots are on To do, not on the dashboard (owner, Dec 16)
-  const todo = (when: TodoItem["when"], title: string): TodoItem => ({ key: title, kind: "own", when, title, sub: "", tag: "", urgent: false, href: null, go: null, calendarHref: null });
+  const todo = (due: string | null, title: string): TodoItem => ({ key: title, kind: "own", due, title, sub: "", tag: "", urgent: false, href: null, go: null, calendarHref: null });
   const todos: TodoList = {
     today: "2026-11-25",
     upcoming: [
       { reference: "TH-1", date: "2026-11-25", start: "09:00", end: "10:00", parentName: "Maria Lopez", bundleName: "Little Moments", location: "1500 Bay Rd, Miami Beach, FL 33139", status: "confirmed", phone: "(305) 555-0142", email: "maria@example.com", waiver: { id: "w-1", kind: "baby" } },
       { reference: "TH-2", date: "2026-11-26", start: "13:00", end: "15:00", parentName: "Ana Diaz", bundleName: "Our Little Story", location: "10 Ocean Dr, Miami Beach, FL 33139", status: "rescheduled", phone: "+13055550199", email: "ana@example.com", waiver: null },
     ],
-    items: [todo("late", "A"), todo("today", "B"), todo("week", "C")],
+    items: [todo("2026-11-24", "A"), todo("2026-11-25", "B"), todo("2026-11-28", "C")],
     done: [],
     emailIssues: [],
     newRequests: 0,

@@ -2,18 +2,17 @@ import type { DashboardSession } from "@/lib/admin/dashboard-types";
 
 /** What made a to-do: one of the seven rules, or the owner's own. */
 export type TodoKind = "deliver" | "peek" | "request" | "unpaid" | "waiver" | "extras" | "own";
-/** Its group on the list: Late, Today, This week, Later, or Your own. */
-export type TodoWhen = "late" | "today" | "week" | "later" | "mine";
 
 export interface TodoItem {
   /** Stable: a hand tick is saved under it. Own to-dos: `own:<id>`. */
   key: string;
   kind: TodoKind;
-  when: TodoWhen;
+  /** The studio date to do it by (owner, Dec 16: the list goes by date): today for the do-it-now ones; none for your own without a day. */
+  due: string | null;
   title: string;
   /** "Picks in Dec 9 · deliver by Dec 14" */
   sub: string;
-  /** "1 day late", "Held 22 h more", "Tomorrow" */
+  /** "1 day late", "Held 22 h more", "Shoot tomorrow" */
   tag: string;
   /** The tag in the warning color. */
   urgent: boolean;

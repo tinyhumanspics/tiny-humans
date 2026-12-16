@@ -1,31 +1,40 @@
 import { describe, expect, test } from "vitest";
 import { calendarFile } from "@/lib/todo/ics";
-import { deliveryDue, dueNow, relativeDay, whenFor } from "@/lib/todo/rules";
+import { byDate, deliveryDue, dueNow, relativeDay } from "@/lib/todo/rules";
 import type { TodoItem } from "@/lib/todo/types";
 
 /** To do (owner, Dec 16): picks in → deliver by the 5th day (one date), with Add to calendar. */
 describe("the delivery window", () => {
-  test("the 5th day after the picks came in, and where that puts the to-do", () => {
-    expect(deliveryDue("2026-12-09", "2026-12-10")).toEqual({ due: "2026-12-14", when: "week", tag: "Due in 4 days", urgent: false });
-    expect(deliveryDue("2026-12-09", "2026-12-13")).toEqual({ due: "2026-12-14", when: "week", tag: "Due tomorrow", urgent: false });
-    expect(deliveryDue("2026-12-09", "2026-12-14")).toMatchObject({ when: "today", tag: "Due today", urgent: true });
-    expect(deliveryDue("2026-12-09", "2026-12-15")).toMatchObject({ when: "late", tag: "1 day late", urgent: true });
-    expect(deliveryDue("2026-12-09", "2026-12-18")).toMatchObject({ when: "late", tag: "4 days late" });
+  test("the 5th day after the picks came in, and its tag", () => {
+    expect(deliveryDue("2026-12-09", "2026-12-10")).toEqual({ due: "2026-12-14", tag: "Due in 4 days", urgent: false });
+    expect(deliveryDue("2026-12-09", "2026-12-13")).toEqual({ due: "2026-12-14", tag: "Due tomorrow", urgent: false });
+    expect(deliveryDue("2026-12-09", "2026-12-14")).toEqual({ due: "2026-12-14", tag: "Due today", urgent: true });
+    expect(deliveryDue("2026-12-09", "2026-12-15")).toEqual({ due: "2026-12-14", tag: "1 day late", urgent: true });
+    expect(deliveryDue("2026-12-09", "2026-12-18")).toMatchObject({ tag: "4 days late" });
     // across the month and the year
     expect(deliveryDue("2026-12-29", "2026-12-29")).toMatchObject({ due: "2027-01-03", tag: "Due in 5 days" });
   });
 
-  test("dates: Late, Today, This week, Later; and the day words", () => {
-    expect(whenFor("2026-12-14", "2026-12-15")).toBe("late");
-    expect(whenFor("2026-12-15", "2026-12-15")).toBe("today");
-    expect(whenFor("2026-12-21", "2026-12-15")).toBe("week");
-    expect(whenFor("2026-12-22", "2026-12-15")).toBe("later");
+  test("the day words", () => {
     expect(["2026-12-15", "2026-12-16", "2026-12-14", "2026-12-19", "2026-12-13"].map((d) => relativeDay(d, "2026-12-15"))).toEqual(["Today", "Tomorrow", "Yesterday", "In 4 days", "2 days ago"]);
   });
 
+  const item = (key: string, due: string | null): TodoItem => ({ key, kind: "own", due, title: key, sub: "", tag: "", urgent: false, href: null, go: null, calendarHref: null });
+
   test("the dashboard's line counts Late and Today", () => {
-    const item = (when: TodoItem["when"]): TodoItem => ({ key: when, kind: "own", when, title: "", sub: "", tag: "", urgent: false, href: null, go: null, calendarHref: null });
-    expect(dueNow([item("late"), item("today"), item("today"), item("week"), item("mine")])).toEqual({ late: 1, today: 2 });
+    expect(dueNow([item("a", "2026-12-14"), item("b", "2026-12-15"), item("c", "2026-12-15"), item("d", "2026-12-19"), item("e", null)], "2026-12-15")).toEqual({ late: 1, today: 2 });
+  });
+
+  test("the list goes by date (owner, Dec 16): Late (oldest first), each day from today, then No date; no This week", () => {
+    const list = [item("sat", "2026-12-19"), item("today1", "2026-12-15"), item("mine", null), item("late2", "2026-12-14"), item("late1", "2026-12-12"), item("today2", "2026-12-15"), item("mon", "2026-12-21")];
+    expect(byDate(list, "2026-12-15").map((g) => [g.id, g.day, g.items.map((i) => i.key)])).toEqual([
+      ["late", null, ["late1", "late2"]],
+      ["2026-12-15", "2026-12-15", ["today1", "today2"]],
+      ["2026-12-19", "2026-12-19", ["sat"]],
+      ["2026-12-21", "2026-12-21", ["mon"]],
+      ["none", null, ["mine"]],
+    ]);
+    expect(byDate([], "2026-12-15")).toEqual([]);
   });
 });
 

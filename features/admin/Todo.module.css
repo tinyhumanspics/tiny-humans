@@ -42,16 +42,34 @@
   .fabText { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
 
-.listTop { margin-top: 26px; display: grid; gap: 10px; }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
+.listTop { margin-top: 26px; }
+.dateBar { margin-top: 12px; display: flex; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px;
   border: 2px solid color-mix(in srgb, var(--chalk-white) 28%, transparent); background: transparent;
   font-family: var(--font-chalk); font-size: 1.05rem; color: var(--chalk-white); cursor: pointer;
 }
-.chip[aria-pressed="true"] { background: var(--sun-yellow); border-color: var(--sun-yellow); color: var(--chalkboard-dark); }
 .chipN { font-family: var(--font-hand); font-size: 0.95rem; opacity: 0.85; }
+.chip[aria-expanded="true"] { border-color: var(--sun-yellow); color: var(--sun-yellow); }
+.showing { margin: 10px 0 0; font-size: 1.05rem; }
+
+/* "Look by date": a month, a dot on each day with to-dos (owner, Dec 16) */
+.calendar { margin-top: 12px; padding: 12px; max-width: 420px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 28%, transparent); border-radius: 14px; display: grid; gap: 8px; }
+.calHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calMonth { margin: 0; font-family: var(--font-chalk); font-size: 1.3rem; color: var(--chalk-white); }
+.calGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calWeekday { text-align: center; font-size: 0.95rem; color: var(--chalk-muted); }
+.calDay {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; padding: 0;
+  border: 2px solid transparent; border-radius: 10px; background: transparent; font-family: var(--font-hand); font-size: 1.05rem; color: var(--chalk-white); cursor: pointer;
+}
+.calDay:disabled { color: var(--chalk-muted); opacity: 0.55; cursor: default; }
+.calDay:not(:disabled):hover { border-color: var(--sun-yellow); }
+.calToday { border-color: color-mix(in srgb, var(--chalk-white) 45%, transparent); }
+.calDay[aria-pressed="true"] { background: var(--sun-yellow); border-color: var(--sun-yellow); color: var(--chalkboard-dark); }
+.calDot { width: 7px; height: 7px; border-radius: 50%; background: var(--sun-yellow); }
+.calDotLate { background: var(--chalk-error); }
+.calDay[aria-pressed="true"] .calDot { background: var(--chalkboard-dark); }
 
 .group { margin-top: 18px; }
 .groupTitle { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-family: var(--font-chalk); font-weight: 400; font-size: 1.3rem; color: var(--sun-yellow); }
