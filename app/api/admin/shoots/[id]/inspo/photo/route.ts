@@ -4,6 +4,7 @@ import { log } from "@/lib/log";
 import { matchesPhotoSignature, PHOTO_MAX_BYTES, PHOTO_REQUEST_MAX_BYTES, PHOTO_TYPES } from "@/lib/security/uploads";
 import { isStorageConfigured } from "@/lib/settings/server";
 import { NO_STORE, parsed, shootsError, shootsGuard } from "@/lib/shoots/route";
+import { isInspoGroup } from "@/lib/shoots/sections";
 import { addInspoFile, ensureShootRowId } from "@/lib/shoots/server";
 import { shootKeySchema, sectionIdSchema } from "@/lib/shoots/validation";
 
@@ -17,7 +18,7 @@ const size = (v: FormDataEntryValue | null) => {
 };
 
 /**
- * Owner only: one inspo / BTS photo (already shrunk in the browser to 2000 px). Same checks as /admin → Photos
+ * Owner only: one inspo photo (already shrunk in the browser to 2000 px). Same checks as /admin → Photos
  * (type, real image bytes, size). Stored in Vercel Blob at shoots/<shoot id>/… with a random suffix: the store is
  * public (the website's pictures live there), so the address is unguessable and only ever shown in /admin.
  */
@@ -34,7 +35,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const file = form?.get("file");
   const group = form?.get("group");
   if (!(file instanceof File)) return NextResponse.json({ error: "No photo received." }, { status: 400, headers: NO_STORE });
-  if (group !== "inspo" && group !== "bts" && group !== "family") return NextResponse.json({ error: "Pick Inspo, Family photos or BTS." }, { status: 400, headers: NO_STORE });
+  if (!isInspoGroup(group)) return NextResponse.json({ error: "Pick Inspo or Family photos." }, { status: 400, headers: NO_STORE });
   // the owner's section it was dropped in (none = the main one)
   const sectionField = form?.get("section");
   const section = typeof sectionField === "string" && sectionField ? sectionIdSchema.safeParse(sectionField) : null;

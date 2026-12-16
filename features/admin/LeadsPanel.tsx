@@ -233,7 +233,13 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
         if (arrival) {
           const found = res.leads.find((l) => l.reference === arrival);
           if (found) setFolder(found);
-          else window.history.replaceState(null, "", window.location.pathname);
+          else {
+            // not on this page of the list (a link from To do): fetch the family on its own
+            const lead = await api.getLead(arrival).catch(() => null);
+            if (request !== latestRequest.current) return;
+            if (lead) setFolder(lead);
+            else window.history.replaceState(null, "", window.location.pathname);
+          }
         }
       } catch (e) {
         if (request !== latestRequest.current) return;

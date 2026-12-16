@@ -51,7 +51,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases never change (new words = new version); v5 (12-16): website, Instagram apart, yes / no face / no; no → asked again · owner
+- 2026-11-11 · Signed releases never change (new words = new version); v5 (12-16): website, IG apart; no → asked again · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe/arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
@@ -72,7 +72,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-12 · /book: saved copy if Outlook is slow; live check · owner
 - 2026-12-13 · Tiny Life: finished video once paid; family greeting, reminders · owner
 - 2026-12-13 · Sneak peek shows RAW; finished = JPG · owner
-- 2026-12-14 · /book: candid box, no popup · owner
-- 2026-12-14 · Chose again: "Their picks updated" · owner
-- 2026-12-15 · 1 prop per look after Cozy Wrap; extra look $75 + 5 photos (Tiny Life: owner adds 4); twins $125 · owner
-- 2026-12-15 · Full gallery + RAW (Sneak peek files) downloads: owner switches per family; admin: no site header · owner
+- 2026-12-14 · /book: candid box; chose again → "Their picks updated" · owner
+- 2026-12-15 · 1 prop per look after Cozy Wrap; extra look $75 + 5 photos; twins $125 · owner
+- 2026-12-15 · Full gallery + RAW downloads: switches per family; admin: no site header · owner
+- 2026-12-16 · Admin Layout A; To do: Coming up, deliver 3–5 days after picks, add to calendar · owner

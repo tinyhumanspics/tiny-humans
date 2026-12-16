@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { bookingRules } from "@/config/booking";
+import { todayInZone } from "@/lib/booking/timezone";
+import { deliveryWindow, monthDay } from "@/lib/todo/rules";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
 import { isRaw } from "@/lib/gallery/names";
@@ -207,6 +210,37 @@ function secondAskLine({ secondAsk: ask, stage }: AdminGalleryView): string | nu
   return `Portfolio, asked again after they sent their picks: ${said}`;
 }
 
+type GalleryStep = "peek" | "picks" | "deliver" | "raw";
+const STEP_LABEL: Record<GalleryStep, string> = { peek: "Sneak peek", picks: "Picks", deliver: "Deliver", raw: "RAW" };
+
+/** Where this family's gallery is now: the step it opens on (owner, Dec 16, Layout A). */
+function currentStep(g: AdminGalleryView, peekBox: boolean): GalleryStep {
+  if (g.finalOnly || g.stage === "editing" || g.stage === "final" || g.stage === "closed") return "deliver";
+  if (g.stage === "peek") return g.limit.full ? "deliver" : "picks";
+  return peekBox ? "peek" : "deliver";
+}
+
+/** Under each step's name: done, now, waiting… */
+function stepState(s: GalleryStep, g: AdminGalleryView, now: GalleryStep): string {
+  if (s === "peek") return g.sneakPeekSentAt ? "✓ Sent" : s === now ? "Now" : "";
+  if (s === "picks") return g.limit.full ? "Not needed" : g.picksSentAt ? "✓ In" : g.stage === "peek" ? "Waiting" : "";
+  if (s === "deliver") return g.final.deliveredAt ? "✓ Sent" : s === now ? "Now" : "";
+  return g.raw.readyAt ? "✓ Sent" : g.peekDownloads ? "On" : "Off";
+}
+
+/** The to-do for this family's gallery, on top of its steps (the same one To do shows). */
+function galleryTodo(g: AdminGalleryView, lead: Lead): { text: string; tag: string | null; urgent: boolean; calendar: boolean } | null {
+  const tz = bookingRules.timeZone;
+  if (g.stage === "editing" && g.picksSentAt && !g.final.deliveredAt) {
+    const sent = g.picks.filter((p) => p.sent).length;
+    const w = deliveryWindow(todayInZone(tz, new Date(g.picksSentAt)), todayInZone(tz));
+    return { text: `To do: deliver ${sent === 1 ? "1 photo" : `${sent} photos`} between ${monthDay(w.from)} and ${monthDay(w.to)}`, tag: w.tag, urgent: w.urgent, calendar: true };
+  }
+  if (g.stage === "new" && !g.finalOnly && lead.after?.ended) return { text: "To do: send the sneak peek", tag: null, urgent: false, calendar: false };
+  if (g.stage === "peek" && !g.limit.full) return { text: "Waiting for their picks. Your delivery to-do starts when they send them.", tag: null, urgent: false, calendar: false };
+  return null;
+}
+
 /** Small private OneDrive pictures of their picks (owner only). */
 const Thumbs = ({ picks, more = 0 }: { picks: AdminGalleryView["picks"]; more?: number }) => (
   <div className={styles.slotTags}>
@@ -253,6 +287,9 @@ export function ClientGalleryBoxes({
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
   const [againIn, setAgainIn] = useState<"en" | "es">(lead.locale ?? "en");
+  // the step bar (owner, Dec 16): one step at a time, opening on where the gallery is now
+  const [step, setStep] = useState<GalleryStep | null>(null);
+  const stepsRef = useRef<HTMLDivElement>(null);
   const id = `folder-${lead.reference}`;
   // their sneak peek went out with a Pixieset link (before the switch was on): they finish on Pixieset, unless the owner
   // chose to deliver their finished photos here
@@ -264,7 +301,16 @@ export function ClientGalleryBoxes({
     setCover(v.gallery?.final.coverId ?? v.gallery?.final.photos[0]?.id ?? null);
     setFamNote(v.gallery?.final.note ?? "");
     onMode(Boolean(v.enabled && v.gallery && (v.folder.state === "made" || v.folder.state === "linked") && !onPixieset(v)));
+    // the step bar opens on where the gallery is when it first shows, and stays put while the owner works in it
+    const gal = v.enabled && !onPixieset(v) ? v.gallery : null;
+    if (gal) setStep((s) => s ?? currentStep(gal, !gal.finalOnly));
   };
+  const arrivedFor = useRef(false);
+  useEffect(() => {
+    if (!view || arrivedFor.current) return;
+    arrivedFor.current = true;
+    if (new URLSearchParams(window.location.search).get("open") === "gallery") stepsRef.current?.scrollIntoView({ block: "start" });
+  }, [view]);
   /** After a send that failed half way (delivered, email not sent), the card still shows what happened. */
   const refresh = () => api.clientGallery(lead.reference).then(show, () => undefined);
   useEffect(() => {
@@ -373,6 +419,18 @@ export function ClientGalleryBoxes({
   const askLine = g && secondAskLine(g);
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
   const limitDirty = (limitText.trim() || null) !== (g?.limit.owner != null ? String(g.limit.owner) : null);
+  const can: Record<GalleryStep, boolean> = {
+    peek: Boolean(peekBox && view),
+    picks: Boolean(view?.enabled && hasFolder && g && g.stage !== "new" && !finalOnly),
+    deliver: Boolean(view?.enabled && hasFolder && g && fin && (g.stage !== "new" || finalOnly || g.limit.full)),
+    raw: Boolean(view?.enabled && hasFolder && g),
+  };
+  const stepBar = Boolean(view?.enabled && g && !pixieset);
+  const now = g ? currentStep(g, peekBox) : "peek";
+  const steps: GalleryStep[] = finalOnly ? ["deliver", "raw"] : ["peek", "picks", "deliver", "raw"];
+  const shown = step && can[step] ? step : can[now] ? now : steps.find((s) => can[s]);
+  const showStep = (s: GalleryStep) => !stepBar || shown === s;
+  const todo = g && stepBar ? galleryTodo(g, lead) : null;
   return (
     <div className={styles.ownerBookForm}>
       <div className={styles.adminReschedule}>
@@ -420,6 +478,29 @@ export function ClientGalleryBoxes({
         {!peekBox && pickList}
       </div>
 
+      {stepBar && g && (
+        <div ref={stepsRef} className={styles.galleryTop} id={`gallery-${lead.reference}`}>
+          <div className={styles.steps} role="group" aria-label="Gallery steps">
+            {steps.map((s) => (
+              <button key={s} type="button" className={styles.step} aria-pressed={shown === s} disabled={!can[s]} onClick={() => setStep(s)}>
+                <span className={styles.stepState}>{stepState(s, g, now)}</span>
+                <span>{STEP_LABEL[s]}</span>
+              </button>
+            ))}
+          </div>
+          {todo && (
+            <div className={cn(styles.todoStrip, todo.urgent && styles.todoStripUrgent)}>
+              <p className="chalk-soft">{todo.text}</p>
+              {todo.tag && <span className={styles.todoTag}>{todo.tag}</span>}
+              {todo.calendar && (
+                <a className={styles.smallButton} href={`/api/admin/todos/calendar?reference=${encodeURIComponent(lead.reference)}`} aria-label="Add the delivery to your calendar">
+                  Add to calendar
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {lead.test && g && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>Test family</p>
@@ -442,7 +523,7 @@ export function ClientGalleryBoxes({
           {!hasFolder && <p className={cn(styles.hintSmall, "chalk-soft")}>Their folder isn&apos;t there yet: make it (or pick one) above first.</p>}
         </div>
       )}
-      {peekBox && view && (
+      {peekBox && view && showStep("peek") && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>1 · Sneak peek</p>
           <p className={cn(styles.leadMeta, "chalk-soft")}>{hasFolder ? `Folder: Clients/${f!.name}/Sneak peek` : "No folder yet."}</p>
@@ -509,7 +590,7 @@ export function ClientGalleryBoxes({
         </div>
       )}
 
-      {view?.enabled && hasFolder && g && g.stage !== "new" && !finalOnly && (
+      {can.picks && g && showStep("picks") && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>2 · Their picks</p>
           <p className={cn(styles.leadLine, "chalk-soft")}>
@@ -545,7 +626,7 @@ export function ClientGalleryBoxes({
         </div>
       )}
 
-      {view?.enabled && hasFolder && g && fin && (g.stage !== "new" || finalOnly || g.limit.full) && (
+      {can.deliver && g && fin && showStep("deliver") && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>{finalOnly ? "Deliver on the new site" : "3 · Deliver"}</p>
           {finalOnly && <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek and picks were on Pixieset, so their gallery shows only the finished photos.</p>}
@@ -684,7 +765,7 @@ export function ClientGalleryBoxes({
           )}
         </div>
       )}
-      {view?.enabled && hasFolder && g && (
+      {can.raw && g && showStep("raw") && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>RAW files</p>
           <p className={cn(styles.leadMeta, "chalk-soft")}>

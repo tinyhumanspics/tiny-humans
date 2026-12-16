@@ -1,0 +1,86 @@
+/* To do (owner, Dec 16, Layout A): the coming shoots, then the list in groups, then your own and Done today */
+/* room under the list for the floating + on phones */
+.page { padding-bottom: 84px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.count { margin: 4px 0 0; color: var(--chalk-muted); font-size: 1.1rem; }
+.added { margin: 8px 0 0; }
+
+/* "+": a round button floating over the list on phones, just above the bottom bar; at the top on iPad and computer */
+.fab {
+  position: fixed; z-index: 41; right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(92px + 14px + env(safe-area-inset-bottom, 0px));
+  width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  border: 0; background: var(--sun-yellow); color: var(--chalkboard-dark);
+  font-family: var(--font-chalk); font-size: 2.4rem; line-height: 1; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.fab:focus-visible { outline: 3px solid var(--chalk-white); outline-offset: 3px; }
+.fabText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 900px) {
+  .page { padding-bottom: 0; }
+  .fab {
+    position: static; width: auto; height: auto; min-height: 44px; padding: 0 18px; border-radius: 22px; box-shadow: none;
+    display: inline-flex; align-items: center; gap: 8px; font-size: 1.2rem;
+  }
+  .fab > span:first-child { font-size: 1.6rem; }
+  .fabText { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+}
+
+.listTop { margin-top: 26px; display: grid; gap: 10px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px;
+  border: 2px solid color-mix(in srgb, var(--chalk-white) 28%, transparent); background: transparent;
+  font-family: var(--font-chalk); font-size: 1.05rem; color: var(--chalk-white); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--sun-yellow); border-color: var(--sun-yellow); color: var(--chalkboard-dark); }
+.chipN { font-family: var(--font-hand); font-size: 0.95rem; opacity: 0.85; }
+
+.group { margin-top: 18px; }
+.groupTitle { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-family: var(--font-chalk); font-weight: 400; font-size: 1.3rem; color: var(--sun-yellow); }
+.groupLate { color: var(--chalk-error); }
+.groupN { font-family: var(--font-hand); font-size: 1rem; color: var(--chalk-muted); }
+
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--chalkboard-dark) 55%, transparent); border: 1px solid color-mix(in srgb, var(--chalk-white) 16%, transparent);
+}
+.tick { width: 26px; height: 26px; margin: 2px 0 0; accent-color: var(--sun-yellow); cursor: pointer; }
+.body { min-width: 0; display: grid; gap: 2px; }
+.title { margin: 0; font-family: var(--font-chalk); font-size: 1.18rem; line-height: 1.2; color: var(--chalk-white); }
+.sub { margin: 0; font-size: 1rem; color: var(--chalk-muted); }
+.actions { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tag {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 14px;
+  border: 1.5px solid var(--cloud-blue); color: var(--cloud-blue); font-size: 0.95rem; white-space: nowrap;
+}
+.tagUrgent { border-color: var(--chalk-error); color: var(--chalk-error); }
+.go { text-decoration: none; }
+.inCalendar { border-color: var(--sun-yellow); color: var(--sun-yellow); }
+.remove { font-size: 1rem; }
+
+/* "Add a to-do": a form in the owner area's pop-up (yellow edge: it adds, it doesn't delete) */
+:global(dialog):has(.addForm) { border-color: var(--sun-yellow); }
+.addForm { display: grid; gap: 6px; }
+.addForm > h2 { margin: 0 0 4px; }
+.when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.whenField { display: grid; gap: 6px; min-width: 0; }
+.addButtons { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.addForm .addButton { background: var(--sun-yellow); border-color: var(--sun-yellow); color: var(--chalkboard-dark); }
+
+.doneList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.done { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; color: var(--chalk-muted); }
+.doneTitle { text-decoration: line-through; }
+
+.rules { margin-top: 26px; }
+.rulesSummary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-family: var(--font-chalk); font-size: 1.1rem; color: var(--cloud-blue); }
+.rulesList { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--chalk-muted); }
+
+/* the dashboard's line under Coming up */
+.banner {
+  margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 12px 16px; border-radius: 14px;
+  border: 2px solid var(--sun-yellow); text-decoration: none; font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-white);
+}
+.bannerLate { border-color: var(--chalk-error); }
+.bannerGo { color: var(--sun-yellow); font-size: 1.05rem; }

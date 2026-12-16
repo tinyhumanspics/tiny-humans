@@ -1,16 +1,34 @@
 /** Owner area sections and navigation (shared by the admin shell and dashboard). */
-export type AdminSection = "dashboard" | "requests" | "leads" | "shoots" | "availability" | "pricing" | "quotes" | "photos" | "theme" | "settings";
+export type AdminSection = "todo" | "dashboard" | "requests" | "leads" | "shoots" | "availability" | "pricing" | "quotes" | "photos" | "theme" | "settings";
 
-/** Admin navigation: one place to move between sections. */
-export const ADMIN_NAV: { id: AdminSection; label: string; href: string; blurb: string }[] = [
-  { id: "dashboard", label: "Dashboard", href: "/admin", blurb: "Overview" },
-  { id: "requests", label: "Requests", href: "/admin/requests", blurb: "Booking requests from the website: text them, confirm with the pay link, another time, or decline." },
-  { id: "leads", label: "Leads", href: "/admin/leads", blurb: "Every booking: details, reschedule, cancel, delete." },
-  { id: "shoots", label: "Shoots", href: "/admin/shoots", blurb: "Every shoot: the family's inspo and our BTS ideas, ticked off at the shoot." },
-  { id: "availability", label: "Availability", href: "/admin/availability", blurb: "Weekly hours, booking rules, special dates, time blocks." },
-  { id: "pricing", label: "Pricing & Promotions", href: "/admin/pricing", blurb: "Bundles, prices, special offers and discount codes." },
-  { id: "quotes", label: "Quotes / Booking", href: "/admin/quotes", blurb: "A family's price with travel, ready to send, and booking a session for a family who texted you." },
-  { id: "photos", label: "Photos / Media", href: "/admin/photos", blurb: "The pictures on the website, by section and theme." },
-  { id: "theme", label: "Theme", href: "/admin/theme", blurb: "Which seasonal theme visitors see." },
-  { id: "settings", label: "Settings", href: "/admin/settings", blurb: "Spanish publication, account and connections." },
+/** Every section's page: `short` is its name in the phone's row of three. */
+export const ADMIN_NAV: { id: AdminSection; label: string; short: string; href: string }[] = [
+  { id: "todo", label: "To do", short: "To do", href: "/admin/todo" },
+  { id: "dashboard", label: "Dashboard", short: "Dashboard", href: "/admin" },
+  { id: "requests", label: "Requests", short: "Requests", href: "/admin/requests" },
+  { id: "leads", label: "Leads", short: "Leads", href: "/admin/leads" },
+  { id: "shoots", label: "Shoots", short: "Shoots", href: "/admin/shoots" },
+  { id: "availability", label: "Availability", short: "Availability", href: "/admin/availability" },
+  { id: "pricing", label: "Pricing & Promotions", short: "Pricing & Promos", href: "/admin/pricing" },
+  { id: "quotes", label: "Quotes / Booking", short: "Quotes / Booking", href: "/admin/quotes" },
+  { id: "photos", label: "Photos / Media", short: "Photos / Media", href: "/admin/photos" },
+  { id: "theme", label: "Theme", short: "Theme", href: "/admin/theme" },
+  { id: "settings", label: "Settings", short: "Settings", href: "/admin/settings" },
 ];
+
+export type AdminGroupId = "todo" | "dashboard" | "families" | "booking" | "website";
+
+/**
+ * Layout A (owner, Dec 16): five places with icons, on the phone's bottom bar and down the left on an iPad or a
+ * computer. Families, Booking and Website each hold three sections; tapping one opens `home`.
+ */
+export const ADMIN_GROUPS: { id: AdminGroupId; label: string; icon: string; sections: AdminSection[]; home: AdminSection }[] = [
+  { id: "todo", label: "To do", icon: "M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5", sections: ["todo"], home: "todo" },
+  { id: "dashboard", label: "Dashboard", icon: "M4 20h16M7 16v-5M12 16V6M17 16V9", sections: ["dashboard"], home: "dashboard" },
+  { id: "families", label: "Families", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6", sections: ["requests", "leads", "shoots"], home: "leads" },
+  { id: "booking", label: "Booking", icon: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4", sections: ["availability", "pricing", "quotes"], home: "pricing" },
+  { id: "website", label: "Website", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z", sections: ["photos", "theme", "settings"], home: "photos" },
+];
+
+export const sectionOf = (id: AdminSection) => ADMIN_NAV.find((n) => n.id === id)!;
+export const groupOf = (id: AdminSection) => ADMIN_GROUPS.find((g) => g.sections.includes(id))!;

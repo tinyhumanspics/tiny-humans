@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { mapsHref } from "@/lib/shoots/links";
 import { bookingKeyOf, daySheetHref } from "@/lib/shoots/keys";
 import { smsHref, telHref } from "./contact-links";
+import type { TodoList } from "@/lib/todo/types";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 /** "$1,317.20" ("$249" when there are no cents). */
@@ -26,7 +27,7 @@ const shortDollars = (cents: number) => (cents >= 100_000 ? `$${(cents / 100_000
 /** The family's folder in Leads: Confirmed lists the coming sessions first, rescheduled ones too. */
 const leadHref = (reference: string) => `/admin/leads?lead=${encodeURIComponent(reference)}&tab=confirmed`;
 
-export function ComingUp({ data }: { data: Dashboard }) {
+export function ComingUp({ data }: { data: Pick<TodoList, "today" | "upcoming"> }) {
   const days = new Map<string, DashboardSession[]>();
   for (const s of data.upcoming) days.set(s.date, [...(days.get(s.date) ?? []), s]);
   const dayLabel = (key: string) => (key === data.today ? "Today" : key === addDaysKey(data.today, 1) ? "Tomorrow" : formatLongDate(key));

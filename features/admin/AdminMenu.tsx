@@ -1,182 +1,104 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { ADMIN_NAV, type AdminSection } from "./nav";
+import { ADMIN_GROUPS, groupOf, sectionOf, type AdminGroupId, type AdminSection } from "./nav";
 import styles from "./Admin.module.css";
 
-/** Below this width there's no room beside the page: the menu opens as a panel from the left instead. */
-const PHONE_QUERY = "(max-width: 899px)";
-/**
- * A laptop or desktop (wide window, mouse or trackpad): the menu is always shown at the far left and the page uses the
- * whole width (owner, Nov 10). iPads (touch) and narrower windows keep the centered page with "« Hide".
- */
-const LAPTOP_QUERY = "(min-width: 1200px) and (hover: hover) and (pointer: fine)";
-const STORAGE_KEY = "tinyhumans.adminMenu";
+export type MenuBadges = Partial<Record<AdminGroupId, number>>;
 
-function mediaStore(queryText: string) {
-  return {
-    subscribe: (onChange: () => void) => {
-      const query = window.matchMedia(queryText);
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
-    },
-    now: () => window.matchMedia(queryText).matches,
-  };
-}
-const phoneStore = mediaStore(PHONE_QUERY);
-const laptopStore = mediaStore(LAPTOP_QUERY);
-const never = () => false;
-
-/** "Hide menu" is remembered on this device (each section is its own page, so the menu is drawn again on every click). */
-let hiddenCache: boolean | null = null;
-function readHidden(): boolean {
-  if (hiddenCache !== null) return hiddenCache;
-  try {
-    hiddenCache = window.localStorage.getItem(STORAGE_KEY) === "hidden";
-  } catch {
-    hiddenCache = false;
-  }
-  return hiddenCache;
-}
-function writeHidden(hidden: boolean) {
-  hiddenCache = hidden;
-  try {
-    if (hidden) window.localStorage.setItem(STORAGE_KEY, "hidden");
-    else window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // private window or blocked storage: it just isn't remembered
-  }
-}
-
-/**
- * The owner area's frame (owner, Nov 10): the sections as a menu on the left instead of a row that scrolls sideways.
- * Laptop/desktop: the menu is always at the far left and the page fills the rest of the screen. iPad sideways and
- * narrower computer windows: a column beside the centered page; "Hide" folds it away (remembered on this device) and
- * "☰ Menu" brings it back. Phone and iPad upright: "☰ Menu" opens the same list as a panel from the left (native
- * modal <dialog>: the page behind is inert, Escape or a tap outside closes it, focus returns to the button).
- */
-export default function AdminMenu({ section, onSignOut, children }: { section: AdminSection; onSignOut: () => void; children: ReactNode }) {
-  const phone = useSyncExternalStore(phoneStore.subscribe, phoneStore.now, never);
-  const laptop = useSyncExternalStore(laptopStore.subscribe, laptopStore.now, never);
-  const [hidden, setHidden] = useState(readHidden);
-  const [open, setOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const hideButton = useRef<HTMLButtonElement>(null);
-  const focusNext = useRef<"menu" | "hide" | null>(null);
-  const sidebar = laptop || (!phone && !hidden);
-
-  useEffect(() => {
-    if (focusNext.current === "menu") menuButton.current?.focus();
-    if (focusNext.current === "hide") hideButton.current?.focus();
-    focusNext.current = null;
-  });
-  // the window got wider while the phone panel was open: the column takes over
-  if (open && !phone) setOpen(false);
-
-  const toggle = (hide: boolean) => {
-    writeHidden(hide);
-    focusNext.current = hide ? "menu" : "hide";
-    setHidden(hide);
-  };
-
-  const links = (
-    <nav className={styles.menuNav} aria-label="Owner area">
-      <ul>
-        {ADMIN_NAV.map((n) => (
-          <li key={n.id}>
-            <Link href={n.href} className={cn(styles.menuLink, "chalk-soft")} aria-current={n.id === section ? "page" : undefined} onClick={() => setOpen(false)}>
-              {n.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+function Icon({ d }: { d: string }) {
+  return (
+    <svg className={styles.navIcon} aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
   );
+}
+
+function Badge({ n, label }: { n: number | undefined; label: string }) {
+  if (!n) return null;
+  return (
+    <span className={styles.navBadge}>
+      {n}
+      <span className={styles.visuallyHidden}> {label}</span>
+    </span>
+  );
+}
+
+const badgeLabel = (id: AdminGroupId, n: number) => (id === "todo" ? (n === 1 ? "to-do" : "to-dos") : n === 1 ? "new request" : "new requests");
+
+/**
+ * The owner area's frame, Layout A (owner, Dec 16): five places with icons (To do, Dashboard, Families, Booking,
+ * Website). Phone: a bar at the bottom, and the place's three sections in a row at the top. iPad and computer: the
+ * same places down the left, with the open place's sections under it. CSS shows one or the other, so nothing jumps
+ * while the page loads.
+ */
+export default function AdminMenu({ section, badges = {}, onSignOut, children }: { section: AdminSection; badges?: MenuBadges; onSignOut: () => void; children: ReactNode }) {
+  const group = groupOf(section);
+  const subs = group.sections.length > 1 ? group.sections.map(sectionOf) : [];
+  const home = (id: AdminGroupId) => sectionOf(ADMIN_GROUPS.find((g) => g.id === id)!.home).href;
 
   return (
-    <>
+    <div className={styles.frame}>
       <div className={styles.topbar}>
-        <div className={styles.topbarStart}>
-          {!sidebar && (
-            <button
-              ref={menuButton}
-              type="button"
-              className={cn(styles.menuButton, "chalk-soft")}
-              aria-expanded={phone ? open : false}
-              aria-haspopup={phone ? "dialog" : undefined}
-              onClick={() => (phone ? setOpen(true) : toggle(false))}
-            >
-              <span aria-hidden="true">☰</span> Menu
-            </button>
-          )}
-          <p className={cn(styles.areaName, "chalk-soft")}>Owner area</p>
-        </div>
+        <p className={cn(styles.areaName, "chalk-soft")}>Owner area</p>
         <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={onSignOut}>Sign out</button>
       </div>
-      <div className={cn(styles.shell, sidebar ? styles.shellWithMenu : "", laptop ? styles.shellWide : "")}>
-        {sidebar && (
-          <aside id="admin-sidebar" className={styles.sidebar}>
-            <div className={styles.sidebarHead}>
-              <span className={cn(styles.sidebarTitle, "chalk-soft")} aria-hidden="true">Menu</span>
-              {!laptop && (
-                <button ref={hideButton} type="button" className={cn(styles.linkButton, styles.hideButton, "chalk-soft")} aria-expanded="true" aria-controls="admin-sidebar" onClick={() => toggle(true)}>
-                  <span aria-hidden="true">«</span> Hide<span className={styles.visuallyHidden}> menu</span>
-                </button>
+
+      <nav className={styles.rail} aria-label="Owner area">
+        <p className={cn(styles.railTitle, "chalk")}>Tiny Humans</p>
+        <p className={cn(styles.areaName, "chalk-soft")}>Owner area</p>
+        <ul className={styles.railList}>
+          {ADMIN_GROUPS.map((g) => (
+            <li key={g.id}>
+              <Link href={home(g.id)} className={cn(styles.railLink, "chalk-soft")} aria-current={g.id === group.id && g.sections.length === 1 ? "page" : undefined} data-open={g.id === group.id || undefined}>
+                <Icon d={g.icon} />
+                <span className={styles.railLabel}>{g.label}</span>{" "}
+                <Badge n={badges[g.id]} label={badgeLabel(g.id, badges[g.id] ?? 0)} />
+              </Link>
+              {g.id === group.id && subs.length > 0 && (
+                <ul className={styles.railSubs}>
+                  {subs.map((s) => (
+                    <li key={s.id}>
+                      <Link href={s.href} className={cn(styles.railSub, "chalk-soft")} aria-current={s.id === section ? "page" : undefined}>
+                        {s.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </div>
-            {links}
-          </aside>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className={cn(styles.linkButton, styles.railSignOut, "chalk-soft")} onClick={onSignOut}>Sign out</button>
+      </nav>
+
+      <div className={styles.frameMain}>
+        {subs.length > 0 && (
+          <nav className={styles.subTabs} aria-label={group.label}>
+            {subs.map((s) => (
+              <Link key={s.id} href={s.href} className={cn(styles.subTab, "chalk-soft")} aria-current={s.id === section ? "page" : undefined}>
+                {s.short}
+              </Link>
+            ))}
+          </nav>
         )}
-        <div className={styles.shellMain}>{children}</div>
+        {children}
       </div>
-      {phone && open && (
-        <MenuPanel onClose={() => setOpen(false)} onSignOut={onSignOut}>
-          {links}
-        </MenuPanel>
-      )}
-    </>
+
+      <nav className={styles.bottomBar} aria-label="Owner area">
+        {ADMIN_GROUPS.map((g) => (
+          <Link key={g.id} href={home(g.id)} className={cn(styles.bottomTab, "chalk-soft")} aria-current={g.id === group.id ? "page" : undefined}>
+            <span className={styles.bottomPill}>
+              <Icon d={g.icon} />
+            </span>
+            {g.label}{" "}
+            <Badge n={badges[g.id]} label={badgeLabel(g.id, badges[g.id] ?? 0)} />
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }
 
-/** The phone panel: slides in from the left on the browser's native modal <dialog>. */
-function MenuPanel({ onClose, onSignOut, children }: { onClose: () => void; onSignOut: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      opener?.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={styles.menuPanel}
-      aria-label="Owner area menu"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        // the inner box fills the panel, so a click that lands on the <dialog> itself is on the dimmed backdrop
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className={styles.menuPanelInner}>
-        <div className={styles.sidebarHead}>
-          <span className={cn(styles.areaName, "chalk-soft")}>Owner area</span>
-          <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={onClose}>
-            <span aria-hidden="true">✕</span> Close<span className={styles.visuallyHidden}> menu</span>
-          </button>
-        </div>
-        {children}
-        <button type="button" className={cn(styles.linkButton, styles.menuSignOut, "chalk-soft")} onClick={onSignOut}>Sign out</button>
-      </div>
-    </dialog>
-  );
-}

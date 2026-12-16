@@ -25,7 +25,6 @@ const shoot = (over: Partial<ShootSummary>): ShootSummary => ({
   bundleName: "Our Little Story",
   place: "Miami Beach",
   inspoCount: 6,
-  btsCount: 3,
   status: "confirmed",
   ...over,
 });
@@ -38,10 +37,10 @@ const DAYS: ShootDay[] = [
     total: 43,
     shoots: [
       shoot({}),
-      shoot({ key: "b-TH-20261105-2290", title: "The Patel family", start: "13:00", bundleName: "Little Moments", inspoCount: 0, btsCount: 0 }),
+      shoot({ key: "b-TH-20261105-2290", title: "The Patel family", start: "13:00", bundleName: "Little Moments", inspoCount: 0 }),
     ],
   },
-  { date: past, sunset: "17:35", ticked: 29, total: 29, shoots: [shoot({ key: "0b6f5a3e-1111-4222-8333-944455556666", kind: "styled", date: past, title: "First Christmas set test", bundleName: null, inspoCount: 2, btsCount: 1 })] },
+  { date: past, sunset: "17:35", ticked: 29, total: 29, shoots: [shoot({ key: "0b6f5a3e-1111-4222-8333-944455556666", kind: "styled", date: past, title: "First Christmas set test", bundleName: null, inspoCount: 2 })] },
 ];
 
 const SECTIONS: BringSection[] = [
@@ -67,12 +66,11 @@ test("Shoot days: menu entry after Leads, coming up / done cards, links to folde
   const requests = await fakeDays(page);
   await page.goto("/admin/shoots");
 
-  const menu = page.getByRole("navigation", { name: "Owner area" }).getByRole("link");
-  // Requests (brief 02) comes first, then Leads and Shoots
-  await expect(menu.nth(1)).toHaveText("Requests");
-  await expect(menu.nth(2)).toHaveText("Leads");
-  await expect(menu.nth(3)).toHaveText("Shoots");
-  await expect(menu.nth(3)).toHaveAttribute("aria-current", "page");
+  // Families (Layout A, owner Dec 16): Requests (brief 02) first, then Leads and Shoots
+  const menu = page.getByRole("navigation", { name: "Owner area" });
+  const families = menu.getByRole("link", { name: "Families" }).locator("xpath=following-sibling::ul").getByRole("link");
+  await expect(families).toHaveText(["Requests", "Leads", "Shoots"]);
+  await expect(families.nth(2)).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Shoots", level: 1 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Shoots" }).getByRole("link", { name: "Shoot days" })).toHaveAttribute("aria-current", "page");
 
@@ -85,7 +83,6 @@ test("Shoot days: menu entry after Leads, coming up / done cards, links to folde
   await expect(morales).toHaveAttribute("href", "/admin/shoots/folder/b-TH-20261103-4821");
   await expect(morales).toContainText("9:00");
   await expect(morales).toContainText("6 inspo");
-  await expect(morales).toContainText("3 BTS ideas");
   await expect(upcoming.getByRole("link", { name: /The Patel family/ })).toContainText("No inspo yet");
   await expect(upcoming.getByRole("link", { name: "Open day sheet →" })).toHaveAttribute("href", `/admin/shoots/${soon}`);
 

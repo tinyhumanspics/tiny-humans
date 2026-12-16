@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { themes, THEME_IDS, type TinyHumansTheme } from "@/config/themes";
 import type { SiteSettings, SpanishPublicationStatus } from "@/lib/settings/types";
@@ -13,7 +12,7 @@ import TinyHumansLogo from "@/components/chalk/TinyHumansLogo/TinyHumansLogo";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import AvailabilityPanel from "./AvailabilityPanel";
-import { ChangesAndEmails, ComingUp, DashboardCharts, PeriodNumbers } from "./DashboardInsights";
+import { ChangesAndEmails, DashboardCharts, PeriodNumbers } from "./DashboardInsights";
 import LeadsPanel from "./LeadsPanel";
 import BringLists from "@/features/shoots/BringLists";
 import DaySheet from "@/features/shoots/DaySheet";
@@ -27,7 +26,9 @@ import RequestsPanel from "./RequestsPanel";
 import AdminMenu from "./AdminMenu";
 import SlotsLeft from "./SlotsLeft";
 import { GallerySwitch } from "./ClientGallery";
-import { ADMIN_NAV, type AdminSection } from "./nav";
+import { sectionOf, type AdminSection } from "./nav";
+import TodoPanel, { TodoLine } from "./TodoPanel";
+import type { TodoList } from "@/lib/todo/types";
 import { addPasskey, listPasskeys, passkeySignInAvailable, passkeysSupported, removePasskey, signInWithPasskey, signOutOtherDevices, type PasskeyList } from "@/lib/admin/passkeys-client";
 import styles from "./Admin.module.css";
 import { cn } from "@/lib/cn";
@@ -48,8 +49,15 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
   const [authReady, setAuthReady] = useState(true);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [spanishStatus, setSpanishStatus] = useState<SpanishPublicationStatus | null>(null);
+  // the To do list: its page, the dashboard's line and the menu's badges (owner, Dec 16)
+  const [todos, setTodos] = useState<TodoList | null>(null);
+  const [todoError, setTodoError] = useState<string | null>(null);
 
   const load = async () => {
+    api
+      .todos()
+      .then(setTodos)
+      .catch((e: unknown) => setTodoError(e instanceof Error ? e.message : "Couldn't load your To do list."));
     const [s, publication] = await Promise.all([
       api.getSettings(),
       section === "settings" ? api.getSpanishPublication() : Promise.resolve(null),
@@ -93,18 +101,19 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
     applySettings(result.settings);
     return result.status;
   };
-  const current = ADMIN_NAV.find((n) => n.id === section)!;
+  const current = sectionOf(section);
 
   return (
     <div className={styles.page}>
-      <AdminMenu section={section} onSignOut={signOut}>
+      <AdminMenu section={section} badges={{ todo: todos?.items.length, families: todos?.newRequests }} onSignOut={signOut}>
         {!(section === "shoots" && (view === "folder" || view === "day")) && <h1 className={cn(styles.h1, "chalk")}>{current.label}</h1>}
 
         {!storageReady && (section === "photos" || section === "theme") && (
           <p className={cn(styles.bannerError, "chalk-soft")} role="alert">Storage isn&apos;t connected yet, so changes can&apos;t be saved. Connect a Vercel Blob store to this project (see README).</p>
         )}
 
-        {section === "dashboard" && <Dashboard api={api} settings={settings} />}
+        {section === "todo" && <TodoPanel api={api} list={todos} error={todoError} onChange={setTodos} />}
+        {section === "dashboard" && <Dashboard api={api} settings={settings} todos={todos} />}
         {section === "requests" && <RequestsPanel api={api} />}
         {section === "leads" && <LeadsPanel api={api} />}
         {section === "shoots" && (view === "bring" ? <BringLists /> : view === "poses" ? <SignaturePoses /> : view === "folder" && shootKey ? <ShootFolder shootKey={shootKey} /> : view === "day" && date ? <DaySheet date={date} /> : <ShootsList />)}
@@ -129,7 +138,7 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
 
 /* ---------------- dashboard ---------------- */
 
-function Dashboard({ api, settings }: { api: ReturnType<typeof getAdminApi>; settings: SiteSettings }) {
+function Dashboard({ api, settings, todos }: { api: ReturnType<typeof getAdminApi>; settings: SiteSettings; todos: TodoList | null }) {
   const [leads, setLeads] = useState<LeadList | null>(null);
   const [leadsError, setLeadsError] = useState(false);
   const [dash, setDash] = useState<DashboardData | null>(null);
@@ -173,7 +182,9 @@ function Dashboard({ api, settings }: { api: ReturnType<typeof getAdminApi>; set
   const unpaid = leads ? (leads.money ? String(leads.money.unpaidCount) : "–") : leadsError ? "–" : "…";
   return (
     <section className={styles.section} aria-label="Dashboard">
-      {dash ? <ComingUp data={dash} /> : <p className={cn(styles.hintSmall, "chalk-soft")}>{dashError ? "Sessions and numbers appear once the database is connected." : "Loading sessions…"}</p>}
+      {/* what's to do today first; the coming shoots are on To do (owner, Dec 16) */}
+      {todos && <TodoLine list={todos} />}
+      {!dash && <p className={cn(styles.hintSmall, "chalk-soft")}>{dashError ? "Numbers appear once the database is connected." : "Loading numbers…"}</p>}
       {dash && (
         <>
           <PeriodNumbers key={`${dash.period.from}/${dash.period.to}`} data={dash} busy={busy} error={pickError} onPick={pick}>
@@ -190,16 +201,6 @@ function Dashboard({ api, settings }: { api: ReturnType<typeof getAdminApi>; set
         <div className={styles.stat}><span className={cn(styles.statNum, styles.statTheme, "chalk")}>{theme.label}</span><span className="chalk-soft">Current theme</span></div>
       </div>
       {leadsError && <p className={cn(styles.hintSmall, "chalk-soft")}>Lead numbers appear once the database is connected.</p>}
-      <ul className={styles.dashCards}>
-        {ADMIN_NAV.filter((n) => n.id !== "dashboard").map((n) => (
-          <li key={n.id}>
-            <Link href={n.href} className={styles.dashCard}>
-              <span className={cn(styles.dashTitle, "chalk")}>{n.label}</span>
-              <span className={cn(styles.dashBlurb, "chalk-soft")}>{n.blurb}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

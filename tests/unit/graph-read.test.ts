@@ -40,6 +40,12 @@ describe("reading the Outlook calendar", () => {
     expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("your own to-dos (marked free) never take a booking time; a session (busy) does", async () => {
+    const todo = { ...event, id: "todo-1", showAs: "free" };
+    fetchMock.mockResolvedValueOnce(json({ value: [todo, event] }));
+    await expect(read()).resolves.toEqual([{ start: new Date("2026-12-20T15:00:00Z"), end: new Date("2026-12-20T16:30:00Z"), eventId: "e1" }]);
+  });
+
   it.each([
     ["hangs", timeout],
     ["can't connect", () => Promise.reject(new TypeError("fetch failed"))],

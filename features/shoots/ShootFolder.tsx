@@ -8,8 +8,8 @@ import styles from "@/features/admin/Admin.module.css";
 import { cn } from "@/lib/cn";
 import { shootsApi, ShootsApiError } from "@/lib/shoots/client";
 import { clock, shortDay } from "@/lib/shoots/format";
-import { groupTitle, MAX_SECTIONS_PER_GROUP, newSectionName, sectionBlocks, showsFamilyPhotos } from "@/lib/shoots/sections";
-import type { InspoGroup, InspoItem, ShootDetail, ShootSection, SignaturePose } from "@/lib/shoots/types";
+import { MAX_SECTIONS_PER_GROUP, newSectionName, sectionBlocks, showsFamilyPhotos } from "@/lib/shoots/sections";
+import type { InspoItem, ShootDetail, ShootSection, SignaturePose } from "@/lib/shoots/types";
 import InspoDrop, { type MoveTarget } from "./InspoDrop";
 import InspoLightbox from "./InspoLightbox";
 import PoseGrid, { posePhotos } from "./PoseGrid";
@@ -21,7 +21,7 @@ import { useAutoHeight } from "./useAutoHeight";
 import { useTwoTap } from "./useTwoTap";
 import css from "./Shoots.module.css";
 
-/** /admin/shoots/folder/[id]: one shoot's folder (the family's info, inspo, BTS ideas and notes). */
+/** /admin/shoots/folder/[id]: one shoot's folder (the family's info, inspo and notes). */
 export default function ShootFolder({ shootKey }: { shootKey: string }) {
   const [shoot, setShoot] = useState<ShootDetail | null>(null);
   const [error, setError] = useState<ShootsApiError | null>(null);
@@ -137,7 +137,7 @@ export default function ShootFolder({ shootKey }: { shootKey: string }) {
             <p className={cn(styles.hintSmall, css.sectionLead, "chalk-soft")}>
               What the family sends you, plus your own ideas. Say what each shot is{picksWho(people) ? " and who's in it: the day sheet groups them that way" : ""}.
             </p>
-            <GroupSections shoot={shoot} group="inspo" people={people} fresh={fresh} onAdd={added} onRemove={removed} onMoved={moved} onSectionAdded={sectionAdded} onSectionRenamed={sectionRenamed} onSectionRemoved={sectionRemoved} />
+            <InspoSections shoot={shoot} people={people} fresh={fresh} onAdd={added} onRemove={removed} onMoved={moved} onSectionAdded={sectionAdded} onSectionRenamed={sectionRenamed} onSectionRemoved={sectionRemoved} />
           </section>
           <FolderPoses />
           {showsFamilyPhotos(shoot) && (
@@ -149,11 +149,6 @@ export default function ShootFolder({ shootKey }: { shootKey: string }) {
               <InspoDrop shootKey={shoot.key} group="family" items={shoot.inspo.filter((i) => i.group === "family")} onAdd={added} onRemove={removed} people={people} compact />
             </section>
           )}
-          <section className={css.block} aria-labelledby="bts-title">
-            <h2 id="bts-title" className={cn(styles.h2, "chalk")}>BTS on phones</h2>
-            <p className={cn(styles.hintSmall, css.sectionLead, "chalk-soft")}>Your own ideas for clips and phone photos for Instagram.</p>
-            <GroupSections shoot={shoot} group="bts" people={[]} fresh={fresh} onAdd={added} onRemove={removed} onMoved={moved} onSectionAdded={sectionAdded} onSectionRenamed={sectionRenamed} onSectionRemoved={sectionRemoved} />
-          </section>
         </div>
         <aside className={css.colSide} aria-label="Notes">
           <Notes shoot={shoot} />
@@ -194,12 +189,11 @@ function FolderPoses() {
 }
 
 /**
- * One group (Inspo or BTS): its main list, then the owner's own sections (owner, Nov 12: "Inspo for David · Section 2",
- * another outfit or a Reel), each with its own drop area, then "+ Add a section". Every card can "Move to" another one.
+ * Inspo: its main list, then the owner's own sections (owner, Nov 12: "Inspo for David · Section 2", another outfit),
+ * each with its own drop area, then "+ Add a section". Every card can "Move to" another one.
  */
-function GroupSections({
+function InspoSections({
   shoot,
-  group,
   people,
   fresh,
   onAdd,
@@ -210,7 +204,6 @@ function GroupSections({
   onSectionRemoved,
 }: {
   shoot: ShootDetail;
-  group: InspoGroup;
   people: ReturnType<typeof peopleOf>;
   fresh: string | null;
   onAdd: (item: InspoItem) => void;
@@ -220,10 +213,10 @@ function GroupSections({
   onSectionRenamed: (section: ShootSection) => void;
   onSectionRemoved: (id: string) => void;
 }) {
-  const blocks = sectionBlocks(group, shoot.inspo, shoot.sections, shoot.inspoTitle);
+  const blocks = sectionBlocks("inspo", shoot.inspo, shoot.sections, shoot.inspoTitle);
   const targets: MoveTarget[] = blocks.map((b) => ({ id: b.id, name: b.title }));
   const [main, ...own] = blocks;
-  const shared = { shootKey: shoot.key, group, onAdd, onRemove, people, moveTo: targets, onMoved };
+  const shared = { shootKey: shoot.key, group: "inspo" as const, onAdd, onRemove, people, moveTo: targets, onMoved };
   return (
     <>
       <InspoDrop {...shared} items={main.items} />
@@ -232,7 +225,7 @@ function GroupSections({
           <InspoDrop {...shared} items={b.items} sectionId={b.id} compact />
         </OwnSection>
       ))}
-      <AddSection shootKey={shoot.key} group={group} full={own.length >= MAX_SECTIONS_PER_GROUP} name={newSectionName(group, shoot.sections, shoot.inspoTitle)} title={groupTitle(group, shoot.inspoTitle)} onAdded={onSectionAdded} />
+      <AddSection shootKey={shoot.key} full={own.length >= MAX_SECTIONS_PER_GROUP} name={newSectionName("inspo", shoot.sections, shoot.inspoTitle)} title={main.title} onAdded={onSectionAdded} />
     </>
   );
 }
@@ -352,7 +345,7 @@ function OwnSection({
 }
 
 /** "+ Add a section": starts as "Inspo for David · Section 2" and opens its name to change it. */
-function AddSection({ shootKey, group, name, title, full, onAdded }: { shootKey: string; group: InspoGroup; name: string; title: string; full: boolean; onAdded: (section: ShootSection) => void }) {
+function AddSection({ shootKey, name, title, full, onAdded }: { shootKey: string; name: string; title: string; full: boolean; onAdded: (section: ShootSection) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (full) return <p className={cn(styles.hintSmall, css.addSectionRow, "chalk-soft")}>That&apos;s the most sections here ({MAX_SECTIONS_PER_GROUP}).</p>;
@@ -366,7 +359,7 @@ function AddSection({ shootKey, group, name, title, full, onAdded }: { shootKey:
           setBusy(true);
           setError(null);
           try {
-            onAdded(await shootsApi.addShotSection(shootKey, group, name));
+            onAdded(await shootsApi.addShotSection(shootKey, "inspo", name));
           } catch (err) {
             setError((err as Error).message);
           } finally {

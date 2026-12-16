@@ -39,7 +39,6 @@ const MORALES: ShootDetail = {
   bundleName: "Our Little Story",
   place: "Miami Beach",
   inspoCount: 1,
-  btsCount: 1,
   status: "confirmed",
   booking: {
     bookingId: "0b6f5a3e-1111-4222-8333-944455556666",
@@ -76,10 +75,7 @@ const MORALES: ShootDetail = {
   autoConfirm: [],
   bringExtra: [],
   sections: [],
-  inspo: [
-    item({ caption: "Basket nap, sleepy curl" }),
-    item({ id: "22222222-2222-4222-8222-222222222222", group: "bts", type: "link", linkUrl: "https://www.instagram.com/reel/DLHx_WNoXoY/", platform: "Instagram", caption: "Camera-back reveal" }),
-  ],
+  inspo: [item({ caption: "Basket nap, sleepy curl" })],
 };
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -104,7 +100,7 @@ async function fakeFolder(page: Page, shoot: ShootDetail = MORALES) {
     return route.fulfill({ json: { shoot } });
   });
   await page.route(`${API}/inspo`, (route) => {
-    const body = route.request().postDataJSON() as { type: "link" | "note"; group: "inspo" | "bts"; url?: string };
+    const body = route.request().postDataJSON() as { type: "link" | "note"; group: InspoItem["group"]; url?: string };
     sent.added.push(body);
     const id = `3333333${next++}-3333-4333-8333-333333333333`;
     return route.fulfill({ status: 201, json: { item: item({ id, group: body.group, type: body.type, linkUrl: body.url ?? null, platform: body.url ? "Instagram" : null }) } });
@@ -121,8 +117,9 @@ async function fakeFolder(page: Page, shoot: ShootDetail = MORALES) {
   return sent;
 }
 
-test("a booking's folder: header facts, their pick, inspo and BTS cards", async ({ page }) => {
-  await fakeFolder(page);
+test("a booking's folder: header facts, their pick, inspo cards", async ({ page }) => {
+  const reel = item({ id: "22222222-2222-4222-8222-222222222222", type: "link", linkUrl: "https://www.instagram.com/reel/DLHx_WNoXoY/", platform: "Instagram", caption: "Swaddle reel" });
+  await fakeFolder(page, { ...MORALES, inspo: [...MORALES.inspo, reel], inspoCount: 2 });
   await page.goto(`/admin/shoots/folder/${KEY}`);
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Morales family");
@@ -146,16 +143,19 @@ test("a booking's folder: header facts, their pick, inspo and BTS cards", async 
   await expect(page.getByRole("img", { name: "Their pick when booking: Basket nap" })).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "Inspo for Sofia", level: 2 })).toBeVisible();
-  await expect(page.getByLabel("What's the shot?")).toHaveValue("Basket nap, sleepy curl");
+  // the video first, then the shot with no photo (owner, Nov 12)
+  const shots = page.getByLabel("What's the shot?");
+  await expect(shots).toHaveCount(2);
+  await expect(shots.nth(0)).toHaveValue("Swaddle reel");
+  await expect(shots.nth(1)).toHaveValue("Basket nap, sleepy curl");
   // a video link plays inside the folder (the viewer); nothing loads from Instagram until it's tapped
   const players: string[] = [];
   await page.route("https://www.instagram.com/**", (route) => {
     players.push(route.request().url());
     return route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="en"><title>Player</title><p>Player</p></html>' });
   });
-  const insta = page.getByRole("button", { name: "Instagram Play here (Camera-back reveal)" });
+  const insta = page.getByRole("button", { name: "Instagram Play here (Swaddle reel)" });
   await expect(insta).toBeVisible();
-  await expect(page.getByLabel("What's the idea?")).toHaveValue("Camera-back reveal");
   await expect(page.getByLabel("What the family asked for")).toHaveValue("Sofia sleeps best right after her 9:00 feed.");
 
   await page.evaluate(() => document.fonts.ready);
@@ -164,8 +164,8 @@ test("a booking's folder: header facts, their pick, inspo and BTS cards", async 
 
   expect(players).toEqual([]);
   await insta.click();
-  const box = page.getByRole("dialog", { name: "Camera-back reveal" });
-  await expect(box.frameLocator("iframe[title='Instagram video: Camera-back reveal']").getByText("Player")).toBeVisible();
+  const box = page.getByRole("dialog", { name: "Swaddle reel" });
+  await expect(box.frameLocator("iframe[title='Instagram video: Swaddle reel']").getByText("Player")).toBeVisible();
   expect(players).toEqual(["https://www.instagram.com/reel/DLHx_WNoXoY/embed/"]);
   await expect(box.getByRole("link", { name: "Open in Instagram ↗ (opens a new tab)" })).toHaveAttribute("href", "https://www.instagram.com/reel/DLHx_WNoXoY/");
   await expect(box.getByRole("button", { name: "Mark as done" })).toHaveCount(0);
@@ -200,7 +200,7 @@ test("own sections: add one (named), paste a link into it, Move to, remove it (i
   const sent = { sections: [] as unknown[], renames: [] as unknown[], removed: 0, added: [] as unknown[], moves: [] as { id: string; body: unknown }[] };
   const byId = new Map(MORALES.inspo.map((i) => [i.id, i]));
   await page.route(`${API}/sections`, (route) => {
-    const body = route.request().postDataJSON() as { group: "inspo" | "bts"; name: string };
+    const body = route.request().postDataJSON() as { group: "inspo"; name: string };
     sent.sections.push(body);
     return route.fulfill({ status: 201, json: { section: { id: SEC, group: body.group, name: body.name, sort: 0 } } });
   });
@@ -257,8 +257,6 @@ test("own sections: add one (named), paste a link into it, Move to, remove it (i
   // the reel is a video, the moved shot an idea with no photo: videos come first
   await expect(outfit.getByLabel("What's the shot?").nth(1)).toHaveValue("Basket nap, sleepy curl");
   expect(sent.moves).toEqual([{ id: MORALES.inspo[0].id, body: { sectionId: SEC } }]);
-  // BTS has no sections: its card has no Move to
-  await expect(page.getByRole("region", { name: "BTS on phones" }).getByText("Move to")).toHaveCount(0);
 
   await page.evaluate(() => document.fonts.ready);
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
@@ -273,25 +271,25 @@ test("own sections: add one (named), paste a link into it, Move to, remove it (i
   await expect(inspo.getByText("Move to")).toHaveCount(0);
 });
 
-test("a BTS idea with no photo: caption saves by itself; Remove takes two taps", async ({ page }) => {
+test("a shot with no photo: caption saves by itself; Remove takes two taps", async ({ page }) => {
   const sent = await fakeFolder(page);
   await page.goto(`/admin/shoots/folder/${KEY}`);
-  const bts = page.getByRole("region", { name: "BTS on phones" });
+  const inspo = page.getByRole("region", { name: "Inspo for Sofia" });
 
-  await bts.getByRole("button", { name: "+ Write an idea (no photo)" }).click();
-  const fresh = bts.getByLabel("What's the idea?").last();
+  await inspo.getByRole("button", { name: "+ A shot with no photo" }).click();
+  const fresh = inspo.getByLabel("What's the shot?").last();
   await expect(fresh).toBeFocused();
-  expect(sent.added).toEqual([{ type: "note", group: "bts", caption: "" }]);
+  expect(sent.added).toEqual([{ type: "note", group: "inspo", caption: "" }]);
   await fresh.fill("Leo seeing his sister on the set");
   await expect.poll(() => sent.captions.at(-1)?.body).toEqual({ caption: "Leo seeing his sister on the set" });
 
-  const remove = bts.getByRole("button", { name: /^Remove \(Camera-back reveal\)/ });
+  const remove = inspo.getByRole("button", { name: /^Remove \(Basket nap, sleepy curl\)/ });
   await remove.click();
-  await expect(bts.getByRole("button", { name: /Tap again to remove \(Camera-back reveal\)/ })).toBeVisible();
+  await expect(inspo.getByRole("button", { name: /Tap again to remove \(Basket nap, sleepy curl\)/ })).toBeVisible();
   expect(sent.removed).toEqual([]);
-  await bts.getByRole("button", { name: /Tap again to remove/ }).click();
-  await expect(bts.getByRole("button", { name: /^Instagram Play here/ })).toHaveCount(0);
-  expect(sent.removed).toEqual(["22222222-2222-4222-8222-222222222222"]);
+  await inspo.getByRole("button", { name: /Tap again to remove/ }).click();
+  await expect(inspo.getByLabel("What's the shot?")).toHaveCount(1);
+  expect(sent.removed).toEqual([MORALES.inspo[0].id]);
 });
 
 test("notes: only the box that changed is sent, and it says Saved", async ({ page }) => {
@@ -334,7 +332,6 @@ test("a shoot without a booking: The idea, and Delete this shoot takes two taps"
   await expect(page.getByRole("heading", { name: "Inspo for the set" })).toBeVisible();
   await expect(page.getByLabel("The idea")).toBeVisible();
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
-  await expect(page.getByText("No ideas yet.")).toBeVisible();
   await page.getByRole("button", { name: "Delete this shoot" }).click();
   await page.getByRole("button", { name: "Tap again to delete this shoot" }).click();
   await page.waitForURL("**/admin/shoots");

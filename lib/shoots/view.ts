@@ -18,7 +18,7 @@ export interface ShootRow {
 
 const orDefault = (value: string | null | undefined, fallback: string) => (value?.trim() ? value.trim() : fallback);
 
-const GROUP_ORDER: Record<InspoGroup, number> = { inspo: 0, family: 1, bts: 2 };
+const GROUP_ORDER: Record<InspoGroup, number> = { inspo: 0, family: 1 };
 
 /**
  * A booking shoot (facts + its row once edited) or a shoot without a booking (row only) → its folder/day-sheet view.
@@ -27,8 +27,8 @@ const GROUP_ORDER: Record<InspoGroup, number> = { inspo: 0, family: 1, bts: 2 };
 export function shootDetail(facts: ShootBookingFacts | null, row: ShootRow | null, inspo: InspoItem[], sections: ShootSection[] = []): ShootDetail {
   if (!facts && !row) throw new Error("shootDetail needs a booking or a row");
   const sorted = [...inspo].sort((a, b) => (a.group === b.group ? a.sort - b.sort : GROUP_ORDER[a.group] - GROUP_ORDER[b.group]));
-  // family photo inspo counts as inspo ("6 inspo · 3 BTS ideas")
-  const counts = { inspoCount: sorted.filter((i) => i.group !== "bts").length, btsCount: sorted.filter((i) => i.group === "bts").length };
+  // family photo inspo counts as inspo ("6 inspo")
+  const inspoCount = sorted.length;
   const confirm = row?.confirm ?? [];
   const bringExtra = row?.bringExtra ?? [];
   if (facts) {
@@ -46,7 +46,7 @@ export function shootDetail(facts: ShootBookingFacts | null, row: ShootRow | nul
       bundleName: facts.bundleName,
       place: facts.city || null,
       status: facts.status,
-      ...counts,
+      inspoCount,
       booking: facts,
       inspoTitle: inspoTitleOf(facts),
       whoLine: whoLineOf(facts),
@@ -74,7 +74,7 @@ export function shootDetail(facts: ShootBookingFacts | null, row: ShootRow | nul
     bundleName: null,
     place: r.place?.trim() || null,
     status: null,
-    ...counts,
+    inspoCount,
     booking: null,
     inspoTitle: inspoTitleOf(null),
     whoLine: whoLineOf(null),
@@ -103,7 +103,6 @@ export function shootSummary(d: ShootDetail): ShootSummary {
     bundleName: d.bundleName,
     place: d.place,
     inspoCount: d.inspoCount,
-    btsCount: d.btsCount,
     status: d.status,
   };
 }

@@ -17,7 +17,7 @@ const item = (id: string, caption: string, who: string[], group: InspoItem["grou
 const RIVERAS: ShootDetail = {
   key: KEY, id: "1c6f5a3e-1111-4222-8333-944455556666", kind: "booking", date: DATE, start: "10:00", end: "13:30",
   title: "The Rivera family", tabLabel: "Rivera", bundleLine: "Our Family Story · 3 h 30 min · 3 backdrops", bundleName: "Our Family Story",
-  place: "Coral Gables", inspoCount: 5, btsCount: 1, status: "confirmed",
+  place: "Coral Gables", inspoCount: 5, status: "confirmed",
   booking: {
     bookingId: "1c6f5a3e-1111-4222-8333-944455556666", reference: "TH-20261104-5150", status: "confirmed", date: DATE, start: "10:00", end: "13:30",
     durationMinutes: 210, parentName: "Ana Rivera", defaultTitle: "The Rivera family", defaultTabLabel: "Rivera", bundleName: "Our Family Story",
@@ -36,7 +36,6 @@ const RIVERAS: ShootDetail = {
     item("aaaaaaaa-0000-4000-8000-000000000003", "Family on the bed", ["all"]),
     item("aaaaaaaa-0000-4000-8000-000000000004", "Dad and Leo holding David", ["baby:0", "fam:1", "fam:2"]),
     item("aaaaaaaa-0000-4000-8000-000000000005", "Window light", []),
-    item("aaaaaaaa-0000-4000-8000-000000000006", "Camera-back reveal", [], "bts"),
   ],
 };
 
@@ -67,7 +66,7 @@ test("folder: each baby and family member listed; each shot idea says who's in i
     await expect(facts.getByText(text, { exact: true })).toBeVisible();
   }
 
-  // inspo cards have the picker, BTS ideas don't
+  // every inspo card has the picker
   await expect(page.getByRole("group", { name: "Who's in it?" })).toHaveCount(5);
   // the fifth idea, "Window light", isn't picked yet
   const loose = page.getByRole("group", { name: "Who's in it?" }).nth(4);
@@ -89,7 +88,7 @@ test("folder: each baby and family member listed; each shot idea says who's in i
 
 test("day sheet: who's in the photos, then the shots in sections by who's in them", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const sheet: DaySheet = { date: DATE, sunset: "17:30", shoots: [RIVERAS], bring: { backdrops: [], extras: [], sections: [] }, poses: [], ticks: [], ticked: 0, total: 6 };
+  const sheet: DaySheet = { date: DATE, sunset: "17:30", shoots: [RIVERAS], bring: { backdrops: [], extras: [], sections: [] }, poses: [], ticks: [], ticked: 0, total: 5 };
   await page.route(`**/api/admin/shoots/day/${DATE}`, (route) => route.fulfill({ json: { day: sheet } }));
   await page.route("**/api/admin/shoots/ticks", (route) => route.fulfill({ status: 204 }));
   await page.goto(`/admin/shoots/${DATE}`);
@@ -133,7 +132,7 @@ test("Our Family Story: a Family photos list in the folder and on the day sheet"
   await expect.poll(() => added).toEqual([{ type: "note", group: "family", caption: "" }]);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const sheet: DaySheet = { date: DATE, sunset: "17:30", shoots: [WITH_FAMILY], bring: { backdrops: [], extras: [], sections: [] }, poses: [], ticks: [], ticked: 0, total: 7 };
+  const sheet: DaySheet = { date: DATE, sunset: "17:30", shoots: [WITH_FAMILY], bring: { backdrops: [], extras: [], sections: [] }, poses: [], ticks: [], ticked: 0, total: 6 };
   await page.route(`**/api/admin/shoots/day/${DATE}`, (route) => route.fulfill({ json: { day: sheet } }));
   await page.route("**/api/admin/shoots/ticks", (route) => route.fulfill({ status: 204 }));
   await page.goto(`/admin/shoots/${DATE}`);
@@ -150,6 +149,6 @@ test("a baby-only bundle has no Family photos list", async ({ page }) => {
   await page.route(API, (route) => route.fulfill({ json: { shoot: babyOnly } }));
   await page.goto(`/admin/shoots/folder/${KEY}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Rivera family");
-  await expect(page.getByRole("region", { name: "BTS on phones" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Inspo for David and Mia" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Family photos" })).toHaveCount(0);
 });

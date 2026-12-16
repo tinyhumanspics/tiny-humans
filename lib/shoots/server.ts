@@ -8,7 +8,7 @@ import { referenceOfKey } from "./keys";
 import { LIST_LIMITS } from "./lists";
 import { platformOf } from "./links";
 import { POSE_LIMITS } from "./poses";
-import { MAX_SECTIONS_PER_GROUP } from "./sections";
+import { INSPO_GROUPS, isInspoGroup, MAX_SECTIONS_PER_GROUP } from "./sections";
 import { sunsetOn } from "./sunset";
 import { bringLists, dayKeys, inspoKey, progressOf } from "./ticks";
 import type { BringSection, DaySheet, InspoGroup, InspoItem, ShootBookingFacts, ShootDay, ShootDetail, ShootSection, SignaturePhoto, SignaturePose } from "./types";
@@ -19,7 +19,8 @@ import { byStart, shootDetail, shootSummary, type ShootRow } from "./view";
  * /admin → Shoots, database side (spec §4, §6). Every function is owner-only: API routes check `isAdmin()` and parse
  * input with lib/shoots/validation.ts first. Booking facts come from booking-source.ts; nothing here writes to the
  * booking tables. Files (photos, videos) are deleted through the `removeFiles` callback BEFORE their rows, so a failed
- * delete leaves a row to retry instead of a file nobody can find.
+ * delete leaves a row to retry instead of a file nobody can find. Rows of the removed "bts" group (owner, Dec 16) stay
+ * in the database but are left out wherever items and sections are read, so no page, count or tick total shows them.
  */
 
 /** Migration 0024 hasn't run (or there's no database): the Shoots pages say "Run the shoots migration". */
@@ -108,7 +109,8 @@ async function whoOf(ids: string[]): Promise<Map<string, string[]>> {
 async function inspoOf(shootIds: string[]): Promise<Map<string, InspoItem[]>> {
   const out = new Map<string, InspoItem[]>();
   if (!shootIds.length) return out;
-  const rows = await getDb().select().from(shootInspo).where(inArray(shootInspo.shootId, shootIds)).orderBy(asc(shootInspo.sort), asc(shootInspo.createdAt));
+  const all = await getDb().select().from(shootInspo).where(inArray(shootInspo.shootId, shootIds)).orderBy(asc(shootInspo.sort), asc(shootInspo.createdAt));
+  const rows = all.filter((r) => isInspoGroup(r.group));
   const [who, placed] = await Promise.all([whoOf(rows.map((r) => r.id)), sectionIdsOf(rows.map((r) => r.id))]);
   for (const r of rows) out.set(r.shootId, [...(out.get(r.shootId) ?? []), itemOf(r, who.get(r.id), placed.get(r.id) ?? null)]);
   return out;
@@ -129,7 +131,7 @@ async function sectionsOf(shootIds: string[]): Promise<Map<string, ShootSection[
   if (!shootIds.length) return out;
   try {
     const res = await getDb().execute(sql`select "id", "shoot_id", "group", "name", "sort" from "shoot_sections" where "shoot_id" in ${shootIds} order by "sort", "created_at"`);
-    for (const r of rowsOf<SectionDbRow>(res)) out.set(r.shoot_id, [...(out.get(r.shoot_id) ?? []), sectionOf(r)]);
+    for (const r of rowsOf<SectionDbRow>(res).filter((x) => isInspoGroup(x.group))) out.set(r.shoot_id, [...(out.get(r.shoot_id) ?? []), sectionOf(r)]);
   } catch (err) {
     log.warn("shoots.db", "Sections not loaded (run migration 0033)", { error: err as Error });
   }
@@ -164,7 +166,7 @@ async function sectionsStep<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** "+ Add a section" under Inspo or BTS (at most 12 each). */
+/** "+ Add a section" under Inspo (at most 12). */
 export async function createSection(key: string, input: { group: InspoGroup; name: string }): Promise<ShootSection> {
   return guard(async () => {
     const row = await ensureRow(key);
@@ -401,13 +403,13 @@ export async function removeBookingShootFiles(bookingId: string, removeFiles: Re
 
 async function nextSort(shootId: string, group: InspoGroup): Promise<number> {
   const db = getDb();
-  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(shootInspo).where(eq(shootInspo.shootId, shootId));
+  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(shootInspo).where(and(eq(shootInspo.shootId, shootId), inArray(shootInspo.group, [...INSPO_GROUPS])));
   if (count >= MAX_ITEMS_PER_SHOOT) throw new ShootInputError(`This shoot already has ${MAX_ITEMS_PER_SHOOT} items. Remove a few first.`);
   const [{ top }] = await db.select({ top: max(shootInspo.sort) }).from(shootInspo).where(and(eq(shootInspo.shootId, shootId), eq(shootInspo.group, group)));
   return (top ?? -1) + 1;
 }
 
-/** Adds a pasted link or a text-only item ("+ A shot with no photo" / "+ Write an idea"). */
+/** Adds a pasted link or a text-only item ("+ A shot with no photo"). */
 export async function addInspo(key: string, input: NewInspo): Promise<InspoItem> {
   return guard(async () => {
     const row = await ensureRow(key);
@@ -439,7 +441,7 @@ export async function addInspoFile(
   });
 }
 
-/** "What's the shot?" / "What's the idea?", who's in it (keys checked by the route; at most 9), and "Move to" a section. */
+/** "What's the shot?", who's in it (keys checked by the route; at most 9), and "Move to" a section. */
 export async function updateInspo(id: string, patch: { caption?: string; who?: string[]; sectionId?: string | null }): Promise<InspoItem> {
   return guard(async () => {
     const db = getDb();

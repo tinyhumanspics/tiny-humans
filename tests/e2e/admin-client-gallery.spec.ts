@@ -33,6 +33,10 @@ const made = (enabled: boolean, count = 36, g: AdminGalleryView | null = gallery
   gallery: g,
 });
 
+/** The gallery's step bar (owner, Dec 16): one step at a time, opening on where the gallery is now. */
+const step = (page: Page, name: "Sneak peek" | "Picks" | "Deliver" | "RAW") =>
+  page.getByRole("group", { name: "Gallery steps" }).getByRole("button", { name: new RegExp(`${name}$`) }).click();
+
 async function openCard(page: Page, view: ClientGalleryView) {
   await signedInAdmin(page);
   await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: list }));
@@ -164,6 +168,11 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
     return route.fulfill({ json: { view: made(true, 36, g), lead } });
   });
   await openCard(page, made(true, 36, editing));
+  // picks in: the card opens on Deliver, with the delivery to-do and Add to calendar
+  await expect(page.getByRole("group", { name: "Gallery steps" }).getByRole("button", { name: /Deliver$/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("To do: deliver 3 photos between Dec 7 and Dec 9")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add the delivery to your calendar" })).toHaveAttribute("href", `/api/admin/todos/calendar?reference=${lead.reference}`);
+  await step(page, "Picks");
   await expect(page.getByText("3 of 3 chosen, sent Dec 4, 2026")).toBeVisible();
   await expect(page.getByRole("img", { name: "IMG_0001.jpg" })).toBeVisible();
   await expect(page.getByText("2 of 3 copied into OneDrive", { exact: false })).toBeVisible();
@@ -177,6 +186,7 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
 
   // they chose again (owner, Dec 14): the card names the new folder and says the older one can go
   await openCard(page, made(true, 36, { ...editing, picksFolder: { name: "Their picks updated", webUrl: "https://onedrive.example/updated", count: 3, again: "2026-12-14T15:00:00.000Z" } }));
+  await step(page, "Picks");
   await expect(page.getByText("✓ Copied into OneDrive › Clients/Baby Mateo/Their picks updated")).toBeVisible();
   await expect(page.getByText("They chose again on Dec 14, 2026. These are the new ones: you can trash the older picks folder in OneDrive.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Their picks updated" })).toHaveAttribute("href", "https://onedrive.example/updated");
@@ -191,14 +201,17 @@ test("extra photos they bought: how many, which ones, and whether they're sent (
   const box = page.getByRole("group", { name: "Extra photos they bought" });
 
   await openCard(page, at(20, 20, 20));
+  await step(page, "Picks");
   await expect(box).toContainText("They bought 5 extra photos");
   await expect(box).toContainText("They haven't chosen them yet (20 of 25 chosen so far).");
   await expect(box.getByRole("img")).toHaveCount(0);
 
   await openCard(page, at(23, 20, 20));
+  await step(page, "Picks");
   await expect(box).toContainText("3 of 5 chosen so far. They haven't pressed Send yet.");
 
   await openCard(page, at(25, 25, 25));
+  await step(page, "Picks");
   await expect(box.getByRole("img")).toHaveCount(5);
   await expect(box).toContainText("These are the ones (chosen after their first 20):");
   await expect(box).toContainText("IMG_21.jpg, IMG_22.jpg, IMG_23.jpg, IMG_24.jpg, IMG_25.jpg");
@@ -217,8 +230,10 @@ test("2 · Their picks: the portfolio question asked again in their gallery, and
     view = gallery({ stage, picksSentAt: at, secondAsk });
     // the card stays open after a reload (?lead=)
     await page.reload();
+    await step(page, "Picks");
     await expect(line).toContainText(text);
   };
+  await step(page, "Picks");
   await expect(page.getByText("2 · Their picks")).toBeVisible();
   await expect(line).toHaveCount(0);
   await shows({ answer: "waiting", at: null, where: null }, "no answer yet.");
@@ -504,6 +519,7 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
   await expect(page.getByRole("status")).toHaveText("Full edited gallery: they don't choose. Export every edited photo into Finished pictures, then deliver.");
   await expect(full).toBeChecked();
   await expect(page.getByText("You can skip the sneak peek", { exact: false })).toBeVisible();
+  await step(page, "Deliver");
   await expect(page.getByText("3 · Deliver")).toBeVisible();
 
   const finalDl = page.getByRole("checkbox", { name: "Let them download the finished photos" });
@@ -514,6 +530,7 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
   await expect(page.getByText(/^Balance: not paid yet \(.+\)\. They can look now\. The email adds/)).toBeVisible();
 
   // RAW files: off by default; on, then "your RAW files are ready" once their gallery is open
+  await step(page, "RAW");
   await expect(page.getByText("The original files in Clients/Baby Mateo/Sneak peek · 36 files")).toBeVisible();
   const raw = page.getByRole("checkbox", { name: "Let them download the RAW files" });
   await expect(raw).not.toBeChecked();
@@ -522,7 +539,9 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
   await expect(raw).toBeChecked();
   await expect(page.getByRole("button", { name: "Email them: your RAW files are ready" })).toBeDisabled();
   await expect(page.getByText("Their gallery opens when you email the sneak peek (or deliver).", { exact: false })).toBeVisible();
+  await step(page, "Sneak peek");
   await page.getByRole("button", { name: "Email the sneak peek" }).click();
+  await step(page, "RAW");
   await page.getByRole("button", { name: "Email them: your RAW files are ready" }).click();
   await expect(page.getByRole("status")).toHaveText("Sent: their RAW files are ready to download.");
   await expect(page.getByText("Last sent Dec 15, 2026.")).toBeVisible();
@@ -539,11 +558,14 @@ test("bought on the extras page: Full edited gallery stays on, and the card says
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const bought = gallery({ stage: "peek", sneakPeekSentAt: "2026-12-03T17:00:00.000Z", limit: { owner: null, bundle: 20, extras: 0, total: 20, full: true, fullBought: true }, raw: { bought: true, readyAt: null } });
   await openCard(page, made(true, 36, bought));
+  await step(page, "Sneak peek");
   const full = page.getByRole("checkbox", { name: "Full edited gallery (every photo, they don't choose)" });
   await expect(full).toBeChecked();
   await expect(full).toBeDisabled();
   await expect(page.getByText("They bought it on the extras page.")).toBeVisible();
+  await step(page, "Picks");
   await expect(page.getByText("Full gallery bought: they don't choose.")).toBeVisible();
+  await step(page, "RAW");
   await expect(page.getByText("✓ They bought the RAW files on the extras page.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Let them download the RAW files" })).not.toBeChecked();
 });

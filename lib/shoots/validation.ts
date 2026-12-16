@@ -3,7 +3,7 @@ import { BOOKING_KEY } from "./keys";
 import { LIST_LIMITS, linesOf } from "./lists";
 import { MAX_LINK_LENGTH, normalizeLink } from "./links";
 import { POSE_LIMITS } from "./poses";
-import { SECTION_NAME_MAX } from "./sections";
+import { INSPO_GROUPS, SECTION_NAME_MAX } from "./sections";
 import { TICK_KEY } from "./ticks";
 
 /** What the Shoots API accepts (spec §6). Every owner route parses its input with these before touching the database. */
@@ -59,9 +59,9 @@ export const newStyledShootSchema = z
   .strict();
 export type NewStyledShoot = z.infer<typeof newStyledShootSchema>;
 
-const group = z.enum(["inspo", "bts", "family"]);
-/** The owner's own sections exist in Inspo and BTS only. */
-const sectionGroup = z.enum(["inspo", "bts"]);
+const group = z.enum(INSPO_GROUPS);
+/** The owner's own sections exist in Inspo only. */
+const sectionGroup = z.enum(["inspo"]);
 /** One of the owner's sections (lib/shoots/sections.ts); null / missing = the group's main section. */
 const sectionId = z.string().regex(UUID, "Pick a section from this shoot.").nullable().optional();
 const caption = z.string().trim().max(500, "Keep it under 500 characters.");

@@ -23,7 +23,7 @@ import css from "./Shoots.module.css";
 
 /**
  * /admin/shoots/[date]: the sheet for a shoot day, phone first (template: "Shoot day sheet"). Who's on camera,
- * Still to confirm, each family (address, backdrops, what they asked for, inspo + signature poses + BTS to tick), then
+ * Still to confirm, each family (address, backdrops, what they asked for, inspo + signature poses to tick), then
  * What to bring.
  * Ticks show on both phones (useDayTicks).
  */
@@ -101,7 +101,6 @@ export default function DaySheet({ date }: { date: string }) {
   const pct = progress.total ? Math.round((progress.ticked / progress.total) * 100) : 0;
   const places = [...new Set(day.shoots.map((s) => s.place).filter((x): x is string => Boolean(x)))];
   const nInspo = day.shoots.reduce((n, s) => n + s.inspoCount, 0);
-  const nBts = day.shoots.reduce((n, s) => n + s.btsCount, 0);
   const confirms = day.shoots.flatMap((s) => [...s.autoConfirm, ...s.confirm].map((text) => ({ who: s.tabLabel, text })));
   const jump = (id: string) => {
     setCurrent(id);
@@ -119,7 +118,7 @@ export default function DaySheet({ date }: { date: string }) {
           {places.length ? ` · ${places.join(", ")}` : ""}
         </p>
         <p className={cn(css.stats, "chalk-soft")}>
-          <b>{nInspo}</b> inspo · <b>{nBts}</b> BTS ideas{day.sunset && <> · sunset <b>{clock(day.sunset)}</b></>}
+          <b>{nInspo}</b> inspo{day.sunset && <> · sunset <b>{clock(day.sunset)}</b></>}
         </p>
         <p className={cn(css.stats, "chalk-soft")}>
           <b>{progress.ticked}</b> of <b>{progress.total}</b> ticked
@@ -310,13 +309,12 @@ function ShootBlock({
         </div>
       )}
 
-      {(showsFamilyPhotos(s) ? (["inspo", "family", "bts"] as const) : (["inspo", "bts"] as const)).map((g) => {
+      {(showsFamilyPhotos(s) ? (["inspo", "family"] as const) : (["inspo"] as const)).map((g) => {
         // the group's main list, then the owner's own sections (owner, Nov 12), each with its own count
         const blocks = sectionBlocks(g, s.inspo, s.sections, s.inspoTitle);
-        const whoSections = (items: InspoItem[]) => (g !== "bts" ? sectionsFor(items) : null);
         // photos and videos open in the order they're shown: block by block, by who's in them, photos before videos
         const ordered = blocks.flatMap((b) => {
-          const who = whoSections(b.items);
+          const who = sectionsFor(b.items);
           return who ? who.flatMap((x) => inShownOrder(x.items)) : inShownOrder(b.items);
         });
         const photos = viewerItems(ordered);
@@ -327,7 +325,7 @@ function ShootBlock({
             {shown.map((b, n) => {
               const keys = b.items.map((i) => inspoKey(i.id));
               const c = progressOf(keys, keys.filter(isTicked));
-              const who = whoSections(b.items);
+              const who = sectionsFor(b.items);
               return (
                 <div key={b.id ?? "main"}>
                   <h3 className={css.orderH}>
@@ -357,12 +355,10 @@ function ShootBlock({
                     <p className={cn(styles.hintSmall, "chalk-soft")}>
                       No family photos yet. <Link href={`/admin/shoots/folder/${s.key}`}>Open the folder</Link> to add them.
                     </p>
-                  ) : g === "inspo" ? (
+                  ) : (
                     <p className={cn(css.empty, "chalk-soft")}>
                       No inspo yet. <Link href={`/admin/shoots/folder/${s.key}`}>Open the folder</Link> to drop in what the family sends.
                     </p>
-                  ) : (
-                    <p className={cn(styles.hintSmall, "chalk-soft")}>No BTS ideas for this shoot yet.</p>
                   )}
                 </div>
               );

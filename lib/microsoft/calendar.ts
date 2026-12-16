@@ -84,6 +84,11 @@ export interface NewCalendarEvent {
   location: string;
   /** Makes creation idempotent: retries with the same id won't create a second event. */
   transactionId: string;
+  /**
+   * The owner's own to-dos (owner, Dec 16): "free", so they never take a booking time (readBusy skips free events),
+   * with their own reminder. Sessions leave these out: busy, reminder 2 hours before.
+   */
+  reminder?: { showAs: "free"; minutesBefore: number; what: string };
 }
 
 export async function createCalendarEvent(e: NewCalendarEvent): Promise<{ id: string }> {
@@ -96,14 +101,14 @@ export async function createCalendarEvent(e: NewCalendarEvent): Promise<{ id: st
       start: { dateTime: e.start, timeZone: e.timeZone },
       end: { dateTime: e.end, timeZone: e.timeZone },
       location: { displayName: e.location },
-      showAs: "busy",
+      showAs: e.reminder?.showAs ?? "busy",
       categories: ["Tiny Humans"],
       isReminderOn: true,
-      reminderMinutesBeforeStart: 120,
+      reminderMinutesBeforeStart: e.reminder?.minutesBefore ?? 120,
       transactionId: e.transactionId,
     }),
   }).catch(async (err) => {
-    await reportCalendar("adding a session", err, true);
+    await reportCalendar(e.reminder?.what ?? "adding a session", err, !e.reminder);
     throw err;
   });
   return { id: created.id };
@@ -133,12 +138,12 @@ export async function updateCalendarEventBody(eventId: string, bodyHtml: string,
 }
 
 /** Deletes the event (treats "already gone" as success). */
-export async function deleteCalendarEvent(eventId: string): Promise<void> {
+export async function deleteCalendarEvent(eventId: string, what = "removing a session"): Promise<void> {
   try {
     await graphFetch(`/users/${user()}/events/${encodeURIComponent(eventId)}`, { method: "DELETE", scope: "graph.calendar" });
   } catch (err) {
     if (err instanceof GraphError && err.status === 404) return;
-    await reportCalendar("removing a session", err, false);
+    await reportCalendar(what, err, false);
     throw err;
   }
 }

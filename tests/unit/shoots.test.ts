@@ -12,12 +12,12 @@ import {
   type BookingSource,
 } from "@/lib/shoots/from-bookings";
 import { bookingKeyOf, daySheetHref, referenceOfKey } from "@/lib/shoots/keys";
-import { clock, dayLabel, inspoCounts, plural, todayMiami, tomorrowMiami } from "@/lib/shoots/format";
+import { clock, dayLabel, inspoLabel, plural, todayMiami, tomorrowMiami } from "@/lib/shoots/format";
 import { mapHref, mapsHref, normalizeLink, platformOf } from "@/lib/shoots/links";
 import { DEFAULT_BRING_SECTIONS, linesOf } from "@/lib/shoots/lists";
 import { sunsetOn } from "@/lib/shoots/sunset";
 import { addonKey, backdropKey, bringLists, dayKeys, extraKey, hashText, inspoKey, progressOf, sectionItemKey, TICK_KEY } from "@/lib/shoots/ticks";
-import type { BringSection, InspoItem } from "@/lib/shoots/types";
+import type { BringSection, InspoGroup, InspoItem } from "@/lib/shoots/types";
 import { dateSchema, newInspoSchema, shootKeySchema, shootPatchSchema, tickSchema } from "@/lib/shoots/validation";
 import { byStart, shootDetail } from "@/lib/shoots/view";
 
@@ -48,7 +48,7 @@ const booking = (over: Partial<BookingSource> = {}): BookingSource => ({
   ...over,
 });
 
-const item = (id: string, group: "inspo" | "bts", sort = 0): InspoItem => ({
+const item = (id: string, group: InspoGroup, sort = 0): InspoItem => ({
   id,
   group,
   type: "note",
@@ -152,9 +152,10 @@ describe("shoots: what a booking feeds in", () => {
 
 describe("shoots: folder view", () => {
   test("a booking nobody edited yet: notes prefill What the family asked for; times follow the booking", () => {
-    const d = shootDetail(bookingFacts(booking()), null, [item(IDS[1], "bts"), item(IDS[0], "inspo")]);
-    expect(d).toMatchObject({ key: "b-TH-20261103-4821", id: null, title: "The Morales family", start: "09:00", said: "Sofia sleeps best right after her 9:00 feed.", saidFromBooking: true, inspoCount: 1, btsCount: 1, place: "Miami Beach" });
-    expect(d.inspo.map((i) => i.group)).toEqual(["inspo", "bts"]);
+    const d = shootDetail(bookingFacts(booking()), null, [item(IDS[1], "family"), item(IDS[0], "inspo")]);
+    // family photo inspo counts as inspo, and comes after it
+    expect(d).toMatchObject({ key: "b-TH-20261103-4821", id: null, title: "The Morales family", start: "09:00", said: "Sofia sleeps best right after her 9:00 feed.", saidFromBooking: true, inspoCount: 2, place: "Miami Beach" });
+    expect(d.inspo.map((i) => i.group)).toEqual(["inspo", "family"]);
     // 1 of 2 backdrops, and Our Little Story's prop for its second look not picked yet (owner, Dec 15)
     expect(d.autoConfirm).toEqual(["Backdrops: 1 of 2 picked. The family picks the rest on their backdrop page.", "Props: 0 of 1 picked (one per look after Cozy Wrap). The family picks them on their backdrop page."]);
     expect(bookingFacts(booking({ propPicks: ["bed", "old", "nest"] })).props).toEqual(["Little Nest (basket)", "Dreamland (tiny bed)"]);
@@ -201,9 +202,9 @@ describe("shoots: pasted links", () => {
     expect(normalizeLink("data:text/html,hi")).toBeNull();
     expect(normalizeLink("two words")).toBeNull();
     expect(normalizeLink("localhost/a")).toBeNull();
-    const ok = newInspoSchema.safeParse({ type: "link", group: "bts", url: "tiktok.com/@x/video/1", caption: " Twirl " });
-    expect(ok.success && ok.data).toEqual({ type: "link", group: "bts", url: "https://tiktok.com/@x/video/1", caption: "Twirl" });
-    expect(newInspoSchema.safeParse({ type: "link", group: "bts", url: "not a link" }).success).toBe(false);
+    const ok = newInspoSchema.safeParse({ type: "link", group: "inspo", url: "tiktok.com/@x/video/1", caption: " Twirl " });
+    expect(ok.success && ok.data).toEqual({ type: "link", group: "inspo", url: "https://tiktok.com/@x/video/1", caption: "Twirl" });
+    expect(newInspoSchema.safeParse({ type: "link", group: "inspo", url: "not a link" }).success).toBe(false);
     expect(newInspoSchema.safeParse({ type: "note", group: "nope", caption: "x" }).success).toBe(false);
   });
 });
@@ -291,8 +292,9 @@ describe("shoots: wording on the day cards", () => {
     expect(clock("00:30")).toBe("12:30");
     expect(clock(null)).toBe("");
     expect(plural(1, "shoot", "shoots")).toBe("1 shoot");
-    expect(inspoCounts(6, 1)).toEqual({ inspo: "6 inspo", bts: "1 BTS idea" });
-    expect(inspoCounts(0, 3)).toEqual({ inspo: null, bts: "3 BTS ideas" });
+    expect(inspoLabel(6)).toBe("6 inspo");
+    expect(inspoLabel(1)).toBe("1 inspo");
+    expect(inspoLabel(0)).toBe("No inspo yet");
   });
 
   test("today is Miami's today, whatever the phone's time zone", () => {

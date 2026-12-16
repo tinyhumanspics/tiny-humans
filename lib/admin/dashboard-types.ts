@@ -88,8 +88,6 @@ export interface DashboardEmailProblem {
 
 export interface Dashboard {
   today: string;
-  /** Sessions from today through the next 6 days (not cancelled), soonest first. */
-  upcoming: DashboardSession[];
   /** The dates the numbers below cover (owner, Nov 25: this month unless another is picked). */
   period: DashboardPeriod & { unit: BucketUnit };
   totals: DashboardTotals;

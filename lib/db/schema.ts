@@ -1502,3 +1502,26 @@ export const galleryLoginCodes = pgTable(
   },
   (t) => [index("gallery_login_codes_email_idx").on(t.emailHash, t.createdAt)],
 );
+
+/**
+ * To do (owner, Dec 16): the owner's own to-dos ("+ Add your own to-do"). The automatic ones are worked out from the
+ * bookings each time; only a hand tick on one of those is kept, in todo_ticks.
+ */
+export const ownerTodos = pgTable("owner_todos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  dueOn: date("due_on"),
+  /** "HH:MM", Miami time; with a day and no time it goes in the calendar at 9:00 am. */
+  dueTime: text("due_time"),
+  /** Its event in the Outlook calendar (the one with the sessions), while it's there. */
+  calendarEventId: text("calendar_event_id"),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** An automatic to-do the owner ticked by hand, by its key (e.g. `deliver:TH-1234:2026-12-09T…`), and what it said. */
+export const todoTicks = pgTable("todo_ticks", {
+  key: text("key").primaryKey(),
+  title: text("title").notNull(),
+  tickedAt: timestamp("ticked_at", { withTimezone: true }).notNull().defaultNow(),
+});

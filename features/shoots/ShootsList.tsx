@@ -7,7 +7,7 @@ import styles from "@/features/admin/Admin.module.css";
 import { cn } from "@/lib/cn";
 import { addDaysKey } from "@/lib/booking/timezone";
 import { shootsApi, ShootsApiError } from "@/lib/shoots/client";
-import { clock, dayParts, inspoCounts, plural, todayMiami, tomorrowMiami } from "@/lib/shoots/format";
+import { clock, dayParts, inspoLabel, plural, todayMiami, tomorrowMiami } from "@/lib/shoots/format";
 import type { ShootDay } from "@/lib/shoots/types";
 import NotReady from "./NotReady";
 import ShootsTabs from "./ShootsTabs";
@@ -39,7 +39,7 @@ export default function ShootsList() {
     <div>
       <div className={css.top}>
         <p className={cn(styles.muted, "chalk-soft")}>
-          Every family who paid their deposit has a shoot folder here. Drop in the family&apos;s inspo and your own BTS ideas, then tick them off on the day sheet.
+          Every family who paid their deposit has a shoot folder here. Drop in the family&apos;s inspo, then tick them off on the day sheet.
         </p>
         <button type="button" className={cn(styles.addButton, css.addReset)} aria-expanded={formOpen} aria-controls="shoot-new" onClick={() => setFormOpen((o) => !o)}>
           + Shoot without a booking
@@ -146,24 +146,20 @@ function DayDetails({ day }: { day: ShootDay }) {
         {day.ticked} of {day.total} ticked
       </p>
       <ul className={css.shootList}>
-        {day.shoots.map((s) => {
-          const counts = inspoCounts(s.inspoCount, s.btsCount);
-          return (
-            <li key={s.key}>
-              <Link href={`/admin/shoots/folder/${s.key}`} className={css.shootLink}>
-                <span className={css.time}>{clock(s.start)}</span>
-                <span className={css.family}>
-                  {s.title}
-                  <small>{s.kind === "styled" ? "No booking" : s.bundleName}</small>
-                </span>
-                <span className={cn(css.counts, counts.inspo ? "" : css.warn)}>
-                  <span>{counts.inspo ?? "No inspo yet"}</span>
-                  {counts.bts && <span>{counts.bts}</span>}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+        {day.shoots.map((s) => (
+          <li key={s.key}>
+            <Link href={`/admin/shoots/folder/${s.key}`} className={css.shootLink}>
+              <span className={css.time}>{clock(s.start)}</span>
+              <span className={css.family}>
+                {s.title}
+                <small>{s.kind === "styled" ? "No booking" : s.bundleName}</small>
+              </span>
+              <span className={cn(css.counts, s.inspoCount ? "" : css.warn)}>
+                <span>{inspoLabel(s.inspoCount)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
       </ul>
     </>
   );

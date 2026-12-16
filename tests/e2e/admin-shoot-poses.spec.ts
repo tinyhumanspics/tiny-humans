@@ -111,7 +111,7 @@ test("Signature poses: name, photos, how to set it up, order and remove", async 
 const shoot: ShootDetail = {
   key: KEY, id: null, kind: "booking", date: DATE, start: "09:00", end: "11:00",
   title: "The Morales family", tabLabel: "Morales", bundleLine: "Our Little Story · 2 h · 2 backdrops", bundleName: "Our Little Story",
-  place: "Miami Beach", inspoCount: 0, btsCount: 0, status: "confirmed",
+  place: "Miami Beach", inspoCount: 0, status: "confirmed",
   booking: {
     bookingId: "0b6f5a3e-1111-4222-8333-944455556666", reference: "TH-20261103-4821", status: "confirmed", date: DATE, start: "09:00", end: "11:00",
     durationMinutes: 120, parentName: "Maria Morales", defaultTitle: "The Morales family", defaultTabLabel: "Morales", bundleName: "Our Little Story",

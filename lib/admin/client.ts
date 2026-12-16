@@ -19,6 +19,7 @@ import type { RequestConfirmed, RequestListItem } from "@/lib/requests/types";
 import type { BookingLinkInput, BookingLinkMade } from "@/lib/booking-links/types";
 import type { ClientFolderChoice, ClientGalleryView, TestFamily, TestFamilyInput } from "@/lib/gallery/types";
 import type { AppLocale } from "@/i18n/config";
+import type { TodoList, TodoSaved } from "@/lib/todo/types";
 
 /** /admin → Leads → Due dates. `ready` false = migration 0026 not run yet. */
 export interface DueList {
@@ -58,6 +59,12 @@ export interface AdminApi {
   saveExtras(s: ExtrasSettings): Promise<{ settings: ExtrasSettings | null; stripeReady: boolean }>;
   /* leads (owner only) */
   listLeads(filter: LeadFilter, offset?: number): Promise<LeadList>;
+  /** One family's lead, by reference (a link from To do opens it whichever tab it is in). */
+  getLead(reference: string): Promise<Lead>;
+  /** The To do list (owner, Dec 16). */
+  todos(): Promise<TodoList>;
+  /** Tick a to-do or put it back, add your own, or delete your own: the fresh list. */
+  todoAction(action: { action: "done"; key: string; title: string; done: boolean } | { action: "add"; title: string; dueOn: string | null; dueTime: string | null } | { action: "remove"; id: string }): Promise<TodoSaved>;
   /** The dashboard: this month, or `period` (Miami dates, both included). */
   dashboard(period?: DashboardPeriod): Promise<Dashboard>;
   /** Booked, pending and open slots of `period`. */
@@ -235,6 +242,9 @@ const httpApi: AdminApi = {
     await json(await fetch("/api/admin/leads/delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, confirm: "DELETE" }) }));
   },
   listLeads: async (filter, offset = 0) => json(await fetch(`/api/admin/leads?status=${filter}&offset=${offset}`, { cache: "no-store" })),
+  getLead: async (reference) => (await json<{ lead: Lead }>(await fetch(`/api/admin/leads?reference=${encodeURIComponent(reference)}`, { cache: "no-store" }))).lead,
+  todos: async () => json(await fetch("/api/admin/todos", { cache: "no-store" })),
+  todoAction: async (action) => json(await fetch("/api/admin/todos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(action) })),
   dashboard: async (period) => json(await fetch(`/api/admin/dashboard${period ? `?${new URLSearchParams({ from: period.from, to: period.to })}` : ""}`, { cache: "no-store" })),
   slots: async (period) => json(await fetch(`/api/admin/dashboard/slots?${new URLSearchParams({ from: period.from, to: period.to })}`, { cache: "no-store" })),
   cancelLead: async (reference, reason, refundDeposit) =>

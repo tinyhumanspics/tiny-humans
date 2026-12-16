@@ -38,7 +38,5 @@ export function clock(time: string | null | undefined): string {
 /** "1 shoot" / "2 shoots" */
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** "6 inspo · 3 BTS ideas" pieces for a shoot, or "No inspo yet". */
-export function inspoCounts(inspo: number, bts: number): { inspo: string | null; bts: string | null } {
-  return { inspo: inspo ? plural(inspo, "inspo", "inspo") : null, bts: bts ? plural(bts, "BTS idea", "BTS ideas") : null };
-}
+/** "6 inspo" on a shoot's card, or "No inspo yet". */
+export const inspoLabel = (inspo: number) => (inspo ? plural(inspo, "inspo", "inspo") : "No inspo yet");

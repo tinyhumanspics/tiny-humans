@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** Owner only: "+ Add a section" under Inspo or BTS ({ group, name }). */
+/** Owner only: "+ Add a section" under Inspo ({ group, name }). */
 export async function POST(req: Request, { params }: Ctx) {
   const blocked = await shootsGuard(req);
   if (blocked) return blocked;

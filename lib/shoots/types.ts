@@ -3,13 +3,13 @@ import type { FamilyMember } from "@/lib/booking/family";
 
 export type ShootKind = "booking" | "styled";
 /** "family": photo inspo for the family shots, on shoots whose bundle includes the family (owner, Nov 24). */
-export type InspoGroup = "inspo" | "bts" | "family";
+export type InspoGroup = "inspo" | "family";
 export type InspoType = "image" | "video" | "link" | "note";
 
 /** Bookings that become shoots (cancelled ones never show on a day sheet; a folder can still be opened). */
 export type ShootBookingStatus = "pending" | "confirmed" | "rescheduled" | "cancelled";
 
-/** One inspo or BTS idea. `mediaUrl`: the photo/video to show (owner-only); `linkUrl`: the pasted link. */
+/** One inspo shot. `mediaUrl`: the photo/video to show (owner-only); `linkUrl`: the pasted link. */
 export interface InspoItem {
   id: string;
   group: InspoGroup;
@@ -20,7 +20,7 @@ export interface InspoItem {
   height: number | null;
   linkUrl: string | null;
   platform: string | null;
-  /** "What's the shot?" / "What's the idea?" */
+  /** "What's the shot?" */
   caption: string;
   /** Who's in the shot (lib/shoots/people.ts keys: "all", "baby:0", "fam:1"…); empty = not picked. */
   who: string[];
@@ -110,7 +110,6 @@ export interface ShootSummary {
   /** City for bookings, the typed place otherwise. */
   place: string | null;
   inspoCount: number;
-  btsCount: number;
   status: ShootBookingStatus | null;
 }
 
@@ -129,11 +128,11 @@ export interface ShootDetail extends ShootSummary {
   autoConfirm: string[];
   bringExtra: string[];
   inspo: InspoItem[];
-  /** The owner's own sections inside Inspo and BTS (owner, Nov 12), in order. */
+  /** The owner's own sections inside Inspo (owner, Nov 12), in order. */
   sections: ShootSection[];
 }
 
-/** One of the owner's sections inside a shoot's Inspo or BTS, e.g. "Inspo for David · Outfit 2". */
+/** One of the owner's sections inside a shoot's Inspo, e.g. "Inspo for David · Outfit 2". */
 export interface ShootSection {
   id: string;
   group: InspoGroup;

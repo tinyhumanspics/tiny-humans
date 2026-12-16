@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { TodoItem, TodoList } from "@/lib/todo/types";
 import type { Dashboard, DashboardBucket } from "@/lib/admin/dashboard-types";
 import type { SlotCount } from "@/lib/admin/slots";
 import { addDaysKey } from "@/lib/booking/timezone";
@@ -72,10 +73,6 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   const day = (start: string, b: Partial<DashboardBucket> = {}): DashboardBucket => ({ start, paidCents: 0, bookedCents: 0, bookings: 0, leads: 0, shoots: 0, ...b });
   const month = (from: string, days: number, totals: Partial<Dashboard["totals"]>, buckets: Record<string, Partial<DashboardBucket>> = {}, leadMonths: Dashboard["leadMonths"] = []): Dashboard => ({
     today: "2026-11-25",
-    upcoming: [
-      { reference: "TH-1", date: "2026-11-25", start: "09:00", end: "10:00", parentName: "Maria Lopez", bundleName: "Little Moments", location: "1500 Bay Rd, Miami Beach, FL 33139", status: "confirmed", phone: "(305) 555-0142", email: "maria@example.com", waiver: { id: "w-1", kind: "baby" } },
-      { reference: "TH-2", date: "2026-11-26", start: "13:00", end: "15:00", parentName: "Ana Diaz", bundleName: "Our Little Story", location: "10 Ocean Dr, Miami Beach, FL 33139", status: "rescheduled", phone: "+13055550199", email: "ana@example.com", waiver: null },
-    ],
     period: { from, to: addDaysKey(from, days - 1), unit: days <= 31 ? "day" : "week" },
     totals: { paidCents: 0, paid: { depositCents: 0, sessionCents: 0, extrasCents: 0, extrasOrders: 0 }, bookedCents: 0, bookings: 0, leads: 0, leadsBooked: 0, leadsWaiting: 0, shoots: 0, shootsCents: 0, toCollectCents: 0, leadsFor: 0, leadsForBooked: 0, leadsForWaiting: 0, ...totals },
     leadMonths,
@@ -122,21 +119,24 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   });
   await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: { leads: [], counts: { all: 4, pending: 0, confirmed: 3, rescheduled: 1, cancelled: 1, completed: 0, past: 0, not_paid: 0 }, total: 4, money: { unpaidCount: 2 } } }));
 
+  // the To do line comes first; the coming shoots are on To do, not on the dashboard (owner, Dec 16)
+  const todo = (when: TodoItem["when"], title: string): TodoItem => ({ key: title, kind: "own", when, title, sub: "", tag: "", urgent: false, href: null, go: null, calendarHref: null });
+  const todos: TodoList = {
+    today: "2026-11-25",
+    upcoming: [
+      { reference: "TH-1", date: "2026-11-25", start: "09:00", end: "10:00", parentName: "Maria Lopez", bundleName: "Little Moments", location: "1500 Bay Rd, Miami Beach, FL 33139", status: "confirmed", phone: "(305) 555-0142", email: "maria@example.com", waiver: { id: "w-1", kind: "baby" } },
+      { reference: "TH-2", date: "2026-11-26", start: "13:00", end: "15:00", parentName: "Ana Diaz", bundleName: "Our Little Story", location: "10 Ocean Dr, Miami Beach, FL 33139", status: "rescheduled", phone: "+13055550199", email: "ana@example.com", waiver: null },
+    ],
+    items: [todo("late", "A"), todo("today", "B"), todo("week", "C")],
+    doneToday: [],
+    newRequests: 0,
+  };
+  await page.route("**/api/admin/todos", (route) => route.fulfill({ json: todos }));
+
   await page.goto("/admin");
-  const comingUp = page.getByRole("region", { name: "Coming up" });
-  await expect(comingUp.getByRole("heading", { name: "Today" })).toBeVisible();
-  await expect(comingUp.getByText("Rescheduled", { exact: true })).toBeVisible();
-  // the Leads buttons on each session (owner, Nov 28)
-  await expect(comingUp.getByRole("link", { name: "Call Maria Lopez" })).toHaveAttribute("href", "tel:+13055550142");
-  await expect(comingUp.getByRole("link", { name: "Text Ana Diaz" })).toHaveAttribute("href", /^sms:\+13055550199/);
-  await expect(comingUp.getByRole("link", { name: "Email Maria Lopez" })).toHaveAttribute("href", "mailto:maria@example.com");
-  await expect(comingUp.getByRole("link", { name: /Directions to Ana's home/ })).toHaveAttribute("href", /^https:\/\/maps\.apple\.com\/\?daddr=10%20Ocean%20Dr/);
-  await expect(comingUp.getByRole("link", { name: "Open Maria's shoot day sheet" })).toHaveAttribute("href", "/admin/shoots/2026-11-25#s-b-TH-1");
-  await expect(comingUp.getByRole("link", { name: "Maria's signed waiver" })).toHaveText("✓ Signed waiver");
-  await expect(comingUp.getByRole("link", { name: "Ana's waiver signature" })).toHaveAttribute("href", "/admin/waiver/TH-2");
-  // the card opens the family's details in Leads (owner, Dec 15)
-  await expect(comingUp.getByRole("link", { name: "Maria Lopez: details in Leads" })).toHaveAttribute("href", "/admin/leads?lead=TH-1&tab=confirmed");
-  await expect(comingUp.getByRole("link", { name: "Ana Diaz: details in Leads" })).toHaveAttribute("href", "/admin/leads?lead=TH-2&tab=confirmed");
+  const todoLine = page.getByRole("link", { name: /^To do: 2 for today · 1 late/ });
+  await expect(todoLine).toHaveAttribute("href", "/admin/todo");
+  expect(await todoLine.evaluate((a) => a.parentElement?.getAttribute("aria-label") === "Dashboard" && a.parentElement.firstElementChild === a)).toBe(true);
 
   // this month first: money, bookings and leads
   const numbers = page.getByRole("region", { name: "November 2026" });
@@ -229,7 +229,27 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   await before.getByRole("button", { name: "Year 2026" }).click();
   await expect(page.getByRole("region", { name: "2026", exact: true }).getByRole("heading", { name: "This year so far" })).toBeVisible();
 
+  await expect(page.getByRole("region", { name: "Coming up" })).toHaveCount(0);
+
+  // the coming shoots, at the top of To do
+  await todoLine.click();
+  await expect(page).toHaveURL(/\/admin\/todo$/);
+  const comingUp = page.getByRole("region", { name: "Coming up" });
+  await expect(comingUp.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(comingUp.getByText("Rescheduled", { exact: true })).toBeVisible();
+  // the Leads buttons on each session (owner, Nov 28)
+  await expect(comingUp.getByRole("link", { name: "Call Maria Lopez" })).toHaveAttribute("href", "tel:+13055550142");
+  await expect(comingUp.getByRole("link", { name: "Text Ana Diaz" })).toHaveAttribute("href", /^sms:\+13055550199/);
+  await expect(comingUp.getByRole("link", { name: "Email Maria Lopez" })).toHaveAttribute("href", "mailto:maria@example.com");
+  await expect(comingUp.getByRole("link", { name: /Directions to Ana's home/ })).toHaveAttribute("href", /^https:\/\/maps\.apple\.com\/\?daddr=10%20Ocean%20Dr/);
+  await expect(comingUp.getByRole("link", { name: "Open Maria's shoot day sheet" })).toHaveAttribute("href", "/admin/shoots/2026-11-25#s-b-TH-1");
+  await expect(comingUp.getByRole("link", { name: "Maria's signed waiver" })).toHaveText("✓ Signed waiver");
+  await expect(comingUp.getByRole("link", { name: "Ana's waiver signature" })).toHaveAttribute("href", "/admin/waiver/TH-2");
+  // the card opens the family's details in Leads (owner, Dec 15)
+  await expect(comingUp.getByRole("link", { name: "Maria Lopez: details in Leads" })).toHaveAttribute("href", "/admin/leads?lead=TH-1&tab=confirmed");
+  await expect(comingUp.getByRole("link", { name: "Ana Diaz: details in Leads" })).toHaveAttribute("href", "/admin/leads?lead=TH-2&tab=confirmed");
+
   // a tap anywhere on a Coming up card (not its buttons) goes to that family in Leads (owner, Dec 15)
-  await page.getByRole("region", { name: "Coming up" }).getByRole("listitem").filter({ hasText: "Ana Diaz" }).click({ position: { x: 200, y: 16 } });
+  await comingUp.getByRole("listitem").filter({ hasText: "Ana Diaz" }).click({ position: { x: 200, y: 16 } });
   await expect(page).toHaveURL(/\/admin\/leads/);
 });

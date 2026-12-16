@@ -92,7 +92,7 @@ describe("family photo inspo (owner, Nov 24)", () => {
     expect(showsFamilyPhotos({ booking: booking(false), inspo: [{ group: "family" }] as never })).toBe(true);
   });
 
-  test("family shots can be added, but the owner's own sections stay in Inspo and BTS", async () => {
+  test("family shots can be added, but the owner's own sections stay in Inspo", async () => {
     const { newInspoSchema, newSectionSchema } = await import("@/lib/shoots/validation");
     expect(newInspoSchema.safeParse({ type: "note", group: "family", caption: "" }).success).toBe(true);
     expect(newSectionSchema.safeParse({ group: "family", name: "Outfit 2" }).success).toBe(false);

@@ -2,7 +2,7 @@ import type { BringLists, BringSection, ShootDetail, SignaturePose } from "./typ
 
 /**
  * Day sheet ticks. Every tickable line has a key, saved per Miami day in `shoot_ticks` (spec §4):
- * - an inspo / BTS card:          `inspo:<inspo id>`
+ * - an inspo card:                `inspo:<inspo id>`
  * - a "What we always bring" item: `bring:<date>:<section id>:<hash of the item>`
  * - a backdrop:                    `bring:<date>:bd:<shoot key>:<backdrop id>`
  * - a prop for a look:             `bring:<date>:pr:<shoot key>:<prop id>` (shown with the backdrops)

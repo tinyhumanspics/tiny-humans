@@ -17,14 +17,13 @@ import css from "./Shoots.module.css";
 
 const WORDS = {
   inspo: { label: "What's the shot?", placeholder: "e.g. Basket nap, sleepy curl", note: "+ A shot with no photo", tile: "Shot idea", empty: "Nothing here yet.", drop: "Drop inspo photos here" },
-  bts: { label: "What's the idea?", placeholder: "e.g. Camera-back reveal", note: "+ Write an idea (no photo)", tile: "Idea", empty: "No ideas yet.", drop: "Drop a reference photo" },
   family: { label: "What's the shot?", placeholder: "e.g. Mom and Dad kissing baby's cheeks", note: "+ A family shot with no photo", tile: "Family shot", empty: "No family photos yet.", drop: "Drop family photo inspo here" },
 } as const;
 
 const isVisual = (i: InspoItem) => (i.type === "image" || i.type === "video") && Boolean(i.mediaUrl);
 
 /**
- * One group of a shoot folder (the family's inspo, or our BTS-on-phones ideas): drop photos (or pick them on the
+ * One group of a shoot folder (Inspo, or Family photos): drop photos (or pick them on the
  * phone; shrunk to 2000 px before upload), paste a link, add a shot with no photo, then a card per item with
  * "What's the shot?" and Remove. Tap a photo to see it full screen. Videos: paste the link (owner, Nov 10: no video uploads);
  * Instagram, TikTok, YouTube and Vimeo links play in the same viewer (owner, Nov 11).
@@ -53,7 +52,7 @@ export default function InspoDrop({
   /** Every section of this group (main first): each card gets "Move to" when there's more than one. */
   moveTo?: MoveTarget[];
   onMoved?: (item: InspoItem) => void;
-  /** A smaller drop area (BTS, the owner's sections). */
+  /** A smaller drop area (family photos, the owner's sections). */
   compact?: boolean;
 }) {
   const w = WORDS[group];
@@ -147,7 +146,7 @@ export default function InspoDrop({
     <>
       <div className={cn(css.card, css.dropCard)}>
         <label
-          className={cn(css.dropZone, group === "bts" || compact ? css.dropZoneSmall : "", over ? css.dropZoneOver : "")}
+          className={cn(css.dropZone, compact ? css.dropZoneSmall : "", over ? css.dropZoneOver : "")}
           onDragEnter={(e) => {
             e.preventDefault();
             setOver(true);
@@ -216,7 +215,7 @@ export default function InspoDrop({
                   focus={focusId === item.id}
                   onRemove={onRemove}
                   onOpen={() => setViewing(photos.findIndex((p) => p.id === item.id))}
-                  people={group !== "bts" && picksWho(people) ? people : null}
+                  people={picksWho(people) ? people : null}
                   moveTo={moveTo.length > 1 && onMoved ? moveTo : null}
                   onMoved={onMoved}
                 />

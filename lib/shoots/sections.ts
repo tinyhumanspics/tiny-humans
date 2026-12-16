@@ -1,16 +1,16 @@
 import type { InspoGroup, InspoItem, ShootDetail, ShootSection } from "./types";
 
 /**
- * The owner's own sections inside a shoot's Inspo and BTS (owner, Nov 12: "Inspo for David · Section 2", e.g. another
- * outfit on the same set, or phone videos vs a Reel). Pure: the folder and the day sheet both split a group's items
- * with this. The main section (id null) keeps the group's own title; an item whose section is gone shows there.
+ * The owner's own sections inside a shoot's Inspo (owner, Nov 12: "Inspo for David · Section 2", e.g. another outfit
+ * on the same set). Pure: the folder and the day sheet both split a group's items with this. The main section (id
+ * null) keeps the group's own title; an item whose section is gone shows there.
  */
 
 export const MAX_SECTIONS_PER_GROUP = 12;
 export const SECTION_NAME_MAX = 80;
 
 export interface SectionBlock {
-  /** null = the group's main section ("Inspo for David" / "BTS on phones"). */
+  /** null = the group's main section ("Inspo for David" / "Family photos"). */
   id: string | null;
   title: string;
   items: InspoItem[];
@@ -19,8 +19,15 @@ export interface SectionBlock {
 /** Shoots whose bundle includes the family get "Family photos" (owner, Nov 24); any shoot that already has some keeps them. */
 export const showsFamilyPhotos = (shoot: Pick<ShootDetail, "booking" | "inspo">) => Boolean(shoot.booking?.siblings) || shoot.inspo.some((i) => i.group === "family");
 
+/**
+ * The groups a shoot folder has. The "bts" group (our BTS-on-phones ideas) was removed (owner, Dec 16): its rows stay
+ * in the database, untouched, and lib/shoots/server.ts leaves them out wherever it reads items and sections.
+ */
+export const INSPO_GROUPS = ["inspo", "family"] as const satisfies readonly InspoGroup[];
+export const isInspoGroup = (group: unknown): group is InspoGroup => INSPO_GROUPS.some((g) => g === group);
+
 /** The main title of a group. */
-export const groupTitle = (group: InspoGroup, inspoTitle: string) => (group === "inspo" ? inspoTitle : group === "family" ? "Family photos" : "BTS on phones");
+export const groupTitle = (group: InspoGroup, inspoTitle: string) => (group === "inspo" ? inspoTitle : "Family photos");
 
 /** The group's sections in order. */
 export const sectionsIn = (sections: ShootSection[], group: InspoGroup) =>

@@ -291,55 +291,73 @@
 .historyMeta { color: var(--chalk-muted); font-size: 0.98rem; }
 .adminReschedule { width: 100%; padding: 12px; border: 2px dashed var(--sun-yellow); border-radius: 12px; }
 
-/* ---------- admin shell: navigation + sections ---------- */
+/* ---------- admin frame, Layout A (owner, Dec 16): To do · Dashboard · Families · Booking · Website ---------- */
 .areaName { margin: 0; font-family: var(--font-chalk); font-size: 1.15rem; color: var(--chalk-muted); }
-/* menu on the left (AdminMenu): a column beside the page on a computer, a panel from the left on a phone */
-.topbarStart { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.menuButton {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-radius: 999px;
-  border: 2px dashed color-mix(in srgb, var(--chalk-white) 45%, transparent); background: transparent;
-  font-family: var(--font-chalk); font-size: 1.12rem; color: var(--chalk-white); cursor: pointer; white-space: nowrap;
+.frameMain { min-width: 0; }
+.navIcon { flex: none; display: block; }
+.navBadge {
+  min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px;
+  background: var(--chalk-error); color: var(--chalkboard-dark); font-family: var(--font-hand); font-size: 0.85rem; font-weight: 700; line-height: 22px; text-align: center;
 }
-.menuButton:hover { border-color: var(--cloud-blue); }
-.shell { margin-top: 10px; }
-.shellWithMenu { display: grid; grid-template-columns: 214px minmax(0, 1fr); gap: clamp(22px, 2.6vw, 36px); align-items: start; }
-.shellMain { min-width: 0; }
-/* laptop/desktop: the menu at the far left, the page to the right edge (the site's centered column is lifted) */
-.shellWide { grid-template-columns: 236px minmax(0, 1fr); gap: clamp(32px, 3vw, 56px); }
-:global(main.container):has(.shellWide),
-:global(body):has(.shellWide) :global(header .container) { max-width: none; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); }
-/* the seasonal doodles live in the side margins, which the full-width page now uses */
-:global(body):has(.shellWide) :global([data-margin-decor]) { display: none; }
-.sidebar {
-  position: sticky; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px);
-  max-height: calc(100dvh - var(--header-h) - env(safe-area-inset-top, 0px) - 32px); overflow-y: auto; overscroll-behavior: contain;
-  padding: 10px 8px 12px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 24%, transparent); border-radius: 16px;
+/* phone: the place's three sections in a row at the top, the five places in a bar at the bottom */
+.frame { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+/* a field or link scrolled to never hides under the bottom bar */
+:global(html):has(.frame) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+.subTabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 10px 0 18px; padding: 4px;
+  border-radius: 14px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent);
 }
-.sidebarHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 6px 8px; }
-.sidebarTitle { font-family: var(--font-chalk); font-size: 1.05rem; color: var(--chalk-muted); }
-.hideButton { font-size: 1.02rem; }
-.menuNav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.menuLink {
-  display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 12px;
-  border: 2px dashed transparent; font-family: var(--font-chalk); font-size: 1.15rem; line-height: 1.15;
-  color: var(--chalk-white); text-decoration: none;
+.subTab {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 2px 4px; border-radius: 10px;
+  font-family: var(--font-chalk); font-size: 1.05rem; line-height: 1.1; text-align: center; color: var(--chalk-white); text-decoration: none;
 }
-.menuLink:hover { border-color: color-mix(in srgb, var(--cloud-blue) 75%, transparent); }
-.menuLink[aria-current="page"] { background: var(--sun-yellow); border: 2px solid var(--sun-yellow); color: var(--chalkboard); }
-.menuPanel {
-  margin: 0; inset: 0 auto 0 0; width: min(320px, 86vw); max-width: none; height: 100%; max-height: none; padding: 0;
-  color: var(--chalk-white); background-color: var(--chalkboard); background-image: url("/textures/board-grain.png"); background-size: 512px 512px;
-  border: 0; border-right: 2px dashed color-mix(in srgb, var(--chalk-white) 30%, transparent); box-shadow: 18px 0 40px rgba(0, 0, 0, 0.45);
+.subTab[aria-current="page"] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.bottomBar {
+  position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 6px max(4px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+  background-color: var(--chalkboard-dark); border-top: 2px dashed color-mix(in srgb, var(--chalk-white) 22%, transparent);
 }
-.menuPanel[open] { animation: menuPanelIn 0.22s var(--ease-chalk); }
-.menuPanel::backdrop { background: rgba(5, 14, 9, 0.7); }
-.menuPanelInner {
-  min-height: 100%; display: flex; flex-direction: column; gap: 10px;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(env(safe-area-inset-bottom, 0px) + 20px) calc(env(safe-area-inset-left, 0px) + 14px);
+.bottomTab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px;
+  font-family: var(--font-chalk); font-size: 0.98rem; line-height: 1.1; color: var(--chalk-white); text-decoration: none;
 }
-.menuSignOut { align-self: flex-start; margin-top: auto; }
-@keyframes menuPanelIn { from { transform: translateX(-100%); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .menuPanel[open] { animation: none; } }
+.bottomPill { display: flex; padding: 3px 14px; border-radius: 14px; }
+.bottomTab[aria-current="page"] { color: var(--sun-yellow); }
+.bottomTab[aria-current="page"] .bottomPill { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.bottomTab .navBadge { position: absolute; top: 0; left: calc(50% + 10px); }
+.rail { display: none; }
+/* iPad and computer: the places down the left, the open place's sections under it */
+@media (min-width: 900px) {
+  .frame { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: clamp(24px, 3vw, 48px); align-items: start; padding-bottom: 0; }
+  .topbar, .subTabs, .bottomBar { display: none; }
+  :global(html):has(.frame) { scroll-padding-bottom: 0; }
+  .rail {
+    display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 16px 10px; border-radius: 18px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent);
+  }
+  :global(main.container):has(.frame) { max-width: none; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
+  /* the seasonal doodles live in the side margins, which the page now uses */
+  :global(body):has(.frame) :global([data-margin-decor]) { display: none; }
+}
+.railTitle { margin: 0 8px; font-family: var(--font-chalk); font-size: 1.6rem; line-height: 1.1; color: var(--chalk-white); }
+.rail > .areaName { margin: 0 8px 12px; font-size: 1rem; }
+.railList, .railSubs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.railLink {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 12px;
+  font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-white); text-decoration: none;
+}
+.railLink:hover { background: color-mix(in srgb, var(--chalk-white) 8%, transparent); }
+.railLink[data-open] { color: var(--sun-yellow); background: color-mix(in srgb, var(--chalk-white) 10%, transparent); }
+.railLabel { flex: 1; }
+.railSub {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px 0 28px; border-radius: 10px;
+  font-family: var(--font-chalk); font-size: 1.05rem; color: var(--chalk-muted); text-decoration: none;
+}
+.railSub::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 3px; }
+.railSub:hover { color: var(--chalk-white); }
+.railSub[aria-current="page"] { color: var(--sun-yellow); }
+.railSub[aria-current="page"]::before { background: var(--sun-yellow); }
+.railSignOut { align-self: flex-start; margin: 14px 0 0 8px; }
 .visuallyHidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* dashboard */
@@ -350,13 +368,6 @@
 .statTheme { font-size: 1.5rem; color: var(--cloud-blue); }
 /* dashboard: the tiles that don't depend on the picked dates */
 .rightNow { margin-top: 30px; }
-.dashCards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-@media (min-width: 640px) { .dashCards { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1000px) { .dashCards { grid-template-columns: repeat(3, 1fr); } }
-.dashCard { display: grid; gap: 4px; height: 100%; padding: 16px 18px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 30%, transparent); border-radius: 14px; text-decoration: none; }
-.dashCard:hover, .dashCard:focus-visible { border-color: var(--sun-yellow); }
-.dashTitle { font-family: var(--font-chalk); font-size: 1.5rem; color: var(--chalk-white); }
-.dashBlurb { color: var(--chalk-muted); font-size: 1.05rem; }
 .connList { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; color: var(--chalk-white); font-size: 1.05rem; }
 .connList b { font-family: var(--font-chalk); font-weight: 400; color: var(--sun-yellow); }
 
@@ -559,3 +570,20 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 
 /* Leads: "View details" opens the family's folder; this takes the owner back to the list (owner, Nov 29) */
 .folderBack { margin-bottom: 4px; }
+
+/* a family's gallery: the step bar and its to-do (owner, Dec 16, Layout A) */
+.galleryTop { display: grid; gap: 10px; scroll-margin-top: 12px; }
+.steps { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent); }
+.step {
+  min-height: 54px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-family: var(--font-chalk); font-size: 1.02rem; line-height: 1.1; color: var(--chalk-white); text-align: center;
+}
+.step:disabled { cursor: default; opacity: 0.55; }
+.step[aria-pressed="true"] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.stepState { min-height: 1.1em; font-family: var(--font-hand); font-size: 0.85rem; opacity: 0.85; }
+.todoStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--cloud-blue); }
+.todoStrip p { margin: 0; flex: 1 1 14em; font-size: 1.02rem; color: var(--chalk-white); }
+.todoStripUrgent { border-color: var(--chalk-error); }
+.todoTag { padding: 0 10px; min-height: 26px; display: inline-flex; align-items: center; border-radius: 13px; border: 1.5px solid currentColor; font-size: 0.92rem; color: var(--cloud-blue); white-space: nowrap; }
+.todoStripUrgent .todoTag { color: var(--chalk-error); }
