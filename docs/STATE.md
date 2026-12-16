@@ -13,6 +13,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), "New" till badge_ends_on; film + photos in 5 days;
   own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
+- % off / codes → whole $, rounded down (0070).
 - /home-sweet-home: no menu, H1 `?c=a|b|c`.
 - Travel: ZIP only; brief 3 in plan/shelved.
 - /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
@@ -35,7 +36,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 
 ## Waiting on owner (Carlos)
 - Adrian: /admin → Pricing (05b steps 1–2).
-- Spanish review: docs/spanish-review.md. Delivery-reminder task off once To do is live?
+- Spanish review: docs/spanish-review.md.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian BTS", "Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Dec 10 booking's address: their link/Prepare page, or an /admin "Edit address".
