@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { AdminApi } from "@/lib/admin/client";
 import { cn } from "@/lib/cn";
-import { DONE_DAYS, EMAIL_PROBLEM_DAYS } from "@/config/todo";
+import { DONE_DAYS } from "@/config/todo";
 import { formatShortDate } from "@/lib/booking/dates";
 import { addDaysKey } from "@/lib/booking/timezone";
 import { byDate, dueNow } from "@/lib/todo/rules";
@@ -149,8 +149,9 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
             </p>
           ) : (
             <>
-              <EmailIssues issues={list.emailIssues} />
+              {/* the coming shoots first, then emails that didn't arrive (one line, tap for who), then the list (owner, Dec 16) */}
               <ComingUp data={list} />
+              <EmailIssues issues={list.emailIssues} busy={busy} onDelete={(i) => void run(i.key, { action: "done", key: i.key, title: `${i.who}: emails didn't arrive`, done: true })} />
               <h2 className={cn(admin.h3, styles.listTop, "chalk")}>To do</h2>
             </>
           )}
@@ -247,20 +248,35 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
 }
 
 /** Emails that didn't reach a family lately: one message, one line per family with how many (owner, Dec 16). */
-function EmailIssues({ issues }: { issues: TodoEmailIssue[] }) {
+function EmailIssues({ issues, busy, onDelete }: { issues: TodoEmailIssue[]; busy: string | null; onDelete: (issue: TodoEmailIssue) => void }) {
+  const [open, setOpen] = useState(false);
   if (!issues.length) return null;
   const total = issues.reduce((n, i) => n + i.count, 0);
   return (
     <section className={styles.mail} aria-label="Emails that didn't arrive">
-      <p className={cn(styles.mailTitle, "chalk")}>✉ {total === 1 ? "An email didn't arrive" : `${total} emails didn't arrive`}</p>
-      <ul className={styles.mailList}>
-        {issues.map((i) => (
-          <li key={i.who} className="chalk-soft">
-            {i.href ? <Link href={i.href}>{i.who}</Link> : i.who} · {i.count === 1 ? "1 email" : `${i.count} emails`}
-          </li>
-        ))}
-      </ul>
-      <p className={cn(admin.hintSmall, "chalk-soft")}>Not a to-do: check them when you can, under Delivery problems on each family. This goes away after {EMAIL_PROBLEM_DAYS} days.</p>
+      <button type="button" className={cn(styles.mailToggle, "chalk")} aria-expanded={open} aria-controls="todo-mail" onClick={() => setOpen(!open)}>
+        <span>✉ {total === 1 ? "An email didn't arrive" : `${total} emails didn't arrive`}</span>
+        <span className={styles.mailArrow} aria-hidden="true">
+          {open ? "▴" : "▾"}
+        </span>
+      </button>
+      {open && (
+        <ul id="todo-mail" className={styles.mailList}>
+          {issues.map((i) => (
+            <li key={i.key} className={styles.mailLine}>
+              <div className={styles.mailWho}>
+                <p className="chalk">
+                  {i.href ? <Link href={i.href}>{i.who}</Link> : i.who} · {i.count === 1 ? "1 email" : `${i.count} emails`}
+                </p>
+                <p className={cn(styles.sub, "chalk-soft")}>{i.emails.join(", ")}</p>
+              </div>
+              <button type="button" className={admin.smallButton} disabled={busy === i.key} onClick={() => onDelete(i)} aria-label={`Delete ${i.who}`}>
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

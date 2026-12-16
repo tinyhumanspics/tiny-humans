@@ -34,8 +34,12 @@ export interface TodoDone {
 
 /** Emails that didn't reach one family lately, as one line (owner, Dec 16: a message, not a to-do each). */
 export interface TodoEmailIssue {
+  /** "email:<reference or address>": Delete stores it as a tick, which hides the problems up to then (owner, Dec 16). */
+  key: string;
   who: string;
   count: number;
+  /** Which emails ("Confirmation email"), each once. */
+  emails: string[];
   /** Their family in Leads, where Delivery problems lists them; none when no booking has the address. */
   href: string | null;
 }

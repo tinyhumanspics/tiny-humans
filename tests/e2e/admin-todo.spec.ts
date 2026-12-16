@@ -181,25 +181,39 @@ test("by date, no This week; Look by date opens a calendar with a dot on each da
   await expect(titles).toHaveText(["Yesterday · late 1"]);
 });
 
-test("emails that didn't arrive: one message, a line per family with how many, not to-dos (owner, Dec 16)", async ({ page }) => {
-  await page.route("**/api/admin/todos", (route) =>
-    route.fulfill({
-      json: list({
-        emailIssues: [
-          { who: "Sofia Martinez", count: 3, href: "/admin/leads?lead=TH-20261201-0005&tab=all" },
-          { who: "who@example.com", count: 1, href: null },
-        ],
-      }),
-    }),
-  );
+test("emails that didn't arrive: after Coming up, one line; tap for who and which, Delete hides a family (owner, Dec 16)", async ({ page }) => {
+  const sofia = { key: "email:TH-20261201-0005", who: "Sofia Martinez", count: 3, emails: ["Confirmation email", "3-day reminder"], href: "/admin/leads?lead=TH-20261201-0005&tab=all" };
+  const who = { key: "email:who@example.com", who: "who@example.com", count: 1, emails: ["Gallery email"], href: null };
+  const sent: unknown[] = [];
+  let issues = [sofia, who];
+  await page.route("**/api/admin/todos", (route) => {
+    if (route.request().method() === "POST") {
+      sent.push(route.request().postDataJSON());
+      issues = [who];
+    }
+    return route.fulfill({ json: list({ emailIssues: issues }) });
+  });
   await page.goto("/admin/todo");
   const mail = page.getByRole("region", { name: "Emails that didn't arrive" });
-  await expect(mail.getByText("✉ 4 emails didn't arrive")).toBeVisible();
-  await expect(mail.getByRole("listitem")).toHaveText(["Sofia Martinez · 3 emails", "who@example.com · 1 email"]);
+  const toggle = mail.getByRole("button", { name: "✉ 4 emails didn't arrive" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(mail.getByRole("listitem")).toHaveCount(0);
+
+  // the order: Coming up, then this, then the list
+  const top = async (l: ReturnType<typeof page.getByRole>) => (await l.boundingBox())!.y;
+  expect(await top(page.getByRole("heading", { name: "Coming up" }))).toBeLessThan(await top(toggle));
+  expect(await top(toggle)).toBeLessThan(await top(page.getByRole("heading", { name: "To do", level: 2 })));
+
+  await toggle.click();
+  await expect(mail.getByRole("listitem")).toHaveText(["Sofia Martinez · 3 emailsConfirmation email, 3-day reminderDelete", "who@example.com · 1 emailGallery emailDelete"]);
   await expect(mail.getByRole("link", { name: "Sofia Martinez" })).toHaveAttribute("href", "/admin/leads?lead=TH-20261201-0005&tab=all");
-  await expect(mail.getByText(/under Delivery problems on each family\. This goes away after 7 days\./)).toBeVisible();
   await expect(mail.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByText("2 to do · 1 late")).toBeVisible();
+
+  await mail.getByRole("button", { name: "Delete Sofia Martinez" }).click();
+  await expect(mail.getByRole("listitem")).toHaveCount(1);
+  await expect(mail.getByRole("button", { name: "✉ An email didn't arrive" })).toBeVisible();
+  expect(sent).toEqual([{ action: "done", key: "email:TH-20261201-0005", title: "Sofia Martinez: emails didn't arrive", done: true }]);
 });
 
 test("To do without the database says so", async ({ page }) => {

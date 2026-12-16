@@ -204,16 +204,22 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       go: "Open Photo extras",
     });
   }
-  // emails that didn't arrive: one line per family with how many, not a to-do each (owner, Dec 16)
+  const ticked = new Map(ticks.map((t) => [t.key, t]));
+  // emails that didn't arrive: one line per family with how many and which, not a to-do each; Delete hides what came
+  // before it, a new problem shows again (owner, Dec 16)
   const emailIssues = new Map<string, TodoEmailIssue>();
   for (const e of emailProblems) {
-    const id = e.reference ?? e.email;
-    const seen = emailIssues.get(id);
-    if (seen) seen.count += 1;
-    else emailIssues.set(id, { who: e.name ?? e.email, count: 1, href: e.reference ? leadHref(e.reference) : null });
+    const key = `email:${e.reference ?? e.email}`.slice(0, 200);
+    const deleted = ticked.get(key);
+    if (deleted && new Date(e.at) <= deleted.tickedAt) continue;
+    const emailName = e.emailName.charAt(0).toUpperCase() + e.emailName.slice(1);
+    const seen = emailIssues.get(key);
+    if (seen) {
+      seen.count += 1;
+      if (!seen.emails.includes(emailName)) seen.emails.push(emailName);
+    } else emailIssues.set(key, { key, who: e.name ?? e.email, count: 1, emails: [emailName], href: e.reference ? leadHref(e.reference) : null });
   }
 
-  const ticked = new Map(ticks.map((t) => [t.key, t]));
   const open = items.filter((i) => !ticked.has(i.key));
   for (const t of own.filter((t) => !t.doneAt)) {
     open.push({
@@ -231,7 +237,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     });
   }
   const done: TodoDone[] = [
-    ...ticks.filter((t) => t.tickedAt >= doneSince).map((t) => ({ key: t.key, title: t.title, at: t.tickedAt })),
+    ...ticks.filter((t) => t.tickedAt >= doneSince && !t.key.startsWith("email:")).map((t) => ({ key: t.key, title: t.title, at: t.tickedAt })),
     ...own.filter((t) => t.doneAt).map((t) => ({ key: `own:${t.id}`, title: t.title, at: t.doneAt! })),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())

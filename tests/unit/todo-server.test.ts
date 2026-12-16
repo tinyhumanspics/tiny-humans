@@ -26,6 +26,8 @@ vi.mock("@/lib/admin/dashboard", async (original) => ({ ...(await original<objec
 
 import { deliveryEvent, getTodos } from "@/lib/todo/server";
 
+const problem = (name: string | null, reference: string | null, email: string, at: string, emailName = "3-day reminder") => ({ at, kind: "bounced", email, name, emailName, reference, detail: null });
+
 beforeEach(() => {
   h.asked = [];
   h.ticks = [];
@@ -76,20 +78,35 @@ test("the day the picks come in, it's in This week; a hand tick moves it to Done
 });
 
 test("emails that didn't arrive: one line per family with how many, and no to-do for them", async () => {
-  const problem = (name: string | null, reference: string | null, email: string, at: string) => ({ at, kind: "bounced", email, name, emailName: "3-day reminder", reference, detail: null });
   h.problems = [
     problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-15T12:00:00.000Z"),
     problem("Ana Rivera", "TH-20261202-0006", "ana@example.com", "2026-12-14T12:00:00.000Z"),
-    problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-13T12:00:00.000Z"),
+    problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-13T12:00:00.000Z", "confirmation email"),
+    problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-12T12:00:00.000Z"),
     problem(null, null, "who@example.com", "2026-12-12T12:00:00.000Z"),
   ];
   const list = await getTodos(new Date("2026-12-15T17:00:00Z"));
   expect(list.emailIssues).toEqual([
-    { who: "Sofia Martinez", count: 2, href: "/admin/leads?lead=TH-20261201-0005&tab=all" },
-    { who: "Ana Rivera", count: 1, href: "/admin/leads?lead=TH-20261202-0006&tab=all" },
-    { who: "who@example.com", count: 1, href: null },
+    { key: "email:TH-20261201-0005", who: "Sofia Martinez", count: 3, emails: ["3-day reminder", "Confirmation email"], href: "/admin/leads?lead=TH-20261201-0005&tab=all" },
+    { key: "email:TH-20261202-0006", who: "Ana Rivera", count: 1, emails: ["3-day reminder"], href: "/admin/leads?lead=TH-20261202-0006&tab=all" },
+    { key: "email:who@example.com", who: "who@example.com", count: 1, emails: ["3-day reminder"], href: null },
   ]);
   expect(list.items.map((t) => t.kind)).toEqual(["deliver"]);
+});
+
+test("Delete on a family's emails hides them, not in Done; a new one after that shows again (owner, Dec 16)", async () => {
+  h.problems = [
+    problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-14T12:00:00.000Z"),
+    problem("Ana Rivera", "TH-20261202-0006", "ana@example.com", "2026-12-14T12:00:00.000Z"),
+  ];
+  h.ticks = [["email:TH-20261201-0005", "Sofia Martinez: emails didn't arrive", "2026-12-15 13:00:00+00"]];
+  const list = await getTodos(new Date("2026-12-15T17:00:00Z"));
+  expect(list.emailIssues.map((i) => i.who)).toEqual(["Ana Rivera"]);
+  expect(list.done).toEqual([]);
+
+  h.problems.unshift(problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-15T16:00:00.000Z", "gallery email"));
+  const later = await getTodos(new Date("2026-12-15T17:00:00Z"));
+  expect(later.emailIssues[0]).toMatchObject({ who: "Sofia Martinez", count: 1, emails: ["Gallery email"] });
 });
 
 test("Add to calendar: Mon, Dec 14 at 10:00 am Miami (the hour the picks came in), 30 minutes, reminder a day before", async () => {
