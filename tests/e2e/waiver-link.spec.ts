@@ -30,7 +30,7 @@ const OLD: WaiverSummary = {
   signedAt: "2026-11-28T17:00:00.000Z",
   signerName: "Lucia Prueba",
   relationship: "parent",
-  uses: { portfolio: false, faceless: false, website: true, social: true, ads: false, bts: true, btsPhotos: false, film: false, personal: false },
+  uses: { portfolio: false, faceless: false, website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: true, btsPhotos: false, film: false, personal: false },
   firstNameOk: true,
   language: "es",
   revokedAt: null,
@@ -76,7 +76,8 @@ test.describe("the family's page", () => {
     await expect(page.getByRole("link", { name: "Portfolio" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "English" })).toBeVisible();
 
-    await page.getByRole("radio", { name: "Sí, agreguen nuestras fotos al portafolio" }).check();
+    await page.getByRole("radio", { name: "Sí, en su sitio web", exact: true }).check();
+    await page.getByRole("radio", { name: "Sí, en Instagram", exact: true }).check();
     await page.getByRole("button", { name: "Sí a todo" }).click();
     // "Sí a todo" answers the Yes or No choices; the baby's first name is its own question
     await page.getByRole("radiogroup").last().getByText("Sí", { exact: true }).click();
@@ -113,7 +114,8 @@ test.describe("the family's page", () => {
     const back = page.getByRole("link", { name: "Back to your photos" });
     await expect(back).toHaveAttribute("href", "/gallery");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
-    await page.getByRole("radio", { name: "Yes, but without our baby's face" }).check();
+    await page.getByRole("radio", { name: "Yes, on your website, but without our baby's face" }).check();
+    await page.getByRole("radio", { name: "No, not on Instagram" }).check();
     await page.getByRole("button", { name: "Yes to all" }).click();
     await page.getByRole("radiogroup").last().getByText("No", { exact: true }).click();
     await page.getByLabel("Your full name").fill("Lucia Prueba");
@@ -129,7 +131,8 @@ test.describe("the family's page", () => {
   test("signed meanwhile (another tab): Done shows “already signed” instead of saving twice", async ({ page }) => {
     await fakeLink(page, { state: "open", context: { ...CONTEXT, locale: "en" } }, "signed");
     await page.goto(LINK);
-    await page.getByRole("radio", { name: "Yes, add our photos to the portfolio" }).check();
+    await page.getByRole("radio", { name: "Yes, on your website", exact: true }).check();
+    await page.getByRole("radio", { name: "Yes, on Instagram", exact: true }).check();
     await page.getByRole("button", { name: "Yes to all" }).click();
     await page.getByRole("radiogroup").last().getByText("No", { exact: true }).click();
     await page.getByLabel("Your full name").fill("Lucia Prueba");

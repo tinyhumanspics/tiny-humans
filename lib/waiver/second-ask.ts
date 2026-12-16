@@ -1,4 +1,4 @@
-import { photosConsentOf, portfolioAnswerOf, type PortfolioAnswer, type WaiverUses } from "./text";
+import { photosConsentOf, placesLine, shareAnswerOf, type PortfolioAnswer, type WaiverUses } from "./text";
 
 /** A release of the booking: the active one, or one a newer signature replaced. */
 export interface AskRelease {
@@ -11,6 +11,8 @@ export interface AskRelease {
 export interface SecondAsk {
   answer: "waiting" | "declined" | PortfolioAnswer;
   at: Date | null;
+  /** A yes from v5 on (Dec 16): which places, "Website: Yes · Instagram: No". */
+  where?: string;
 }
 
 /**
@@ -23,6 +25,9 @@ export function secondAskOf({ picksSentAt, declinedAt, releases }: { picksSentAt
   if (!picksSentAt || !active) return null;
   const [before] = releases.filter((r) => r.signedAt < picksSentAt).sort((a, b) => b.signedAt.getTime() - a.signedAt.getTime());
   if (!before || photosConsentOf(before.uses)) return null;
-  if (active !== before) return { answer: portfolioAnswerOf(active.uses), at: active.signedAt };
+  if (active !== before) {
+    const answer = shareAnswerOf(active.uses);
+    return answer === "private" ? { answer, at: active.signedAt } : { answer, at: active.signedAt, where: placesLine(active.uses) };
+  }
   return declinedAt ? { answer: "declined", at: declinedAt } : { answer: "waiting", at: null };
 }

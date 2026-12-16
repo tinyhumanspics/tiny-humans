@@ -46,7 +46,7 @@ export interface AdminGalleryView {
   sneakPeekSentAt: string | null;
   picksSentAt: string | null;
   /** The second ask after they sent their picks (null = not asked: lib/waiver/second-ask.ts). */
-  secondAsk: { answer: SecondAsk["answer"]; at: string | null } | null;
+  secondAsk: { answer: SecondAsk["answer"]; at: string | null; where: string | null } | null;
   /** Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought. */
   picks: { id: string; name: string; sent: boolean; extra: boolean }[];
   /**

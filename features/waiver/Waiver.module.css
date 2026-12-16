@@ -56,6 +56,8 @@
 .paper .paperBrand { margin: 0; }
 .paperTitle { margin: 2px 0 12px; font-family: var(--font-chalk); font-weight: 400; font-size: clamp(1.9rem, 5vw, 2.5rem); line-height: 1.1; color: #183a22; }
 .paperH { margin: 26px 0 8px; font-family: var(--font-chalk); font-weight: 400; font-size: 1.45rem; color: #183a22; }
+/* v5 (Dec 16): each portfolio place (our website, Instagram) has its own question under the heading. */
+.paperH3 { margin: 18px 0 8px; font-size: 1.15rem; font-weight: 700; color: #183a22; }
 .paperFacts { padding: 8px 12px; border-radius: 8px; background: #f1eadb; font-size: 1.1rem; }
 .paperFine { font-size: 1.05rem; color: #3a463c; }
 .paperList { margin: 0; padding-left: 1.2em; }

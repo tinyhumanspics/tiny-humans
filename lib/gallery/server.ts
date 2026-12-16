@@ -360,7 +360,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     finalOnly: g.finalOnly,
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
-    secondAsk: ask && { answer: ask.answer, at: ask.at?.toISOString() ?? null },
+    secondAsk: ask && { answer: ask.answer, at: ask.at?.toISOString() ?? null, where: ask.where ?? null },
     picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p) })),
     picksFolder,
   };

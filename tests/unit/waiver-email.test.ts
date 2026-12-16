@@ -11,7 +11,7 @@ const details = (lang: "en" | "es") => ({
   signerName: "Maria Morales",
   relationship: "parent" as const,
   signedAt: "2026-11-16T15:42:00.000Z",
-  uses: { ...NONE, portfolio: true, bts: true },
+  uses: { ...NONE, website: true, bts: true },
   firstNameOk: true,
   snapshot: waiverSnapshot(lang, facts(lang)),
   sha256: "3f9c2b7e41d0a8c65e17b9d2f40a6c13e8b7d5f2a91c04e6b3d8f7a2c5e19b40",
@@ -23,10 +23,12 @@ describe("the parent's copy of the photo and video release (owner, Nov 11)", () 
     const mail = await waiverCopyEmail(details("en"), { themeId: "default" });
     expect(mail.subject).toBe("Your signed photo and video release");
     expect(mail.html).toContain("May we add your photos to our portfolio?");
-    expect(mail.text).toContain("This could help us reach more families");
-    expect(mail.text).toContain("✓ Your answer: Yes, add our photos to the portfolio. Includes our website, and Instagram and Facebook posts, Stories and Reels");
-    expect(mail.text).toContain("   No, keep our photos private. We won't use them");
-    expect(mail.text.match(/Your answer/g)).toHaveLength(1);
+    expect(mail.text).toContain("Our portfolio is our website and our Instagram, and you can say yes to one and not the other.");
+    expect(mail.html).toContain("On Instagram, which we also use as our portfolio");
+    expect(mail.text).toContain("On our website\n✓ Your answer: Yes, on your website. Photos and videos from your session in the portfolio on our website");
+    expect(mail.text).toContain("On Instagram, which we also use as our portfolio\n   Yes, on Instagram. Instagram and Facebook posts, Stories and Reels");
+    expect(mail.text).toContain("✓ Your answer: No, not on Instagram. We won't post them on Instagram or Facebook.");
+    expect(mail.text.match(/Your answer/g)).toHaveLength(2);
     expect(mail.text).toContain("✗ No  Ads for Tiny Humans on Instagram and Facebook");
     expect(mail.text).toContain("OK to use Sofia's first name in captions");
     expect(mail.text).toContain("Signed on Monday, November 16, 2026 at 10:42 AM (Miami time)");
@@ -35,11 +37,24 @@ describe("the parent's copy of the photo and video release (owner, Nov 11)", () 
     expect(mail.attachments.some((a) => a.contentId === "th-waiver-signature" && a.contentType === "image/png")).toBe(true);
   });
 
-  test("without baby's face, or private: that answer is the one marked (owner, Dec 13)", async () => {
-    const faceless = await waiverCopyEmail({ ...details("en"), uses: { ...NONE, faceless: true } }, { themeId: "default" });
-    expect(faceless.text).toContain("✓ Your answer: Yes, but without our baby's face.");
+  test("without baby's face, or no: that answer is the one marked in each place (owner, Dec 16)", async () => {
+    const faceless = await waiverCopyEmail({ ...details("en"), uses: { ...NONE, websiteFaceless: true, socialFaceless: true } }, { themeId: "default" });
+    expect(faceless.text).toContain("✓ Your answer: Yes, on your website, but without our baby's face.");
+    expect(faceless.text).toContain("✓ Your answer: Yes, on Instagram, but without our baby's face.");
     const none = await waiverCopyEmail({ ...details("es"), uses: NONE }, { themeId: "default" });
-    expect(none.text).toContain("✓ Tu respuesta: No, mantengan nuestras fotos privadas.");
+    expect(none.text).toContain("✓ Tu respuesta: No, en su sitio web no.");
+    expect(none.text).toContain("✓ Tu respuesta: No, en Instagram no.");
+  });
+
+  test("a copy signed Dec 13 to 16 keeps its one portfolio question", async () => {
+    const v4 = { ...waiverSnapshot("en", facts("en")), places: undefined, portfolio: [
+      { key: "portfolio" as const, label: "Yes, add our photos to the portfolio", detail: "Website and Instagram." },
+      { key: "faceless" as const, label: "Yes, but without our baby's face", detail: "No faces." },
+      { key: "private" as const, label: "No, keep our photos private", detail: "Private." },
+    ] };
+    const mail = await waiverCopyEmail({ ...details("en"), snapshot: v4, uses: { ...NONE, faceless: true } }, { themeId: "default" });
+    expect(mail.text).toContain("✓ Your answer: Yes, but without our baby's face. No faces.");
+    expect(mail.text.match(/Your answer/g)).toHaveLength(1);
   });
 
   test("a copy signed before Dec 13 keeps its own words: a Yes or No on each place, no portfolio question", async () => {

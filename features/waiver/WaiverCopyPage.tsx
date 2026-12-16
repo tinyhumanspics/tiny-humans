@@ -1,6 +1,5 @@
 import { site } from "@/config/site";
 import { formatLongDate } from "@/lib/booking/dates";
-import { portfolioAnswerOf } from "@/lib/waiver/text";
 import type { SignedWaiver } from "@/lib/waiver/types";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
@@ -58,7 +57,7 @@ export default function WaiverCopyPage({ waiver: w }: { waiver: SignedWaiver }) 
         <p className={`${css.summary} ${css.noPrint}`}>{x.lead}</p>
         <WaiverPaper
           snapshot={s}
-          portfolio={<PortfolioSigned snapshot={s} answer={portfolioAnswerOf(w.uses)} />}
+          portfolio={<PortfolioSigned snapshot={s} uses={w.uses} />}
           choices={
             <ul className={css.choices}>
               {s.uses.map((u) => (

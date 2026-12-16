@@ -6,11 +6,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { localePath } from "@/i18n/path";
 import { waiverFacts } from "@/lib/waiver/facts";
 import { waiverApi, WaiverApiError, waiverLinkApi } from "@/lib/waiver/client";
-import { fillWords, waiverSnapshot, waiverVersionFor, waiverWords, type PortfolioAnswer, type WaiverLanguage, type WaiverUse } from "@/lib/waiver/text";
+import { fillWords, placeUses, PLACES, waiverSnapshot, waiverVersionFor, waiverWords, type Place, type PlaceAnswer, type WaiverLanguage, type WaiverUse } from "@/lib/waiver/text";
 import type { WaiverContext } from "@/lib/waiver/types";
 import type { SignInput } from "@/lib/waiver/validation";
 import SignaturePad, { type SignaturePadHandle } from "./SignaturePad";
-import WaiverPaper, { PortfolioPick, YesNo } from "./WaiverPaper";
+import WaiverPaper, { PlacePick, YesNo } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
 /** Each choice starts unanswered: the parent taps Yes or No on every one (owner, Nov 29). */
@@ -49,8 +49,8 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
   const [ctx, setCtx] = useState<WaiverContext | null>(null);
   const [problem, setProblem] = useState<{ kind: "signedOut" | "notReady" | "error"; text: string } | null>(null);
   const [lang, setLang] = useState<WaiverLanguage>(link?.gallery ?? "en");
-  /** The portfolio question (owner, Dec 13): yes, yes without the baby's face, or private. */
-  const [share, setShare] = useState<PortfolioAnswer | undefined>(undefined);
+  /** The portfolio, place by place (owner, Dec 16): our website, and Instagram; each yes, yes without the baby's face, or no. */
+  const [places, setPlaces] = useState<Partial<Record<Place, PlaceAnswer>>>({});
   const [uses, setUses] = useState<Answers>({});
   const [firstNameOk, setFirstNameOk] = useState<boolean | undefined>(undefined);
   const [name, setName] = useState("");
@@ -154,13 +154,14 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
     );
   }
 
-  // private: ads and first-name captions have nothing to use, so they aren't asked (saved as No)
-  const asked = snapshot.uses.filter((u) => share !== "private" || u.key !== "ads");
-  const asksName = snapshot.firstName !== null && share !== "private";
+  // No in every place: ads and first-name captions have nothing to use, so they aren't asked (saved as No)
+  const privateAll = PLACES.every((p) => places[p] === "no");
+  const asked = snapshot.uses.filter((u) => !privateAll || u.key !== "ads");
+  const asksName = snapshot.firstName !== null && !privateAll;
   const said = (key: WaiverUse) => asked.some((u) => u.key === key) && uses[key] === true;
-  const unanswered = !share || asked.some((u) => uses[u.key] === undefined) || (asksName && firstNameOk === undefined);
+  const unanswered = PLACES.some((p) => !places[p]) || asked.some((u) => uses[u.key] === undefined) || (asksName && firstNameOk === undefined);
   /** They answered everything, and it's all No. */
-  const nothing = !unanswered && share === "private" && !asked.some((u) => uses[u.key]);
+  const nothing = !unanswered && privateAll && !asked.some((u) => uses[u.key]);
   const missing = [unanswered && words.mChoices, name.trim().length < 2 && words.mName, !agree && words.mAgree, ink < MIN_INK && words.mSign].filter((m): m is string => Boolean(m));
 
   if (ctx.status === "cancelled") {
@@ -225,7 +226,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
         reference: ctx.reference,
         version: waiverVersionFor(ctx.kind),
         language: lang,
-        uses: { portfolio: share === "portfolio", faceless: share === "faceless", ads: said("ads"), bts: said("bts"), btsPhotos: said("btsPhotos"), film: said("film") },
+        uses: { ...placeUses(places), ads: said("ads"), bts: said("bts"), btsPhotos: said("btsPhotos"), film: said("film") },
         firstNameOk: asksName && firstNameOk === true,
         signerName: name.trim(),
         relationship: rel,
@@ -273,7 +274,9 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
       <div className={css.body}>
         <WaiverPaper
           snapshot={snapshot}
-          portfolio={<PortfolioPick options={snapshot.portfolio} value={share} onChange={setShare} missing={tried && !share} />}
+          portfolio={snapshot.places?.map((p) => (
+            <PlacePick key={p.key} place={p} value={places[p.key]} onChange={(a) => setPlaces((x) => ({ ...x, [p.key]: a }))} missing={tried && !places[p.key]} />
+          ))}
           choices={
             <>
               <button type="button" className={css.paperButton} onClick={() => setUses(Object.fromEntries(asked.map((u) => [u.key, true])))}>

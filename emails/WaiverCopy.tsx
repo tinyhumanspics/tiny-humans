@@ -6,7 +6,7 @@ import { emailMessages, fill, type EmailLocale } from "@/lib/email/messages";
 import { renderHtml, textLines } from "@/lib/email/render";
 import { emailTheme, type EmailTheme } from "@/lib/email/theme";
 import type { EmailAttachment, ImageMode, RenderedEmail } from "@/lib/email/types";
-import { portfolioAnswerOf, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
+import { portfolioQuestions, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
 import { BODY_FONT, CHALK_FONT, ChalkButton, Heading, Paragraph } from "./components/blocks";
 import { ChalkLayout } from "./components/ChalkLayout";
 
@@ -49,9 +49,9 @@ const lines = (d: WaiverCopyDetails, locale: EmailLocale) => {
   const s = d.snapshot;
   // the choices exactly as signed (a v1 release has no behind-the-scenes photos line)
   const choices = s.uses.map((u) => ({ on: Boolean(d.uses[u.key as keyof WaiverUses]), label: u.label }));
-  // the portfolio question (releases from v4 on, Dec 13): all three answers, the chosen one marked
-  const answer = portfolioAnswerOf(d.uses);
-  const portfolio = s.portfolio?.map((o) => ({ chosen: o.key === answer, label: o.label, detail: o.detail })) ?? null;
+  // the portfolio question (v4 on, Dec 13; v5, Dec 16: one per place): every answer, the chosen one marked
+  const questions = portfolioQuestions(s, d.uses);
+  const portfolio = questions.length ? questions : null;
   return {
     x,
     portfolio,
@@ -77,9 +77,9 @@ function Choice({ on, label, yes, no }: { on: boolean; label: string; yes: strin
   );
 }
 
-/** The portfolio question: the three answers they read, "Your answer" over the one they chose. */
-function Portfolio({ options, chosen }: { options: { chosen: boolean; label: string; detail: string }[]; chosen?: string }) {
-  return options.map((o) => (
+/** A portfolio question: its place (v5), the answers they read, "Your answer" over the one they chose. */
+function Portfolio({ heading, options, chosen }: { heading: string | null; options: { chosen: boolean; label: string; detail: string }[]; chosen?: string }) {
+  const answers = options.map((o) => (
     <p key={o.label} style={{ ...p, padding: "8px 12px", border: `${o.chosen ? 2 : 1}px solid ${o.chosen ? PAPER.yes : PAPER.line}`, borderRadius: 8, color: o.chosen ? PAPER.ink : PAPER.muted }}>
       {o.chosen && (
         <>
@@ -92,6 +92,12 @@ function Portfolio({ options, chosen }: { options: { chosen: boolean; label: str
       {o.detail}
     </p>
   ));
+  return (
+    <>
+      {heading && <p style={{ ...p, fontWeight: "bold", margin: "12px 0 6px" }}>{heading}</p>}
+      {answers}
+    </>
+  );
 }
 
 const h2 = { margin: "18px 0 6px", fontFamily: CHALK_FONT, fontWeight: "normal", fontSize: 20, color: PAPER.ink } as const;
@@ -130,7 +136,9 @@ export function WaiverCopy({ details: d, theme: t, images, locale, signatureSrc 
                 {portfolio && (
                   <>
                     <p style={p}>{s.whereNote}</p>
-                    <Portfolio options={portfolio} chosen={s.labels.chosen} />
+                    {portfolio.map((q) => (
+                      <Portfolio key={q.key} heading={q.heading} options={q.options} chosen={s.labels.chosen} />
+                    ))}
                     <p style={h2}>{s.moreHeading}</p>
                   </>
                 )}
@@ -187,7 +195,7 @@ export async function waiverCopyEmail(d: WaiverCopyDetails, opts: Options): Prom
     "",
     ...(portfolio ? [...promises, ""] : []),
     s.whereHeading,
-    ...(portfolio ? [s.whereNote ?? "", ...portfolio.map((o) => `${o.chosen ? `✓ ${s.labels.chosen}: ` : "   "}${o.label}. ${o.detail}`), "", s.moreHeading ?? ""] : []),
+    ...(portfolio ? [s.whereNote ?? "", ...portfolio.flatMap((q) => [...(q.heading ? ["", q.heading] : []), ...q.options.map((o) => `${o.chosen ? `✓ ${s.labels.chosen}: ` : "   "}${o.label}. ${o.detail}`)]), "", s.moreHeading ?? ""] : []),
     ...choices.map((c) => `${c.on ? x.yes : x.no}  ${c.label}`),
     ...(firstName ? ["", firstName.heading, `${firstName.on ? x.yes : x.no}  ${firstName.label}`] : []),
     ...(portfolio ? [] : ["", ...promises]),

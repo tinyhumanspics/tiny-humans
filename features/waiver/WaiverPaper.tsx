@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { PortfolioAnswer, WaiverSnapshot } from "@/lib/waiver/text";
+import { portfolioQuestions, type PlaceAnswer, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
 import css from "./Waiver.module.css";
 
 /**
  * The cream "paper" of the photo and video release, drawn from a text snapshot: the signing screen builds the
  * snapshot from the current wording, the signed copy shows the one stored with the signature. `portfolio`, `choices`
  * and `you` are the parts that differ (buttons to tap vs the answers). From v4 (owner, Dec 13) our promises come before
- * the portfolio question; a copy signed before that has no such question and keeps its own order.
+ * the portfolio question (v5, Dec 16: one per place); a copy signed before that has no such question and keeps its own order.
  */
 export default function WaiverPaper({ snapshot, portfolio, choices, firstName, you }: { snapshot: WaiverSnapshot; portfolio: ReactNode; choices: ReactNode; firstName: ReactNode; you: ReactNode }) {
   const promises = (
@@ -19,6 +19,7 @@ export default function WaiverPaper({ snapshot, portfolio, choices, firstName, y
       </ul>
     </>
   );
+  const asks = Boolean(snapshot.portfolio || snapshot.places);
   return (
     <article className={css.paper} lang={snapshot.language}>
       <p className={css.paperBrand}>Tiny Humans</p>
@@ -26,9 +27,9 @@ export default function WaiverPaper({ snapshot, portfolio, choices, firstName, y
       <p>{snapshot.intro}</p>
       <p className={css.paperFacts}>{snapshot.facts}</p>
 
-      {snapshot.portfolio && promises}
+      {asks && promises}
       <h2 className={css.paperH} id="w-portfolio">{snapshot.whereHeading}</h2>
-      {snapshot.portfolio && (
+      {asks && (
         <>
           <p id="w-portfolio-note">{snapshot.whereNote}</p>
           {portfolio}
@@ -44,7 +45,7 @@ export default function WaiverPaper({ snapshot, portfolio, choices, firstName, y
         </>
       )}
 
-      {!snapshot.portfolio && promises}
+      {!asks && promises}
 
       <h2 className={css.paperH}>{snapshot.fineHeading}</h2>
       <p className={css.paperFine}>{snapshot.fine}</p>
@@ -76,40 +77,47 @@ export function YesNo({ id, value, onChange, yes, no, missing = false, children 
 }
 
 /**
- * The portfolio question on the signing screen (owner, Dec 13): yes, yes without the baby's face, or private. Starts
- * unanswered; the parent taps one.
+ * One portfolio place on the signing screen (owner, Dec 16: our website, then Instagram): yes, yes without the baby's
+ * face, or no. Starts unanswered; the parent taps one.
  */
-export function PortfolioPick({ options, value, onChange, missing }: { options: NonNullable<WaiverSnapshot["portfolio"]>; value: PortfolioAnswer | undefined; onChange: (answer: PortfolioAnswer) => void; missing: boolean }) {
+export function PlacePick({ place, value, onChange, missing }: { place: NonNullable<WaiverSnapshot["places"]>[number]; value: PlaceAnswer | undefined; onChange: (answer: PlaceAnswer) => void; missing: boolean }) {
+  const id = `w-${place.key}`;
   return (
-    <div role="radiogroup" aria-labelledby="w-portfolio" aria-describedby="w-portfolio-note" className={css.choices}>
-      {options.map((o) => (
-        <label key={o.key} className={value === o.key ? `${css.option} ${css.optionOn}` : missing ? `${css.option} ${css.answerMissing}` : css.option}>
-          <input type="radio" name="w-portfolio" className={css.dot} checked={value === o.key} onChange={() => onChange(o.key)} aria-describedby={`w-portfolio-${o.key}`} aria-labelledby={`w-portfolio-${o.key}-label`} />
-          <span>
-            <b id={`w-portfolio-${o.key}-label`}>{o.label}</b>
-            <span id={`w-portfolio-${o.key}`} className={css.optionDetail}>{o.detail}</span>
-          </span>
-        </label>
-      ))}
-    </div>
+    <>
+      <h3 className={css.paperH3} id={id}>{place.heading}</h3>
+      <div role="radiogroup" aria-labelledby={id} aria-describedby="w-portfolio-note" className={css.choices}>
+        {place.options.map((o) => (
+          <label key={o.key} className={value === o.key ? `${css.option} ${css.optionOn}` : missing ? `${css.option} ${css.answerMissing}` : css.option}>
+            <input type="radio" name={id} className={css.dot} checked={value === o.key} onChange={() => onChange(o.key)} aria-describedby={`${id}-${o.key}`} aria-labelledby={`${id}-${o.key}-label`} />
+            <span>
+              <b id={`${id}-${o.key}-label`}>{o.label}</b>
+              <span id={`${id}-${o.key}`} className={css.optionDetail}>{o.detail}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </>
   );
 }
 
-/** The portfolio question on the signed copy: all three answers as they read them, "Your answer" on the one they chose. */
-export function PortfolioSigned({ snapshot, answer }: { snapshot: WaiverSnapshot; answer: PortfolioAnswer }) {
-  return (
-    <ul className={css.choices}>
-      {snapshot.portfolio?.map((o) => (
-        <li key={o.key} className={o.key === answer ? `${css.answer} ${css.optionOn}` : css.answer}>
-          <span className={css.answerText}>
-            {o.key === answer ? <b>{o.label}</b> : o.label}
-            <span className={css.optionDetail}>{o.detail}</span>
-          </span>
-          {o.key === answer && <span className={answer === "private" ? css.noTag : css.yesTag}>{snapshot.labels.chosen}</span>}
-        </li>
-      ))}
-    </ul>
-  );
+/** The portfolio question(s) on the signed copy: every answer as they read it, "Your answer" on the one they chose. */
+export function PortfolioSigned({ snapshot, uses }: { snapshot: WaiverSnapshot; uses: Partial<WaiverUses> }) {
+  return portfolioQuestions(snapshot, uses).map((q) => (
+    <div key={q.key}>
+      {q.heading && <h3 className={css.paperH3}>{q.heading}</h3>}
+      <ul className={css.choices}>
+        {q.options.map((o) => (
+          <li key={o.key} className={o.chosen ? `${css.answer} ${css.optionOn}` : css.answer}>
+            <span className={css.answerText}>
+              {o.chosen ? <b>{o.label}</b> : o.label}
+              <span className={css.optionDetail}>{o.detail}</span>
+            </span>
+            {o.chosen && <span className={o.no ? css.noTag : css.yesTag}>{snapshot.labels.chosen}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ));
 }
 
 /** A choice on the signed copy: the words, then a Yes or No tag (owner, Nov 29: no ✓/✗ or crossed-out lines). */

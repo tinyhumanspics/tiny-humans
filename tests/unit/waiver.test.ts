@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { childNames, familyLabel, sessionDayLabel, waiverFacts } from "@/lib/waiver/facts";
-import { photosConsentOf, portfolioAnswerOf, usesSummary, waiverSnapshot, waiverWords, WAIVER_VERSION } from "@/lib/waiver/text";
+import { photosConsentOf, placeAnswerOf, placesLine, placeUses, portfolioAnswerOf, portfolioQuestions, shareAnswerOf, usesSummary, waiverSnapshot, waiverWords, WAIVER_VERSION } from "@/lib/waiver/text";
 import { decodeSignature, signSchema, SIGNATURE_MAX_BYTES } from "@/lib/waiver/validation";
 
 /** A PNG header (signature + IHDR) of the given size, padded to `bytes`: enough for the server's checks. */
@@ -19,7 +19,7 @@ const valid = {
   reference: "TH-20261103-4821",
   version: WAIVER_VERSION,
   language: "en",
-  uses: { portfolio: true, faceless: false, ads: false, bts: false, btsPhotos: false, film: false },
+  uses: { website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: false, btsPhotos: false, film: false },
   firstNameOk: true,
   signerName: "Maria Morales",
   relationship: "parent",
@@ -51,36 +51,61 @@ describe("photo waiver: what Done sends", () => {
     expect(issue({ agree: false })).toBe('Please tick "I agree".');
     expect(issue({ signerName: " M " })).toBe("Please write your full name.");
     expect(issue({ signature: png(10, 10) })).toBe("Please sign again.");
-    expect(signSchema.safeParse({ ...valid, uses: { portfolio: true } }).success).toBe(false);
+    expect(signSchema.safeParse({ ...valid, uses: { website: true } }).success).toBe(false);
+    // a v4 answer (one portfolio question) is no longer what the form sends
+    expect(signSchema.safeParse({ ...valid, uses: { ...valid.uses, portfolio: true } }).success).toBe(false);
     expect(signSchema.safeParse({ ...valid, notes: "anything else" }).success).toBe(false);
     expect(signSchema.safeParse({ ...valid, relationship: "aunt" }).success).toBe(false);
   });
 });
 
-describe("photo waiver: the portfolio question (owner, Dec 13)", () => {
+describe("photo waiver: the portfolio, place by place (owner, Dec 16)", () => {
   const ok = (uses: object) => signSchema.safeParse({ ...valid, uses: { ...valid.uses, ...uses } }).success;
-  test("one answer: the portfolio, the portfolio without baby's face, or private", () => {
-    expect(ok({ portfolio: true })).toBe(true);
-    expect(ok({ portfolio: false, faceless: true })).toBe(true);
-    expect(ok({ portfolio: false })).toBe(true);
-    expect(ok({ portfolio: true, faceless: true })).toBe(false);
+  test("each place: yes, yes without baby's face, or no; the website and Instagram can differ", () => {
+    expect(ok(placeUses({ website: "yes", instagram: "no" }))).toBe(true);
+    expect(ok(placeUses({ website: "no", instagram: "faceless" }))).toBe(true);
+    expect(ok(placeUses({ website: "faceless", instagram: "yes" }))).toBe(true);
+    expect(ok(placeUses({ website: "no", instagram: "no" }))).toBe(true);
+    expect(ok({ website: true, websiteFaceless: true })).toBe(false);
+    expect(ok({ social: true, socialFaceless: true })).toBe(false);
   });
-  test("ads only with something they said Yes to for the portfolio", () => {
+  test("ads only with something they said Yes to", () => {
     expect(ok({ ads: true })).toBe(true);
-    expect(ok({ portfolio: false, faceless: true, ads: true })).toBe(true);
-    expect(ok({ portfolio: false, ads: true })).toBe(false);
+    expect(ok({ ...placeUses({ website: "faceless", instagram: "no" }), ads: true })).toBe(true);
+    expect(ok({ ...placeUses({ website: "no", instagram: "no" }), ads: true })).toBe(false);
   });
-  test("the question says what a yes includes, in both languages; No is as plain as Yes", () => {
+  test("it says Instagram is our portfolio too, and what each yes includes, in both languages; No is as plain as Yes", () => {
     for (const lang of ["en", "es"] as const) {
       const w = waiverWords(lang);
-      for (const place of [/website|sitio web/, /Instagram/, /Facebook/, /Stories/, /Reels/, /Adri (and|y) Alo/]) expect(w.portfolio.portfolio.detail).toMatch(place);
-      expect(w.portfolio.private.label).toMatch(/^No, /);
+      expect(w.whereNote).toMatch(/Instagram/);
+      expect(w.places.instagram.heading).toMatch(/portfolio|portafolio/);
+      expect(w.places.website.yes.detail).toMatch(/tinyhumans\.photography/);
+      for (const place of [/Instagram/, /Facebook/, /Stories/, /Reels/, /Adri (and|y) Alo/]) expect(w.places.instagram.yes.detail).toMatch(place);
+      expect(w.places.website.yes.detail).not.toMatch(/Instagram/);
+      for (const p of ["website", "instagram"] as const) expect(w.places[p].no.label).toMatch(/^No, /);
     }
   });
-  test("a signed copy's answer", () => {
-    expect(portfolioAnswerOf({ portfolio: true })).toBe("portfolio");
+  test("a signed release's answer for each place (a v4 answer covered both)", () => {
+    const v5 = { website: true, socialFaceless: true };
+    expect(placeAnswerOf(v5, "website")).toBe("yes");
+    expect(placeAnswerOf(v5, "instagram")).toBe("faceless");
+    expect(placeAnswerOf({ bts: true }, "website")).toBe("no");
+    expect(placeAnswerOf({ portfolio: true }, "instagram")).toBe("yes");
+    expect(placeAnswerOf({ faceless: true }, "website")).toBe("faceless");
+    expect(placesLine(v5)).toBe("Website: Yes · Instagram: Yes, NO FACE");
+    expect(shareAnswerOf(v5)).toBe("portfolio");
+    expect(shareAnswerOf({ socialFaceless: true })).toBe("faceless");
+    expect(shareAnswerOf({ ads: true })).toBe("private");
     expect(portfolioAnswerOf({ faceless: true })).toBe("faceless");
-    expect(portfolioAnswerOf({ bts: true })).toBe("private");
+  });
+  test("a signed copy marks the answer they chose in each place; a v4 copy keeps its one question", () => {
+    const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "x" }], sessionDate: "2026-11-16" };
+    const snap = waiverSnapshot("en", waiverFacts(ctx, "en"));
+    const qs = portfolioQuestions(snap, placeUses({ website: "yes", instagram: "no" }));
+    expect(qs.map((q) => q.heading)).toEqual(["On our website", "On Instagram, which we also use as our portfolio"]);
+    expect(qs.map((q) => q.options.find((o) => o.chosen)?.key)).toEqual(["yes", "no"]);
+    const v4 = { ...snap, places: undefined, portfolio: [{ key: "portfolio" as const, label: "Yes", detail: "" }, { key: "faceless" as const, label: "No face", detail: "" }, { key: "private" as const, label: "No", detail: "" }] };
+    expect(portfolioQuestions(v4, { faceless: true }).map((q) => q.options.find((o) => o.chosen)?.key)).toEqual(["faceless"]);
   });
 });
 
@@ -101,7 +126,7 @@ describe("photo waiver: the words", () => {
     expect(Object.keys(es)).toEqual(Object.keys(en));
     expect(es.uses.map((u) => u.key)).toEqual(en.uses.map((u) => u.key));
     expect(en.uses.map((u) => u.key)).toEqual(["btsPhotos", "bts", "ads"]);
-    expect(es.portfolio.map((o) => o.key)).toEqual(["portfolio", "faceless", "private"]);
+    expect(es.places.map((q) => [q.key, q.options.map((o) => o.key)])).toEqual([["website", ["yes", "faceless", "no"]], ["instagram", ["yes", "faceless", "no"]]]);
     expect(es.promises).toHaveLength(en.promises.length);
     expect(en.promises[2]).toContain("(786) 222-7194");
     expect(en.promises[2]).toContain("hello@tinyhumans.photography");
@@ -118,12 +143,12 @@ describe("photo waiver: the words", () => {
     expect(a).toBe(b);
   });
 
-  test("v4's wording is pinned (one portfolio question): changing it needs a new WAIVER_VERSION", () => {
+  test("v5's wording is pinned (website and Instagram apart): changing it needs a new WAIVER_VERSION", () => {
     // If this fails because the wording changed on purpose: bump WAIVER_VERSION in lib/waiver/text.ts, then update
     // the fingerprint here. Older signatures keep the text they were signed with either way.
     const words = JSON.stringify([waiverWords("en"), waiverWords("es")]);
-    expect(WAIVER_VERSION).toBe("Photo and video release v4 (draft, Dec 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"f291e63adbe64c9c"`);
+    expect(WAIVER_VERSION).toBe("Photo and video release v5 (draft, Dec 2026)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"7bb8f114403f1409"`);
   });
 
   test("Photo use on the lead and the owner summary", () => {
@@ -133,6 +158,9 @@ describe("photo waiver: the words", () => {
     expect(photosConsentOf({ faceless: true })).toBe(true);
     expect(usesSummary({ portfolio: true, ads: true })).toBe("Portfolio (website, IG + FB), Ads");
     expect(usesSummary({ faceless: true })).toBe("Portfolio, NO FACE");
+    expect(photosConsentOf({ websiteFaceless: true })).toBe(true);
+    expect(photosConsentOf({ socialFaceless: true })).toBe(true);
+    expect(usesSummary({ website: true, socialFaceless: true })).toBe("Website, IG + FB, NO FACE");
     expect(usesSummary({ website: true, ads: true })).toBe("Website, Ads");
     expect(usesSummary({})).toBe("None: keep photos private");
   });

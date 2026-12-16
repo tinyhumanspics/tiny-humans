@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { waiverApi, WaiverApiError } from "@/lib/waiver/client";
-import { portfolioAnswerOf, usesSummary } from "@/lib/waiver/text";
+import { usesSummary } from "@/lib/waiver/text";
 import type { SignedWaiver } from "@/lib/waiver/types";
 import WaiverPaper, { Mark, PortfolioSigned } from "./WaiverPaper";
 import css from "./Waiver.module.css";
@@ -62,7 +62,7 @@ export default function SignedWaiverView({ id }: { id: string }) {
             </p>
             <WaiverPaper
               snapshot={s}
-              portfolio={<PortfolioSigned snapshot={s} answer={portfolioAnswerOf(waiver.uses)} />}
+              portfolio={<PortfolioSigned snapshot={s} uses={waiver.uses} />}
               choices={
                 <ul className={css.choices}>
                   {s.uses.map((u) => (

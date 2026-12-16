@@ -10,7 +10,7 @@ import { babiesLabel } from "@/lib/booking/extra-babies";
 import { familyLabel } from "@/lib/booking/family";
 import type { HealthReport } from "@/lib/monitoring/events";
 import type { BookingRequestRow } from "@/lib/db/schema";
-import { coversFamily, usesFor, type AskedAlso, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
+import { coversFamily, placeAnswerOf, usesFor, type AskedAlso, type PlaceAnswer, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
 import { formatUsMobile } from "@/lib/requests/types";
 import { requestWhen } from "./RequestReceived";
 
@@ -478,16 +478,21 @@ const ALSO: Record<AskedAlso, string> = { btsPhotos: "Behind-the-scenes photos",
 
 /**
  * A family said yes to the portfolio (owner, Dec 13: "receive the email if they said yes"), on the iPad or on their phone:
- * what they allow and what they don't, and their signed release.
+ * what they allow and what they don't, and their signed release. From v5 (Dec 16) the website and Instagram are answered apart.
  */
 export async function internalPortfolioYesEmail(p: { reference: string; parentName: string; babyNames: string | null; kind: WaiverKind; uses: WaiverUses; firstNameOk: boolean; signedAt: Date; releaseUrl: string; leadUrl: string }): Promise<RenderedEmail> {
   const whose = p.babyNames ? `Baby ${p.babyNames}` : p.parentName;
-  const faces = p.uses.portfolio;
   const hidden = coversFamily(p.kind) ? "only photos where no one's face can be seen" : "only photos where baby's face can't be seen";
+  const website = placeAnswerOf(p.uses, "website");
+  const instagram = placeAnswerOf(p.uses, "instagram");
+  const faces = website !== "faceless" && instagram !== "faceless";
+  const said = (a: PlaceAnswer) => (a === "yes" ? "Yes" : a === "faceless" ? `Yes, ${hidden}` : "No");
+  const where = website !== "no" && instagram !== "no" ? "the website and Instagram" : website !== "no" ? "the website only" : "Instagram only";
   const rows: [string, string][] = [
     ["Family", p.parentName],
     ["Baby", p.babyNames ?? "No name yet"],
-    ["Portfolio", `Yes: website, Instagram and Facebook${faces ? "" : `, ${hidden}`}`],
+    ["Website", said(website)],
+    ["Instagram and Facebook", said(instagram)],
     ...usesFor(p.kind).map((k): [string, string] => [ALSO[k], p.uses[k] ? "Yes" : "No"]),
     ["First name in captions", p.firstNameOk ? "Yes" : "No"],
     ["Signed", eastern(p.signedAt)],
@@ -497,14 +502,16 @@ export async function internalPortfolioYesEmail(p: { reference: string; parentNa
   ];
   const summary = (
     <>
-      <b>{p.parentName}</b> said <b>yes</b>: you can add <b>{whose}</b>&apos;s photos to the portfolio{faces ? "." : <>, <b>{hidden}</b>.</>}
+      <b>{p.parentName}</b> said <b>yes</b>: you can add <b>{whose}</b>&apos;s photos to <b>{where}</b>
+      {faces ? "." : <>, in some places <b>{hidden}</b> (see below).</>}
     </>
   );
   const html = await renderHtml(<InternalLayout banner={faces ? "THEY SAID YES" : "YES, WITHOUT FACES"} bannerBg={C.green} bannerFg={C.yellow} summary={summary} rows={rows} footer="Their answers are also on their card in /admin → Leads. They can change their mind at any time." />);
+  const only = where.endsWith(" only") ? ` (${where})` : "";
   return {
-    subject: `${faces ? "They said yes to the portfolio" : "They said yes to the portfolio, without faces"}: ${p.parentName}${p.babyNames ? ` (${whose})` : ""}`,
+    subject: `They said yes to the portfolio${only}${faces ? "" : ", without faces"}: ${p.parentName}${p.babyNames ? ` (${whose})` : ""}`,
     html,
-    text: text([faces ? "THEY SAID YES" : "YES, WITHOUT FACES", "", `${p.parentName} said yes: you can add ${whose}'s photos to the portfolio${faces ? "" : `, ${hidden}`}.`], rows),
+    text: text([faces ? "THEY SAID YES" : "YES, WITHOUT FACES", "", `${p.parentName} said yes: you can add ${whose}'s photos to ${where}${faces ? "" : `, in some places ${hidden} (see below)`}.`], rows),
     attachments: [],
   };
 }

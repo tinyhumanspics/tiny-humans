@@ -196,12 +196,13 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
 function secondAskLine({ secondAsk: ask, stage }: AdminGalleryView): string | null {
   if (!ask) return null;
   const on = ask.at ? ` (${day(ask.at)})` : "";
+  const where = ask.where ? ` ${ask.where}.` : "";
   const said = {
     waiting: stage === "final" || stage === "closed" ? "they didn't answer, so their photos stay private." : "no answer yet.",
     declined: `they said no, thanks${on}. Their photos stay private.`,
     private: `they signed to keep their photos private${on}.`,
-    portfolio: `✓ they said yes${on}! Their new release is signed.`,
-    faceless: `✓ they said yes, but without showing any faces${on}. Their new release is signed.`,
+    portfolio: `✓ they said yes${on}!${where} Their new release is signed.`,
+    faceless: `✓ they said yes, but without showing any faces${on}.${where} Their new release is signed.`,
   }[ask.answer];
   return `Portfolio, asked again after they sent their picks: ${said}`;
 }

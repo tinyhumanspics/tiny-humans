@@ -51,11 +51,11 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases never change (new words = new version); v4 yes / no face / private; no → asked again · owner
+- 2026-11-11 · Signed releases never change (new words = new version); v5 (12-16): website, Instagram apart, yes / no face / no; no → asked again · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
-- 2026-11-30 · Reviews: 2 per slide, swipe or arrows + dots · owner
+- 2026-11-30 · Reviews: 2 per slide, swipe/arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
-- 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: prefilled booking link · owner
+- 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
 - 2026-11-20 · Day-before email; photo extras (RAW too); edits in 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner

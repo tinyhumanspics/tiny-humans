@@ -3,6 +3,23 @@
 Spanish copy shipped as a draft for a native speaker to check (AGENTS rule 7). Reply with changes per key; a session
 updates messages/es.json and takes the key off this list. Sessions don't load this file; STATE.md points here.
 
+## Owner, Dec 16, 2026: the photo release v5, the website and Instagram asked apart (lib/waiver/text.ts)
+
+The family and Tiny Life releases say "pero sin mostrar nuestras caras". The Tiny Life "yes" lines say "fotos" (no videos) and end "Más abajo te preguntamos por tu película corta."
+
+| Where | English | Spanish |
+| --- | --- | --- |
+| release: under the question | Our portfolio is our website and our Instagram, and you can say yes to one and not the other. Sharing your photos could help us reach more families and show them what a session at home is like. It would mean a lot to us! | Nuestro portafolio es nuestro sitio web y nuestro Instagram, y puedes decir que sí a uno y no al otro. Compartir tus fotos nos ayudaría a llegar a más familias y a mostrarles cómo es una sesión en casa. ¡Significaría mucho para nosotros! |
+| release: website heading | On our website | En nuestro sitio web |
+| release: website yes | Yes, on your website. Photos and videos from your session in the portfolio on our website, tinyhumans.photography. | Sí, en su sitio web. Fotos y videos de tu sesión en el portafolio de nuestro sitio web, tinyhumans.photography. |
+| release: website no face | Yes, on your website, but without our baby's face. Only photos and videos where your baby's face can't be seen, like tiny hands, little feet or from behind. | Sí, en su sitio web, pero sin mostrar la cara de nuestro bebé. Solo fotos y videos donde no se le vea la cara a tu bebé, como sus manitas, sus piecitos o de espaldas. |
+| release: website no | No, not on your website. We won't add them to our website. | No, en su sitio web no. No las agregaremos a nuestro sitio web. |
+| release: Instagram heading | On Instagram, which we also use as our portfolio | En Instagram, que también usamos como portafolio |
+| release: Instagram yes | Yes, on Instagram. Instagram and Facebook posts, Stories and Reels, with photos and videos from your session. Adri and Alo may also share them on their own Instagram. | Sí, en Instagram. Publicaciones, Stories y Reels de Instagram y Facebook, con fotos y videos de tu sesión. Adri y Alo también pueden compartirlas en su Instagram personal. |
+| release: Instagram no face | Yes, on Instagram, but without our baby's face | Sí, en Instagram, pero sin mostrar la cara de nuestro bebé |
+| release: Instagram no | No, not on Instagram. We won't post them on Instagram or Facebook. | No, en Instagram no. No las publicaremos en Instagram ni en Facebook. |
+| release: fine print | If I chose not to show my baby's face on the website or on Instagram and Facebook, Tiny Humans only uses photos and videos there where it can't be seen. | Si elegí no mostrar la cara de mi bebé en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se le vea. |
+
 ## Owner, Dec 15, 2026: extra looks ($75 with 5 photos) and photos the owner adds
 
 | Key | English | Spanish |

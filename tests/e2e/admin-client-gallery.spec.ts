@@ -221,12 +221,12 @@ test("2 · Their picks: the portfolio question asked again in their gallery, and
   };
   await expect(page.getByText("2 · Their picks")).toBeVisible();
   await expect(line).toHaveCount(0);
-  await shows({ answer: "waiting", at: null }, "no answer yet.");
-  await shows({ answer: "waiting", at: null }, "they didn't answer, so their photos stay private.", "final");
-  await shows({ answer: "declined", at }, "they said no, thanks (Dec 13, 2026). Their photos stay private.");
-  await shows({ answer: "portfolio", at }, "they said yes (Dec 13, 2026)! Their new release is signed.");
-  await shows({ answer: "faceless", at }, "they said yes, but without showing any faces (Dec 13, 2026). Their new release is signed.");
-  await shows({ answer: "private", at }, "they signed to keep their photos private (Dec 13, 2026).");
+  await shows({ answer: "waiting", at: null, where: null }, "no answer yet.");
+  await shows({ answer: "waiting", at: null, where: null }, "they didn't answer, so their photos stay private.", "final");
+  await shows({ answer: "declined", at, where: null }, "they said no, thanks (Dec 13, 2026). Their photos stay private.");
+  await shows({ answer: "portfolio", at, where: "Website: Yes · Instagram: No" }, "they said yes (Dec 13, 2026)! Website: Yes · Instagram: No. Their new release is signed.");
+  await shows({ answer: "faceless", at, where: null }, "they said yes, but without showing any faces (Dec 13, 2026). Their new release is signed.");
+  await shows({ answer: "private", at, where: null }, "they signed to keep their photos private (Dec 13, 2026).");
 });
 
 test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and note, deliver with the email, then extras ready", async ({ page }, testInfo) => {
