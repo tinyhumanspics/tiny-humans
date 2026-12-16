@@ -98,8 +98,8 @@ const depositRows = (lead: Lead): [string, string][] => {
   return rows;
 };
 type EmailProblem = NonNullable<Lead["emailProblems"]>[number];
-const PROBLEM_TAG: Record<EmailProblem["kind"], string> = { bounced: "Email bounced", complained: "Marked as spam", suppressed: "Email blocked", failed: "Email failed" };
-/** What Resend reported, in the owner's words (newest first, at most 3). */
+const PROBLEM_KIND: Record<EmailProblem["kind"], string> = { bounced: "Bounced", complained: "Marked as spam", suppressed: "Not sent (blocked address)", failed: "Couldn't be sent" };
+/** What Resend reported, in the owner's words. */
 function problemLine(p: EmailProblem): string {
   const why = p.detail ? ` (${p.detail})` : "";
   switch (p.kind) {
@@ -113,7 +113,6 @@ function problemLine(p: EmailProblem): string {
       return `The ${p.email} couldn't be sent ${when(p.at)}${why}. Text the family.`;
   }
 }
-const problemRows = (lead: Lead): [string, string][] => (lead.emailProblems ?? []).slice(0, 3).map((p, i) => [i ? `Email problem ${i + 1}` : "Email problem", problemLine(p)]);
 const duplicateLine = (lead: Lead) => {
   const duplicate = lead.duplicate;
   if (!duplicate) return null;
@@ -142,6 +141,38 @@ const EMAIL_PROBLEM: Record<NonNullable<LeadEmail["problem"]>["kind"], string> =
   suppressed: "✗ Not delivered: this address bounced or marked an email as spam before. Text the family.",
   failed: "✗ Couldn't be delivered. Text the family.",
 };
+/** Every family's delivery problems behind a number (owner, Dec 16: off the Dashboard, on each family): emails that didn't reach them, newest first. */
+function DeliveryProblems({ lead }: { lead: Lead }) {
+  const [open, setOpen] = useState(false);
+  const problems = lead.emailProblems ?? [];
+  if (!problems.length) return <p className={cn(styles.leadMeta, "chalk-soft")}>Delivery problems: none</p>;
+  const first = lead.parentName.split(" ")[0];
+  const id = `delivery-${lead.reference}`;
+  return (
+    <div className={styles.delivery}>
+      <button type="button" className={cn(styles.smallButton, styles.deliveryButton)} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        Delivery problems <span className={styles.navBadge}>{problems.length}</span>
+      </button>
+      {open && (
+        <div id={id} className={styles.deliveryList}>
+          <ol className={styles.historyList} aria-label={`Delivery problems for ${lead.parentName}`}>
+            {problems.map((p, i) => (
+              <li key={`${p.at}-${i}`}>
+                <b className="chalk-soft">
+                  {PROBLEM_KIND[p.kind]} · {capitalized(p.email)}
+                </b>
+                <span className="chalk-soft">{problemLine(p)}</span>
+              </li>
+            ))}
+          </ol>
+          <a className={styles.smallButton} href={smsHref(lead.phone, "")}>
+            Text {first}
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
 /** What happened to one email to the family, in the owner's words (owner, Nov 20). */
 function emailStatusLine(e: LeadEmail): string {
   if (e.status === "failed") return `✗ Not sent ${when(e.at)} (${e.error ?? "error"}). Text the family.`;
@@ -462,7 +493,6 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHe
     ...consentRows(lead),
     ["Outlook calendar", lead.calendarLinked ? "On the calendar" : lead.status === "cancelled" ? "Removed (cancelled)" : lead.deposit?.status === "pending" ? "Not yet (added once the deposit is paid)" : "Not on the calendar"],
     ["Internal notification", emailLine(lead.internalNotification)],
-    ...problemRows(lead),
     ...(duplicate ? [["Possible duplicate", duplicate] as [string, string]] : []),
     ...(lead.bookedByOwner ? [["Booked by", "You (they got the pay link: the deposit, then their home, ages and backdrops)"] as [string, string]] : []),
     ...(lead.source
@@ -502,7 +532,6 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHe
           <ExtrasTag lead={lead} />
           <GalleryTag lead={lead} />
           {duplicate && <span className={cn(styles.statusPill, styles.duplicatePill)}>Possible duplicate</span>}
-          {lead.emailProblems?.[0] && <span className={cn(styles.statusPill, styles.unpaidPill)}>{PROBLEM_TAG[lead.emailProblems[0].kind]}</span>}
         </span>
       </div>
       {completeErr && <p className={cn(styles.error, "chalk-soft")} role="alert">{completeErr}</p>}
@@ -545,6 +574,7 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHe
       <WaiverLine lead={lead} />
       {lead.waiverResignUrl && <ResignLine url={lead.waiverResignUrl} />}
       {duplicate && <p className={cn(styles.duplicateNote, "chalk-soft")}>Possible duplicate: {duplicate}.</p>}
+      <DeliveryProblems lead={lead} />
       <p className={cn(styles.leadMeta, "chalk-soft")}>
         {lead.reference} · Booked {when(lead.createdAt)} · Source: <b>{lead.source?.label ?? (lead.bookedByOwner ? "Booked by you" : "Not tracked")}</b>
         {lead.source?.campaign ? ` · ${lead.source.campaign}` : ""}

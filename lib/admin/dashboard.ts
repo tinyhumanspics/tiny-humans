@@ -64,7 +64,7 @@ export async function comingUp(today: string): Promise<DashboardSession[]> {
   }));
 }
 
-/** The period's delivery problems (newest 20) with who they were about (owner, Nov 26: "check for who it was"). */
+/** Delivery problems (newest 20) with who they were about (owner, Nov 26: "check for who it was"), for To do. */
 export async function emailProblemsIn(where: ReturnType<typeof and>): Promise<DashboardEmailProblem[]> {
   const db = getDb();
   const events: DashboardEmailEventRow[] = await db
@@ -103,7 +103,7 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
   const within = (col: Column) => and(gte(col, start), lt(col, end));
   const totalCents = sql<number>`coalesce(${bookings.finalPriceCents}, ${bookings.packagePrice} * 100) + coalesce(${bookings.addonsTotalCents}, 0) + coalesce(${bookings.travelFeeCents}, 0)`.mapWith(Number);
   const db = getDb();
-  const [rows, [reschedules], emailRows, [problems], requests, sessionPaid, topupsPaid, depositsKept, dueDeposits, extras, shoots, emailProblems] = await Promise.all([
+  const [rows, [reschedules], emailRows, requests, sessionPaid, topupsPaid, depositsKept, dueDeposits, extras, shoots] = await Promise.all([
     db
       .select({
         createdAt: bookings.createdAt,
@@ -122,7 +122,6 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
       .where(or(within(bookings.createdAt), within(bookings.cancelledAt))),
     db.select({ n: count() }).from(bookingRescheduleHistory).where(within(bookingRescheduleHistory.createdAt)),
     db.select({ status: bookingEmails.status, n: count() }).from(bookingEmails).where(within(bookingEmails.createdAt)).groupBy(bookingEmails.status),
-    db.select({ n: count() }).from(emailEvents).where(within(emailEvents.occurredAt)),
     // leads: requests from /book and booking links (migration 0037), sent in the period or asking for a day in it
     db
       .select({
@@ -176,7 +175,6 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
       .leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
       .where(and(gte(bookings.sessionDate, p.from), lte(bookings.sessionDate, p.to), inArray(bookings.status, ["confirmed", "rescheduled"])))
       .catch(orNone<DashboardShootRow>("shoots")),
-    emailProblemsIn(within(emailEvents.occurredAt)).catch(orNone<DashboardEmailProblem>("email problems")),
   ]);
   const paid = (list: { paidAt: Date | null; cents: number }[], kind: DashboardPaymentRow["kind"]): DashboardPaymentRow[] =>
     list.flatMap((r) => (r.paidAt ? [{ paidAt: r.paidAt, cents: r.cents, kind }] : []));
@@ -192,7 +190,6 @@ export async function getDashboard(period?: DashboardPeriod, now = new Date()): 
     bundles: summary.bundles,
     sources: summary.sources,
     changes: { cancelled: summary.cancelled, depositNotPaid: summary.depositNotPaid, rescheduled: Number(reschedules?.n ?? 0) },
-    emails: { sent: emailsWith("sent"), failed: emailsWith("failed"), problems: Number(problems?.n ?? 0) },
-    emailProblems,
+    emails: { sent: emailsWith("sent"), failed: emailsWith("failed") },
   };
 }

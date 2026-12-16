@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { bookingRules } from "@/config/booking";
 import { site } from "@/config/site";
-import { DELIVERY_DAYS, EMAIL_PROBLEM_DAYS, OWN_TODO_EVENT, SNEAK_PEEK_LOOKBACK_DAYS } from "@/config/todo";
+import { DELIVERY_DAY, DONE_DAYS, EMAIL_PROBLEM_DAYS, OWN_TODO_EVENT, SNEAK_PEEK_LOOKBACK_DAYS } from "@/config/todo";
 import { comingUp, emailProblemsIn } from "@/lib/admin/dashboard";
 import { formatShortDate, formatTimeLabel } from "@/lib/booking/dates";
 import { providerMode } from "@/lib/booking/server";
@@ -15,8 +15,8 @@ import { createCalendarEvent, deleteCalendarEvent } from "@/lib/microsoft/calend
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { calendarFile } from "./ics";
-import { deliveryWindow, monthDay, relativeDay, whenFor } from "./rules";
-import type { TodoCalendar, TodoDone, TodoItem, TodoList, TodoWhen } from "./types";
+import { deliveryDue, monthDay, relativeDay, whenFor } from "./rules";
+import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList, TodoWhen } from "./types";
 
 const timeZone = () => bookingRules.timeZone;
 const hhmm = (instant: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: timeZone(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instant);
@@ -57,7 +57,7 @@ const deliverTitle = (name: string, picks: number) => `Deliver ${possessive(name
 export async function getTodos(now = new Date()): Promise<TodoList> {
   const db = getDb();
   const today = todayInZone(timeZone(), now);
-  const startOfToday = zonedTimeToUtc(today, "00:00", timeZone());
+  const doneSince = zonedTimeToUtc(addDaysKey(today, 1 - DONE_DAYS), "00:00", timeZone());
   const [upcoming, picks, peeks, requests, unpaid, extras, emailProblems, own, ticks, [waiting]] = await Promise.all([
     comingUp(today),
     picksIn().catch(orNone<Awaited<ReturnType<typeof picksIn>>[number]>("picks")),
@@ -101,7 +101,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
     db
       .select()
       .from(ownerTodos)
-      .where(or(isNull(ownerTodos.doneAt), gte(ownerTodos.doneAt, startOfToday)))
+      .where(or(isNull(ownerTodos.doneAt), gte(ownerTodos.doneAt, doneSince)))
       .orderBy(asc(ownerTodos.dueOn), asc(ownerTodos.createdAt))
       .catch(orNone<typeof ownerTodos.$inferSelect>("your own to-dos")),
     db.select().from(todoTicks).catch(orNone<typeof todoTicks.$inferSelect>("ticks")),
@@ -113,13 +113,13 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
 
   for (const p of picks) {
     const picksDay = todayInZone(timeZone(), p.picksSentAt!);
-    const w = deliveryWindow(picksDay, today);
+    const w = deliveryDue(picksDay, today);
     add({
       key: `deliver:${p.reference}:${p.picksSentAt!.toISOString()}`,
       kind: "deliver",
       when: w.when,
       title: deliverTitle(p.parentName, p.picks),
-      sub: `Picks in ${monthDay(picksDay)} · deliver ${monthDay(w.from)} to ${monthDay(w.to)}`,
+      sub: `Picks in ${monthDay(picksDay)} · deliver by ${monthDay(w.due)}`,
       tag: w.tag,
       urgent: w.urgent,
       href: leadHref(p.reference, "gallery"),
@@ -205,18 +205,13 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       go: "Open Photo extras",
     });
   }
+  // emails that didn't arrive: one line per family with how many, not a to-do each (owner, Dec 16)
+  const emailIssues = new Map<string, TodoEmailIssue>();
   for (const e of emailProblems) {
-    add({
-      key: `email:${e.email}:${e.at}`,
-      kind: "email",
-      when: "today",
-      title: `An email to ${e.name ?? e.email} didn’t arrive`,
-      sub: `${e.emailName} · ${e.email}${e.detail ? ` · ${e.detail}` : ""}`,
-      tag: e.kind === "bounced" ? "Bounced" : e.kind === "complained" ? "Marked spam" : e.kind === "suppressed" ? "Blocked" : "Failed",
-      urgent: true,
-      href: e.reference ? leadHref(e.reference) : "/admin",
-      go: e.reference ? "Check the address" : "Open the dashboard",
-    });
+    const id = e.reference ?? e.email;
+    const seen = emailIssues.get(id);
+    if (seen) seen.count += 1;
+    else emailIssues.set(id, { who: e.name ?? e.email, count: 1, href: e.reference ? leadHref(e.reference) : null });
   }
 
   const ticked = new Map(ticks.map((t) => [t.key, t]));
@@ -236,14 +231,14 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       inCalendar: Boolean(t.calendarEventId),
     });
   }
-  const doneToday: TodoDone[] = [
-    ...ticks.filter((t) => t.tickedAt >= startOfToday).map((t) => ({ key: t.key, title: t.title, at: t.tickedAt })),
+  const done: TodoDone[] = [
+    ...ticks.filter((t) => t.tickedAt >= doneSince).map((t) => ({ key: t.key, title: t.title, at: t.tickedAt })),
     ...own.filter((t) => t.doneAt).map((t) => ({ key: `own:${t.id}`, title: t.title, at: t.doneAt! })),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
-    .map(({ key, title }) => ({ key, title }));
+    .map(({ key, title, at }) => ({ key, title, day: todayInZone(timeZone(), at) }));
 
-  return { today, upcoming, items: open, doneToday, newRequests: Number(waiting?.n ?? 0) };
+  return { today, upcoming, items: open, done, emailIssues: [...emailIssues.values()], newRequests: Number(waiting?.n ?? 0) };
 }
 
 /** Own to-dos go in the Outlook calendar only where the site books into Outlook (never in tests or on a laptop). */
@@ -329,25 +324,24 @@ export async function setTodoDone(key: string, title: string, done: boolean, now
 }
 
 /**
- * "Add to calendar" on a delivery to-do: an event on the last day to deliver (5 days after the picks, at the hour
- * they came in), half an hour long, with a reminder the day before. Null when their picks aren't waiting any more.
+ * "Add to calendar" on a delivery to-do: an event on the delivery day (the 5th after the picks, at the hour they came
+ * in), half an hour long, with a reminder the day before. Null when their picks aren't waiting any more.
  */
 export async function deliveryEvent(reference: string, now = new Date()): Promise<{ file: string; name: string } | null> {
   const [p] = await picksIn(reference);
   if (!p?.picksSentAt) return null;
   const picksDay = todayInZone(timeZone(), p.picksSentAt);
-  const from = addDaysKey(picksDay, DELIVERY_DAYS.from);
-  const to = addDaysKey(picksDay, DELIVERY_DAYS.to);
+  const due = addDaysKey(picksDay, DELIVERY_DAY);
   const title = `Tiny Humans · ${deliverTitle(p.parentName, p.picks)}`;
   const url = `${site.url}${leadHref(p.reference, "gallery")}`;
   const file = calendarFile(
     {
       uid: `deliver-${p.reference}-${p.picksSentAt.getTime()}@tinyhumans.photography`,
-      start: zonedTimeToUtc(to, hhmm(p.picksSentAt), timeZone()),
+      start: zonedTimeToUtc(due, hhmm(p.picksSentAt), timeZone()),
       minutes: 30,
       title,
       description: [
-        `Picks came in ${formatShortDate(picksDay)}: deliver between ${formatShortDate(from)} and ${formatShortDate(to)}.`,
+        `Picks came in ${formatShortDate(picksDay)}: deliver by ${formatShortDate(due)}.`,
         `${p.parentName} · ${p.bundleName} · ${plural(p.picks, "photo", "photos")} · ${p.reference}`,
         url,
       ].join("\n"),

@@ -170,7 +170,7 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   await openCard(page, made(true, 36, editing));
   // picks in: the card opens on Deliver, with the delivery to-do and Add to calendar
   await expect(page.getByRole("group", { name: "Gallery steps" }).getByRole("button", { name: /Deliver$/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("To do: deliver 3 photos between Dec 7 and Dec 9")).toBeVisible();
+  await expect(page.getByText("To do: deliver 3 photos by Dec 9")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add the delivery to your calendar" })).toHaveAttribute("href", `/api/admin/todos/calendar?reference=${lead.reference}`);
   await step(page, "Picks");
   await expect(page.getByText("3 of 3 chosen, sent Dec 4, 2026")).toBeVisible();

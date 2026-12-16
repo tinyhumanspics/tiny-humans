@@ -1,4 +1,4 @@
-import { DELIVERY_DAYS } from "@/config/todo";
+import { DELIVERY_DAY } from "@/config/todo";
 import { daysBetween } from "@/lib/admin/dashboard-period";
 import { addDaysKey } from "@/lib/booking/timezone";
 import { formatShortDate } from "@/lib/booking/dates";
@@ -11,16 +11,13 @@ export function monthDay(key: string): string {
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
-/** The 3-to-5-day window after the picks came in (studio dates), and where that puts the to-do today. */
-export function deliveryWindow(picksDay: string, today: string): { from: string; to: string; when: TodoWhen; tag: string; urgent: boolean } {
-  const from = addDaysKey(picksDay, DELIVERY_DAYS.from);
-  const to = addDaysKey(picksDay, DELIVERY_DAYS.to);
-  if (today > to) return { from, to, when: "late", tag: `${days(daysBetween(to, today))} late`, urgent: true };
-  if (today === to) return { from, to, when: "today", tag: "Last day today", urgent: true };
-  if (today >= from) return { from, to, when: "today", tag: `Due by ${monthDay(to)}`, urgent: false };
-  const a = daysBetween(today, from);
-  const b = daysBetween(today, to);
-  return { from, to, when: a <= 6 ? "week" : "later", tag: `In ${a} to ${b} days`, urgent: false };
+/** The delivery day, the 5th after the picks came in (studio dates; owner, Dec 16: one date), and where that puts the to-do today. */
+export function deliveryDue(picksDay: string, today: string): { due: string; when: TodoWhen; tag: string; urgent: boolean } {
+  const due = addDaysKey(picksDay, DELIVERY_DAY);
+  if (today > due) return { due, when: "late", tag: `${days(daysBetween(due, today))} late`, urgent: true };
+  if (today === due) return { due, when: "today", tag: "Due today", urgent: true };
+  const n = daysBetween(today, due);
+  return { due, when: n <= 6 ? "week" : "later", tag: n === 1 ? "Due tomorrow" : `Due in ${days(n)}`, urgent: false };
 }
 
 /** A to-do with a date to do it by: Late, Today, This week or Later. */

@@ -99,8 +99,6 @@ export interface Dashboard {
   sources: DashboardShare[];
   /** In the period: cancelled sessions, time holds released because the deposit wasn't paid, reschedules. */
   changes: { cancelled: number; depositNotPaid: number; rescheduled: number };
-  /** In the period: reminder/after-session emails sent or failed, delivery problems reported by Resend. */
-  emails: { sent: number; failed: number; problems: number };
-  /** The period's delivery problems, newest first (up to 20). */
-  emailProblems: DashboardEmailProblem[];
+  /** In the period: reminder/after-session emails sent or failed. Delivery problems are on each family in Leads and on To do (owner, Dec 16). */
+  emails: { sent: number; failed: number };
 }

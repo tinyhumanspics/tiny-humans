@@ -1,7 +1,7 @@
 import type { DashboardSession } from "@/lib/admin/dashboard-types";
 
 /** What made a to-do: one of the seven rules, or the owner's own. */
-export type TodoKind = "deliver" | "peek" | "request" | "unpaid" | "waiver" | "extras" | "email" | "own";
+export type TodoKind = "deliver" | "peek" | "request" | "unpaid" | "waiver" | "extras" | "own";
 /** Its group on the list: Late, Today, This week, Later, or Your own. */
 export type TodoWhen = "late" | "today" | "week" | "later" | "mine";
 
@@ -11,7 +11,7 @@ export interface TodoItem {
   kind: TodoKind;
   when: TodoWhen;
   title: string;
-  /** "Picks in Dec 9 · deliver Dec 12 to Dec 14" */
+  /** "Picks in Dec 9 · deliver by Dec 14" */
   sub: string;
   /** "1 day late", "Held 22 h more", "Tomorrow" */
   tag: string;
@@ -29,6 +29,16 @@ export interface TodoItem {
 export interface TodoDone {
   key: string;
   title: string;
+  /** The studio date it was done. */
+  day: string;
+}
+
+/** Emails that didn't reach one family lately, as one line (owner, Dec 16: a message, not a to-do each). */
+export interface TodoEmailIssue {
+  who: string;
+  count: number;
+  /** Their family in Leads, where Delivery problems lists them; none when no booking has the address. */
+  href: string | null;
 }
 
 export interface TodoList {
@@ -37,8 +47,10 @@ export interface TodoList {
   /** Shoots today and the next 6 days, soonest first ("Coming up"). */
   upcoming: DashboardSession[];
   items: TodoItem[];
-  /** Ticked today, newest first: they can be put back. */
-  doneToday: TodoDone[];
+  /** Done in the last few days (the Done tab), newest first: they can be put back. */
+  done: TodoDone[];
+  /** Emails that didn't arrive lately, one line per family, newest first. */
+  emailIssues: TodoEmailIssue[];
   /** New requests waiting for an answer (the Families badge). */
   newRequests: number;
 }

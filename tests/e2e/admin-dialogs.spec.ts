@@ -83,10 +83,7 @@ test("the dashboard opens on this month, steps to other months and picks dates",
     bundles: [{ label: "Little Moments", bookings: 3, revenueCents: 44700 }, { label: "Our Little Story", bookings: 1, revenueCents: 34900 }],
     sources: [{ label: "Meta ads", bookings: 3, revenueCents: 54700 }, { label: "Direct", bookings: 1, revenueCents: 24900 }],
     changes: { cancelled: 1, depositNotPaid: 2, rescheduled: 1 },
-    emails: { sent: 5, failed: 0, problems: 1 },
-    emailProblems: [
-      { at: "2026-11-24T20:10:00Z", kind: "bounced", email: "sofia@gmial.com", name: "Sofia Martinez", emailName: "confirmation email", reference: "TH-20261124-7386", detail: "Mailbox does not exist" },
-    ],
+    emails: { sent: 5, failed: 0 },
   });
   const november = month(
     "2026-11-01",
@@ -128,7 +125,8 @@ test("the dashboard opens on this month, steps to other months and picks dates",
       { reference: "TH-2", date: "2026-11-26", start: "13:00", end: "15:00", parentName: "Ana Diaz", bundleName: "Our Little Story", location: "10 Ocean Dr, Miami Beach, FL 33139", status: "rescheduled", phone: "+13055550199", email: "ana@example.com", waiver: null },
     ],
     items: [todo("late", "A"), todo("today", "B"), todo("week", "C")],
-    doneToday: [],
+    done: [],
+    emailIssues: [],
     newRequests: 0,
   };
   await page.route("**/api/admin/todos", (route) => route.fulfill({ json: todos }));
@@ -165,11 +163,8 @@ test("the dashboard opens on this month, steps to other months and picks dates",
   await expect(page.getByRole("region", { name: "Where bookings come from" }).getByText("Meta ads")).toBeVisible();
   await expect(page.getByRole("region", { name: "By bundle" }).getByText("3 · $447")).toBeVisible();
   await expect(page.getByRole("region", { name: "Changes and emails" }).getByText("Deposit not paid (time released)")).toBeVisible();
-  // who the delivery problem was (owner, Nov 26)
-  const problems = page.getByRole("list", { name: "Delivery problems" });
-  await expect(problems.getByText("Bounced · Nov 24, 3:10 PM")).toBeVisible();
-  await expect(problems.getByText("Sofia Martinez · sofia@gmial.com")).toBeVisible();
-  await expect(problems.getByText("The confirmation email (TH-20261124-7386): Mailbox does not exist")).toBeVisible();
+  // delivery problems are on each family in Leads, not here (owner, Dec 16)
+  await expect(page.getByText(/Delivery problems/)).toHaveCount(0);
   await expect(page.getByText("Sessions not paid yet")).toBeVisible();
 
   // the month before

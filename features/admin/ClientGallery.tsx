@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { bookingRules } from "@/config/booking";
 import { todayInZone } from "@/lib/booking/timezone";
-import { deliveryWindow, monthDay } from "@/lib/todo/rules";
+import { deliveryDue, monthDay } from "@/lib/todo/rules";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
 import { isRaw } from "@/lib/gallery/names";
@@ -233,8 +233,8 @@ function galleryTodo(g: AdminGalleryView, lead: Lead): { text: string; tag: stri
   const tz = bookingRules.timeZone;
   if (g.stage === "editing" && g.picksSentAt && !g.final.deliveredAt) {
     const sent = g.picks.filter((p) => p.sent).length;
-    const w = deliveryWindow(todayInZone(tz, new Date(g.picksSentAt)), todayInZone(tz));
-    return { text: `To do: deliver ${sent === 1 ? "1 photo" : `${sent} photos`} between ${monthDay(w.from)} and ${monthDay(w.to)}`, tag: w.tag, urgent: w.urgent, calendar: true };
+    const w = deliveryDue(todayInZone(tz, new Date(g.picksSentAt)), todayInZone(tz));
+    return { text: `To do: deliver ${sent === 1 ? "1 photo" : `${sent} photos`} by ${monthDay(w.due)}`, tag: w.tag, urgent: w.urgent, calendar: true };
   }
   if (g.stage === "new" && !g.finalOnly && lead.after?.ended) return { text: "To do: send the sneak peek", tag: null, urgent: false, calendar: false };
   if (g.stage === "peek" && !g.limit.full) return { text: "Waiting for their picks. Your delivery to-do starts when they send them.", tag: null, urgent: false, calendar: false };

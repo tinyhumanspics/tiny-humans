@@ -4,9 +4,10 @@ import { beforeEach, expect, test, vi } from "vitest";
 /**
  * To do (owner, Dec 16): the real queries run against a fake Postgres. Picks that came in make a delivery to-do with
  * its 3-to-5-day window and an Add to calendar link; the calendar event lands on the last day, at the hour they came
- * in, with a reminder the day before. A hand tick hides it and lists it under Done today.
+ * in, with a reminder the day before. A hand tick moves it to the Done tab (the last 7 days). Emails that didn't arrive
+ * are one line per family with how many, never to-dos.
  */
-const h = vi.hoisted(() => ({ asked: [] as string[], ticks: [] as unknown[][], own: [] as unknown[][] }));
+const h = vi.hoisted(() => ({ asked: [] as string[], ticks: [] as unknown[][], own: [] as unknown[][], problems: [] as unknown[] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", async (original) => {
   const db = drizzle(async (sql) => {
@@ -21,15 +22,18 @@ vi.mock("@/lib/db/client", async (original) => {
   return { ...(await original<object>()), getDb: () => db, isDatabaseConfigured: () => true };
 });
 
+vi.mock("@/lib/admin/dashboard", async (original) => ({ ...(await original<object>()), emailProblemsIn: async () => h.problems }));
+
 import { deliveryEvent, getTodos } from "@/lib/todo/server";
 
 beforeEach(() => {
   h.asked = [];
   h.ticks = [];
   h.own = [];
+  h.problems = [];
 });
 
-test("picks in Dec 9: deliver Dec 12 to Dec 14; on Dec 15 it's a day late, with Add to calendar", async () => {
+test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to calendar", async () => {
   const list = await getTodos(new Date("2026-12-15T17:00:00Z"));
   expect(list.today).toBe("2026-12-15");
   expect(list.newRequests).toBe(2);
@@ -39,7 +43,7 @@ test("picks in Dec 9: deliver Dec 12 to Dec 14; on Dec 15 it's a day late, with 
       kind: "deliver",
       when: "late",
       title: "Deliver Camila Torres’s 25 photos",
-      sub: "Picks in Dec 9 · deliver Dec 12 to Dec 14",
+      sub: "Picks in Dec 9 · deliver by Dec 14",
       tag: "1 day late",
       urgent: true,
       href: "/admin/leads?lead=TH-20261203-0001&tab=all&open=gallery",
@@ -54,13 +58,38 @@ test("picks in Dec 9: deliver Dec 12 to Dec 14; on Dec 15 it's a day late, with 
   expect(picks).toMatch(/"bookings"\."status" <> \$\d+/);
 });
 
-test("the day the picks come in, it's in This week; a hand tick hides it and lists it under Done today", async () => {
-  expect((await getTodos(new Date("2026-12-09T20:00:00Z"))).items[0]).toMatchObject({ when: "week", tag: "In 3 to 5 days" });
-  h.ticks = [["deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", "Deliver Camila Torres’s 25 photos", "2026-12-15 16:00:00+00"]];
+test("the day the picks come in, it's in This week; a hand tick moves it to Done, which keeps the last 7 days", async () => {
+  expect((await getTodos(new Date("2026-12-09T20:00:00Z"))).items[0]).toMatchObject({ when: "week", tag: "Due in 5 days" });
+  h.ticks = [
+    ["deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", "Deliver Camila Torres’s 25 photos", "2026-12-15 16:00:00+00"],
+    ["request:R-1", "Answer Maria’s request", "2026-12-09 16:00:00+00"],
+    ["request:R-0", "Answer Paola’s request", "2026-12-09 04:00:00+00"],
+  ];
   h.own = [["6c6c6c6c-0000-4000-8000-000000000001", "Buy more newborn wraps", "2026-12-14", null, "2026-12-10 12:00:00+00"]];
   const list = await getTodos(new Date("2026-12-15T17:00:00Z"));
   expect(list.items).toEqual([expect.objectContaining({ key: "own:6c6c6c6c-0000-4000-8000-000000000001", kind: "own", when: "mine", title: "Buy more newborn wraps", tag: "Was due Dec 14", urgent: true })]);
-  expect(list.doneToday).toEqual([{ key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", title: "Deliver Camila Torres’s 25 photos" }]);
+  // Dec 9 at 11:00 pm Miami is still 7 days back (Dec 9 to Dec 15); Dec 8 at 11:00 pm is not
+  expect(list.done).toEqual([
+    { key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", title: "Deliver Camila Torres’s 25 photos", day: "2026-12-15" },
+    { key: "request:R-1", title: "Answer Maria’s request", day: "2026-12-09" },
+  ]);
+});
+
+test("emails that didn't arrive: one line per family with how many, and no to-do for them", async () => {
+  const problem = (name: string | null, reference: string | null, email: string, at: string) => ({ at, kind: "bounced", email, name, emailName: "3-day reminder", reference, detail: null });
+  h.problems = [
+    problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-15T12:00:00.000Z"),
+    problem("Ana Rivera", "TH-20261202-0006", "ana@example.com", "2026-12-14T12:00:00.000Z"),
+    problem("Sofia Martinez", "TH-20261201-0005", "sofia@gmial.com", "2026-12-13T12:00:00.000Z"),
+    problem(null, null, "who@example.com", "2026-12-12T12:00:00.000Z"),
+  ];
+  const list = await getTodos(new Date("2026-12-15T17:00:00Z"));
+  expect(list.emailIssues).toEqual([
+    { who: "Sofia Martinez", count: 2, href: "/admin/leads?lead=TH-20261201-0005&tab=all" },
+    { who: "Ana Rivera", count: 1, href: "/admin/leads?lead=TH-20261202-0006&tab=all" },
+    { who: "who@example.com", count: 1, href: null },
+  ]);
+  expect(list.items.map((t) => t.kind)).toEqual(["deliver"]);
 });
 
 test("Add to calendar: Mon, Dec 14 at 10:00 am Miami (the hour the picks came in), 30 minutes, reminder a day before", async () => {
@@ -71,5 +100,5 @@ test("Add to calendar: Mon, Dec 14 at 10:00 am Miami (the hour the picks came in
   expect(file).toContain("DTEND:20261214T153000Z");
   expect(file).toContain("TRIGGER:-PT1440M");
   expect(file).toContain("SUMMARY:Tiny Humans · Deliver Camila Torres’s 25 photos");
-  expect(file).toContain("DESCRIPTION:Picks came in Wed\\, Dec 9: deliver between Sat\\, Dec 12 and Mon\\, Dec 14.\\nCamila Torres · Our Little Story · 25 photos · TH-20261203-0001\\n");
+  expect(file).toContain("DESCRIPTION:Picks came in Wed\\, Dec 9: deliver by Mon\\, Dec 14.\\nCamila Torres · Our Little Story · 25 photos · TH-20261203-0001\\n");
 });

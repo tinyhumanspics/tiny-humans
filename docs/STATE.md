@@ -5,12 +5,12 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each load; Shoots: poses, Family photos; looks; dashboard For/During,
-  Slots, email issues (Coming up → To do). Blue Aura navy; darkGreen = Sage.
+  Slots (Coming up → To do; email issues → Leads). Blue Aura navy; darkGreen = Sage.
   Release v5: website, Instagram apart, each yes / no face / no; Yes/No on BTS, ads.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
-  bookings (picks → deliver 3–5 days + .ics) + own (+; a day → Outlook, free); gallery steps; no BTS.
+  bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); Done tab; no BTS.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), "New" till badge_ends_on; film + photos in 5 days;
   own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
 - Ad page /home-sweet-home: no menu, H1 `?c=a|b|c`.

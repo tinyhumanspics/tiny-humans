@@ -148,6 +148,41 @@ test("each lead lists every email the family got and whether it reached them (ow
   await expect(list.nth(3)).toContainText("sent before delivery tracking");
 });
 
+test("every family has Delivery problems: a number to tap, then which emails and why (owner, Dec 16)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const { noDepositLead, signedInAdmin } = await import("./fixtures/admin");
+  await signedInAdmin(page);
+  const sofia: Lead = {
+    ...noDepositLead,
+    parentName: "Sofia Martinez",
+    emailProblems: [
+      { kind: "complained", at: "2026-11-25T15:00:00.000Z", email: "3-day reminder", detail: null },
+      { kind: "bounced", at: "2026-11-24T20:10:00.000Z", email: "confirmation email", detail: "Mailbox does not exist" },
+    ],
+  };
+  const ana: Lead = { ...noDepositLead, reference: "TH-20261008-ANA", parentName: "Ana Lopez", emailProblems: [] };
+  await page.route("**/api/admin/leads?*", (route) =>
+    route.fulfill({ json: { leads: [sofia, ana], counts: { all: 2, pending: 0, confirmed: 2, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 2, money: { unpaidCount: 0 } } satisfies LeadList }),
+  );
+  await page.goto("/admin/leads");
+  const cards = page.getByRole("main").getByRole("listitem").filter({ has: page.getByText(/^(Sofia Martinez|Ana Lopez)$/) });
+  await expect(cards.filter({ hasText: "Ana Lopez" }).getByText("Delivery problems: none")).toBeVisible();
+  const button = cards.filter({ hasText: "Sofia Martinez" }).getByRole("button", { name: "Delivery problems 2" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("list", { name: "Delivery problems for Sofia Martinez" })).toHaveCount(0);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const problems = page.getByRole("list", { name: "Delivery problems for Sofia Martinez" }).getByRole("listitem");
+  await expect(problems).toHaveCount(2);
+  await expect(problems.nth(0)).toContainText("Marked as spam · 3-day reminder");
+  await expect(problems.nth(0)).toContainText("Don't email them again: text instead.");
+  await expect(problems.nth(1)).toContainText("Bounced · Confirmation email");
+  await expect(problems.nth(1)).toContainText("(Mailbox does not exist). Text the family to check their email address.");
+  await expect(cards.filter({ hasText: "Sofia Martinez" }).getByRole("link", { name: "Text Sofia", exact: true })).toHaveAttribute("href", /^sms:/);
+  await button.click();
+  await expect(page.getByRole("list", { name: "Delivery problems for Sofia Martinez" })).toHaveCount(0);
+});
+
 test("View details opens the family's folder: only that lead; Back or ← All leads returns to the list (owner, Nov 29)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome" && testInfo.project.name !== "iphone-safari", "Computer + phone cover the owner area");
   const { noDepositLead, signedInAdmin } = await import("./fixtures/admin");

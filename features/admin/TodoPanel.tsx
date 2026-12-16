@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { AdminApi } from "@/lib/admin/client";
 import { cn } from "@/lib/cn";
-import type { TodoCalendar, TodoItem, TodoList, TodoWhen } from "@/lib/todo/types";
+import { DONE_DAYS, EMAIL_PROBLEM_DAYS } from "@/config/todo";
+import { formatShortDate } from "@/lib/booking/dates";
+import { addDaysKey } from "@/lib/booking/timezone";
+import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList, TodoWhen } from "@/lib/todo/types";
 import AdminDialog from "./AdminDialog";
 import { ComingUp } from "./DashboardInsights";
 import admin from "./Admin.module.css";
@@ -20,13 +23,12 @@ const GROUPS: { id: TodoWhen; title: string; chip: string }[] = [
 
 /** How the list fills itself (owner, Dec 16): shown under the list. */
 const RULES = [
-  "Picks in → deliver the photos in 3 to 5 days (Add to calendar puts the last day in your calendar)",
+  "Picks in → deliver the photos by the 5th day (Add to calendar puts that day in your calendar)",
   "Shoot done, no sneak peek yet → send the sneak peek",
   "New request → answer before their hold ends",
   "Booked, not paid → send the pay link",
   "Shoot today or tomorrow, no waiver → get it signed",
   "Photo extras or RAW files paid → deliver them",
-  "An email didn't arrive → check the address",
 ];
 
 /** What the owner sees after adding a to-do. */
@@ -40,10 +42,12 @@ const ADDED: Record<TodoCalendar | "none", string> = {
 /**
  * To do (owner, Dec 16): the coming shoots on top, then everything to do, made from the bookings (Late, Today, This
  * week), plus the owner's own. A to-do leaves by itself once it's done in its place (the gallery delivered, the request
- * answered); the tick hides it by hand, and "Done today" can put it back. "+" (a floating button on phones, at the top
- * on a computer) adds your own; one with a day also goes in the Outlook calendar, like a confirmed session.
+ * answered); the tick moves it to the Done tab, which can put it back. "+" (a floating button on phones, at the top on
+ * a computer) adds your own; one with a day also goes in the Outlook calendar, like a confirmed session. Emails that
+ * didn't arrive are one message per family, not to-dos.
  */
 export default function TodoPanel({ api, list, error, onChange }: { api: AdminApi; list: TodoList | null; error: string | null; onChange: (list: TodoList) => void }) {
+  const [view, setView] = useState<"todo" | "done">("todo");
   const [filter, setFilter] = useState<"all" | TodoWhen>("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -72,7 +76,9 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
       setBusy(null);
     }
   };
-  const tick = (t: TodoItem) => run(t.key, { action: "done", key: t.key, title: t.title, done: true });
+  const tick = async (t: TodoItem) => {
+    if (await run(t.key, { action: "done", key: t.key, title: t.title, done: true })) setAdded("Done. It's in the Done tab now.");
+  };
   const add = async (e: FormEvent) => {
     e.preventDefault();
     const saved = await run("add", { action: "add", title, dueOn: dueOn || null, dueTime: dueOn && dueTime ? dueTime : null });
@@ -102,61 +108,86 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
           <span className={styles.fabText}>Add a to-do</span>
         </button>
       </div>
-      {added && <p className={cn(admin.hintSmall, styles.added, "chalk-soft")} role="status">{added}</p>}
-
-      <ComingUp data={list} />
-
-      <div className={styles.listTop}>
-        <h2 className={cn(admin.h3, "chalk")}>To do</h2>
-        {chips.length > 2 && (
-          <div className={styles.chips} role="group" aria-label="Show">
-            {chips.map((c) => (
-              <button key={c.id} type="button" className={cn(styles.chip, "chalk-soft")} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
-                {c.chip} <span className={styles.chipN}>{c.n}</span>
-              </button>
-            ))}
-          </div>
-        )}
+      {/* done ones in their own tab, not under the list (owner, Dec 16) */}
+      <div className={styles.views} role="group" aria-label="Show to-dos or done">
+        <button type="button" className={cn(styles.view, "chalk")} aria-pressed={view === "todo"} onClick={() => setView("todo")}>
+          To do <span className={styles.chipN}>{list.items.length}</span>
+        </button>
+        <button type="button" className={cn(styles.view, "chalk")} aria-pressed={view === "done"} onClick={() => setView("done")}>
+          Done <span className={styles.chipN}>{list.done.length}</span>
+        </button>
       </div>
-      {saveError && !adding && <p className={cn(admin.error, "chalk-soft")} role="alert">{saveError}</p>}
-      {shown.length === 0 && <p className={cn(admin.hintSmall, "chalk-soft")}>All done. New ones show up here by themselves.</p>}
-      {shown.map((g) => (
-        <div key={g.id} className={styles.group}>
-          <h3 className={cn(styles.groupTitle, g.id === "late" && styles.groupLate, "chalk")}>
-            {g.title} <span className={styles.groupN}>{g.items.length}</span>
-          </h3>
-          <ul className={styles.items}>
-            {g.items.map((t) => (
-              <li key={t.key} className={styles.item}>
-                <input type="checkbox" className={styles.tick} checked={busy === t.key} disabled={busy === t.key} onChange={() => void tick(t)} aria-label={`Mark done: ${t.title}`} />
-                <div className={styles.body}>
-                  <p className={cn(styles.title, "chalk")}>{t.title}</p>
-                  <p className={cn(styles.sub, "chalk-soft")}>{t.sub}</p>
-                  <div className={styles.actions}>
-                    {t.tag && <span className={cn(styles.tag, t.urgent && styles.tagUrgent)}>{t.tag}</span>}
-                    {t.href && t.go && (
-                      <Link href={t.href} className={cn(admin.smallButton, styles.go)}>
-                        {t.go}
-                      </Link>
-                    )}
-                    {t.inCalendar && <span className={cn(styles.tag, styles.inCalendar)}>✓ In your calendar</span>}
-                    {t.calendarHref && (
-                      <a href={t.calendarHref} className={cn(admin.smallButton, styles.go)} aria-label={`Add to calendar: ${t.title}`}>
-                        Add to calendar
-                      </a>
-                    )}
-                    {t.kind === "own" && (
-                      <button type="button" className={cn(admin.linkButton, styles.remove, "chalk-soft")} disabled={busy === t.key} onClick={() => void run(t.key, { action: "remove", id: t.key.slice(4) })} aria-label={`Delete: ${t.title}`}>
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {added && <p className={cn(admin.hintSmall, styles.added, "chalk-soft")} role="status">{added}</p>}
+      {saveError && !adding && view === "done" && <p className={cn(admin.error, "chalk-soft")} role="alert">{saveError}</p>}
+
+      {view === "done" ? (
+        <DoneTab list={list} busy={busy} onPutBack={(d) => void run(d.key, { action: "done", key: d.key, title: d.title, done: false })} />
+      ) : (
+        <>
+          <EmailIssues issues={list.emailIssues} />
+          <ComingUp data={list} />
+
+          <div className={styles.listTop}>
+            <h2 className={cn(admin.h3, "chalk")}>To do</h2>
+            {chips.length > 2 && (
+              <div className={styles.chips} role="group" aria-label="Show">
+                {chips.map((c) => (
+                  <button key={c.id} type="button" className={cn(styles.chip, "chalk-soft")} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
+                    {c.chip} <span className={styles.chipN}>{c.n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {saveError && !adding && <p className={cn(admin.error, "chalk-soft")} role="alert">{saveError}</p>}
+          {shown.length === 0 && <p className={cn(admin.hintSmall, "chalk-soft")}>All done. New ones show up here by themselves.</p>}
+          {shown.map((g) => (
+            <div key={g.id} className={styles.group}>
+              <h3 className={cn(styles.groupTitle, g.id === "late" && styles.groupLate, "chalk")}>
+                {g.title} <span className={styles.groupN}>{g.items.length}</span>
+              </h3>
+              <ul className={styles.items}>
+                {g.items.map((t) => (
+                  <li key={t.key} className={styles.item}>
+                    <input type="checkbox" className={styles.tick} checked={busy === t.key} disabled={busy === t.key} onChange={() => void tick(t)} aria-label={`Mark done: ${t.title}`} />
+                    <div className={styles.body}>
+                      <p className={cn(styles.title, "chalk")}>{t.title}</p>
+                      <p className={cn(styles.sub, "chalk-soft")}>{t.sub}</p>
+                      <div className={styles.actions}>
+                        {t.tag && <span className={cn(styles.tag, t.urgent && styles.tagUrgent)}>{t.tag}</span>}
+                        {t.href && t.go && (
+                          <Link href={t.href} className={cn(admin.smallButton, styles.go)}>
+                            {t.go}
+                          </Link>
+                        )}
+                        {t.inCalendar && <span className={cn(styles.tag, styles.inCalendar)}>✓ In your calendar</span>}
+                        {t.calendarHref && (
+                          <a href={t.calendarHref} className={cn(admin.smallButton, styles.go)} aria-label={`Add to calendar: ${t.title}`}>
+                            Add to calendar
+                          </a>
+                        )}
+                        {t.kind === "own" && (
+                          <button type="button" className={cn(admin.linkButton, styles.remove, "chalk-soft")} disabled={busy === t.key} onClick={() => void run(t.key, { action: "remove", id: t.key.slice(4) })} aria-label={`Delete: ${t.title}`}>
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <details className={styles.rules}>
+            <summary className={cn(styles.rulesSummary, "chalk-soft")}>How the list fills itself</summary>
+            <ul className={cn(styles.rulesList, "chalk-soft")}>
+              {RULES.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
 
       {adding && (
         <AdminDialog labelledBy="todo-add-title" role="dialog" busy={busy === "add"} onClose={() => setAdding(false)}>
@@ -196,33 +227,58 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
         </AdminDialog>
       )}
 
-      {list.doneToday.length > 0 && (
-        <div className={styles.group}>
-          <h3 className={cn(styles.groupTitle, "chalk")}>
-            Done today <span className={styles.groupN}>{list.doneToday.length}</span>
-          </h3>
-          <ul className={styles.doneList}>
-            {list.doneToday.map((d) => (
-              <li key={d.key} className={cn(styles.done, "chalk-soft")}>
-                <span className={styles.doneTitle}>✓ {d.title}</span>
-                <button type="button" className={cn(admin.linkButton, "chalk-soft")} disabled={busy === d.key} onClick={() => void run(d.key, { action: "done", key: d.key, title: d.title, done: false })} aria-label={`Put back: ${d.title}`}>
-                  Put back
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <details className={styles.rules}>
-        <summary className={cn(styles.rulesSummary, "chalk-soft")}>How the list fills itself</summary>
-        <ul className={cn(styles.rulesList, "chalk-soft")}>
-          {RULES.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      </details>
     </section>
+  );
+}
+
+/** Emails that didn't reach a family lately: one message, one line per family with how many (owner, Dec 16). */
+function EmailIssues({ issues }: { issues: TodoEmailIssue[] }) {
+  if (!issues.length) return null;
+  const total = issues.reduce((n, i) => n + i.count, 0);
+  return (
+    <section className={styles.mail} aria-label="Emails that didn't arrive">
+      <p className={cn(styles.mailTitle, "chalk")}>✉ {total === 1 ? "An email didn't arrive" : `${total} emails didn't arrive`}</p>
+      <ul className={styles.mailList}>
+        {issues.map((i) => (
+          <li key={i.who} className="chalk-soft">
+            {i.href ? <Link href={i.href}>{i.who}</Link> : i.who} · {i.count === 1 ? "1 email" : `${i.count} emails`}
+          </li>
+        ))}
+      </ul>
+      <p className={cn(admin.hintSmall, "chalk-soft")}>Not a to-do: check them when you can, under Delivery problems on each family. This goes away after {EMAIL_PROBLEM_DAYS} days.</p>
+    </section>
+  );
+}
+
+/** The Done tab: what was finished in the last few days, by day, each with Put back. */
+function DoneTab({ list, busy, onPutBack }: { list: TodoList; busy: string | null; onPutBack: (d: TodoDone) => void }) {
+  if (!list.done.length) return <p className={cn(admin.hintSmall, "chalk-soft")}>Nothing done in the last {DONE_DAYS} days yet. Ticked to-dos show up here.</p>;
+  const label = (day: string) => (day === list.today ? "Today" : day === addDaysKey(list.today, -1) ? "Yesterday" : formatShortDate(day));
+  const days = [...new Set(list.done.map((d) => d.day))];
+  return (
+    <>
+      <p className={cn(admin.hintSmall, "chalk-soft")}>The last {DONE_DAYS} days. Put back brings one back to To do.</p>
+      {days.map((day) => {
+        const done = list.done.filter((d) => d.day === day);
+        return (
+          <div key={day} className={styles.group}>
+            <h3 className={cn(styles.groupTitle, "chalk")}>
+              {label(day)} <span className={styles.groupN}>{done.length}</span>
+            </h3>
+            <ul className={styles.doneList}>
+              {done.map((d) => (
+                <li key={d.key} className={cn(styles.done, "chalk-soft")}>
+                  <span className={styles.doneTitle}>✓ {d.title}</span>
+                  <button type="button" className={cn(admin.linkButton, "chalk-soft")} disabled={busy === d.key} onClick={() => onPutBack(d)} aria-label={`Put back: ${d.title}`}>
+                    Put back
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </>
   );
 }
 

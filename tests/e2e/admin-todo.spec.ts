@@ -4,14 +4,15 @@ import { signedInAdmin } from "./fixtures/admin";
 
 /**
  * To do (owner, Dec 16, Layout A): the coming shoots on top, then what to do in groups. The delivery to-do appears
- * when the picks come in (3 to 5 days), with "Add to calendar"; a tick hides one, and Done today puts it back.
+ * when the picks come in (due the 5th day), with "Add to calendar"; a tick moves one to the Done tab, which puts it back.
+ * Emails that didn't arrive are one message, a line per family with how many, never to-dos.
  */
 const deliver: TodoItem = {
   key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z",
   kind: "deliver",
   when: "late",
   title: "Deliver Camila Torres’s 25 photos",
-  sub: "Picks in Dec 9 · deliver Dec 12 to Dec 14",
+  sub: "Picks in Dec 9 · deliver by Dec 14",
   tag: "1 day late",
   urgent: true,
   href: "/admin/leads?lead=TH-20261203-0001&tab=all&open=gallery",
@@ -36,7 +37,8 @@ const list = (over: Partial<TodoList> = {}): TodoList => ({
     { reference: "TH-20261216-0002", date: "2026-12-16", start: "10:00", end: "12:00", parentName: "Daniela Ruiz", bundleName: "Tiny Life at Home", location: "1500 Bay Rd, Miami Beach, FL 33139", status: "confirmed", phone: "(305) 555-0142", email: "daniela@example.com", waiver: null },
   ],
   items: [deliver, request],
-  doneToday: [],
+  done: [],
+  emailIssues: [],
   newRequests: 1,
   ...over,
 });
@@ -58,12 +60,15 @@ test("To do: the coming shoots first, then Late and Today, with Add to calendar 
 
   await expect(page.getByRole("heading", { name: /^Late/, level: 3 })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Today/, level: 3 })).toBeVisible();
-  await expect(page.getByText("Picks in Dec 9 · deliver Dec 12 to Dec 14")).toBeVisible();
+  await expect(page.getByText("Picks in Dec 9 · deliver by Dec 14")).toBeVisible();
   await expect(page.getByText("1 day late")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open 3 · Deliver" })).toHaveAttribute("href", deliver.href!);
   await expect(page.getByRole("link", { name: "Add to calendar: Deliver Camila Torres’s 25 photos" })).toHaveAttribute("href", deliver.calendarHref!);
   // only the delivery has a calendar button
   await expect(page.getByRole("link", { name: /^Add to calendar/ })).toHaveCount(1);
+
+  // no email problems, no message
+  await expect(page.getByRole("region", { name: "Emails that didn't arrive" })).toHaveCount(0);
 
   // the menu's badges: 2 to-dos, 1 new request
   const menu = page.getByRole("navigation", { name: "Owner area" });
@@ -78,7 +83,7 @@ test("To do: the tick hides one, Put back brings it back, and your own to-do is 
     if (route.request().method() === "GET") return route.fulfill({ json: state });
     const body = route.request().postDataJSON() as { action: string; done?: boolean; title?: string };
     posted.push(body);
-    if (body.action === "done" && body.done) state = list({ items: [request], doneToday: [{ key: deliver.key, title: deliver.title }] });
+    if (body.action === "done" && body.done) state = list({ items: [request], done: [{ key: deliver.key, title: deliver.title, day: "2026-12-15" }, { key: "own:old", title: "Order thank-you cards", day: "2026-12-13" }] });
     else if (body.action === "done") state = list();
     else if (body.action === "add") {
       state = list({ items: [deliver, request, { ...request, key: "own:6c6c6c6c-0000-4000-8000-000000000001", kind: "own", when: "mine", title: body.title!, sub: "Added by you · 3:30 pm", tag: "Fri, Dec 18", href: null, go: null, inCalendar: true }] });
@@ -88,11 +93,24 @@ test("To do: the tick hides one, Put back brings it back, and your own to-do is 
   });
   await page.goto("/admin/todo");
 
-  // ticked while it saves, then it leaves the list
+  // Done is its own tab at the top (owner, Dec 16): nothing done shows under the list
+  const tabs = page.getByRole("group", { name: "Show to-dos or done" });
+  await expect(tabs.getByRole("button", { name: "To do 2" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tabs.getByRole("button", { name: "Done 0" })).toBeVisible();
+
+  // ticked while it saves, then it leaves the list for the Done tab
   await page.getByRole("checkbox", { name: "Mark done: Deliver Camila Torres’s 25 photos" }).click();
   await expect(page.getByRole("checkbox", { name: "Mark done: Deliver Camila Torres’s 25 photos" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /^Done today/ })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Done. It's in the Done tab now.");
+  await expect(page.getByRole("button", { name: /^Put back/ })).toHaveCount(0);
+  await tabs.getByRole("button", { name: "Done 2" }).click();
+  await expect(tabs.getByRole("button", { name: "Done 2" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Today 1", level: 3 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sun, Dec 13 1", level: 3 })).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Coming up" })).toHaveCount(0);
   await page.getByRole("button", { name: "Put back: Deliver Camila Torres’s 25 photos" }).click();
+  await tabs.getByRole("button", { name: "To do 2" }).click();
   await expect(page.getByRole("checkbox", { name: "Mark done: Deliver Camila Torres’s 25 photos" })).toBeVisible();
 
   // "+" (owner, Dec 16: a floating button on phones, at the top on a computer) opens Add a to-do; one with a day goes
@@ -124,6 +142,27 @@ test("To do: the tick hides one, Put back brings it back, and your own to-do is 
     { action: "done", key: deliver.key, title: deliver.title, done: false },
     { action: "add", title: "Buy more newborn wraps", dueOn: "2026-12-18", dueTime: "15:30" },
   ]);
+});
+
+test("emails that didn't arrive: one message, a line per family with how many, not to-dos (owner, Dec 16)", async ({ page }) => {
+  await page.route("**/api/admin/todos", (route) =>
+    route.fulfill({
+      json: list({
+        emailIssues: [
+          { who: "Sofia Martinez", count: 3, href: "/admin/leads?lead=TH-20261201-0005&tab=all" },
+          { who: "who@example.com", count: 1, href: null },
+        ],
+      }),
+    }),
+  );
+  await page.goto("/admin/todo");
+  const mail = page.getByRole("region", { name: "Emails that didn't arrive" });
+  await expect(mail.getByText("✉ 4 emails didn't arrive")).toBeVisible();
+  await expect(mail.getByRole("listitem")).toHaveText(["Sofia Martinez · 3 emails", "who@example.com · 1 email"]);
+  await expect(mail.getByRole("link", { name: "Sofia Martinez" })).toHaveAttribute("href", "/admin/leads?lead=TH-20261201-0005&tab=all");
+  await expect(mail.getByText(/under Delivery problems on each family\. This goes away after 7 days\./)).toBeVisible();
+  await expect(mail.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByText("2 to do · 1 late")).toBeVisible();
 });
 
 test("To do without the database says so", async ({ page }) => {
