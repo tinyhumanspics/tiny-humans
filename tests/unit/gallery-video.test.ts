@@ -14,7 +14,7 @@ vi.mock("@/lib/db/client", async (original) => {
   const db = drizzle(async (sql) => {
     if (!/from "galleries" inner join "bookings"/.test(sql)) return { rows: [] };
     const now = "2026-12-12 12:00:00+00";
-    const g: Record<string, unknown> = { id: ID, bookingId: ID, stage: "final", finalWatermark: true, createdAt: now, updatedAt: now, ...h.g };
+    const g: Record<string, unknown> = { id: ID, bookingId: ID, stage: "final", finalWatermark: true, finalDownloads: true, createdAt: now, updatedAt: now, ...h.g };
     const b: Record<string, unknown> = { id: ID, bookingReference: "TH-1", parentName: "Ana Lopez", email: "ana@example.com", sessionDate: "2026-12-10", packageName: "Tiny Life at Home", locale: "en", sessionStart: now, sessionEnd: now, createdAt: now, updatedAt: now };
     return { rows: [[...Object.keys(getTableColumns(galleries)).map((k) => g[k] ?? null), ...Object.keys(getTableColumns(bookings)).map((k) => b[k] ?? null)]] };
   });

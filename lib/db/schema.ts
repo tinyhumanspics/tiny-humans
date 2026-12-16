@@ -1426,6 +1426,14 @@ export const galleries = pgTable(
      * on the new site instead"). They don't choose on the site.
      */
     finalOnly: boolean("final_only").notNull().default(false),
+    /** "Full edited gallery" on their card (owner, Dec 15): every photo edited, nothing to choose (also when bought on /extras). */
+    fullGallery: boolean("full_gallery").notNull().default(false),
+    /** "Let them download the sneak peek" (owner, Dec 15): the original (RAW) files, e.g. once they buy them. Off by default. */
+    peekDownloads: boolean("peek_downloads").notNull().default(false),
+    /** "Let them download the finished photos" (owner, Dec 15): off = view only, even after they pay. */
+    finalDownloads: boolean("final_downloads").notNull().default(true),
+    /** "Email them: your RAW files are ready" (owner, Dec 15): when it last went out. */
+    rawReadyAt: timestamp("raw_ready_at", { withTimezone: true }),
     coverItemId: text("cover_item_id"),
     note: text("note"),
     sneakPeekSentAt: timestamp("sneak_peek_sent_at", { withTimezone: true }),

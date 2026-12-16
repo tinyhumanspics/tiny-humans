@@ -16,7 +16,7 @@ import { reportFailure } from "@/lib/monitoring/report";
 import { bookingPayUrl, extrasUrl, reviewLinkPath, waiverResignUrl } from "@/lib/payments/link";
 import { boughtFrom, whatsLeft } from "@/lib/photo-extras/math";
 import { getExtrasSettings } from "@/lib/photo-extras/server";
-import type { ExtraLine } from "@/lib/photo-extras/types";
+import type { ExtraLine, ExtrasBought } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { secondAskFor } from "@/lib/waiver/server";
 import { emailHashOf, newCode } from "./auth";
@@ -80,14 +80,19 @@ export async function sendLoginCode(email: string, locale: AppLocale): Promise<v
   await sendEmail({ scope: "resend.gallery_code", to: first.b.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, reference: first.b.bookingReference });
 }
 
-/** The limit for this family now: the owner's number (or the bundle's) + extra photos bought; the full gallery. */
+/** What their paid photo extras orders bought (extra photos, the full gallery, the RAW files). */
+export async function boughtFor(bookingId: string): Promise<ExtrasBought> {
+  const orders = await getDb().select({ lines: photoExtraOrders.lines }).from(photoExtraOrders).where(and(eq(photoExtraOrders.bookingId, bookingId), eq(photoExtraOrders.status, "paid")));
+  return boughtFrom(orders.map((o) => ({ lines: o.lines as ExtraLine[] })));
+}
+
+/**
+ * The limit for this family now: the owner's number (or the bundle's) + extra photos bought; the full gallery, bought
+ * on /extras or given by the owner's "Full edited gallery" switch (owner, Dec 15).
+ */
 export async function limitFor(b: Booking, g: GalleryRow): Promise<PickLimit> {
-  const [terms, orders] = await Promise.all([
-    termsFor([b.id]),
-    getDb().select({ lines: photoExtraOrders.lines }).from(photoExtraOrders).where(and(eq(photoExtraOrders.bookingId, b.id), eq(photoExtraOrders.status, "paid"))),
-  ]);
-  const bought = boughtFrom(orders.map((o) => ({ lines: o.lines as ExtraLine[] })));
-  return pickLimit({ ownerNumber: g.pickLimit, bundleLabel: photosLabelOf(b, terms[0]), extrasBought: bought.extras, fullBought: bought.full });
+  const [terms, bought] = await Promise.all([termsFor([b.id]), boughtFor(b.id)]);
+  return pickLimit({ ownerNumber: g.pickLimit, bundleLabel: photosLabelOf(b, terms[0]), extrasBought: bought.extras, fullBought: bought.full || g.fullGallery });
 }
 
 /** A folder's files, read from OneDrive at most once a minute per gallery (each photo request checks this list). */
@@ -199,6 +204,7 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
     note: g.note,
     closesAt: g.closesAt?.toISOString() ?? null,
     paid,
+    downloads: g.finalDownloads,
     marked: g.finalWatermark && !paid,
     payUrl: paid ? null : bookingPayUrl(b.bookingReference, locale),
     favorites: favs.map((f) => f.itemId).filter((id) => photos.some((p) => p.id === id)),
@@ -214,7 +220,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
   const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
   const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
-    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null };
+    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null };
   }
   const [limit, photos, picks, extrasLink, portfolioUrl] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale), portfolioLinkFor(b, g, locale)]);
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
@@ -232,6 +238,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
     extrasUrl: extrasLink,
     portfolioUrl,
     final: delivered(g) ? await finalOf(g, b, picks, locale) : null,
+    originals: g.peekDownloads && photos.length ? { count: photos.length, raw: photos.some((p) => isRaw(p.name)) } : null,
   };
 }
 
@@ -336,14 +343,21 @@ export async function linkVideo(token: string, itemId: string): Promise<string> 
   return playFrom(hit.g, hit.b, itemId);
 }
 
-/** Full-size files to save (one, selected or all, or the video): paid families only, their own finished files only. */
+/**
+ * Full-size files to save, only their own: finished photos and the video once delivered and paid, while the owner's
+ * "Let them download the finished photos" is on; the sneak peek's original (RAW) files whenever the owner's "Let them
+ * download the sneak peek" is on, paid or not (owner, Dec 15).
+ */
 export async function downloadsFor(emailHash: string, galleryId: string, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
   const { g, b } = await owned(emailHash, galleryId);
-  if (g.stage !== "final") throw new GalleryError("closed");
-  if (!(await paidUp(b))) throw new GalleryError("unpaid");
-  const files = [...(await finalPhotos(g)), ...(await finalVideos(g))];
-  const wanted = files.filter((p) => itemIds.includes(p.id)).slice(0, 200);
-  if (!wanted.length) throw new GalleryError("photo");
+  if (g.stage === "closed") throw new GalleryError("closed");
+  const asked = (files: { id: string }[]) => files.filter((p) => itemIds.includes(p.id));
+  const originals = g.peekDownloads ? asked(await peekPhotos(g)) : [];
+  const finished = g.stage === "final" ? asked([...(await finalPhotos(g)), ...(await finalVideos(g))]).filter((p) => !originals.some((o) => o.id === p.id)) : [];
+  if (finished.length && !g.finalDownloads) throw new GalleryError("closed");
+  if (finished.length && !(await paidUp(b))) throw new GalleryError("unpaid");
+  const wanted = [...originals, ...finished].slice(0, 200);
+  if (!wanted.length) throw new GalleryError(g.stage === "final" || g.peekDownloads ? "photo" : "closed");
   return Promise.all(wanted.map(async (p) => ({ id: p.id, ...(await downloadUrl(p.id)) })));
 }
 

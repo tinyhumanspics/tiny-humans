@@ -1265,6 +1265,15 @@
       "button": "Ver tu galería",
       "buttonText": "Ver tu galería: {url}"
     },
+    "rawReady": {
+      "subject": "¡Tus archivos RAW están listos, {name}!",
+      "preheader": "Descárgalos desde tu galería.",
+      "eyebrow": "Tu galería",
+      "title": "Ya están tus archivos RAW, {name}",
+      "intro": "Los archivos originales de tu sesión ya están listos para descargar en tu galería. Los archivos RAW se abren en programas de edición como Lightroom o Photoshop. Desde una computadora es más fácil descargarlos todos de una vez.",
+      "button": "Abrir tu galería",
+      "buttonText": "Abrir tu galería: {url}"
+    },
     "galleryClosing": {
       "subject": "Tu galería de Tiny Humans cierra en 7 días",
       "preheader": "Tu galería cierra el {date}. Descarga tus fotos antes de esa fecha.",
@@ -1510,6 +1519,19 @@
     "saveVideoP": "Se abre el menú de compartir de tu teléfono: toca Guardar video y va a tu app de Fotos.",
     "saveVideoPrep": "Preparando tu video…",
     "saveVideo": "Guardar el video",
+    "subFinalNoDl": "Tus fotos editadas ya están listas. Míralas y compártelas con la familia.",
+    "subFinalVNoDl": "Tus fotos editadas y tu video ya están listos. Míralos y compártelos con la familia.",
+    "openTilNoDl": "Tu galería está abierta hasta el {date}.",
+    "payPNoDl": "Míralas ahora. Puedes pagar tu saldo aquí.",
+    "origH": "Tus archivos originales",
+    "origP": "Descarga las {n} fotos de tu sesión, tal como salieron de la cámara.",
+    "origRaw": "Son archivos RAW: se abren en programas de edición como Lightroom o Photoshop, no en la app de Fotos de tu teléfono.",
+    "origPhone": "Son archivos grandes, así que es más fácil desde una computadora.",
+    "origB": "Descargar las {n}",
+    "origOne": "Descargar el original",
+    "origProg": "Descargando {a} de {b}…",
+    "origDone": "Listo: {n} archivos descargados.",
+    "origAsk": "Tu navegador puede pedirte permiso para varias descargas. Toca Permitir.",
     "subFinalV": "Tus fotos editadas y tu video ya están listos. Descárgalos y compártelos con la familia.",
     "shPV": "Los abuelos y la familia pueden ver las fotos finales y tu video con este enlace. No pueden descargarlos y el enlace deja de funcionar cuando cierra la galería."
   },

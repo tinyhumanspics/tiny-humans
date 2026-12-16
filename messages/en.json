@@ -1265,6 +1265,15 @@
       "button": "View your gallery",
       "buttonText": "View your gallery: {url}"
     },
+    "rawReady": {
+      "subject": "Your RAW files are ready, {name}!",
+      "preheader": "Download them from your gallery.",
+      "eyebrow": "Your gallery",
+      "title": "Your RAW files are here, {name}",
+      "intro": "The original files from your session are ready to download in your gallery. RAW files open in editing apps like Lightroom or Photoshop. On a computer, it's easiest to download them all at once.",
+      "button": "Open your gallery",
+      "buttonText": "Open your gallery: {url}"
+    },
     "galleryClosing": {
       "subject": "Your Tiny Humans gallery closes in 7 days",
       "preheader": "Your gallery closes on {date}. Download your photos before then.",
@@ -1510,6 +1519,19 @@
     "saveVideoP": "Your phone's share menu opens: tap Save Video and it goes into your Photos app.",
     "saveVideoPrep": "Getting your video ready…",
     "saveVideo": "Save the video",
+    "subFinalNoDl": "Your edited photos are ready. Take a look and share them with family.",
+    "subFinalVNoDl": "Your edited photos and your video are ready. Take a look and share them with family.",
+    "openTilNoDl": "Your gallery is open until {date}.",
+    "payPNoDl": "Look through them now. You can pay your balance here.",
+    "origH": "Your original files",
+    "origP": "Download all {n} photos from your session, just as the camera took them.",
+    "origRaw": "They're RAW files: they open in editing apps like Lightroom or Photoshop, not in your phone's Photos app.",
+    "origPhone": "They're big files, so it's easiest on a computer.",
+    "origB": "Download all {n}",
+    "origOne": "Download the original",
+    "origProg": "Downloading {a} of {b}…",
+    "origDone": "Done: {n} files downloaded.",
+    "origAsk": "Your browser may ask to allow several downloads. Tap Allow.",
     "subFinalV": "Your edited photos and your video are ready. Download them and share with family.",
     "shPV": "Grandparents and family can see the final photos and your video with this link. They can't download, and the link stops working when the gallery closes."
   },

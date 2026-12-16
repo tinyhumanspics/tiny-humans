@@ -8,7 +8,11 @@ const lead: Lead = { ...noDepositLead, after: { ...noDepositLead.after!, started
 const list: LeadList = { leads: [lead], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } };
 const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   stage: "new",
-  limit: { owner: null, bundle: 20, extras: 0, total: 20, full: false },
+  limit: { owner: null, bundle: 20, extras: 0, total: 20, full: false, fullBought: false },
+  fullGallery: false,
+  peekDownloads: false,
+  finalDownloads: true,
+  raw: { bought: false, readyAt: null },
   watermark: true,
   finalWatermark: true,
   finalOnly: false,
@@ -126,8 +130,8 @@ test("switch on: the number they can choose, then Email the sneak peek replaces 
   await page.route("**/api/admin/client-gallery", (route) => {
     const body = route.request().postDataJSON() as { action: string; value?: number };
     sent.push(body);
-    if (body.action === "limit") return route.fulfill({ json: { view: made(true, 36, gallery({ limit: { owner: 25, bundle: 20, extras: 0, total: 25, full: false } })), lead } });
-    return route.fulfill({ json: { view: made(true, 36, gallery({ stage: "peek", sneakPeekSentAt: "2026-12-03T17:00:00.000Z", limit: { owner: 25, bundle: 20, extras: 0, total: 25, full: false } })), lead: { ...lead, after, gallery: { stage: "peek" as const, picksAt: null } } } });
+    if (body.action === "limit") return route.fulfill({ json: { view: made(true, 36, gallery({ limit: { owner: 25, bundle: 20, extras: 0, total: 25, full: false, fullBought: false } })), lead } });
+    return route.fulfill({ json: { view: made(true, 36, gallery({ stage: "peek", sneakPeekSentAt: "2026-12-03T17:00:00.000Z", limit: { owner: 25, bundle: 20, extras: 0, total: 25, full: false, fullBought: false } })), lead: { ...lead, after, gallery: { stage: "peek" as const, picksAt: null } } } });
   });
   await openCard(page, made(true));
   // after a send, /admin reloads the list: the fake server answers like the real one
@@ -150,7 +154,7 @@ test("switch on: the number they can choose, then Email the sneak peek replaces 
 test("their picks: thumbnails, copied into Their picks, Copy again and Unlock picks", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
-  const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false }, picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null } });
+  const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false, fullBought: false }, picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null } });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await page.route("**/api/admin/client-gallery", (route) => {
@@ -181,7 +185,7 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
 test("extra photos they bought: how many, which ones, and whether they're sent (owner, Dec 13)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
-  const limit = { owner: null, bundle: 20, extras: 5, total: 25, full: false };
+  const limit = { owner: null, bundle: 20, extras: 5, total: 25, full: false, fullBought: false };
   const picks = (n: number, sent: number) => Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: `IMG_${i + 1}.jpg`, sent: i < sent, extra: i >= 20 }));
   const at = (n: number, sent: number, copied: number) => made(true, 36, gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", limit, picks: picks(n, sent), picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: copied, again: null } }));
   const box = page.getByRole("group", { name: "Extra photos they bought" });
@@ -229,7 +233,7 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
   const finished = [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }];
-  const base = { stage: "editing" as const, picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false } };
+  const base = { stage: "editing" as const, picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false, fullBought: false } };
   const editing = gallery({ ...base, final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 } });
   const deliveredAt = "2026-12-04T18:00:00.000Z";
   const done = (extrasReadyAt: string | null) =>
@@ -470,4 +474,76 @@ test("a family with a video: the folder is listed, and Deliver says if the video
   await open();
   await expect(page.getByText("Folder: Clients/Baby Mateo/Finished pictures", { exact: false })).toBeVisible();
   await expect(page.getByText("Finalized video", { exact: false })).toHaveCount(0);
+});
+
+test("Full edited gallery, Let them download the finished photos, and the RAW files box (owner, Dec 15)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const fin = { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 };
+  let now = gallery({ final: fin });
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { action: string; on?: boolean };
+    sent.push(body);
+    if (body.action === "full-gallery") now = { ...now, fullGallery: body.on!, limit: { ...now.limit, full: body.on! } };
+    if (body.action === "final-downloads") now = { ...now, finalDownloads: body.on! };
+    if (body.action === "peek-downloads") now = { ...now, peekDownloads: body.on! };
+    if (body.action === "sneak-peek") now = { ...now, stage: "peek", sneakPeekSentAt: "2026-12-15T19:00:00.000Z" };
+    if (body.action === "raw-ready") now = { ...now, raw: { ...now.raw, readyAt: "2026-12-15T20:00:00.000Z" } };
+    return route.fulfill({ json: { view: made(true, 36, now), lead } });
+  });
+  await openCard(page, made(true, 36, now));
+  // the card loads again after a send: it gets the state now
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 36, now) } }));
+
+  // nothing to deliver before the sneak peek, until it's a full edited gallery: then Deliver shows right away
+  await expect(page.getByText("3 · Deliver")).toHaveCount(0);
+  const full = page.getByRole("checkbox", { name: "Full edited gallery (every photo, they don't choose)" });
+  await expect(full).not.toBeChecked();
+  await full.click();
+  await expect(page.getByRole("status")).toHaveText("Full edited gallery: they don't choose. Export every edited photo into Finished pictures, then deliver.");
+  await expect(full).toBeChecked();
+  await expect(page.getByText("You can skip the sneak peek", { exact: false })).toBeVisible();
+  await expect(page.getByText("3 · Deliver")).toBeVisible();
+
+  const finalDl = page.getByRole("checkbox", { name: "Let them download the finished photos" });
+  await expect(finalDl).toBeChecked();
+  await finalDl.click();
+  await expect(page.getByRole("status")).toHaveText("Downloads off: their gallery is view only, even after they pay.");
+  await expect(finalDl).not.toBeChecked();
+  await expect(page.getByText(/^Balance: not paid yet \(.+\)\. They can look now\. The email adds/)).toBeVisible();
+
+  // RAW files: off by default; on, then "your RAW files are ready" once their gallery is open
+  await expect(page.getByText("The original files in Clients/Baby Mateo/Sneak peek · 36 files")).toBeVisible();
+  const raw = page.getByRole("checkbox", { name: "Let them download the RAW files" });
+  await expect(raw).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Email them: your RAW files are ready" })).toHaveCount(0);
+  await raw.click();
+  await expect(raw).toBeChecked();
+  await expect(page.getByRole("button", { name: "Email them: your RAW files are ready" })).toBeDisabled();
+  await expect(page.getByText("Their gallery opens when you email the sneak peek (or deliver).", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Email the sneak peek" }).click();
+  await page.getByRole("button", { name: "Email them: your RAW files are ready" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sent: their RAW files are ready to download.");
+  await expect(page.getByText("Last sent Dec 15, 2026.")).toBeVisible();
+  expect(sent).toEqual([
+    { reference: lead.reference, action: "full-gallery", on: true },
+    { reference: lead.reference, action: "final-downloads", on: false },
+    { reference: lead.reference, action: "peek-downloads", on: true },
+    { reference: lead.reference, action: "sneak-peek" },
+    { reference: lead.reference, action: "raw-ready" },
+  ]);
+});
+
+test("bought on the extras page: Full edited gallery stays on, and the card says they bought the RAW files", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const bought = gallery({ stage: "peek", sneakPeekSentAt: "2026-12-03T17:00:00.000Z", limit: { owner: null, bundle: 20, extras: 0, total: 20, full: true, fullBought: true }, raw: { bought: true, readyAt: null } });
+  await openCard(page, made(true, 36, bought));
+  const full = page.getByRole("checkbox", { name: "Full edited gallery (every photo, they don't choose)" });
+  await expect(full).toBeChecked();
+  await expect(full).toBeDisabled();
+  await expect(page.getByText("They bought it on the extras page.")).toBeVisible();
+  await expect(page.getByText("Full gallery bought: they don't choose.")).toBeVisible();
+  await expect(page.getByText("✓ They bought the RAW files on the extras page.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Let them download the RAW files" })).not.toBeChecked();
 });

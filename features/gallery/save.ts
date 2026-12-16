@@ -24,14 +24,16 @@ const watchCoarse = (cb: () => void) => {
 /** A phone or tablet (touch first): save through the share menu. False while the page is drawn on the server. */
 export const useTouchFirst = () => useSyncExternalStore(watchCoarse, () => window.matchMedia(COARSE).matches, () => false);
 
-/** The same name twice (photos from two section folders): "IMG_1 (2).jpg". */
+/** The same name twice (photos from two section folders): "IMG_1 (2).jpg". `seen` counts the names given so far. */
+export function nameOnce(seen: Map<string, number>, name: string): string {
+  const n = (seen.get(name) ?? 0) + 1;
+  seen.set(name, n);
+  return n === 1 ? name : name.replace(/(\.[^.]+)?$/, (ext) => ` (${n})${ext}`);
+}
+
 export function uniqueNames(files: SaveFile[]): SaveFile[] {
   const seen = new Map<string, number>();
-  return files.map((f) => {
-    const n = (seen.get(f.name) ?? 0) + 1;
-    seen.set(f.name, n);
-    return n === 1 ? f : { ...f, name: f.name.replace(/(\.[^.]+)?$/, (ext) => ` (${n})${ext}`) };
-  });
+  return files.map((f) => ({ ...f, name: nameOnce(seen, f.name) }));
 }
 
 export async function toFiles(files: SaveFile[]): Promise<File[]> {

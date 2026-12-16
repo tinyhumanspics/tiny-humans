@@ -5,7 +5,7 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null };
+const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
   const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extrasUrl: null as string | null, portfolioUrl: null as string | null, sent: false, bodies: [] as unknown[] };
@@ -203,6 +203,7 @@ const final: NonNullable<FamilyGallery["final"]> = {
   note: "Mateo slept through the whole session. Enjoy!",
   closesAt: "2027-03-04T17:00:00.000Z",
   paid: false,
+  downloads: true,
   payUrl: "/pay?b=TH-20261203-5925&s=secret",
   favorites: [],
   pending: 0,
@@ -212,11 +213,11 @@ const final: NonNullable<FamilyGallery["final"]> = {
   review: { url: "/review?b=TH-20261203-5925&s=signature", done: false },
 };
 
-async function deliveredServer(page: Page, paid: boolean, videos: typeof final.videos = []) {
+async function deliveredServer(page: Page, paid: boolean, videos: typeof final.videos = [], over: Partial<typeof final> = {}) {
   const state = { favorites: [] as string[], link: null as string | null, downloads: [] as string[][] };
   // a family with a video booked Tiny Life at Home: the page welcomes the family, not the baby
   const welcome = videos.length ? { name: "Ana", family: true } : peek.welcome;
-  const delivered = () => ({ ...peek, welcome, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, videos, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link } });
+  const delivered = () => ({ ...peek, welcome, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], final: { ...final, videos, paid, marked: !paid, payUrl: paid ? null : final.payUrl, favorites: state.favorites, link: state.link, ...over } });
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "final" }] } }));
   await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: delivered() } }));
@@ -461,4 +462,67 @@ test("the gallery's review card opens the review form with its signed link (b + 
   await page.getByRole("button", { name: "Send my review" }).click();
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toEqual({ b: "TH-20261203-5925", s: "signature", rating: 5, body: "Adrian and Alondra were wonderful.", displayName: "Maria L.", consentPublic: false });
+});
+
+// Owner, Dec 15: the owner lets a family download their sneak peek (they bought the RAW files). Big files never wait in
+// the page's memory: on a computer (Chrome) one zip is written to the disk as the files arrive; on a phone each file
+// downloads by itself. Each photo also gets its own download button.
+test("the RAW files: Download all, and a download button on each sneak peek photo", async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  const phone = testInfo.project.name !== "desktop-chrome";
+  const two = photos.slice(0, 2);
+  const asked: string[][] = [];
+  await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [item] } }));
+  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: { ...peek, photos: two, sections: [], originals: { count: 2, raw: true } } } }));
+  await page.route(`**/api/gallery/${item.id}/downloads`, (route) => {
+    const { itemIds } = route.request().postDataJSON() as { itemIds: string[] };
+    asked.push(itemIds);
+    return route.fulfill({ json: { files: itemIds.map((id) => ({ id, name: `DSC0${id}.ARW`, url: `/__raw/${id}.ARW` })) } });
+  });
+  await page.route("**/__raw/*", (route) => route.fulfill({ body: "raw bytes", contentType: "image/x-sony-arw", headers: { "content-disposition": "attachment" } }));
+  // a computer's "Save as" box, faked: it keeps the zip's name and size
+  await page.addInitScript(() => {
+    const w = window as unknown as { showSaveFilePicker: unknown; savedZip: { name: string; bytes: number } };
+    w.showSaveFilePicker = async (o: { suggestedName: string }) => {
+      let bytes = 0;
+      return { createWritable: async () => new WritableStream<Uint8Array>({ write: (c) => void (bytes += c.length), close: () => void (w.savedZip = { name: o.suggestedName, bytes }) }) };
+    };
+  });
+  await page.goto("/gallery");
+  const box = page.getByRole("heading", { name: "Your original files" });
+  await expect(box).toBeVisible();
+  await expect(page.getByText("Download all 2 photos from your session, just as the camera took them.")).toBeVisible();
+  await expect(page.getByText("They're RAW files: they open in editing apps like Lightroom or Photoshop", { exact: false })).toBeVisible();
+  await expect(page.getByText("They're big files, so it's easiest on a computer.")).toHaveCount(phone ? 1 : 0);
+  // choosing still works next to it
+  await expect(page.getByRole("button", { name: "Choose 1" })).toBeVisible();
+
+  const downloads: string[] = [];
+  page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await page.getByRole("button", { name: "Download all 2" }).click();
+  await expect(page.getByText("Done: 2 files downloaded.")).toBeVisible({ timeout: 15_000 });
+  expect(asked).toEqual([["P1", "P2"]]);
+  if (phone) await expect.poll(() => downloads.length).toBe(2);
+  else {
+    const zip = await page.evaluate(() => (window as unknown as { savedZip: { name: string; bytes: number } }).savedZip);
+    expect(zip.name).toBe("Tiny Humans photos - Baby Mateo - RAW.zip");
+    expect(zip.bytes).toBeGreaterThan(2 * "raw bytes".length);
+  }
+
+  await page.getByRole("button", { name: "Download the original 2" }).click();
+  await expect(page.getByText("Your download started.")).toBeVisible();
+  expect(asked.at(-1)).toEqual(["P2"]);
+});
+
+test("delivered, view only (the owner turned downloads off): no download buttons, even paid", async ({ page }) => {
+  await deliveredServer(page, true, [], { downloads: false });
+  await page.goto("/gallery");
+  await expect(page.getByText("Your edited photos are ready. Take a look and share them with family.")).toBeVisible();
+  await expect(page.getByText("Your gallery is open until March 4, 2027.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share with family" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Download all|Save all to my phone|Select)$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Download|Save to my phone) 1$/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open photo 1", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Open photo 1" }).getByRole("button", { name: /^(Download|Save to my phone)$/ })).toHaveCount(0);
 });

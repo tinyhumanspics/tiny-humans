@@ -23,7 +23,7 @@ import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
-import { forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
+import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
@@ -315,8 +315,9 @@ async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView
 }
 
 async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
-  const [limit, terms, picks, finished, finalFolder, video, dueCents, paid, ask] = await Promise.all([
+  const [limit, bought, terms, picks, finished, finalFolder, video, dueCents, paid, ask] = await Promise.all([
     limitFor(row, g),
+    boughtFor(row.id),
     termsFor([row.id]),
     getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id)).orderBy(asc(galleryPicks.createdAt)),
     finishedNow(g),
@@ -349,7 +350,11 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     video,
     balance: { dueCents, paid },
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
-    limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full },
+    limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full, fullBought: bought.full },
+    fullGallery: g.fullGallery,
+    peekDownloads: g.peekDownloads,
+    finalDownloads: g.finalDownloads,
+    raw: { bought: bought.raw, readyAt: g.rawReadyAt?.toISOString() ?? null },
     watermark: g.watermark,
     finalWatermark: g.finalWatermark,
     finalOnly: g.finalOnly,
@@ -383,6 +388,25 @@ export async function setWatermark(row: Booking, on: boolean): Promise<void> {
 export async function setFinalWatermark(row: Booking, on: boolean): Promise<void> {
   const g = await needGallery(row);
   await getDb().update(galleries).set({ finalWatermark: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** "Full edited gallery" (owner, Dec 15): they get every photo edited and don't choose (e.g. they paid by text). */
+export async function setFullGallery(row: Booking, on: boolean): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ fullGallery: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** "Let them download the sneak peek" (owner, Dec 15): the original (RAW) files, from their gallery, paid or not. */
+export async function setPeekDownloads(row: Booking, on: boolean): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ peekDownloads: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+  forgetPhotos(g.id);
+}
+
+/** "Let them download the finished photos" (owner, Dec 15): off = view only, even after they pay. */
+export async function setFinalDownloads(row: Booking, on: boolean): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ finalDownloads: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
 /**
@@ -515,6 +539,22 @@ export async function emailExtrasReady(row: Booking): Promise<void> {
   await sendEmail({ scope: "resend.gallery_extras", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-extras/${g.id}/${now.getTime()}`, reference: row.bookingReference });
   await getDb().update(galleries).set({ extrasReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
+}
+
+/**
+ * "Email them: your RAW files are ready" (owner, Dec 15): after turning on "Let them download the sneak peek". Their
+ * gallery must be open (the sneak peek emailed, or delivered), so the button in the email signs them in.
+ */
+export async function emailRawReady(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  if (!g.peekDownloads) throw new GalleryInputError("Turn on \"Let them download the RAW files\" first.");
+  if (g.stage === "new") throw new GalleryInputError("Their gallery isn't open yet: email the sneak peek (or deliver) first.");
+  if (g.stage === "closed") throw new GalleryInputError("Their gallery is closed: open it 30 more days first.");
+  const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
+  const mail = await extrasReadyEmail({ kind: "raw", parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
+  const now = new Date();
+  await sendEmail({ scope: "resend.gallery_raw", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-raw/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+  await getDb().update(galleries).set({ rawReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
 }
 
 /** "January 2, 2027" / "2 de enero de 2027" (Miami time). */

@@ -57,6 +57,17 @@ describe("client gallery emails (brief 09)", () => {
     expect(es.text).toContain("https://www.tinyhumans.photography/es/gallery");
   });
 
+  test("your RAW files are ready (owner, Dec 15): where to download them, in the family's language", async () => {
+    const en = await extrasReadyEmail({ kind: "raw", parentName: "Maria Lopez", galleryUrl: "https://www.tinyhumans.photography/gallery", themeId: "default", images: "inline" });
+    expect(en.subject).toBe("Your RAW files are ready, Maria!");
+    expect(en.text).toContain("Your RAW files are here, Maria");
+    expect(en.text).toContain("Lightroom or Photoshop");
+    expect(en.text).toContain("Open your gallery: https://www.tinyhumans.photography/gallery");
+    const es = await extrasReadyEmail({ kind: "raw", parentName: "Maria Lopez", galleryUrl: "https://www.tinyhumans.photography/es/gallery", themeId: "christmas", locale: "es", images: "inline" });
+    expect(es.subject).toBe("¡Tus archivos RAW están listos, Maria!");
+    expect(es.text).toContain("https://www.tinyhumans.photography/es/gallery");
+  });
+
   test("closes in 7 days: the date, the gallery button, and the pay button only while they owe", async () => {
     const base = { parentName: "Maria Lopez", date: "March 4, 2027", galleryUrl: "https://www.tinyhumans.photography/gallery", themeId: "default", images: "inline" as const };
     const paid = await galleryClosingEmail({ ...base, pay: null });

@@ -9,14 +9,15 @@ import { ChalkLayout } from "./components/ChalkLayout";
 
 /**
  * "Email them: your extra photos are ready" (owner, Dec 4): extra photos bought after delivery are edited and in
- * their gallery now. Sent from the family's card, in the family's language, with the live theme.
+ * their gallery now. With `kind: "raw"`, "your RAW files are ready" (owner, Dec 15): they can download the original
+ * files from their gallery. Sent from the family's card, in the family's language, with the live theme.
  */
-export async function extrasReadyEmail(p: { parentName: string; galleryUrl: string; themeId: string; locale?: EmailLocale; images?: ImageMode }): Promise<RenderedEmail> {
+export async function extrasReadyEmail(p: { kind?: "extras" | "raw"; parentName: string; galleryUrl: string; themeId: string; locale?: EmailLocale; images?: ImageMode }): Promise<RenderedEmail> {
   const locale = p.locale ?? "en";
   const t = emailTheme(p.themeId);
   const images = emailImageSet(t.id, p.images ?? "cid");
   const m = emailMessages(locale);
-  const x = m.extrasReady;
+  const x = p.kind === "raw" ? m.rawReady : m.extrasReady;
   const name = p.parentName.split(" ")[0];
   const html = await renderHtml(
     <ChalkLayout theme={t} images={images} locale={locale} preheader={x.preheader}>

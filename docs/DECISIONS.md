@@ -3,7 +3,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Booking path
 - 2026-11-14 · One booking path: /book (+ /es); every link goes there · Carlos
-- 2026-11-14 · /book: when (day + time or due date) → details (name, mobile, email, ZIP; consent off) → sent · Carlos
+- 2026-11-14 · /book: when (day + time or due date) → details (name, mobile, email, ZIP) → sent · Carlos
 - 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
 - 2026-11-14 · A dated request holds its slot 12 h; confirmed = 48 h hold + pay link · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
@@ -36,7 +36,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-08 · Extra baby: price, time, photos, maximum in /admin; never discounted · owner
 - 2026-10-07 · Payment: card only, Stripe Checkout for the exact booked amount · owner
 - 2026-10-07 · Cancel and reschedule share one /admin notice setting, new bookings only · owner
-- 2026-12-04 · Own gallery (09): daily folders, 90 d (+30), 40% mark till paid; Pixieset families finish here · owner
+- 2026-12-04 · Own gallery (09): 90 d (+30), 40% mark till paid; Pixieset families finish here · owner
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
@@ -51,7 +51,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases never change (new words = new version); siblings: family one; v4 yes / no face / private; no → asked again · owner
+- 2026-11-11 · Signed releases never change (new words = new version); v4 yes / no face / private; no → asked again · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe or arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
@@ -70,10 +70,9 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
 - 2026-12-12 · /book: saved copy if Outlook is slow; live check · owner
-- 2026-12-12 · Finished video (Tiny Life); once paid · owner
-- 2026-12-13 · Tiny Life: family greeting, reminders · owner
+- 2026-12-13 · Tiny Life: finished video once paid; family greeting, reminders · owner
 - 2026-12-13 · Sneak peek shows RAW; finished = JPG · owner
 - 2026-12-14 · /book: candid box, no popup · owner
 - 2026-12-14 · Chose again: "Their picks updated" · owner
-- 2026-12-15 · Cozy Wrap + 1 prop per look (nest, swing, bed) · owner
-- 2026-12-15 · Extra look $75 + 5 photos (Tiny Life: owner adds 4 looks); twins $125 · owner
+- 2026-12-15 · 1 prop per look after Cozy Wrap; extra look $75 + 5 photos (Tiny Life: owner adds 4); twins $125 · owner
+- 2026-12-15 · Full gallery + RAW (Sneak peek files) downloads: owner switches per family; admin: no site header · owner

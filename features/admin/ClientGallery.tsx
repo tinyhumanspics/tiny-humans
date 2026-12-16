@@ -154,14 +154,14 @@ function TestFamilyBox({ api }: { api: AdminApi }) {
 
 const photos = (n: number) => (n === 0 ? "No photos yet. Drop the sneak peek pictures in this folder." : `${n} ${n === 1 ? "photo" : "photos"} found`);
 
-function balanceLine(b: AdminGalleryView["balance"]): string {
-  if (b.paid || b.dueCents <= 0) return b.paid ? "Balance: Paid. Downloads are open." : "Nothing left to pay. Downloads are open.";
+function balanceLine(b: AdminGalleryView["balance"], downloads: boolean): string {
+  if (b.paid || b.dueCents <= 0) return `${b.paid ? "Balance: Paid." : "Nothing left to pay."} ${downloads ? "Downloads are open." : "View only: downloads are off."}`;
   const due = formatMoney(b.dueCents);
-  return `Balance: not paid yet (${due}). They can look now; downloads unlock when they pay. The email adds a ${due} payment button.`;
+  return `Balance: not paid yet (${due}). They can look now${downloads ? "; downloads unlock when they pay" : ""}. The email adds a ${due} payment button.`;
 }
 
 function limitHint(l: AdminGalleryView["limit"]): string {
-  if (l.full) return "They bought the full gallery: you edit every photo in Sneak peek, and they don't choose.";
+  if (l.full) return `${l.fullBought ? "They bought the full gallery" : "Full edited gallery"}: you edit every photo in Sneak peek, and they don't choose.`;
   if (l.extras) return `${l.total - l.extras} + ${l.extras} extra ${l.extras === 1 ? "photo" : "photos"} they bought = ${l.total}. Extra photos they buy are always added on top of your number.`;
   return `${l.owner === null ? `Their bundle's ${l.bundle ?? l.total}` : `Your number (their bundle has ${l.bundle ?? "no number"})`}. Extra photos they buy are added on top automatically. The email and their gallery use it.`;
 }
@@ -219,7 +219,8 @@ const Thumbs = ({ picks, more = 0 }: { picks: AdminGalleryView["picks"]; more?: 
 
 /**
  * The family's card, "After the Session": their OneDrive folder; with the switch on, the sneak peek (folder, photo
- * count, how many they can choose, the watermark, "Email the sneak peek"), their picks and "3 · Deliver". `peek` and
+ * count, how many they can choose, the watermark, "Full edited gallery", "Email the sneak peek"), their picks, "3 · Deliver"
+ * (with "Let them download the finished photos") and "RAW files" (let them download the sneak peek, owner Dec 15). `peek` and
  * `galleryEmail` are the card's own send flows (its "the session hasn't happened yet" check and its error line);
  * `onMode` tells the card to hide the Pixieset boxes; `onLead` refreshes the card after an action. A family whose
  * sneak peek already went out with a Pixieset link finishes on Pixieset (owner, Dec 4: nobody gets half of each), unless
@@ -466,6 +467,22 @@ export function ClientGalleryBoxes({
                 <input type="checkbox" checked={g.watermark} disabled={busy !== null} onChange={(e) => run("watermark", () => api.galleryAction(lead.reference, { action: "watermark", on: e.target.checked }), e.target.checked ? "Watermark on." : "Watermark off: their sneak peek shows plain photos (still no downloads).")} />
                 <span className="chalk-soft">Watermark in the middle</span>
               </label>
+              <label className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  checked={g.limit.full}
+                  disabled={busy !== null || g.limit.fullBought}
+                  onChange={(e) => run("full", () => api.galleryAction(lead.reference, { action: "full-gallery", on: e.target.checked }), e.target.checked ? "Full edited gallery: they don't choose. Export every edited photo into Finished pictures, then deliver." : "Full edited gallery off: they choose their photos.")}
+                />
+                <span className="chalk-soft">Full edited gallery (every photo, they don&apos;t choose)</span>
+              </label>
+              <p className={cn(styles.hintSmall, "chalk-soft")}>
+                {g.limit.fullBought
+                  ? "They bought it on the extras page."
+                  : g.limit.full
+                    ? "You can skip the sneak peek: export every edited photo into Finished pictures, then deliver below. They can download all of them."
+                    : "Turn on when they get every photo edited (paid by text, cash, or a gift). Families who buy it on the extras page get it by themselves."}
+              </p>
               {g.sneakPeekSentAt && <p className={cn(styles.hintSmall, "chalk-soft")}>✓ Sneak peek emailed {day(g.sneakPeekSentAt)}.</p>}
               {peek.can && (
                 <p className={styles.contactActions}>
@@ -496,7 +513,7 @@ export function ClientGalleryBoxes({
           <p className={cn(styles.h3, "chalk-soft")}>2 · Their picks</p>
           <p className={cn(styles.leadLine, "chalk-soft")}>
             {g.limit.full
-              ? "Full gallery bought: they don't choose."
+              ? g.limit.fullBought ? "Full gallery bought: they don't choose." : "Full edited gallery: they don't choose."
               : g.picks.length
                 ? `${g.picks.length} of ${g.limit.total} chosen${sent.length === g.picks.length ? (g.picksSentAt ? `, sent ${day(g.picksSentAt)}` : ", sent") : `, ${sent.length} sent`}`
                 : "No picks yet."}
@@ -527,7 +544,7 @@ export function ClientGalleryBoxes({
         </div>
       )}
 
-      {view?.enabled && hasFolder && g && fin && (g.stage !== "new" || finalOnly) && (
+      {view?.enabled && hasFolder && g && fin && (g.stage !== "new" || finalOnly || g.limit.full) && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.h3, "chalk-soft")}>{finalOnly ? "Deliver on the new site" : "3 · Deliver"}</p>
           {finalOnly && <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek and picks were on Pixieset, so their gallery shows only the finished photos.</p>}
@@ -569,7 +586,7 @@ export function ClientGalleryBoxes({
               ))}
             </>
           )}
-          {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>Export the edited photos (JPG) into Finished pictures; they show up here.</p>}
+          {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>{g.limit.full ? "Full edited gallery: export every edited photo (JPG) into Finished pictures; they show up here." : "Export the edited photos (JPG) into Finished pictures; they show up here."}</p>}
           {!g.limit.full && fin.count != null && fin.count > 0 && fin.count < sent.length && (
             <p className={cn(styles.error, "chalk-soft")}>They picked {sent.length}; {fin.count} {fin.count === 1 ? "is" : "are"} in Finished pictures. You can still deliver.</p>
           )}
@@ -590,7 +607,13 @@ export function ClientGalleryBoxes({
               <textarea id={`${id}-note`} className={cn(styles.input, styles.reasonInput)} rows={3} maxLength={1000} placeholder="Shows on top of their gallery, signed Adrian & Alondra." value={famNote} onChange={(e) => setFamNote(e.target.value)} />
             </>
           )}
-          <p className={cn(styles.hintSmall, "chalk-soft")}>{balanceLine(g.balance)}</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>{balanceLine(g.balance, g.finalDownloads)}</p>
+          {!closed && (
+            <label className={styles.toggle}>
+              <input type="checkbox" checked={g.finalDownloads} disabled={busy !== null} onChange={(e) => run("final-downloads", () => api.galleryAction(lead.reference, { action: "final-downloads", on: e.target.checked }), e.target.checked ? "Downloads on: they can download their photos once they've paid." : "Downloads off: their gallery is view only, even after they pay.")} />
+              <span className="chalk-soft">Let them download the finished photos</span>
+            </label>
+          )}
           {!closed && (
             <label className={styles.toggle}>
               <input type="checkbox" checked={g.finalWatermark} disabled={busy !== null} onChange={(e) => run("final-watermark", () => api.galleryAction(lead.reference, { action: "final-watermark", on: e.target.checked }), e.target.checked ? "Watermark on: until they pay, their photos show your logo in the middle." : "Watermark off: their photos show clean (downloads still wait until they pay).")} />
@@ -656,6 +679,38 @@ export function ClientGalleryBoxes({
                   </p>
                 </>
               )}
+            </>
+          )}
+        </div>
+      )}
+      {view?.enabled && hasFolder && g && (
+        <div className={styles.adminReschedule}>
+          <p className={cn(styles.h3, "chalk-soft")}>RAW files</p>
+          <p className={cn(styles.leadMeta, "chalk-soft")}>
+            The original files in Clients/{f!.name}/Sneak peek{f!.peek?.count != null ? ` · ${f!.peek.count === 1 ? "1 file" : `${f!.peek.count} files`}` : ""}
+          </p>
+          {g.raw.bought && (
+            <p className={cn(styles.leadLine, "chalk-soft")}>
+              <b>✓ They bought the RAW files</b> on the extras page.
+            </p>
+          )}
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={g.peekDownloads} disabled={busy !== null || closed} onChange={(e) => run("raw-downloads", () => api.galleryAction(lead.reference, { action: "peek-downloads", on: e.target.checked }), e.target.checked ? "RAW downloads on: their gallery shows Download all, and a download button on each sneak peek photo." : "RAW downloads off.")} />
+            <span className="chalk-soft">Let them download the RAW files</span>
+          </label>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>
+            {g.peekDownloads ? "On: they can download every sneak peek file from their gallery, paid or not." : "Off: they only see the sneak peek. Turn on when they buy the RAW files."}
+          </p>
+          {g.peekDownloads && !closed && (
+            <>
+              <p className={styles.contactActions}>
+                <button type="button" className={styles.smallButton} disabled={busy !== null || g.stage === "new"} onClick={() => run("raw", () => api.galleryAction(lead.reference, { action: "raw-ready" }), "Sent: their RAW files are ready to download.")}>
+                  {busy === "raw" ? "Sending…" : "Email them: your RAW files are ready"}
+                </button>
+              </p>
+              <p className={cn(styles.hintSmall, "chalk-soft")}>
+                {g.stage === "new" ? "Their gallery opens when you email the sneak peek (or deliver). They can download right away then." : g.raw.readyAt ? `Last sent ${day(g.raw.readyAt)}.` : "Tells them their files are ready, with a button to their gallery."}
+              </p>
             </>
           )}
         </div>

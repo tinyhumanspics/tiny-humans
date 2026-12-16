@@ -21,6 +21,8 @@
 @media (min-width: 768px) {
   :root { --header-h: 112px; }
 }
+/* the owner area has no site header (owner, Dec 15): SiteShell marks it */
+:root:has(.no-site-header) { --header-h: 0px; }
 
 *, *::before, *::after { box-sizing: border-box; }
 

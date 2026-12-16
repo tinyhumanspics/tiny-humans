@@ -143,10 +143,10 @@ export interface AdminApi {
     reference: string,
     action:
       | { action: "limit"; value: number | null }
-      | { action: "watermark" | "final-watermark" | "final-only" | "test-paid"; on: boolean }
+      | { action: "watermark" | "final-watermark" | "final-only" | "full-gallery" | "peek-downloads" | "final-downloads" | "test-paid"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
-      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "more-days" }
+      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "raw-ready" | "more-days" }
       | { action: "email-gallery-again"; locale: AppLocale },
   ): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { createPortal } from "react-dom";
 import Final from "./Final";
 import Lightbox from "./Lightbox";
+import Originals from "./Originals";
+import { downloadStraight, type SaveFile } from "./save";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
@@ -25,7 +27,8 @@ const dateOf = (key: string, locale: AppLocale) => new Date(`${key}T12:00:00`).t
 /**
  * /gallery and /es/gallery (brief 09): the family signs in with their email and a 6-digit code, then sees their sneak
  * peek (watermarked by the server), chooses their favorites (saved as they go) and sends them. Everything comes from
- * /api/gallery; photos are our own URLs, never OneDrive's. No Meta Pixel, no analytics, not indexed.
+ * /api/gallery; photos are our own URLs, never OneDrive's. No Meta Pixel, no analytics, not indexed. When the owner lets
+ * them download the sneak peek (the RAW files, owner Dec 15): "Download all" and a download button on each photo.
  */
 export default function GalleryApp({ locale = "en", messages = en.gallery }: { locale?: AppLocale; messages?: M }) {
   const m = messages;
@@ -241,6 +244,17 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     }
     return data;
   };
+  const call = async (url: string, init: RequestInit) => handle(await fetch(url, { ...init, headers: { "content-type": "application/json" } }));
+  /** One original (RAW) file: straight from OneDrive (they're big), never through the page's memory. */
+  const saveOriginal = async (pid: string) => {
+    try {
+      const { files } = (await call(`/api/gallery/${encodeURIComponent(id)}/downloads`, { method: "POST", body: JSON.stringify({ itemIds: [pid] }) })) as { files: SaveFile[] };
+      downloadStraight(files[0]);
+      say(m.dlStarted);
+    } catch (e) {
+      if ((e as Error).message !== "signed_out") say(m.dlFail);
+    }
+  };
 
   useEffect(() => {
     fetch(`/api/gallery/${encodeURIComponent(id)}?l=${locale}`, { cache: "no-store" })
@@ -411,6 +425,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         </ChalkBox>
       )}
 
+      <Originals g={g} m={m} call={call} say={say} />
+
       {(picking || g.stage === "peek") && tabs.length > 2 && (
         <div className={styles.tabs} role="tablist">
           {tabs.map((t) => (
@@ -439,6 +455,13 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
                     {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL (watermarked by the server) */}
                     <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={styles.photo} onContextMenu={(e) => e.preventDefault()} draggable={false} />
                   </button>
+                  {g.originals && (
+                    <div className={styles.tools}>
+                      <button type="button" className={styles.icon} aria-label={`${m.origOne} ${i + 1}`} onClick={() => void saveOriginal(p.id)}>
+                        <ChalkDoodle name="download" size={24} strokeWidth={3} grain={false} />
+                      </button>
+                    </div>
+                  )}
                   {picking && (
                     <button
                       type="button"
@@ -481,6 +504,12 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
             <button type="button" className={cn(styles.lbLike, picks.has(shown[lightbox].id) && styles.lbLiked)} aria-pressed={picks.has(shown[lightbox].id)} onClick={() => toggle(shown[lightbox].id)}>
               <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
               <span>{picks.has(shown[lightbox].id) ? m.chosenTag : m.choose}</span>
+            </button>
+          )}
+          {g.originals && (
+            <button type="button" className={cn(styles.lbLike, styles.lbSave)} onClick={() => void saveOriginal(shown[lightbox].id)}>
+              <ChalkDoodle name="download" size={26} strokeWidth={3} grain={false} />
+              <span>{m.origOne}</span>
             </button>
           )}
         </Lightbox>

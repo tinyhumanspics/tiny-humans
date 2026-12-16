@@ -11,6 +11,7 @@ import { fill } from "@/lib/email/messages";
 import type { FamilyFinal, FamilyGallery } from "@/lib/gallery/types";
 import en from "@/messages/en.json";
 import Lightbox from "./Lightbox";
+import Originals from "./Originals";
 import { GalleryVideo, PartSwitch, type GalleryPart } from "./VideoPart";
 import { downloadEach, downloadStraight, downloadZip, toFiles, uniqueNames, useTouchFirst, videoTypeOf, type SaveFile } from "./save";
 import styles from "./Gallery.module.css";
@@ -26,6 +27,8 @@ const dateLong = (iso: string, locale: AppLocale) => new Date(iso).toLocaleDateS
  * The delivered gallery (brief 09, session 3): the cover and the owner's note, how long it's open, the happiness
  * promise, "Pay my balance" while unpaid (downloads unlock once paid), the finished photos with hearts (favorites),
  * Save to my phone / Download, Share with family. Families with a video switch between Photos and Video. Extra photos bought later are chosen on the sneak peek page.
+ * The owner can make it view only ("Let them download the finished photos" off, owner Dec 15): no download buttons, even
+ * after paying. When the owner lets them download their sneak peek (the RAW files), its box shows here too.
  */
 export default function Final({
   g,
@@ -85,6 +88,9 @@ export default function Final({
   const more = Math.max(0, g.limit - g.sent.length);
   const label = (k: "dlAll" | "dlAllV" | "dlSel" | "dlOne" | "dlVideo") => (phone ? m[`${k}P`] : m[k]);
   const hasVideo = f.videos.length > 0;
+  // downloads: the owner's switch, then the balance (the buttons look locked until paid)
+  const dl = f.downloads;
+  const canSave = dl && f.paid;
 
   const favorite = async (pid: string) => {
     const on = !favs.has(pid);
@@ -164,7 +170,7 @@ export default function Final({
       <div className={styles.head}>
         <div>
           <h1 className={cn(styles.title, "chalk")}>{fill(g.welcome.family ? m.welcomeFamily : m.welcome, { name: g.welcome.name })}</h1>
-          <p className={cn(styles.lead, "chalk-soft")}>{hasVideo ? m.subFinalV : m.subFinal}</p>
+          <p className={cn(styles.lead, "chalk-soft")}>{dl ? (hasVideo ? m.subFinalV : m.subFinal) : hasVideo ? m.subFinalVNoDl : m.subFinalNoDl}</p>
           <p className={styles.meta}>
             <span>{fill(m.metaFinal, { n: String(f.photos.length) })}</span>
             <span>{fill(m.date, { date: new Date(`${g.sessionDate}T12:00:00`).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }) })}</span>
@@ -180,11 +186,13 @@ export default function Final({
           </ol>
         </div>
         <div className={styles.actions}>
-          <ChalkButton variant="outline" seed={15} onClick={() => (setPart("photos"), setSelecting(!selecting), setSelected([]))}>{selecting ? m.done : m.select}</ChalkButton>
+          {dl && <ChalkButton variant="outline" seed={15} onClick={() => (setPart("photos"), setSelecting(!selecting), setSelected([]))}>{selecting ? m.done : m.select}</ChalkButton>}
           <ChalkButton variant="outline" seed={16} onClick={() => setSharing(true)}>{m.share}</ChalkButton>
-          <ChalkButton variant="solid" seed={17} className={f.paid ? undefined : styles.locked} onClick={() => void save(f.photos.map((p) => p.id))} disabled={busy}>
-            {label(hasVideo ? "dlAllV" : "dlAll")}
-          </ChalkButton>
+          {dl && (
+            <ChalkButton variant="solid" seed={17} className={f.paid ? undefined : styles.locked} onClick={() => void save(f.photos.map((p) => p.id))} disabled={busy}>
+              {label(hasVideo ? "dlAllV" : "dlAll")}
+            </ChalkButton>
+          )}
         </div>
       </div>
 
@@ -194,7 +202,7 @@ export default function Final({
             <ChalkBox className={cn(styles.frame, styles.cover)} seed={52} wobble={2.4} strokeWidth={2.4}>
               <span className={cn(styles.tape, styles.yellow)} aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL */}
-              <img src={photoUrl(cover, "web")} alt="" className={cn(styles.photo, f.paid && styles.canSave)} />
+              <img src={photoUrl(cover, "web")} alt="" className={cn(styles.photo, canSave && styles.canSave)} />
             </ChalkBox>
           )}
           <div>
@@ -206,7 +214,7 @@ export default function Final({
               </>
             )}
             <ul className={styles.finList}>
-              {f.closesAt && <li>{fill(m.openTil, { date: dateLong(f.closesAt, locale) })}</li>}
+              {f.closesAt && <li>{fill(dl ? m.openTil : m.openTilNoDl, { date: dateLong(f.closesAt, locale) })}</li>}
               <li>{m.promise}</li>
             </ul>
           </div>
@@ -217,7 +225,7 @@ export default function Final({
         <ChalkBox className={cn(styles.msg, styles.payBar)} seed={54} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
           <div>
             <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.payH}</h2>
-            <p>{m.payP}</p>
+            <p>{dl ? m.payP : m.payPNoDl}</p>
           </div>
           <ChalkButton variant="solid" seed={18} href={f.payUrl}>{m.payB}</ChalkButton>
         </ChalkBox>
@@ -236,6 +244,8 @@ export default function Final({
         </ChalkBox>
       )}
 
+      <Originals g={g} m={m} call={call} say={say} />
+
       {hasVideo && <PartSwitch part={part} photos={m.photos} video={m.video} onPick={setPart} />}
       {part === "photos" && (
         <div className={styles.tabs} role="tablist">
@@ -251,7 +261,7 @@ export default function Final({
       {part === "video" ? (
         f.videos.map((v, i) => (
           <GalleryVideo key={v.id} src={`/api/gallery/video/${encodeURIComponent(v.id)}?g=${g.id}`} poster={photoUrl(v.id, "web")} play={m.play} fail={m.videoFail} wait={f.marked ? m.videoWait : undefined} seed={81 + i}>
-            <ChalkButton variant="outline" seed={91 + i} className={f.paid ? undefined : styles.locked} onClick={() => void saveVideo(v)} disabled={busy}>{label("dlVideo")}</ChalkButton>
+            {dl && <ChalkButton variant="outline" seed={91 + i} className={f.paid ? undefined : styles.locked} onClick={() => void saveVideo(v)} disabled={busy}>{label("dlVideo")}</ChalkButton>}
           </GalleryVideo>
         ))
       ) : shown.length ? (
@@ -272,15 +282,17 @@ export default function Final({
                     onClick={() => (selecting ? setSelected(sel ? selected.filter((x) => x !== p.id) : [...selected, p.id]) : setLightbox(i))}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL */}
-                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={cn(styles.photo, f.paid && styles.canSave)} onContextMenu={f.paid ? undefined : (e) => e.preventDefault()} draggable={f.paid} />
+                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={cn(styles.photo, canSave && styles.canSave)} onContextMenu={canSave ? undefined : (e) => e.preventDefault()} draggable={canSave} />
                   </button>
                   <div className={styles.tools}>
                     <button type="button" className={cn(styles.icon, favs.has(p.id) && styles.faved)} aria-pressed={favs.has(p.id)} aria-label={`${m.favorite} ${n}`} onClick={() => void favorite(p.id)}>
                       <ChalkDoodle name="heart" size={24} strokeWidth={3} grain={false} />
                     </button>
-                    <button type="button" className={cn(styles.icon, !f.paid && styles.locked)} aria-label={`${label("dlOne")} ${n}`} onClick={() => void save([p.id])}>
-                      <ChalkDoodle name="download" size={24} strokeWidth={3} grain={false} />
-                    </button>
+                    {dl && (
+                      <button type="button" className={cn(styles.icon, !f.paid && styles.locked)} aria-label={`${label("dlOne")} ${n}`} onClick={() => void save([p.id])}>
+                        <ChalkDoodle name="download" size={24} strokeWidth={3} grain={false} />
+                      </button>
+                    )}
                   </div>
                 </ChalkBox>
               </li>
@@ -314,7 +326,7 @@ export default function Final({
           index={lightbox}
           count={shown.length}
           src={photoUrl(shown[lightbox].id, "view")}
-          canSave={f.paid}
+          canSave={canSave}
           paused={saving !== null}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
           onClose={() => setLightbox(null)}
@@ -323,10 +335,12 @@ export default function Final({
             <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
             <span>{m.favorite}</span>
           </button>
-          <button type="button" className={cn(styles.lbLike, styles.lbSave, !f.paid && styles.locked)} onClick={() => void save([shown[lightbox].id])} disabled={busy}>
-            <ChalkDoodle name="download" size={26} strokeWidth={3} grain={false} />
-            <span>{label("dlOne")}</span>
-          </button>
+          {dl && (
+            <button type="button" className={cn(styles.lbLike, styles.lbSave, !f.paid && styles.locked)} onClick={() => void save([shown[lightbox].id])} disabled={busy}>
+              <ChalkDoodle name="download" size={26} strokeWidth={3} grain={false} />
+              <span>{label("dlOne")}</span>
+            </button>
+          )}
         </Lightbox>
       )}
 

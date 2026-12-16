@@ -500,3 +500,4 @@ es.json `landing`, home.hero, portfolioPage, home.portfolio.photoAlt, header.hom
 bookingRequest.when (twinsPerks, bundle, change), bookingRequest.link + texts.link, prep gender,
 bookingFlow.errors.tripDay, Privacy step-counter sentence, pay.reserved, emails.reminder24.before + prepGuide 2–3,
 extras, emails.extrasPaid + afterSession.extras*, Terms photos + Privacy Stripe line, depositReturn age*.
+Dec 15: emails.rawReady; gallery.orig*, gallery.*NoDl (RAW downloads, view-only gallery).

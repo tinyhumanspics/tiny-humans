@@ -100,7 +100,7 @@
   font-size: 1.1rem;
   color: var(--chalk-white);
 }
-.input:focus-visible { outline: none; border-color: var(--sun-yellow); }
+.input:focus-visible { outline: none; border-color: var(--sun-yellow); box-shadow: 0 0 0 1px var(--sun-yellow); }
 .input[aria-invalid="true"] { border-color: var(--chalk-error); }
 
 .smallButton {

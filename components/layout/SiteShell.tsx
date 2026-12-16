@@ -18,9 +18,9 @@ import es from "@/messages/es.json";
 /**
  * The site's frame: settings + catalog providers, seasonal decor, header, footer and Meta Pixel. Drawn by the (site)
  * and (admin) layouts, and by `app/not-found.tsx` (the 404 renders inside the root layout only). The owner area leaves
- * the footer out (`footer={false}`, owner Nov 24): it's for the public website.
+ * the header and footer out (`header={false}` owner Dec 15, `footer={false}` owner Nov 24): they're for the public website.
  */
-export default async function SiteShell({ children, footer = true }: { children: React.ReactNode; footer?: boolean }) {
+export default async function SiteShell({ children, header = true, footer = true }: { children: React.ReactNode; header?: boolean; footer?: boolean }) {
   const [settings, englishCatalog, spanishPublication, deposits, locale] = await Promise.all([
     getSiteSettings(),
     getPublicCatalog(),
@@ -35,7 +35,7 @@ export default async function SiteShell({ children, footer = true }: { children:
       <CatalogProvider initial={catalog.bundles} status={catalog.status} initialToday={todayInZone(bookingRules.timeZone)} deposits={deposits}>
         <SeasonalDecor />
         {/* Header lives in a layout so the logo intro never replays between pages. */}
-        <Header messages={messages.header} languageMessages={messages.language} locale={locale} showLanguageSwitcher={spanishPublication.published} />
+        {header ? <Header messages={messages.header} languageMessages={messages.language} locale={locale} showLanguageSwitcher={spanishPublication.published} /> : <span className="no-site-header" hidden />}
         {children}
         {footer && <Footer messages={messages.footer} languageMessages={messages.language} locale={locale} showLanguageSwitcher={spanishPublication.published} />}
         {/* reads the query string (no Pixel on secret-token links): its own boundary keeps pages static */}

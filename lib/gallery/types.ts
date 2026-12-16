@@ -25,8 +25,19 @@ export interface ClientFolderView {
 /** The family's gallery on their card (brief 09, switch on). */
 export interface AdminGalleryView {
   stage: "new" | FamilyStage;
-  /** "Photos they can choose": the owner's number (null = the bundle's), the bundle's, extra photos bought, the total. */
-  limit: { owner: number | null; bundle: number | null; extras: number; total: number; full: boolean };
+  /**
+   * "Photos they can choose": the owner's number (null = the bundle's), the bundle's, extra photos bought, the total.
+   * `full`: they get every photo edited, by the owner's "Full edited gallery" switch or bought on /extras (`fullBought`).
+   */
+  limit: { owner: number | null; bundle: number | null; extras: number; total: number; full: boolean; fullBought: boolean };
+  /** The owner's "Full edited gallery" switch (owner, Dec 15). */
+  fullGallery: boolean;
+  /** "Let them download the sneak peek": the original (RAW) files, paid or not (owner, Dec 15). */
+  peekDownloads: boolean;
+  /** "Let them download the finished photos" (owner, Dec 15): off = view only, even after they pay. */
+  finalDownloads: boolean;
+  /** RAW files: whether they bought them on /extras, and when "your RAW files are ready" was last emailed. */
+  raw: { bought: boolean; readyAt: string | null };
   watermark: boolean;
   /** "Watermark until they pay" in "3 · Deliver": the logo on the finished photos while the balance isn't paid. */
   finalWatermark: boolean;
@@ -109,7 +120,7 @@ export interface FamilyGallery {
   bundleName: string;
   /** How many photos they can choose in all (the bundle's or the owner's number + extra photos bought). */
   limit: number;
-  /** The full gallery was bought: nothing to choose. */
+  /** The full gallery (bought, or the owner's switch): nothing to choose. */
   full: boolean;
   /** Choosing is open now (the sneak peek, or extra photos bought after sending). */
   choosing: boolean;
@@ -125,6 +136,11 @@ export interface FamilyGallery {
   portfolioUrl: string | null;
   /** After the owner delivered: the finished photos and everything around them. */
   final: FamilyFinal | null;
+  /**
+   * The owner let them download the sneak peek (owner, Dec 15: when they buy the RAW files): how many files, and
+   * whether they are camera RAW files (they open in Lightroom or Photoshop, not in a phone's Photos). Null = no.
+   */
+  originals: { count: number; raw: boolean } | null;
 }
 
 /** The delivered gallery (brief 09, session 3). */
@@ -141,6 +157,8 @@ export interface FamilyFinal {
   closesAt: string | null;
   /** Downloads unlock once paid. */
   paid: boolean;
+  /** The owner's "Let them download the finished photos" (owner, Dec 15): off = view only, even after they pay. */
+  downloads: boolean;
   /** The photos carry the logo (not paid yet, and the owner's switch is on): their URLs ask for the marked copy. */
   marked: boolean;
   /** "Pay my balance" (the booking's payment page) while unpaid. */

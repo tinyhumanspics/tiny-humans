@@ -5,12 +5,11 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 ## Live now
 - Site EN + /es. Briefs 01–05 and 05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each load; Shoots: Signature poses, Family photos; bundle looks; dashboard
-  For/During month, Coming up, Slots, email issues. Cream + Wooden out; Blue Aura navy; darkGreen = Sage.
+  For/During month, Coming up, Slots, email issues. Blue Aura navy; darkGreen = Sage.
   Release v4: portfolio yes / no face / private; Yes/No on BTS, ads.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: View details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) when the release changed.
-- Reviews slider: 2/slide, 6 newest.
-- /portfolio: Baby | Candid photos, per theme, each copyable. /admin: newest first; drag.
+- /portfolio: Baby | Candid photos per theme. /admin: no site header; newest first; drag.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), last, "New" till badge_ends_on; film + photos in
   5 days; own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
 - Ad page /home-sweet-home: no menu, H1 by `?c=a|b|c`.
@@ -28,7 +27,7 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
   0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders for upcoming sessions.
   "Send the gallery email again" in Deliver (EN/ES).
 - Video (0059): Tiny Life (not the add-on) gets "Finalized video"; /gallery: Photos | Video, once paid.
-- Next (owner): live test.
+- 0068: Full gallery switch; downloads on/off; RAW (Sneak peek) once ticked + email.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then Carlos's brief 06.
