@@ -555,7 +555,7 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
               <label className={cn(styles.label, "chalk-soft")}>Extra candid photos<input className={styles.input} type="number" min={0} max={100} step={1} value={filmPhotos} onChange={(e) => setFilmPhotos(e.target.value)} /></label>
             </div>
           )}
-          <p className={cn(styles.hintSmall, "chalk-soft")}>Same visit, plus a 25–35 second tiny movie. The add-on stays full price even with a special offer or discount code, and the extra minutes are blocked on your calendar. Changes apply to new bookings only.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Same visit, plus a 20–30 second tiny movie. The add-on stays full price even with a special offer or discount code, and the extra minutes are blocked on your calendar. Changes apply to new bookings only.</p>
         </div>
       )}
       {offersLooks && (

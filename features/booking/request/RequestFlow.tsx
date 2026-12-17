@@ -12,7 +12,7 @@ import type { AppLocale } from "@/i18n/config";
 import { addDays, formatLongDate, formatTimeLabel, fromDateKey, startOfDay, toDateKey, type DateKey, type TimeSlot } from "@/lib/booking";
 import { HttpBookingClient } from "@/lib/booking/http-client";
 import { cn } from "@/lib/cn";
-import { featuresWithLooks, looksOf } from "@/lib/pricing/looks";
+import { featuresWithLooks, hasMovie, lifestyleLooks, looksOf, photosLine } from "@/lib/pricing/looks";
 import { isLifestyle, setupsOf } from "@/config/backdrops";
 import BundleLooks from "@/features/booking/BundleLooks";
 import { dueWindow, type DueSummary } from "@/lib/due-date/types";
@@ -40,11 +40,22 @@ const fill = (template: string, values: Record<string, string>) => template.repl
 const elapsedSince = (t: number | null) => (t === null ? undefined : Date.now() - t);
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-/** "{hours} h · {who} · {photos} photos" from the bundle's /admin fields; "who" is the feature naming who's in the photos. */
-function rowHint(b: Bundle, locale: AppLocale, w: { rowHours: string; rowPhotos: string }) {
+/** Who's in the photos: the bundle's people field, or the detail that names the baby ("Baby + parents + siblings"). */
+const whoOf = (b: Bundle) => b.people.trim() || b.features.find((f) => /(^|[^a-z])(baby|beb[eé])/i.test(f)) || "";
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/**
+ * "{hours} h · {who} · {photos} photos" from the bundle's /admin fields. Tiny Life at Home says its own photo line and
+ * its movie ("25 candid photos + a tiny movie", owner Dec 17).
+ */
+function rowHint(b: Bundle, locale: AppLocale, w: { rowHours: string; rowPhotos: string; rowMovie: string }) {
   const hours = b.durationMinutes > 0 ? new Intl.NumberFormat(locale === "es" ? "es-US" : "en-US", { maximumFractionDigits: 1 }).format(b.durationMinutes / 60) : "";
-  const who = b.people.trim() || b.features.find((f) => /(^|[^a-z])(baby|beb[eé])/i.test(f)) || "";
-  return [hours && fill(w.rowHours, { hours }), who && who.charAt(0).toLowerCase() + who.slice(1), b.photos.trim() && fill(w.rowPhotos, { photos: b.photos.trim() })].filter(Boolean).join(" · ");
+  const who = whoOf(b);
+  const lifestyle = isLifestyle(b.features);
+  const own = lifestyle ? photosLine(b.features, b.photos.trim()) : null;
+  const photos = own ? lowerFirst(own) : b.photos.trim() && fill(w.rowPhotos, { photos: b.photos.trim() });
+  const withMovie = photos && lifestyle && hasMovie(b.features) ? fill(w.rowMovie, { photos }) : photos;
+  return [hours && fill(w.rowHours, { hours }), who && lowerFirst(who), withMovie].filter(Boolean).join(" · ");
 }
 
 type Step = "when" | "details" | "sent";
@@ -383,6 +394,9 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // the picked bundle's looks (owner, Nov 24): "Our Little Story · 2 looks", then each look
   const looks = looksOf(bundle?.description);
   const looksBox = bundle && looks ? <BundleLooks looks={looks} heading={looks.title ? `${bundle.name} · ${looks.title}` : bundle.name} picked /> : null;
+  // in the list, Tiny Life at Home's box also says what its row can't: the candid photos, the movie, no backdrops (owner, Dec 17)
+  const lifeLooks = bundle && isLifestyle(bundle.features) ? lifestyleLooks(bundle.description, bundle.features, [bundle.duration, whoOf(bundle)]) : null;
+  const listBox = bundle && lifeLooks ? <BundleLooks looks={lifeLooks} heading={bundle.name} picked /> : looksBox;
   const bundleRow = bundle && !comparing ? (
     <div className={cn(styles.bundleRow, styles.picked)}>
       <p className={cn(styles.pickedLabel, "chalk-soft")}>{m.when.bundle}</p>
@@ -429,7 +443,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
         })}
       </div>
       {filmOffer}
-      {looksBox ??
+      {listBox ??
         (bundle && (
           <p className={cn(styles.includes, "chalk-soft")} aria-live="polite">
             <b>{fill(includesLead, { bundle: bundle.name })}</b>

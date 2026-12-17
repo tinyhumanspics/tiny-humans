@@ -50,7 +50,7 @@ The family and Tiny Life releases say "pero sin mostrar nuestras caras". The Tin
 |---|---|---|
 | `bookingRequest.when.offer.title` | Want candid photos too? | ¿Quieres también fotos espontáneas? |
 | `bookingRequest.when.offer.photos` | +{photos} candid photos | +{photos} fotos espontáneas |
-| `bookingRequest.when.offer.movie` | A 25–35 second tiny movie of your day | Una película corta de 25 a 35 segundos de tu día |
+| `bookingRequest.when.offer.movie` | A 20–30 second tiny movie of your day | Una película corta de 20 a 30 segundos de tu día |
 | `bookingRequest.when.offer.time` | +{minutes} minutes with us | +{minutes} minutos con nosotros |
 | `bookingRequest.when.offer.yes` | Yes, add it · +{price} | Sí, las quiero · +{price} |
 | `bookingRequest.when.offer.line` | +{photos} candid photos, a tiny movie of your day, +{minutes} min · +{price} | +{photos} fotos espontáneas, una película corta de tu día, +{minutes} min · +{price} |
@@ -401,7 +401,7 @@ Humans: publicaciones, Stories y Reels", intro and fine print.
 | `bookingFlow.depositReturn.joiningFull` | That's the most for one session. For a bigger group, text us at {phone}. | Es el máximo para una sesión. Para un grupo más grande, escríbenos al {phone}. |
 | `bookingFlow.depositReturn.joiningSaved` | {count} people, counting baby | {count} personas, contando a tu bebé |
 | `emails.requestReceived.stepLifestyle` | We come with our cameras. | Vamos con nuestras cámaras. |
-| `emails.confirmation.filmNext` | Your 25–35 second tiny movie arrives within 5 days of your session, in a download link we email you. | Tu película corta de 25 a 35 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo. |
+| `emails.confirmation.filmNext` | Your 20–30 second tiny movie arrives within 5 days of your session, in a download link we email you. | Tu película corta de 20 a 30 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo. |
 | `emails.common.filmAddon` | Tiny Life at Home moments | Momentos Tiny Life at Home |
 | `deposit.stripe.filmAddon` | Tiny Life at Home moments | Momentos Tiny Life at Home |
 | `emails.lifestyle.next.0` | On the day, we follow your family at home, with no backdrops and no posing. You just enjoy your time together. | Ese día acompañamos a tu familia en casa, sin fondos y sin poses. Ustedes solo disfrutan su tiempo juntos. |
@@ -519,3 +519,4 @@ bookingFlow.errors.tripDay, Privacy step-counter sentence, pay.reserved, emails.
 extras, emails.extrasPaid + afterSession.extras*, Terms photos + Privacy Stripe line, depositReturn age*.
 Dec 15: emails.rawReady; gallery.orig*, gallery.*NoDl (RAW downloads, view-only gallery).
 Dec 17: emails.reviewAsk + reviewReminder, gallery.rv* (rvP, rvEdit*, rvStar*), pay.review (review asks).
+Dec 17: bookingRequest.when.rowMovie ("+ una película corta"); add-on movie now 20 a 30 segundos.

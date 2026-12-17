@@ -40,6 +40,31 @@ export function featuresWithLooks(features: string[], looks: BundleLooks | null,
  */
 export function featuresAsLooks(features: string[], photos?: string | null): BundleLooks | null {
   if (!features.length) return null;
-  const count = (f: string) => (photos && /\b(?:photos?|fotos?)\b/i.test(f) ? f.replace(/^\d+(?:\s*[–-]\s*\d+)?/, photos) : f);
-  return { title: null, items: features.map((f) => ({ name: null, text: count(f) })) };
+  return { title: null, items: features.map((f) => ({ name: null, text: withPhotoCount(f, photos) })) };
+}
+
+const PHOTOS_LINE = /\b(?:photos?|fotos?)\b/i;
+/** A photo-count line ("25 candid photos") says the count they get. */
+const withPhotoCount = (feature: string, photos?: string | null) => (photos && PHOTOS_LINE.test(feature) ? feature.replace(/^\d+(?:\s*[–-]\s*\d+)?/, photos) : feature);
+
+/** The line that says the bundle comes with a movie ("A 30–60 second tiny movie", "Una película corta…"). */
+const MOVIE_LINE = /\b(?:movie|video|film)\b|pel[ií]cula|v[ií]deo/i;
+export const hasMovie = (features: string[]) => features.some((f) => MOVIE_LINE.test(f));
+
+/** The photo-count line from the bundle's details, with its count ("25 candid photos"), or null. */
+export const photosLine = (features: string[], photos?: string | null) => {
+  const line = features.find((f) => PHOTOS_LINE.test(f) && /^\s*\d/.test(f));
+  return line ? withPhotoCount(line, photos) : null;
+};
+
+/**
+ * Tiny Life at Home in the /book list (owner, Dec 17: on phones nothing said candid photos or the movie): its description,
+ * then each detail from /admin → Pricing that its row doesn't already say (`shown`: the hours and who's in the photos).
+ */
+export function lifestyleLooks(description: string | null | undefined, features: string[], shown: string[]): BundleLooks | null {
+  const said = new Set(shown.map((t) => t.trim().toLowerCase()).filter(Boolean));
+  const own = looksOf(description);
+  const more = features.filter((f) => !said.has(f.trim().toLowerCase())).map((f) => ({ name: null, text: f }));
+  const items = [...(own?.items ?? []), ...more];
+  return items.length ? { title: null, items } : null;
 }

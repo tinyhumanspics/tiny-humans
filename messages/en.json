@@ -143,12 +143,13 @@
       "includes": "{bundle} includes: {features}",
       "rowHours": "{hours} h",
       "rowPhotos": "{photos} photos",
+      "rowMovie": "{photos} + a tiny movie",
       "twins": "Twins? +{price} per extra baby",
       "twinsPerks": "Twins? +{price} per extra baby: +{minutes} min and +{photos} edited photos",
       "offer": {
         "title": "Want candid photos too?",
         "photos": "+{photos} candid photos",
-        "movie": "A 25–35 second tiny movie of your day",
+        "movie": "A 20–30 second tiny movie of your day",
         "time": "+{minutes} minutes with us",
         "yes": "Yes, add it · +{price}",
         "line": "+{photos} candid photos, a tiny movie of your day, +{minutes} min · +{price}",
@@ -996,7 +997,7 @@
       "rescheduleText": "Need a different time? {url}",
       "cancelText": "Need to cancel? {url}",
       "nextTitle": "What happens next",
-      "filmNext": "Your 25–35 second tiny movie arrives within 5 days of your session, in a download link we email you.",
+      "filmNext": "Your 20–30 second tiny movie arrives within 5 days of your session, in a download link we email you.",
       "next": [
         "On the day, we bring the lights, backdrops, props and outfits for baby. You just stay comfy.",
         "At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK.",

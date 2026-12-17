@@ -164,6 +164,10 @@ test("the menu's /book: the bundles side by side with the middle one checked and
   expect(await borders()).toEqual(["dashed", "solid", "dashed", "dashed"]);
   await page.getByRole("radio", { name: /Tiny Life at Home/ }).check();
   await expect.poll(borders).toEqual(["dashed", "dashed", "dashed", "solid"]);
+  // its row and box say candid photos and the movie, on phones too (owner, Dec 17)
+  await expect(cards.last()).toContainText("25 candid photos + a tiny movie");
+  await expect(page.locator("main fieldset [aria-live]")).toContainText("A 30–60 second tiny movie");
+  await expect(page.locator("main fieldset [aria-live]")).toContainText("No backdrops, no posing");
   await expect(cards.first()).toContainText("edited digital photos");
   await page.getByRole("radio", { name: /Little Moments/ }).check();
   // under the rows: the picked bundle's looks (owner, Nov 24); from 640 px every card also lists its features

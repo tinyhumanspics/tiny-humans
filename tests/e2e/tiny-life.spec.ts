@@ -34,7 +34,7 @@ test("Our Little Story + the add-on: longer times, +$199 on the price, sent with
   await hydrated(page, "#request-title");
   // the box right under the bundle (owner, Dec 14): what it adds, one button; no picture until the owner adds one
   await expect(main.getByText("Want candid photos too?")).toBeVisible();
-  for (const perk of ["+10 candid photos", "A 25–35 second tiny movie of your day", "+45 minutes with us"]) await expect(main.getByText(perk, { exact: true })).toBeVisible();
+  for (const perk of ["+10 candid photos", "A 20–30 second tiny movie of your day", "+45 minutes with us"]) await expect(main.getByText(perk, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Yes, add it · +$199" }).click();
   await expect(main.getByText("✓ Candid photos added")).toBeVisible();
   await page.getByRole("button", { name: "Remove" }).click();

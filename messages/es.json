@@ -311,12 +311,13 @@
       "includes": "{bundle} incluye: {features}",
       "rowHours": "{hours} h",
       "rowPhotos": "{photos} fotos",
+      "rowMovie": "{photos} + una película corta",
       "twins": "¿Gemelos? +{price} por bebé adicional",
       "twinsPerks": "¿Gemelos? +{price} por bebé adicional: +{minutes} min y +{photos} fotos editadas",
       "offer": {
         "title": "¿Quieres también fotos espontáneas?",
         "photos": "+{photos} fotos espontáneas",
-        "movie": "Una película corta de 25 a 35 segundos de tu día",
+        "movie": "Una película corta de 20 a 30 segundos de tu día",
         "time": "+{minutes} minutos con nosotros",
         "yes": "Sí, las quiero · +{price}",
         "line": "+{photos} fotos espontáneas, una película corta de tu día, +{minutes} min · +{price}",
@@ -996,7 +997,7 @@
       "rescheduleText": "¿Necesitas otro horario? {url}",
       "cancelText": "¿Necesitas cancelar? {url}",
       "nextTitle": "Qué sigue ahora",
-      "filmNext": "Tu película corta de 25 a 35 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo.",
+      "filmNext": "Tu película corta de 20 a 30 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo.",
       "next": [
         "Ese día llevaremos las luces, los fondos, los accesorios y la ropa para el bebé. Ustedes solo tienen que estar cómodos.",
         "Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso.",
