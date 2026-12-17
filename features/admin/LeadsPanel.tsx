@@ -781,6 +781,15 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
   const [favorites, setFavorites] = useState(a.favorites ?? "");
   // the client gallery is on and this family has one: its boxes replace the Pixieset sneak peek box (brief 09)
   const [galleryMode, setGalleryMode] = useState(false);
+  const [reviewNote, setReviewNote] = useState<string | null>(null);
+  const copyReview = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setReviewNote("Link copied.");
+    } catch {
+      setReviewNote("Couldn't copy. Press and hold the link to copy it.");
+    }
+  };
   const run = async (what: string, fn: () => Promise<Lead>) => {
     setBusy(what);
     setErr(null);
@@ -809,6 +818,12 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           <dt className="chalk-soft">Gallery + review email</dt>
           <dd className="chalk-soft">{a.gallery ? sentLine(a.gallery) : "Not sent yet"}</dd>
         </div>
+        {a.reviewReminder && (
+          <div>
+            <dt className="chalk-soft">Review reminder</dt>
+            <dd className="chalk-soft">{sentLine(a.reviewReminder)}</dd>
+          </div>
+        )}
         {lead.gallery && (lead.gallery.stage === "peek" || lead.gallery.picksAt) && (
           <div>
             <dt className="chalk-soft">Picks</dt>
@@ -849,6 +864,21 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => sendOrConfirm("gallery", () => api.galleryDelivered(lead.reference, galleryUrl.trim() || undefined, downloadPin.trim() || undefined))}>
             {busy === "gallery" ? "Sending…" : a.gallery ? "Try again: Gallery delivered" : "Gallery delivered: send review request"}
           </button>
+        </div>
+      )}
+      {a.reviewAsk && (
+        <div className={styles.adminReschedule}>
+          <p className={cn(styles.label, "chalk-soft")}>Ask for a review</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Opens Messages with a short note and their review link, in their language. You press send.</p>
+          <div className={styles.photoBarRight}>
+            <a className={styles.smallButton} href={smsHref(lead.phone, a.reviewAsk.sms)}>
+              Text review link
+            </a>
+            <button type="button" className={styles.smallButton} onClick={() => void copyReview(a.reviewAsk!.url)}>
+              Copy link
+            </button>
+          </div>
+          {reviewNote && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{reviewNote}</p>}
         </div>
       )}
       {a.review && (

@@ -64,6 +64,8 @@ export const noDepositLead: Lead = {
       linkEmail: null,
     },
     review: null,
+    reviewAsk: null,
+    reviewReminder: null,
   },
   deposit: null,
   consents: { sms: false, smsAt: null, photos: false, photosAt: null },

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
+import ReviewStars from "@/features/reviews/ReviewStars";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
 import type { AppLocale } from "@/i18n/config";
@@ -231,6 +232,15 @@ export default function Final({
         </ChalkBox>
       )}
 
+      {/* "Loved your session?" above the photos until they leave a review (owner, Dec 17); after, a thank-you at the bottom */}
+      {g.review && !g.review.done && (
+        <ChalkBox className={styles.msg} seed={56} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
+          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.rvH}</h2>
+          <p>{m.rvP}</p>
+          <ReviewStars url={g.review.url} label={m.rvStars} star={m.rvStar} />
+        </ChalkBox>
+      )}
+
       {f.pending > 0 && (
         <ChalkBox className={styles.msg} seed={59} wobble={2.4} strokeWidth={2.4}>
           <p>{f.pending === 1 ? fill(m.pendPOne, { h: String(f.pendingHours ?? 72) }) : fill(m.pendP, { n: String(f.pending), h: String(f.pendingHours ?? 72) })}</p>
@@ -307,13 +317,13 @@ export default function Final({
       )}
       {part === "video" && bar}
 
-      {f.review && (
+      {g.review?.done && (
         <ChalkBox className={cn(styles.msg, styles.reviewCard)} seed={55} wobble={2.4} strokeWidth={2.4}>
           <div>
-            <h2 className={cn(styles.boxTitle, "chalk-soft")}>{f.review.done ? m.rvDoneH : m.rvH}</h2>
-            <p>{f.review.done ? m.rvDoneP : m.rvP}</p>
+            <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.rvDoneH}</h2>
+            <p>{m.rvDoneP}</p>
           </div>
-          <ChalkButton variant={f.review.done ? "outline" : "solid"} seed={19} href={f.review.url}>{f.review.done ? m.rvDoneB : m.rvB}</ChalkButton>
+          <ChalkButton variant="outline" seed={19} href={g.review.url}>{m.rvDoneB}</ChalkButton>
         </ChalkBox>
       )}
 

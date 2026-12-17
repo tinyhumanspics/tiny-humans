@@ -4,6 +4,7 @@ import { runReminders } from "@/lib/booking/reminders";
 import { retryClientFolders, sweepGalleries } from "@/lib/gallery/server";
 import { sweepDeposits } from "@/lib/deposit/flow";
 import { sweepDueDeposits } from "@/lib/due-date/server";
+import { sweepReviewReminders } from "@/lib/reviews/reminder";
 import { log } from "@/lib/log";
 import { isCronRequest } from "@/lib/security/cron";
 import { errorCode, reportFailure } from "@/lib/monitoring/report";
@@ -16,7 +17,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 /**
  * GET: daily session reminders (Vercel Cron, see vercel.json; Vercel sends `Authorization: Bearer $CRON_SECRET`), after
  * settling any deposit a missed Stripe webhook left waiting, then retrying client folders OneDrive refused, and the
- * client galleries' "closes in 7 days" email and day-90 close.
+ * client galleries' "closes in 7 days" email and day-90 close, then the one review reminder a week after the gallery email.
  * `?dryRun=1` lists which bookings are due without sending. The response holds booking references only.
  */
 export async function GET(req: Request) {
@@ -39,7 +40,9 @@ export async function GET(req: Request) {
     const clientFolders = dryRun ? undefined : await retryClientFolders(new Date());
     // client galleries: "closes in 7 days" once, then closed at day 90
     const galleries = await sweepGalleries(at ? new Date(at) : new Date(), dryRun);
-    return NextResponse.json({ ...result, deposits, dueDeposits, clientFolders, galleries }, { headers: NO_STORE });
+    // "A tiny favor?" (owner, Dec 17): once, a week after the gallery email, while they haven't left a review
+    const reviewReminders = await sweepReviewReminders(at ? new Date(at) : new Date(), dryRun);
+    return NextResponse.json({ ...result, deposits, dueDeposits, clientFolders, galleries, reviewReminders }, { headers: NO_STORE });
   } catch (err) {
     log.error("reminders", "Reminder run failed", { error: err as Error });
     await reportFailure("cron", `Daily reminders and deposit checks failed (${errorCode(err)})`);

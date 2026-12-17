@@ -74,6 +74,15 @@ export function reviewLinkPath(reference: string, locale: AppLocale = "en"): str
 export const verifyReviewLink = (reference: string, signature: string) => verify("review-link:v1", reference, signature);
 
 /**
+ * "One tiny favor?" on the paid page (owner, Dec 17): the booking and its review signature, added to the address
+ * Stripe returns to after a payment made after the session (rb + rk, since the page's own `s` is its state).
+ */
+export function paidReviewQuery(reference: string): string | null {
+  if (!secret()) return null;
+  return new URLSearchParams({ rb: reference, rk: signFor("review-link:v1", reference) }).toString();
+}
+
+/**
  * The parent's own copy of their signed photo and video release (owner, Nov 11): /waiver?w=<release id>&s=<signature>,
  * linked from the copy we email when they sign. Signed like the links above (its own purpose), so nobody can open
  * another family's release; it never expires.

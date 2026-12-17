@@ -16,7 +16,7 @@ import { addonCounts, topupLines, topupOwedCents } from "@/lib/booking/extras-li
 import { bookingDeposits, type BookingDeposit } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { handleExtrasEvent } from "@/lib/photo-extras/server";
-import { verifyPayLink } from "./link";
+import { paidReviewQuery, verifyPayLink } from "./link";
 import { BookingError } from "@/lib/booking/errors";
 import { fill } from "@/lib/email/messages";
 import en from "@/messages/en.json";
@@ -37,6 +37,11 @@ export type PayOutcome = { redirect: string } | { status: "already" | "nothing" 
 // "deposit" page, so the webhook records it on booking_deposits, never as the session's payment.
 
 const statusUrl = (s: string, locale: Booking["locale"] = "en") => `${site.url.replace(/\/$/, "")}${localePath("/pay/status", locale)}?s=${s}`;
+/** Back from Stripe, paid: after the session, the page asks for a review too (owner, Dec 17). */
+function paidUrl(row: Booking, now: Date): string {
+  const review = row.sessionStart.getTime() <= now.getTime() ? paidReviewQuery(row.bookingReference) : null;
+  return `${statusUrl("paid", row.locale)}${review ? `&${review}` : ""}`;
+}
 /** Same Checkout page for repeated clicks (or link scanners) within 10 minutes. */
 const WINDOW_MS = 10 * 60_000;
 
@@ -112,7 +117,7 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
       customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
-      successUrl: statusUrl("paid", row.locale),
+      successUrl: paidUrl(row, now),
       cancelUrl: statusUrl("cancelled", row.locale),
       idempotencyKey: `checkout/${row.id}/${amount}/${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "balance",
@@ -175,7 +180,7 @@ async function openTopup(row: Booking, payment: BookingPayment, dueCents: number
       customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
-      successUrl: statusUrl("paid", row.locale),
+      successUrl: paidUrl(row, now),
       cancelUrl: statusUrl("cancelled", row.locale),
       idempotencyKey: `topup/${row.id}/${owed}/${items ? "lines" : "one"}/${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "topup",

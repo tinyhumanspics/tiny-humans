@@ -17,12 +17,14 @@ interface Options {
   payUrl: string;
   /** Session date (studio time zone). */
   date: string;
+  /** "Loved your session?" under the pay button (owner, Dec 17): only after the session, until they leave a review. */
+  reviewUrl?: string;
   images?: ImageMode;
   locale?: EmailLocale;
 }
 
-/** "Email the payment link" from /admin: any time, before or after the session. */
-export function PaymentLink({ details: d, theme: t, images, locale, amountCents, payUrl, date }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
+/** "Email the payment link" from /admin: any time, before or after the session (after it, a small review ask too). */
+export function PaymentLink({ details: d, theme: t, images, locale, amountCents, payUrl, date, reviewUrl }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
   const m = emailMessages(locale);
   const x = m.paymentLink;
   const amount = formatMoney(amountCents);
@@ -43,6 +45,15 @@ export function PaymentLink({ details: d, theme: t, images, locale, amountCents,
         note={x.payNote}
       />
       <ChalkButton theme={t} label={fill(x.payButton, { amount })} href={payUrl} variant="solid" />
+      {reviewUrl && (
+        <>
+          <Paragraph theme={t} align="center">
+            <span style={{ display: "block", marginTop: 14, fontSize: 18, fontWeight: "bold" }}>{m.reviewAsk.payTitle}</span>
+            {m.reviewAsk.payText}
+          </Paragraph>
+          <ChalkButton theme={t} label={m.reviewAsk.payButton} href={reviewUrl} variant="outline" />
+        </>
+      )}
       <Paragraph theme={t} align="center" muted>
         {m.common.questions}
       </Paragraph>
@@ -57,7 +68,7 @@ export async function paymentLinkEmail(d: AfterSessionDetails, opts: Options): P
   const m = emailMessages(locale);
   const x = m.paymentLink;
   const amount = formatMoney(opts.amountCents);
-  const html = await renderHtml(<PaymentLink details={d} theme={theme} images={images} locale={locale} amountCents={opts.amountCents} payUrl={opts.payUrl} date={opts.date} />);
+  const html = await renderHtml(<PaymentLink details={d} theme={theme} images={images} locale={locale} amountCents={opts.amountCents} payUrl={opts.payUrl} date={opts.date} reviewUrl={opts.reviewUrl} />);
   const text = textLines([
     fill(x.title, { name: d.parentName.split(" ")[0] }),
     "",
@@ -69,6 +80,7 @@ export async function paymentLinkEmail(d: AfterSessionDetails, opts: Options): P
     "",
     fill(x.payText, { amount, url: opts.payUrl }),
     "",
+    ...(opts.reviewUrl ? [m.reviewAsk.payTitle, m.reviewAsk.payText, fill(m.reviewAsk.textLine, { url: opts.reviewUrl }), ""] : []),
     m.common.questions,
     fill(m.layout.signature, { email: site.contact.email ?? "" }),
   ]);

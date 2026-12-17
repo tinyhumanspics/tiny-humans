@@ -21,11 +21,14 @@ import { depositPageUrl } from "@/lib/deposit/flow";
 import { getNoticeHoursSetting } from "@/lib/availability/server";
 import { historyFor, localDate } from "@/lib/booking/reschedule";
 import { snapshotOf } from "@/lib/booking/details";
-import type { Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, LeadStatus, SentEmail } from "./types";
+import type { AfterSessionStatus, Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, LeadStatus, SentEmail } from "./types";
 import { sourceLabel } from "@/lib/tracking/attribution";
 import { OWNER_SOURCES, isOwnerSource } from "@/config/booking";
 import { log } from "@/lib/log";
-import { bookingPayUrl, extrasUrl, waiverResignUrl } from "@/lib/payments/link";
+import { bookingPayUrl, extrasUrl, reviewLinkPath, waiverResignUrl } from "@/lib/payments/link";
+import { site } from "@/config/site";
+import { emailMessages, fill } from "@/lib/email/messages";
+import { REVIEW_REMINDER_KIND } from "@/lib/reviews/reminder";
 import { isOutdatedRelease } from "@/lib/waiver/text";
 import { BookingError } from "@/lib/booking/errors";
 import { duplicateBookingsFor } from "./duplicates";
@@ -222,7 +225,18 @@ function afterOf(r: Booking, x: Extras): Lead["after"] {
       linkEmail: sent(linkEmail),
     },
     review: review ? { rating: review.rating, body: review.body, displayName: review.displayName, consentPublic: review.consentPublic, approved: review.approved, at: review.updatedAt.toISOString() } : null,
+    reviewAsk: open && !review && r.sessionStart.getTime() <= Date.now() ? reviewAskOf(r) : null,
+    reviewReminder: sent(current(REVIEW_REMINDER_KIND)),
   };
+}
+
+/** "Text review link": their review form and a short text in their language (owner, Dec 17: "it would help us reach more families"). */
+function reviewAskOf(r: Booking): AfterSessionStatus["reviewAsk"] {
+  const path = reviewLinkPath(r.bookingReference, r.locale);
+  if (!path) return null;
+  const url = `${site.url.replace(/\/$/, "")}${path}`;
+  const m = emailMessages(r.locale);
+  return { url, sms: fill(m.reviewAsk.smsBody, { name: r.parentName.split(" ")[0], baby: r.babyName?.trim() || m.confirmation.babyFallback, url }) };
 }
 
 function leadDepositOf(r: Booking, x: Extras): LeadDeposit | null {

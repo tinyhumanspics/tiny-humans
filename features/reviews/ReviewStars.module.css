@@ -1,0 +1,7 @@
+/* Five big yellow stars; pointing at one dims the stars after it, so it reads "this many". */
+.stars { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px 0 2px; }
+.star { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; font-size: 2.4rem; line-height: 1; color: var(--sun-yellow); text-decoration: none; border-radius: 8px; transition: opacity 0.15s ease, transform 0.15s ease; }
+.stars .star:hover ~ .star, .stars .star:focus-visible ~ .star { opacity: 0.35; }
+.star:hover, .star:focus-visible { transform: scale(1.12); }
+.star:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .star { transition: none; } .star:hover, .star:focus-visible { transform: none; } }

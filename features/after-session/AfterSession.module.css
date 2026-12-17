@@ -30,3 +30,7 @@
 .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 1.1rem; line-height: 1.4; color: var(--chalk-white); cursor: pointer; }
 .consent input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--sun-yellow); flex: none; }
 .link { color: var(--cloud-blue); font-family: var(--font-chalk); font-size: 1.15rem; }
+/* "One tiny favor?" on the paid page (owner, Dec 17) */
+.reviewAsk { justify-self: stretch; margin-top: 14px; padding: 14px 16px 10px; border: 2px solid var(--sun-yellow); border-radius: 12px; background: color-mix(in srgb, var(--sun-yellow) 7%, transparent); }
+.askTitle { margin: 0; font-family: var(--font-chalk); font-weight: 400; font-size: 1.6rem; line-height: 1.15; color: var(--sun-yellow); }
+.askText { margin: 6px 0 0; font-size: 1.05rem; line-height: 1.45; color: var(--chalk-muted); }

@@ -1235,10 +1235,6 @@
       "galleryText": "Mira tu galería: {url}",
       "pinTitle": "Tu PIN de descarga: {pin}",
       "pinText": "Pixieset te lo pedirá cuando descargues tus fotos.",
-      "reviewTitle": "¿Nos contarías cómo fue tu sesión?",
-      "reviewText": "Solo toma un minuto y significa muchísimo para un pequeño negocio familiar como el nuestro.",
-      "reviewButton": "Compartir mi experiencia",
-      "reviewTextLine": "Comparte tu experiencia: {url}",
       "referralTitle": "¿Conoces a alguien que está esperando un bebé?",
       "referralText": "Nos encantará conocer a esa familia. Reenvía este correo o comparte {site}.",
       "payReminder": "Saldo pendiente: {amount}. Puedes pagar con tarjeta cuando quieras usando el botón de abajo.",
@@ -1294,6 +1290,28 @@
       "credit": "Ya pagado por fotos extra",
       "paid": "Pagado",
       "note": "Te avisaremos cuando estén listas."
+    },
+    "reviewAsk": {
+      "stars": "Califica tu sesión",
+      "star": "{n} de 5 estrellas",
+      "textLine": "Cuéntanos de tu sesión: {url}",
+      "peekTitle": "¿Te encantaron las primeras fotos?",
+      "peekText": "Toca una estrella y cuéntanos cómo te fue en tu sesión. Toma un minuto y nos ayuda a llegar a más familias como la tuya.",
+      "galleryTitle": "¿Cómo lo hicimos?",
+      "galleryText": "Toca una estrella y cuéntanos de tu sesión. Toma como un minuto y nos ayuda a llegar a más familias como la tuya.",
+      "payTitle": "¿Te encantó tu sesión?",
+      "payText": "Cuéntanos en una reseña cortita. Nos ayuda a llegar a más familias como la tuya.",
+      "payButton": "Dejar una reseña",
+      "smsBody": "¡Hola, {name}! Nos encantó fotografiar a {baby}. Si tienes un minuto, ¿nos dejarías una reseña cortita? Nos ayudaría a llegar a más familias como la tuya. {url} ¡Gracias! Tiny Humans"
+    },
+    "reviewReminder": {
+      "subject": "¿Un favorcito, {name}?",
+      "preheader": "¿Nos cuentas cómo fue tu sesión? Toma como un minuto.",
+      "eyebrow": "Un favorcito",
+      "title": "¡Esperamos que te encanten tus fotos, {name}!",
+      "intro": "Si tienes un minuto, ¿nos cuentas cómo fue tu sesión con {baby}? Significa muchísimo para nuestro pequeño negocio.",
+      "starsTitle": "Toca una estrella para empezar",
+      "once": "Este es el único recordatorio que te enviaremos. ¡Gracias por dejarnos fotografiar a tu familia!"
     },
     "paymentLink": {
       "subject": "Tu enlace de pago de Tiny Humans",
@@ -1459,8 +1477,11 @@
     "closedH": "Esta galería está cerrada",
     "closedP": "Cerró el {date}. ¿Necesitas una foto? Escríbenos a {email}.",
     "rvH": "¿Te encantó la sesión?",
-    "rvP": "Una reseña corta ayuda a otros papás a encontrarnos. Para nuestra familia vale muchísimo.",
-    "rvB": "Dejar una reseña",
+    "rvP": "Toca una estrella. Una reseña cortita nos ayuda a llegar a más familias como la tuya, y para nuestra familia vale muchísimo.",
+    "rvEditH": "Mientras esperas…",
+    "rvEditP": "¿Cómo te fue en tu sesión con nosotros? Toca una estrella. Una reseña cortita nos ayuda a llegar a más familias como la tuya.",
+    "rvStars": "Califica tu sesión",
+    "rvStar": "{n} de 5 estrellas",
     "rvDoneH": "¡Gracias por tu reseña!",
     "rvDoneP": "Para nuestra familia vale muchísimo. Puedes cambiarla cuando quieras.",
     "rvDoneB": "Editar mi reseña",
@@ -1670,6 +1691,12 @@
     "paid": {
       "title": "¡Gracias!",
       "text": "Tu pago está completo. Tenemos muchas ganas de que veas tus fotos."
+    },
+    "review": {
+      "title": "¿Un favorcito?",
+      "text": "¿Cómo te fue en tu sesión? Toca una estrella. Una reseña cortita nos ayuda a llegar a más familias como la tuya.",
+      "stars": "Califica tu sesión",
+      "star": "{n} de 5 estrellas"
     },
     "already": {
       "title": "Todo está pagado",

@@ -9,11 +9,12 @@ import type { ImageMode, RenderedEmail } from "@/lib/email/types";
 import { BODY_FONT, CHALK_FONT, ChalkButton, Heading, Paragraph } from "./components/blocks";
 import { ChalkLayout } from "./components/ChalkLayout";
 import { ExtrasOffer, extrasOfferText, type EmailExtras } from "./components/ExtrasOffer";
+import { ReviewStars, reviewStarsText } from "./components/ReviewStars";
 
 interface Options {
   themeId: string;
-  /** Review form on our site. */
-  reviewUrl: string;
+  /** Review form on our site; none once they left a review. */
+  reviewUrl?: string;
   /** The Pixieset gallery link, if the owner pasted it. */
   galleryUrl?: string;
   /** The gallery's download PIN, if the owner typed it (only in this email, never saved). */
@@ -28,7 +29,6 @@ interface Options {
 
 const siteName = () => site.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-/** "Gallery delivered": we hope you love them + review request + referral (+ a pay button while still unpaid). */
 /** The download PIN in a dashed box under the gallery button. */
 function PinBox({ theme: t, title, text }: { theme: EmailTheme; title: string; text: string }) {
   return (
@@ -47,6 +47,10 @@ function PinBox({ theme: t, title, text }: { theme: EmailTheme; title: string; t
   );
 }
 
+/**
+ * "Gallery delivered": we hope you love them, then "How did we do?" with five stars right under the gallery (owner,
+ * Dec 17), referral, and a pay button while still unpaid.
+ */
 export function GalleryDelivered({ details: d, theme: t, images, locale, reviewUrl, galleryUrl, downloadPin, pay, extras }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
   const m = emailMessages(locale);
   const x = m.gallery;
@@ -65,12 +69,8 @@ export function GalleryDelivered({ details: d, theme: t, images, locale, reviewU
         </Paragraph>
       )}
       {downloadPin && <PinBox theme={t} title={fill(x.pinTitle, { pin: downloadPin })} text={x.pinText} />}
+      {reviewUrl && <ReviewStars theme={t} locale={locale} url={reviewUrl} title={m.reviewAsk.galleryTitle} text={m.reviewAsk.galleryText} />}
       {extras && <ExtrasOffer theme={t} locale={locale} extras={extras} count="" />}
-      <Paragraph theme={t} align="center">
-        <span style={{ display: "block", marginTop: 14, fontSize: 20, fontWeight: "bold" }}>{x.reviewTitle}</span>
-        {x.reviewText}
-      </Paragraph>
-      <ChalkButton theme={t} label={x.reviewButton} href={reviewUrl} variant={galleryUrl ? "outline" : "solid"} />
       <Paragraph theme={t} align="center">
         <span style={{ display: "block", marginTop: 14, fontSize: 18, fontWeight: "bold" }}>{x.referralTitle}</span>
         {fill(x.referralText, { site: siteName() })}
@@ -105,11 +105,8 @@ export async function galleryDeliveredEmail(d: AfterSessionDetails, opts: Option
     opts.galleryUrl ? fill(x.galleryText, { url: opts.galleryUrl }) : x.pixieset,
     !!opts.downloadPin && `${fill(x.pinTitle, { pin: opts.downloadPin })}\n${x.pinText}`,
     "",
+    ...(opts.reviewUrl ? [...reviewStarsText(locale, opts.reviewUrl, m.reviewAsk.galleryTitle, m.reviewAsk.galleryText), ""] : []),
     ...(opts.extras ? extrasOfferText(locale, opts.extras, "") : []),
-    x.reviewTitle,
-    x.reviewText,
-    fill(x.reviewTextLine, { url: opts.reviewUrl }),
-    "",
     x.referralTitle,
     fill(x.referralText, { site: siteName() }),
     !!opts.pay && opts.pay.amountCents > 0 && `\n${fill(x.payText, { amount: formatMoney(opts.pay.amountCents), url: opts.pay.url })}`,

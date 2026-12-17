@@ -12,13 +12,14 @@ import { localePath } from "@/i18n/path";
 import type { AppLocale } from "@/i18n/config";
 import styles from "./AfterSession.module.css";
 import { scrollBehavior } from "@/lib/scroll";
+import { pickedStars } from "@/lib/reviews/asks";
 
 type View = "loading" | "invalid" | "form" | "done";
 type Field = "rating" | "body" | "name";
 
 /**
- * /review?t=… (link in the gallery email) or /review?b=…&s=… (the review card in their gallery): a short review form;
- * saved with the booking for the owner in /admin.
+ * /review?t=… (link in the gallery email) or /review?b=…&s=… (the review asks in emails, the gallery and the paid
+ * page): a short review form; saved with the booking for the owner in /admin. A tapped star (`r`) comes already picked.
  */
 export default function ReviewForm({ locale = "en", messages = en.review }: { locale?: AppLocale; messages?: typeof en.review }) {
   const m = messages;
@@ -29,7 +30,8 @@ export default function ReviewForm({ locale = "en", messages = en.review }: { lo
   const [view, setView] = useState<View>(linkQuery ? "loading" : "invalid");
   const [firstName, setFirstName] = useState("");
   const [updating, setUpdating] = useState(false);
-  const [rating, setRating] = useState(0);
+  // the star they tapped in the email or page (an earlier review's own rating wins)
+  const [rating, setRating] = useState(() => pickedStars(q.get("r")));
   const [body, setBody] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [consent, setConsent] = useState(false);

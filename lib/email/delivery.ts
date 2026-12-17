@@ -45,6 +45,7 @@ const EMAIL_NAMES: Record<string, string> = {
   resend_gallery_extras: "“extra photos are ready” email",
   resend_gallery_raw: "“RAW files are ready” email",
   resend_gallery_closing: "“gallery closes in 7 days” email",
+  resend_review_reminder: "review reminder",
   resend_extras_link: "extras link email",
   resend_due_reserved: "due date reserved email",
   resend_due_deposit_reminder: "due date deposit email",

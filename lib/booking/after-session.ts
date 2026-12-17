@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { site } from "@/config/site";
 import { getDb } from "@/lib/db/client";
-import { bookingEmails, bookingPayments, bookings, type Booking, type BookingDeposit } from "@/lib/db/schema";
+import { bookingEmails, bookingPayments, bookings, reviews, type Booking, type BookingDeposit } from "@/lib/db/schema";
 import { EmailSendError, emailConfig, sendEmail } from "@/lib/email/resend";
 import { galleryDeliveredEmail, paymentLinkEmail, sneakPeekEmail } from "@/lib/email";
 import { bookingPayUrl, reviewLinkPath } from "@/lib/payments/link";
@@ -47,6 +47,18 @@ const base = () => site.url.replace(/\/$/, "");
 /** The booking's permanent payment link; the email's own token link only if the signing secret is missing. */
 export const payUrl = (row: Booking, token: string) => bookingPayUrl(row.bookingReference, row.locale) ?? `${base()}${localePath("/pay", row.locale)}?t=${token}`;
 export const reviewUrl = (token: string, locale: AppLocale = "en") => `${base()}${localePath("/review", locale)}?t=${token}`;
+
+/** They already left a review: the emails stop asking (owner, Dec 17). */
+async function reviewed(row: Booking): Promise<boolean> {
+  const [done] = await getDb().select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, row.id)).limit(1);
+  return Boolean(done);
+}
+
+/** Their review form (the booking's permanent link; a tapped star adds `r`), or none once they left a review. */
+export async function reviewAskUrl(row: Booking, locale: AppLocale = row.locale): Promise<string | undefined> {
+  const path = reviewLinkPath(row.bookingReference, locale);
+  return path && !(await reviewed(row)) ? `${base()}${path}` : undefined;
+}
 
 /** Booking behind the link in one of these emails (null if unknown). */
 export async function findByEmailLink(token: string, kinds: AfterKind[]): Promise<Booking | null> {
@@ -112,7 +124,8 @@ async function deliver(row: Booking, kind: AfterKind, build: (token: string, the
 const detailsOf = (row: Booking) => ({ reference: row.bookingReference, parentName: row.parentName, babyName: row.babyName, bundleName: row.packageName });
 
 /**
- * "Send sneak peek": thank-you + the Pixieset gallery + "choose your N favorites" + more photos to add (photo extras).
+ * "Send sneak peek": thank-you + the Pixieset gallery + "choose your N favorites" + a review ask (until they left one)
+ * + more photos to add (photo extras).
  * The pay button is included only if the session isn't paid yet when the email is sent (e.g. no button if they
  * already paid with the payment link).
  */
@@ -121,19 +134,22 @@ export async function sendSneakPeekEmail(row: Booking, galleryUrl: string, favor
   const paid = await isPaid(row.id);
   // "Want more photos?" (owner, Nov 20), while extras are on and something is left to buy
   const extras = (await extrasOfferFor(row, false).catch(() => null)) ?? undefined;
+  // "Loving your first look?" (owner, Dec 17)
+  const review = await reviewAskUrl(row).catch(() => undefined);
   return deliver(row, AFTER_KINDS.afterSession, (token, themeId) =>
-    sneakPeekEmail(detailsOf(row), { themeId, galleryUrl, favorites, amountCents, paid, payUrl: amountCents > 0 && !paid ? payUrl(row, token) : undefined, extras, locale: row.locale }),
+    sneakPeekEmail(detailsOf(row), { themeId, galleryUrl, favorites, amountCents, paid, payUrl: amountCents > 0 && !paid ? payUrl(row, token) : undefined, extras, reviewUrl: review, locale: row.locale }),
   );
 }
 
-/** "Gallery delivered": review request + referral (+ the download PIN if given), and a pay button while still unpaid. */
+/** "Gallery delivered": review request (until they left one) + referral (+ the download PIN if given), and a pay button while still unpaid. */
 export async function sendGalleryEmail(row: Booking, galleryUrl?: string, downloadPin?: string) {
   const amountCents = await balanceDueCents(row);
   const unpaid = amountCents > 0 && !(await isPaid(row.id));
   // "Want more photos?" here too (owner, Nov 20): extra photos bought now take their own hours
   const extras = (await extrasOfferFor(row, true).catch(() => null)) ?? undefined;
+  const done = await reviewed(row).catch(() => false);
   return deliver(row, AFTER_KINDS.gallery, (token, themeId) =>
-    galleryDeliveredEmail(detailsOf(row), { themeId, reviewUrl: reviewUrl(token, row.locale), galleryUrl, downloadPin, pay: unpaid ? { amountCents, url: payUrl(row, token) } : null, extras, locale: row.locale }),
+    galleryDeliveredEmail(detailsOf(row), { themeId, reviewUrl: done ? undefined : reviewUrl(token, row.locale), galleryUrl, downloadPin, pay: unpaid ? { amountCents, url: payUrl(row, token) } : null, extras, locale: row.locale }),
   );
 }
 
@@ -159,7 +175,8 @@ export async function resendGalleryEmail(row: Booking, galleryUrl: string, local
     const unpaid = amountCents > 0 && !(await isPaid(row.id));
     const extras = (await extrasOfferFor({ ...row, locale }, true).catch(() => null)) ?? undefined;
     const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
-    const mail = await galleryDeliveredEmail(detailsOf(row), { themeId, reviewUrl: `${base()}${review}`, galleryUrl, pay: unpaid ? { amountCents, url: pay } : null, extras, locale });
+    const done = await reviewed(row).catch(() => false);
+    const mail = await galleryDeliveredEmail(detailsOf(row), { themeId, reviewUrl: done ? undefined : `${base()}${review}`, galleryUrl, pay: unpaid ? { amountCents, url: pay } : null, extras, locale });
     const { id: resendId } = await sendEmail({
       scope: `resend.${AFTER_KINDS.gallery}`,
       to: row.email,
@@ -179,7 +196,7 @@ export async function resendGalleryEmail(row: Booking, galleryUrl: string, local
   }
 }
 
-/** "Email the payment link": any time (before or after the session), and as often as needed — it's always the same link. */
+/** "Email the payment link": any time (before or after the session), and as often as needed — it's always the same link. After the session it asks for a review too, until they left one. */
 export async function sendPaymentLinkEmail(row: Booking) {
   if (row.status === "cancelled") throw new BookingError("invalid_request", "This booking is cancelled.");
   const next = nextCharge(row, await depositOf(row.id));
@@ -193,6 +210,8 @@ export async function sendPaymentLinkEmail(row: Booking) {
   }
   const link = bookingPayUrl(row.bookingReference, row.locale);
   if (!link) throw new BookingError("server_error", "Payment links need ADMIN_SESSION_SECRET.");
+  // after the session, a small "Loved your session?" too (owner, Dec 17)
+  const review = row.sessionStart.getTime() <= Date.now() ? await reviewAskUrl(row).catch(() => undefined) : undefined;
   const db = getDb();
   const now = new Date();
   const [claimed] = await db
@@ -202,7 +221,7 @@ export async function sendPaymentLinkEmail(row: Booking) {
     .returning({ id: bookingEmails.id, attempts: bookingEmails.attempts });
   try {
     const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
-    const mail = await paymentLinkEmail(detailsOf(row), { themeId, amountCents, payUrl: link, date: row.sessionDate, locale: row.locale });
+    const mail = await paymentLinkEmail(detailsOf(row), { themeId, amountCents, payUrl: link, date: row.sessionDate, reviewUrl: review, locale: row.locale });
     const { id: resendId } = await sendEmail({
       scope: "resend.payment_link",
       to: row.email,

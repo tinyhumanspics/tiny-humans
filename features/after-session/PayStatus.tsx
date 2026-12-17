@@ -5,13 +5,17 @@ import en from "@/messages/en.json";
 import { cn } from "@/lib/cn";
 import { localePath } from "@/i18n/path";
 import type { AppLocale } from "@/i18n/config";
+import ReviewStars from "@/features/reviews/ReviewStars";
 import styles from "./AfterSession.module.css";
 
-export type PayState = keyof Omit<typeof en.pay, "metaTitle" | "home">;
+export type PayState = keyof Omit<typeof en.pay, "metaTitle" | "home" | "review">;
 export const PAY_STATES = ["paid", "deposit", "reserved", "already", "nothing", "cancelled", "invalid", "error"] as const satisfies readonly PayState[];
 
-/** Where the family lands after the Stripe payment page (or when a pay link can't be used). */
-export default function PayStatus({ state, locale = "en", messages = en.pay }: { state: PayState; locale?: AppLocale; messages?: typeof en.pay }) {
+/**
+ * Where the family lands after the Stripe payment page (or when a pay link can't be used). Paid after the session and
+ * no review yet: "One tiny favor?" with five stars (owner, Dec 17).
+ */
+export default function PayStatus({ state, locale = "en", messages = en.pay, reviewUrl = null }: { state: PayState; locale?: AppLocale; messages?: typeof en.pay; reviewUrl?: string | null }) {
   const m = messages[state];
   const good = state === "paid" || state === "deposit" || state === "reserved" || state === "already" || state === "nothing";
   return (
@@ -21,6 +25,13 @@ export default function PayStatus({ state, locale = "en", messages = en.pay }: {
           {good && <ChalkDoodle name="heart" size={64} color="var(--cloud-blue)" strokeWidth={3} />}
           <h1 id="pay-title" className={cn(styles.title, "chalk")}>{m.title}</h1>
           <p className={cn(styles.text, "chalk-soft")}>{m.text}</p>
+          {state === "paid" && reviewUrl && (
+            <div className={styles.reviewAsk}>
+              <h2 className={cn(styles.askTitle, "chalk")}>{messages.review.title}</h2>
+              <p className={cn(styles.askText, "chalk-soft")}>{messages.review.text}</p>
+              <ReviewStars url={reviewUrl} label={messages.review.stars} star={messages.review.star} />
+            </div>
+          )}
           <div className={styles.actions}>
             <ChalkButton href={localePath("/", locale)} variant="outline" seed={412}>{messages.home}</ChalkButton>
           </div>

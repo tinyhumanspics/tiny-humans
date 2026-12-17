@@ -1235,10 +1235,6 @@
       "galleryText": "View your gallery: {url}",
       "pinTitle": "Your download PIN: {pin}",
       "pinText": "Pixieset asks for it when you download your photos.",
-      "reviewTitle": "Would you tell us about your session?",
-      "reviewText": "It takes about a minute, and it means the world to a small family business like ours.",
-      "reviewButton": "Share your experience",
-      "reviewTextLine": "Share your experience: {url}",
       "referralTitle": "Know someone expecting?",
       "referralText": "We'd love to meet them. Just forward this email, or share {site}.",
       "payReminder": "Still to pay: {amount}. You can pay by card any time with the button below.",
@@ -1294,6 +1290,28 @@
       "credit": "Already paid for extra photos",
       "paid": "Paid",
       "note": "We'll let you know when they're ready."
+    },
+    "reviewAsk": {
+      "stars": "Rate your session",
+      "star": "{n} out of 5 stars",
+      "textLine": "Tell us about your session: {url}",
+      "peekTitle": "Loving your first look?",
+      "peekText": "Tap a star and tell us how your session went. It takes a minute and helps us reach more families like yours.",
+      "galleryTitle": "How did we do?",
+      "galleryText": "Tap a star and tell us about your session. It takes about a minute and helps us reach more families like yours.",
+      "payTitle": "Loved your session?",
+      "payText": "Tell us in a short review. It helps us reach more families like yours.",
+      "payButton": "Leave a review",
+      "smsBody": "Hi {name}! It was such a joy photographing {baby}. If you have a minute, would you leave us a short review? It would help us reach more families like yours. {url} Thank you! Tiny Humans"
+    },
+    "reviewReminder": {
+      "subject": "A tiny favor, {name}?",
+      "preheader": "Would you tell us about your session? It takes about a minute.",
+      "eyebrow": "A tiny favor",
+      "title": "We hope you love your photos, {name}!",
+      "intro": "If you have a minute, would you tell us about your session with {baby}? It means the world to our little business.",
+      "starsTitle": "Tap a star to start",
+      "once": "This is the only reminder we'll send. Thank you for letting us photograph your family!"
     },
     "paymentLink": {
       "subject": "Your Tiny Humans payment link",
@@ -1459,8 +1477,11 @@
     "closedH": "This gallery is closed",
     "closedP": "It closed on {date}. Need a photo? Write to us at {email}.",
     "rvH": "Loved your session?",
-    "rvP": "A short review helps other new parents find us. It means the world to our little family.",
-    "rvB": "Leave a review",
+    "rvP": "Tap a star. A short review helps us reach more families like yours, and it means the world to our little family.",
+    "rvEditH": "While you wait…",
+    "rvEditP": "How was your session with us? Tap a star. A short review helps us reach more families like yours.",
+    "rvStars": "Rate your session",
+    "rvStar": "{n} out of 5 stars",
     "rvDoneH": "Thank you for your review!",
     "rvDoneP": "It means the world to our little family. You can change it any time.",
     "rvDoneB": "Edit my review",
@@ -1670,6 +1691,12 @@
     "paid": {
       "title": "Thank you!",
       "text": "Your payment is complete. We can't wait for you to see your photos."
+    },
+    "review": {
+      "title": "One tiny favor?",
+      "text": "How was your session? Tap a star. A short review helps us reach more families like yours.",
+      "stars": "Rate your session",
+      "star": "{n} out of 5 stars"
     },
     "already": {
       "title": "You're all paid",

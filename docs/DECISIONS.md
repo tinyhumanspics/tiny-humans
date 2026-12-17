@@ -3,8 +3,8 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Booking path
 - 2026-11-14 · One booking path: /book (+ /es); every link goes there · Carlos
-- 2026-11-14 · /book: when (day + time or due date) → details (name, mobile, email, ZIP) → sent · Carlos
-- 2026-11-14 · Request first: nothing paid in the flow; the owner confirms by text, sends the $50 pay link · Carlos
+- 2026-11-14 · /book: when (day + time or due date) → details → sent · Carlos
+- 2026-11-14 · Request first: nothing paid in the flow; owner confirms, sends the $50 pay link · Carlos
 - 2026-11-14 · A dated request holds its slot 12 h; confirmed = 48 h hold + pay link · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
 - 2026-11-14 · /quick and /due-date retired, no redirects · Carlos
@@ -23,12 +23,12 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Meta's checkout-start event retired: nothing fires when /book opens · Carlos
 - 2026-11-14 · Lead fires when a request is saved (browser + CAPI, one event_id, once per 30 d) · Carlos
 - 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA) · Carlos
-- 2026-11-14 · Schedule = booking: pay-link deposit paid or owner marks booked; reuses request match data · Carlos
+- 2026-11-14 · Schedule = booking: deposit paid or owner marks booked · Carlos
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
 
 ## Offer
 - 2026-11-14 · Focus: in-home newborns, bookable by due date; milestones later · Carlos
-- 2026-11-14 · Three newborn tiers, middle "Most loved"; prices, hours, setups, photos in /admin; no % off · Carlos
+- 2026-11-14 · Three newborn tiers, middle "Most loved"; prices etc. in /admin; no % off · Carlos
 - 2026-11-14 · Service area: Miami first; travel to Orlando, fee shown before paying · Carlos
 - 2026-11-29 · Travel fee: ZIP estimate only (map services need a logo); brief 3 shelved · owner
 - 2026-10-06 · Free return visit if the baby can't settle · owner
@@ -51,7 +51,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
 - 2026-11-10 · Shoot videos: links in our own player · owner
-- 2026-11-11 · Signed releases never change (new words = new version); v5 (12-16): website, IG apart; no → asked again · owner
+- 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe/arrows + dots · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
@@ -76,3 +76,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-15 · 1 prop per look after Cozy Wrap; extra look $75 + 5 photos; twins $125 · owner
 - 2026-12-15 · Full gallery + RAW downloads: switches per family; admin: no site header · owner
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks; % off/codes: whole $ · owner
+- 2026-12-17 · Review asks in every after-session step, same for all; 1 reminder; no gifts · owner

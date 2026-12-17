@@ -9,6 +9,7 @@ import type { ImageMode, RenderedEmail } from "@/lib/email/types";
 import { ChalkBox, ChalkButton, ChalkList, Heading, Paragraph } from "./components/blocks";
 import { ExtrasOffer, extrasOfferText, type EmailExtras } from "./components/ExtrasOffer";
 import { ChalkLayout } from "./components/ChalkLayout";
+import { ReviewStars, reviewStarsText } from "./components/ReviewStars";
 
 interface Options {
   themeId: string;
@@ -24,15 +25,18 @@ interface Options {
   payUrl?: string;
   /** "Want more photos?" (owner, Nov 20): the extras page and what's still on offer; none = extras off or all bought. */
   extras?: EmailExtras;
+  /** "Loving your first look?" (owner, Dec 17): their review form; none once they left a review. */
+  reviewUrl?: string;
   images?: ImageMode;
   locale?: EmailLocale;
 }
 
 /**
  * "Send sneak peek" (from /admin after the session): thank-you, the Pixieset gallery to choose their favorites, more
- * photos to add (when extras are on), and the payment button only while the session is unpaid.
+ * photos to add (when extras are on), "Loving your first look?" with five stars (owner, Dec 17), and the payment button
+ * only while the session is unpaid.
  */
-export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, favorites, amountCents, paid, payUrl, extras }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
+export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, favorites, amountCents, paid, payUrl, extras, reviewUrl }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
   const m = emailMessages(locale);
   const x = m.afterSession;
   const first = d.parentName.split(" ")[0];
@@ -46,6 +50,7 @@ export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, fa
       </Paragraph>
       <ChalkButton theme={t} label={x.galleryButton} href={galleryUrl} variant="solid" />
       <ChalkList theme={t} title={fill(x.pickTitle, v)} items={x.pick.map((i) => fill(i, v))} />
+      {reviewUrl && <ReviewStars theme={t} locale={locale} url={reviewUrl} title={m.reviewAsk.peekTitle} text={m.reviewAsk.peekText} />}
       {extras && <ExtrasOffer theme={t} locale={locale} extras={extras} count={favorites} />}
       {amountCents <= 0 ? (
         <Paragraph theme={t} align="center">
@@ -85,7 +90,7 @@ export async function sneakPeekEmail(d: AfterSessionDetails, opts: Options): Pro
   const first = d.parentName.split(" ")[0];
   const amount = formatMoney(opts.amountCents);
   const v = { count: opts.favorites, bundle: d.bundleName };
-  const html = await renderHtml(<SneakPeek details={d} theme={theme} images={images} locale={locale} galleryUrl={opts.galleryUrl} favorites={opts.favorites} amountCents={opts.amountCents} paid={opts.paid} payUrl={opts.payUrl} extras={opts.extras} />);
+  const html = await renderHtml(<SneakPeek details={d} theme={theme} images={images} locale={locale} galleryUrl={opts.galleryUrl} favorites={opts.favorites} amountCents={opts.amountCents} paid={opts.paid} payUrl={opts.payUrl} extras={opts.extras} reviewUrl={opts.reviewUrl} />);
   const owes = opts.amountCents > 0 && !opts.paid && opts.payUrl;
   const text = textLines([
     fill(x.title, { name: first }),
@@ -96,6 +101,7 @@ export async function sneakPeekEmail(d: AfterSessionDetails, opts: Options): Pro
     `${fill(x.pickTitle, v)}:`,
     ...x.pick.map((i) => `- ${fill(i, v)}`),
     "",
+    ...(opts.reviewUrl ? [...reviewStarsText(locale, opts.reviewUrl, m.reviewAsk.peekTitle, m.reviewAsk.peekText), ""] : []),
     ...(opts.extras ? extrasOfferText(locale, opts.extras, opts.favorites) : []),
     opts.amountCents <= 0 ? x.nothingDue : owes ? `${x.amountDue}: ${amount} (${d.bundleName})` : x.paid,
     owes && fill(x.payText, { amount, url: opts.payUrl! }),

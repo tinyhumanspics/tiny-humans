@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Final from "./Final";
+import ReviewStars from "@/features/reviews/ReviewStars";
 import Lightbox from "./Lightbox";
 import Originals from "./Originals";
 import { downloadStraight, type SaveFile } from "./save";
@@ -415,6 +416,14 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         <ChalkBox className={styles.msg} seed={50} wobble={2.4} strokeWidth={2.4}>
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.editH}</h2>
           <p>{m.editP}</p>
+        </ChalkBox>
+      )}
+      {/* "While you wait…" (owner, Dec 17): they sent their picks, so ask for a review until they leave one */}
+      {!picking && !g.full && g.stage === "editing" && g.review && !g.review.done && (
+        <ChalkBox className={styles.msg} seed={53} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
+          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.rvEditH}</h2>
+          <p>{m.rvEditP}</p>
+          <ReviewStars url={g.review.url} label={m.rvStars} star={m.rvStar} />
         </ChalkBox>
       )}
       {!picking && g.choosing && g.stage !== "peek" && more > 0 && (

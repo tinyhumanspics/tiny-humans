@@ -17,6 +17,7 @@ export { galleryCodeEmail } from "@/emails/GalleryCode";
 export { extrasReadyEmail } from "@/emails/ExtrasReady";
 export { galleryClosingEmail } from "@/emails/GalleryClosing";
 export { paymentLinkEmail } from "@/emails/PaymentLink";
+export { reviewReminderEmail } from "@/emails/ReviewReminder";
 export { depositAbandonedEmail } from "@/emails/DepositAbandoned";
 export { depositLinkEmail } from "@/emails/DepositLink";
 export { ownerBookedEmail, ownerBookedSms } from "@/emails/OwnerBooked";

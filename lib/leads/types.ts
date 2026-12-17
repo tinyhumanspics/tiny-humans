@@ -88,6 +88,13 @@ export interface AfterSessionStatus {
     linkEmail: SentEmail | null;
   };
   review: { rating: number; body: string; displayName: string; consentPublic: boolean; approved: boolean; at: string } | null;
+  /**
+   * "Text review link" (owner, Dec 17): after the session, until they leave a review. Their review form and the text
+   * that opens in Messages, in the family's language.
+   */
+  reviewAsk: { url: string; sms: string } | null;
+  /** The one "A tiny favor?" email, a week after the gallery email. */
+  reviewReminder: SentEmail | null;
 }
 
 export interface Lead {

@@ -5,7 +5,7 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null };
+const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: { url: "/review?b=TH-20261203-5925&s=signature", done: false } };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
   const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extrasUrl: null as string | null, portfolioUrl: null as string | null, sent: false, bodies: [] as unknown[] };
@@ -93,10 +93,16 @@ test("sign in with the emailed code, choose up to the limit with hearts, and sen
   await page.keyboard.press("Escape");
   await expect(page.getByText("2 / 6")).toHaveCount(0);
 
+  // no review ask while they're still choosing
+  await expect(page.getByRole("heading", { name: "While you wait…" })).toHaveCount(0);
   await page.getByRole("button", { name: "Send my picks" }).click();
   await expect(page.getByRole("dialog", { name: "Send your picks?" })).toContainText("You chose 2 photos. Once you send them we start editing, and you can't change them after that.");
   await page.getByRole("button", { name: "Yes, send them" }).click();
   await expect(page.getByRole("heading", { name: "We're editing your photos" })).toBeVisible();
+  // "While you wait…" (owner, Dec 17): five stars, each opening the review form with that star picked
+  await expect(page.getByRole("heading", { name: "While you wait…" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Rate your session" }).getByRole("link")).toHaveCount(5);
+  await expect(page.getByRole("link", { name: "5 out of 5 stars" })).toHaveAttribute("href", "/review?b=TH-20261203-5925&s=signature&r=5");
   await expect(page.getByText("Picks sent. Adrian gets an email with your list.")).toBeVisible();
   await expect(wall.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Send my picks" })).toHaveCount(0);
@@ -210,7 +216,6 @@ const final: NonNullable<FamilyGallery["final"]> = {
   pendingHours: 72,
   link: null,
   marked: true,
-  review: { url: "/review?b=TH-20261203-5925&s=signature", done: false },
 };
 
 async function deliveredServer(page: Page, paid: boolean, videos: typeof final.videos = [], over: Partial<typeof final> = {}) {
@@ -263,9 +268,9 @@ test("delivered, not paid yet: the cover and note, Pay my balance, downloads wai
   await expect(wall.getByRole("listitem")).toHaveCount(3);
   // not paid yet: every photo asks for the copy with the logo (owner, Dec 4)
   await expect(wall.locator("img").first()).toHaveAttribute("src", /&w=1$/);
-  // "Loved your session?" (the review form, signed link)
+  // "Loved your session?" above the photos (the review form, signed link; a tapped star comes picked)
   await expect(page.getByRole("heading", { name: "Loved your session?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Leave a review" })).toHaveAttribute("href", "/review?b=TH-20261203-5925&s=signature");
+  await expect(page.getByRole("link", { name: "4 out of 5 stars" })).toHaveAttribute("href", "/review?b=TH-20261203-5925&s=signature&r=4");
   await page.getByRole("button", { name: "Favorite 1", exact: true }).click();
   await expect(page.getByRole("button", { name: "Favorite 1", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("tab", { name: "Favorites (1)" }).click();
@@ -462,6 +467,22 @@ test("the gallery's review card opens the review form with its signed link (b + 
   await page.getByRole("button", { name: "Send my review" }).click();
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toEqual({ b: "TH-20261203-5925", s: "signature", rating: 5, body: "Adrian and Alondra were wonderful.", displayName: "Maria L.", consentPublic: false });
+});
+
+// Owner, Dec 17: a star tapped in an email or page opens the review form with that star already picked.
+test("a tapped star comes already picked in the review form", async ({ page }) => {
+  const posted: unknown[] = [];
+  await page.route("**/api/review*", (route) => {
+    if (route.request().method() === "POST") return (posted.push(route.request().postDataJSON()), route.fulfill({ json: { ok: true } }));
+    return route.fulfill({ json: { firstName: "Maria", suggestedName: "Maria L.", review: null } });
+  });
+  await page.goto("/review?b=TH-20261203-5925&s=signature&r=4");
+  await expect(page.getByRole("heading", { name: "Maria, how was your session?" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "4 stars" })).toBeChecked();
+  await page.getByLabel("Tell us about your session").fill("So calm and patient with Mateo.");
+  await page.getByRole("button", { name: "Send my review" }).click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toMatchObject({ b: "TH-20261203-5925", s: "signature", rating: 4 });
 });
 
 // Owner, Dec 15: the owner lets a family download their sneak peek (they bought the RAW files). Big files never wait in

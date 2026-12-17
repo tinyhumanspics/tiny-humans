@@ -141,6 +141,11 @@ export interface FamilyGallery {
    * whether they are camera RAW files (they open in Lightroom or Photoshop, not in a phone's Photos). Null = no.
    */
   originals: { count: number; raw: boolean } | null;
+  /**
+   * The review asks (owner, Dec 17): "While you wait…" after they send their picks, "Loved your session?" on the
+   * delivered gallery. The booking's review form (signed link), and whether they already left a review.
+   */
+  review: { url: string; done: boolean } | null;
 }
 
 /** The delivered gallery (brief 09, session 3). */
@@ -170,8 +175,6 @@ export interface FamilyFinal {
   pendingHours: number | null;
   /** "Share with family": the view-only link while it's on. */
   link: string | null;
-  /** "Loved your session?": the booking's review form (signed link), and whether they already left a review. */
-  review: { url: string; done: boolean } | null;
 }
 
 /** /g/<token>: grandparents and family, view only. */

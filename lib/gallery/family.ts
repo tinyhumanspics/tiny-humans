@@ -187,15 +187,13 @@ export async function declinePortfolio(emailHash: string, galleryId: string): Pr
 
 /** The delivered gallery: finished photos, the cover and note, open until, paid or not, favorites, the family link. */
 async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale): Promise<FamilyFinal> {
-  const [photos, videos, paid, favs, extras, reviewed] = await Promise.all([
+  const [photos, videos, paid, favs, extras] = await Promise.all([
     finalPhotos(g),
     finalVideos(g),
     paidUp(b),
     getDb().select({ itemId: galleryFavorites.itemId }).from(galleryFavorites).where(eq(galleryFavorites.galleryId, g.id)),
     getExtrasSettings(),
-    getDb().select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, b.id)).limit(1),
   ]);
-  const reviewUrl = reviewLinkPath(b.bookingReference, locale);
   return {
     photos: photos.map((p) => ({ id: p.id, section: p.section })),
     sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
@@ -211,8 +209,15 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
     pending: pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]),
     pendingHours: extras?.extrasDeliveryHours ?? null,
     link: linkUrlOf(g, locale),
-    review: reviewUrl ? { url: reviewUrl, done: reviewed.length > 0 } : null,
   };
+}
+
+/** The review asks' form (signed link) and whether they already left a review (owner, Dec 17). */
+async function reviewOf(b: Booking, locale: AppLocale): Promise<FamilyGallery["review"]> {
+  const url = reviewLinkPath(b.bookingReference, locale);
+  if (!url) return null;
+  const [done] = await getDb().select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, b.id)).limit(1);
+  return { url, done: Boolean(done) };
 }
 
 export async function familyGallery(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
@@ -220,9 +225,9 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
   const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
   const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
-    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null };
+    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
   }
-  const [limit, photos, picks, extrasLink, portfolioUrl] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale), portfolioLinkFor(b, g, locale)]);
+  const [limit, photos, picks, extrasLink, portfolioUrl, review] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale), portfolioLinkFor(b, g, locale), reviewOf(b, locale)]);
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
     ...who,
@@ -239,6 +244,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
     portfolioUrl,
     final: delivered(g) ? await finalOf(g, b, picks, locale) : null,
     originals: g.peekDownloads && photos.length ? { count: photos.length, raw: photos.some((p) => isRaw(p.name)) } : null,
+    review,
   };
 }
 

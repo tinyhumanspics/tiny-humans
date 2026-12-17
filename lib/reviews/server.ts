@@ -3,12 +3,13 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb, isDatabaseConfigured } from "@/lib/db/client";
 import { bookings, reviews, type Booking, type Review } from "@/lib/db/schema";
-import { verifyReviewLink } from "@/lib/payments/link";
+import { reviewLinkPath, verifyReviewLink } from "@/lib/payments/link";
 import { AFTER_KINDS, findByEmailLink } from "@/lib/booking/after-session";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { internalNewReviewEmail } from "@/lib/email";
 import { log } from "@/lib/log";
 import { PUBLIC_REVIEWS_MAX, type PublicReview } from "./public";
+import type { AppLocale } from "@/i18n/config";
 
 /** Cache tag of the reviews the website shows (expired whenever a review or the owner's pick changes). */
 export const REVIEWS_TAG = "reviews";
@@ -75,6 +76,20 @@ async function bookingFor(key: ReviewKey): Promise<Booking | null> {
     row = hit ?? null;
   }
   return row && row.status !== "cancelled" ? row : null;
+}
+
+/** The paid page's "One tiny favor?" (owner, Dec 17): their review form, or null (a wrong link, or they already left a review). */
+export async function paidPageReview(reference: string | undefined, signature: string | undefined, locale: AppLocale): Promise<string | null> {
+  if (!reference || !signature || !isDatabaseConfigured()) return null;
+  try {
+    const row = await bookingFor({ reference, signature });
+    if (!row) return null;
+    const [done] = await getDb().select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, row.id)).limit(1);
+    return done ? null : reviewLinkPath(reference, locale);
+  } catch (err) {
+    log.warn("reviews", "Paid page review ask skipped", { error: err as Error });
+    return null;
+  }
 }
 
 export async function getReviewForm(key: ReviewKey) {
