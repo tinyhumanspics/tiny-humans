@@ -520,3 +520,4 @@ extras, emails.extrasPaid + afterSession.extras*, Terms photos + Privacy Stripe 
 Dec 15: emails.rawReady; gallery.orig*, gallery.*NoDl (RAW downloads, view-only gallery).
 Dec 17: emails.reviewAsk + reviewReminder, gallery.rv* (rvP, rvEdit*, rvStar*), pay.review (review asks).
 Dec 17: bookingRequest.when.rowMovie ("+ una película corta"); add-on movie now 20 a 30 segundos.
+Dec 17: best age now 5–14 days ("de 5 a 14 días de nacido"): bookingRequest.when.hereHelp, notBornHelp, sent.textYouDue, landing.hero.concepts.b.sub, landing.faq.items.1.a; bookingRequest.when.offerPrice ("antes {regular}, ahora {price}").

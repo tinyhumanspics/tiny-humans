@@ -161,6 +161,10 @@
 .comparePrice { margin-left: auto; font-family: var(--font-chalk); font-size: clamp(1.4rem, 5vw, 1.8rem); line-height: 1; }
 @media (min-width: 640px) { .comparePrice { margin-left: 0; } }
 .compareOn .pickName, .compareOn .comparePrice { color: var(--sun-yellow); }
+/* during an offer, the regular price crossed out (owner, Dec 17): above today's price in a row, before it when picked */
+.wasPrice { font-size: 0.7em; color: var(--chalk-muted); text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--chalk-white) 75%, transparent); }
+.comparePrice .wasPrice { display: block; margin-bottom: 4px; font-size: 0.62em; text-align: right; }
+@media (min-width: 640px) { .comparePrice .wasPrice { text-align: center; } }
 
 .bundleChoiceName { font-weight: 600; }
 

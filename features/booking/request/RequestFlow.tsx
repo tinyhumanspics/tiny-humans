@@ -29,6 +29,7 @@ import type en from "@/messages/en.json";
 import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import { useBookingSelection } from "../flow/BookingSelectionContext";
 import FilmOffer from "./FilmOffer";
+import BundlePrice from "./BundlePrice";
 import Calendar from "../flow/Calendar";
 import TimeStep from "../flow/steps/TimeStep";
 import flowStyles from "../flow/Booking.module.css";
@@ -406,7 +407,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
         </span>
         <span className={styles.pickedText}>
           <span className={cn(styles.pickName, "chalk-soft")}>
-            {bundle.name} · {formatMoney(todayPriceCents(bundle, today))}
+            {bundle.name} · <BundlePrice bundle={bundle} today={today} label={m.when.offerPrice} />
           </span>
           <span className={cn(styles.pickedFeatures, "chalk-soft")}>{featuresWithLooks(bundle.features, looks, "drop").join(" · ")}</span>
         </span>
@@ -432,7 +433,9 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                 <span className={styles.pickName}>{b.name}</span>
                 <span className={styles.rowHint}>{rowHint(b, locale, m.when)}</span>
               </span>
-              <span className={cn(styles.comparePrice, "chalk-soft")}>{formatMoney(todayPriceCents(b, today))}</span>
+              <span className={cn(styles.comparePrice, "chalk-soft")}>
+                <BundlePrice bundle={b} today={today} label={m.when.offerPrice} />
+              </span>
               <span className={cn(styles.compareFeatures, "chalk-soft")}>
                 {featuresWithLooks(b.features, looksOf(b.description), "swap").map((f) => (
                   <span key={f}>{f}</span>

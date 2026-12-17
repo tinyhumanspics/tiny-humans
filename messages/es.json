@@ -50,7 +50,7 @@
         },
         "b": {
           "title": "Reserva tu sesión de recién nacido con tiempo. Movemos la fecha cuando llegue el bebé.",
-          "sub": "Elige ahora una fecha cerca de tu fecha de parto. Cuando nazca tu bebé, nos escribes y vamos a tu casa entre la semana 2 y la 4."
+          "sub": "Elige ahora una fecha cerca de tu fecha de parto. Cuando nazca tu bebé, nos escribes y vamos a tu casa cuando tenga de 5 a 14 días de nacido."
         },
         "c": {
           "title": "Fotos de recién nacido en casa, con Adrian y Alondra.",
@@ -156,7 +156,7 @@
         },
         {
           "q": "¿Cuál es el mejor momento?",
-          "a": "Lo ideal es cuando tu bebé tiene de 2 a 4 semanas, y fotografiamos bebés de hasta 1 año. Muchas familias reservan con tiempo una fecha cerca de su fecha de parto, y la movemos cuando nace el bebé."
+          "a": "Lo ideal es cuando tu bebé tiene de 5 a 14 días de nacido, y fotografiamos bebés de hasta 1 año. Muchas familias reservan con tiempo una fecha cerca de su fecha de parto, y la movemos cuando nace el bebé."
         },
         {
           "q": "¿Y si el bebé nace antes o después, o no se calma?",
@@ -301,8 +301,8 @@
       "title": "¿Cuándo vamos?",
       "here": "Ya nació",
       "notBorn": "Todavía no nace",
-      "hereHelp": "Elige un día y una hora. Lo ideal: de 2 a 4 semanas de nacido.",
-      "notBornHelp": "Elige la fecha más cercana a tu fecha de parto. Cuando nazca tu bebé, escríbenos y elegimos un día entre la semana 2 y la 4.",
+      "hereHelp": "Elige un día y una hora. Lo ideal: de 5 a 14 días de nacido.",
+      "notBornHelp": "Elige la fecha más cercana a tu fecha de parto. Cuando nazca tu bebé, escríbenos y elegimos un día cuando tenga de 5 a 14 días de nacido.",
       "dueLabel": "Fecha en que esperan al bebé",
       "dueWindow": "Elige una fecha entre hoy y el {date}.",
       "bundle": "Tu paquete",
@@ -312,6 +312,7 @@
       "rowHours": "{hours} h",
       "rowPhotos": "{photos} fotos",
       "rowMovie": "{photos} + una película corta",
+      "offerPrice": "antes {regular}, ahora {price}",
       "twins": "¿Gemelos? +{price} por bebé adicional",
       "twinsPerks": "¿Gemelos? +{price} por bebé adicional: +{minutes} min y +{photos} fotos editadas",
       "offer": {
@@ -367,7 +368,7 @@
     "sent": {
       "title": "Solicitud enviada, {name}.",
       "textYou": "Adrian o Alondra te escribirán al {mobile} para confirmar {when}. Respondemos de 8 a. m. a 8 p. m., casi siempre en minutos. Te guardamos este horario por {hours} horas.",
-      "textYouDue": "Adrian o Alondra te escribirán al {mobile} para guardar tu lugar cerca del {date}. Cuando nazca tu bebé, escríbenos y elegimos un día entre la semana 2 y la 4.",
+      "textYouDue": "Adrian o Alondra te escribirán al {mobile} para guardar tu lugar cerca del {date}. Cuando nazca tu bebé, escríbenos y elegimos un día cuando tenga de 5 a 14 días de nacido.",
       "next": "Qué sigue:",
       "steps": [
         "Te confirmamos por mensaje (también te llega un correo).",

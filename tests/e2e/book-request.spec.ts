@@ -126,12 +126,12 @@ test("Tiny Life at Home: picked from its card link, our cameras instead of backd
   await expect(page.getByText("We come to your home with lights, backdrops and wraps.")).toHaveCount(0);
 });
 
-test("Not born yet: a due date instead of a time; a day between weeks 2 and 4 once baby arrives (owner, Nov 28)", async ({ page }) => {
+test("Not born yet: a due date instead of a time; a day at 5–14 days old once baby arrives (owner, Nov 28; Dec 17)", async ({ page }) => {
   await page.goto("/book?bundle=little-moments");
   await expect(page.getByRole("heading", { name: "When should we come?" })).toBeVisible();
   await hydrated(page, "#request-title");
   await page.getByRole("button", { name: "Not born yet" }).click();
-  await expect(page.getByText("Pick the date closest to your due date. When baby arrives, text us and we'll set a day between weeks 2 and 4.")).toBeVisible();
+  await expect(page.getByText("Pick the date closest to your due date. When baby arrives, text us and we'll set a day when baby is 5–14 days old.")).toBeVisible();
   // a date too far ahead stops screen 1
   const max = await page.locator("#request-due").getAttribute("max");
   await page.getByRole("button", { name: "Next: your details" }).click();
