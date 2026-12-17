@@ -30,5 +30,8 @@ describe("Tiny Life at Home on /book", () => {
       { name: null, text: "A 30–60 second tiny movie" },
     ]);
     expect(lifestyleLooks("", [], [])).toBeNull();
+    // the photo line follows the bundle's photo count, like the row (owner, Dec 17)
+    expect(lifestyleLooks("", EN, [], "30")?.items.map((i) => i.text)).toContain("30 candid photos");
+    expect(lifestyleLooks("", ES, [], "30")?.items.map((i) => i.text)).toContain("30 fotos espontáneas");
   });
 });

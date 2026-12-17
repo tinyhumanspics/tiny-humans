@@ -59,12 +59,14 @@ export const photosLine = (features: string[], photos?: string | null) => {
 
 /**
  * Tiny Life at Home in the /book list (owner, Dec 17: on phones nothing said candid photos or the movie): its description,
- * then each detail from /admin → Pricing that its row doesn't already say (`shown`: the hours and who's in the photos).
+ * then each detail from /admin → Pricing that its row doesn't already say (`shown`: the hours and who's in the photos),
+ * the photo line with the bundle's photo count.
  */
-export function lifestyleLooks(description: string | null | undefined, features: string[], shown: string[]): BundleLooks | null {
+export function lifestyleLooks(description: string | null | undefined, features: string[], shown: string[], photos?: string | null): BundleLooks | null {
   const said = new Set(shown.map((t) => t.trim().toLowerCase()).filter(Boolean));
   const own = looksOf(description);
-  const more = features.filter((f) => !said.has(f.trim().toLowerCase())).map((f) => ({ name: null, text: f }));
+  // the photo line says the bundle's photo count, like its row (owner, Dec 17: the row said 30, the box 25)
+  const more = features.filter((f) => !said.has(f.trim().toLowerCase())).map((f) => ({ name: null, text: withPhotoCount(f, photos) }));
   const items = [...(own?.items ?? []), ...more];
   return items.length ? { title: null, items } : null;
 }

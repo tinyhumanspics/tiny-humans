@@ -396,7 +396,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   const looks = looksOf(bundle?.description);
   const looksBox = bundle && looks ? <BundleLooks looks={looks} heading={looks.title ? `${bundle.name} · ${looks.title}` : bundle.name} picked /> : null;
   // in the list, Tiny Life at Home's box also says what its row can't: the candid photos, the movie, no backdrops (owner, Dec 17)
-  const lifeLooks = bundle && isLifestyle(bundle.features) ? lifestyleLooks(bundle.description, bundle.features, [bundle.duration, whoOf(bundle)]) : null;
+  const lifeLooks = bundle && isLifestyle(bundle.features) ? lifestyleLooks(bundle.description, bundle.features, [bundle.duration, whoOf(bundle)], bundle.photos.trim()) : null;
   const listBox = bundle && lifeLooks ? <BundleLooks looks={lifeLooks} heading={bundle.name} picked /> : looksBox;
   const bundleRow = bundle && !comparing ? (
     <div className={cn(styles.bundleRow, styles.picked)}>
