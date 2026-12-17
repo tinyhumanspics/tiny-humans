@@ -54,7 +54,7 @@ export async function saveExtras(row: Booking, next: { looks?: number; photos?: 
 }
 
 /** The booking's promised photo count (booking_terms) moved by the added photos; a booking without terms gets a row. */
-async function shiftBookingPhotos(row: Booking, delta: number): Promise<void> {
+export async function shiftBookingPhotos(row: Booking, delta: number): Promise<void> {
   const db = getDb();
   const [terms] = await db.select().from(bookingTerms).where(eq(bookingTerms.bookingId, row.id)).limit(1);
   const label = shiftPhotos(photosLabelOf(row, terms), delta) || null;

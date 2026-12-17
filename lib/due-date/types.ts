@@ -81,6 +81,8 @@ export interface DueReservationRow {
   scheduleUrl: string | null;
   /** Backdrops picked while reserving ([] = not sure yet). */
   backdrops: string[];
+  /** Candid photos (the Tiny Life add-on) as its bundle offers them now; the owner can add them when booking (owner, Dec 16). */
+  candid: { priceCents: number; photos: number; minutes: number } | null;
   /** Discount code entered while reserving and what it takes off the bundle (null = none). */
   discount: { code: string; offCents: number } | null;
 }

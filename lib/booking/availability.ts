@@ -65,6 +65,15 @@ export function slotsForDay(date: string, durationMinutes: number, busy: Busy[],
     .map((start) => ({ id: `${date}T${start}`, date, start, end: addMinutes(start, durationMinutes), label: formatTimeLabel(start) }));
 }
 
+/**
+ * Time added to a booked session (candid photos in Leads, owner Dec 16): from its end to the new end, plus the buffer
+ * after, nothing else is busy (other sessions, calendar events, time blocks).
+ */
+export function freeAfter(end: Date, newEnd: Date, busy: Busy[], bufferMinutes: number): boolean {
+  const to = newEnd.getTime() + bufferMinutes * 60_000;
+  return !busy.some((b) => b.start.getTime() < to && b.end.getTime() > end.getTime());
+}
+
 export function availabilityForRange(from: string, to: string, durationMinutes: number, busy: Busy[], rules: AvailabilityRules, now = new Date()): DayAvailability[] {
   const days: DayAvailability[] = [];
   for (let d = from; d <= to; d = addDaysKey(d, 1)) days.push({ date: d, slots: slotsForDay(d, durationMinutes, busy, rules, now) });

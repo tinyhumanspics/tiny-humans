@@ -6,6 +6,7 @@ import ChalkDoodle, { type DoodleShape } from "@/components/chalk/ChalkDoodle/Ch
 import type { AdminApi } from "@/lib/admin/client";
 import { propNames } from "@/lib/booking/backdrop-names";
 import type { Lead } from "@/lib/leads/types";
+import { addMinutes, formatTimeLabel } from "@/lib/booking/dates";
 import { formatMoney } from "@/lib/pricing/engine";
 import { cn } from "@/lib/cn";
 import AdminDialog from "./AdminDialog";
@@ -17,13 +18,14 @@ const DOODLES: Record<LookId, DoodleShape> = { wrap: "wrap", nest: "basket", swi
 const NAMES = en.bookingFlow.details.props.names;
 const WHAT = en.bookingFlow.details.props.what;
 
-type Change = { props?: string[]; photos?: number; title: string };
+type Change = { props?: string[]; photos?: number; candid?: boolean; title: string };
 
 /**
  * Looks & extras under the pay link (owner, Dec 15): the family's props as the same drawings they see (yellow =
  * chosen; past the included ones = extra looks, $75 with 5 photos each; on Tiny Life at Home all four looks, Cozy Wrap
  * too, each one an extra look) and edited photos to add one at a time, at the
- * gallery's price per extra photo. Every change asks first and says what the pay link charges after.
+ * gallery's price per extra photo. Candid photos (owner, Dec 16): the Tiny Life add-on on or off, which makes the
+ * session (and the calendar event) longer or shorter. Every change asks first and says what the pay link charges after.
  */
 export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onUpdated: (l: Lead) => void }) {
   const x = lead.lookExtras;
@@ -38,13 +40,18 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
   const choices = x?.choices ?? [];
   // the drawings: a bundle with props, or Tiny Life at Home (no posed looks) while looks are on or some were added
   const showLooks = choices.length > 0 && (included > 0 || Boolean(x?.offer) || saved.length > 0);
-  if (!x || !pay || (!showLooks && x.photoCents === null && !x.photos)) return null;
+  const candid = x?.candid ?? null;
+  if (!x || !pay || (!showLooks && x.photoCents === null && !x.photos && !candid)) return null;
 
   const offer = x.offer;
   const most = offer ? choices.length : Math.max(included, saved.length);
   const looksCents = (props: number) => (offer ? extraLooksOf(props, included) * offer.priceCents : x.looksCents);
   const photosCents = (n: number) => n * (x.photoCents ?? 0);
-  const changeCents = (c: Change) => (c.props ? looksCents(c.props.length) - x.looksCents : 0) + (c.photos !== undefined ? photosCents(c.photos) - photosCents(x.photos) : 0);
+  const candidCents = (c: Change) => (c.candid === undefined || !candid ? 0 : c.candid ? candid.priceCents : -candid.priceCents);
+  const changeCents = (c: Change) => (c.props ? looksCents(c.props.length) - x.looksCents : 0) + (c.photos !== undefined ? photosCents(c.photos) - photosCents(x.photos) : 0) + candidCents(c);
+  // the session's time with candid photos on or off ("3:00 PM to 5:45 PM")
+  const span = (end: string) => `${formatTimeLabel(lead.start)} to ${formatTimeLabel(end)}`;
+  const candidEnd = (on: boolean) => (candid ? addMinutes(lead.end, on ? candid.minutes : -candid.minutes) : lead.end);
   // what the pay link charges now and after (paid in full: just the extras still owed)
   const paid = pay.status === "paid";
   const nowCents = paid ? pay.extrasOwedCents : pay.amountCents;
@@ -75,15 +82,24 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
     const diff = photos - x.photos;
     setAsking({ photos, title: diff > 0 ? `Add ${diff} extra photo${diff === 1 ? "" : "s"}?` : `Take off ${-diff} extra photo${diff === -1 ? "" : "s"}?` });
   };
+  const askCandid = () => {
+    if (!candid) return;
+    setNote(null);
+    setErr(null);
+    setAsking({ candid: !candid.on, title: candid.on ? "Take off candid photos?" : "Add candid photos?" });
+  };
   const confirm = async () => {
     if (!asking) return;
     setBusy(true);
     setErr(null);
     try {
-      const updated = await api.saveLookExtras(lead.reference, { ...(asking.props ? { props: asking.props } : {}), ...(asking.photos !== undefined ? { photos: asking.photos } : {}) });
+      const updated =
+        asking.candid !== undefined
+          ? await api.saveCandid(lead.reference, asking.candid)
+          : await api.saveLookExtras(lead.reference, { ...(asking.props ? { props: asking.props } : {}), ...(asking.photos !== undefined ? { photos: asking.photos } : {}) });
       onUpdated(updated);
       setPhotos(updated.lookExtras?.photos ?? 0);
-      setNote("Saved. Their pay link charges the new amount.");
+      setNote(asking.candid !== undefined ? `Saved. Their session is now ${span(updated.end)}, in your calendar too.` : "Saved. Their pay link charges the new amount.");
       setAsking(null);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't save. Please try again.");
@@ -144,6 +160,20 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
       ) : (
         <p className={cn(styles.hintSmall, "chalk-soft")}>To add photos here, set the price per extra photo in Pricing → Photo extras.</p>
       )}
+      {candid && (
+        <>
+          <div className={styles.photoBarRight}>
+            <span className="chalk-soft">{candid.on ? "Candid photos ✓" : "Candid photos"}</span>
+            <button type="button" className={cn(styles.smallButton, !candid.on && styles.smallButtonOn)} aria-label={candid.on ? "Take off candid photos" : "Add candid photos"} disabled={busy} onClick={askCandid}>
+              {candid.on ? "Take off" : "Add"}
+            </button>
+          </div>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>
+            {formatMoney(candid.priceCents)} for {candid.photos} candid photos and a tiny movie, {candid.minutes} min longer.{" "}
+            {candid.on ? `On their booking: ${span(lead.end)}.` : "Your calendar event gets longer too."}
+          </p>
+        </>
+      )}
       {note && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{note}</p>}
       {err && !asking && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
       {asking && (
@@ -152,10 +182,15 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
           <p id={`${id}-d`} className={cn(styles.muted, "chalk-soft")}>
             {diff === 0
               ? "Nothing changes on their pay link."
-              : paid
-                ? `They already paid in full. Their pay link will charge ${formatMoney(after)} for the extras${nowCents ? ` (now ${formatMoney(nowCents)})` : ""}.`
+              : paid && after < 0
+                ? `They already paid in full, so their pay link charges nothing more. They paid ${formatMoney(-after)} more than the new total (refund it in Stripe if needed).`
+                : paid
+                  ? `They already paid in full. Their pay link will charge ${formatMoney(after)} for the extras${nowCents ? ` (now ${formatMoney(nowCents)})` : ""}.`
                 : `Their pay link goes from ${formatMoney(nowCents)} to ${formatMoney(after)}.`}
             {asking.props && offer && extraLooksOf(asking.props.length, included) !== extraLooks ? ` Their photos: ${extraLooksOf(asking.props.length, included) > extraLooks ? "+" : "−"}${offer.photos * Math.abs(extraLooksOf(asking.props.length, included) - extraLooks)}.` : ""}
+            {asking.candid !== undefined && candid
+              ? ` Their photos: ${asking.candid ? "+" : "−"}${candid.photos}. Their session: ${span(lead.end)} → ${span(candidEnd(asking.candid))}, in your calendar too. No email goes to them, so text them the new time.`
+              : ""}
           </p>
           {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
           <div className={styles.photoBar}>

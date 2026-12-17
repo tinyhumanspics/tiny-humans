@@ -130,7 +130,16 @@ export interface Lead {
    * (offer null = the bundle has no extra looks; photoCents null = no price per extra photo set in Pricing).
    */
   /** choices: the looks he can tap (config/props lookChoices): the props, all four on Tiny Life at Home, none on Little Moments. */
-  lookExtras?: { offer: LookOffer | null; choices: LookId[]; looks: number; looksCents: number; photos: number; photoCents: number | null };
+  lookExtras?: {
+    offer: LookOffer | null;
+    choices: LookId[];
+    looks: number;
+    looksCents: number;
+    photos: number;
+    photoCents: number | null;
+    /** Candid photos (the Tiny Life add-on, owner Dec 16): on the booking or offered with its bundle; null = neither. */
+    candid: { on: boolean; priceCents: number; photos: number; minutes: number } | null;
+  };
   /** Travel fee charged on top of the bundle and the estimated miles (feeCents null = fees were off). */
   travel?: { feeCents: number | null; miles: number | null };
   notes: string | null;

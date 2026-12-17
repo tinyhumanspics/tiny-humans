@@ -15,7 +15,7 @@ const base: Lead = {
   bundleName: "Our Little Story",
   propsAllowed: 1,
   backdrops: { picks: [], props: ["nest"], source: "family", at: "2026-10-09T16:00:00.000Z" },
-  lookExtras: { offer: { priceCents: 7500, photos: 5, max: 2 }, choices: ["nest", "swing", "bed"], looks: 0, looksCents: 0, photos: 0, photoCents: 1000 },
+  lookExtras: { offer: { priceCents: 7500, photos: 5, max: 2 }, choices: ["nest", "swing", "bed"], looks: 0, looksCents: 0, photos: 0, photoCents: 1000, candid: null },
   after: { ...noDepositLead.after!, payment: { ...noDepositLead.after!.payment, amountCents: 45000, next: { kind: "balance", amountCents: 45000 } } },
 };
 const listOf = (lead: Lead): LeadList => ({ leads: [lead], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } });
@@ -75,6 +75,48 @@ test("the owner adds an extra look and photos for a family, each after a confirm
   expect(sent).toEqual([
     { reference: base.reference, props: ["nest", "swing"] },
     { reference: base.reference, photos: 2 },
+  ]);
+});
+
+test("candid photos (owner, Dec 16): added and taken off after a confirm; the session gets 45 min longer, in the calendar too", async ({ page }) => {
+  await signedInAdmin(page);
+  let lead: Lead = { ...base, lookExtras: { ...base.lookExtras!, candid: { on: false, priceCents: 19900, photos: 10, minutes: 45 } } };
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: listOf(lead) }));
+  await page.route("**/api/admin/leads/candid", async (route) => {
+    const body = route.request().postDataJSON() as { reference: string; on: boolean };
+    sent.push(body);
+    const amount = 45000 + (body.on ? 19900 : 0);
+    lead = {
+      ...lead,
+      end: body.on ? "11:45" : "11:00",
+      lookExtras: { ...lead.lookExtras!, candid: { ...lead.lookExtras!.candid!, on: body.on } },
+      after: { ...lead.after!, payment: { ...lead.after!.payment, amountCents: amount, next: { kind: "balance", amountCents: amount } } },
+    };
+    await route.fulfill({ json: { lead } });
+  });
+
+  await page.goto("/admin/leads");
+  await page.getByRole("button", { name: "View details" }).click();
+  await expect(page.getByText("$199 for 10 candid photos and a tiny movie, 45 min longer. Your calendar event gets longer too.")).toBeVisible();
+  await page.getByRole("button", { name: "Add candid photos" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Add candid photos?" });
+  await expect(ask).toContainText("Their pay link goes from $450 to $649. Their photos: +10. Their session: 10:00 am to 11:00 am → 10:00 am to 11:45 am, in your calendar too. No email goes to them, so text them the new time.");
+  const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+  expect(scan.violations).toEqual([]);
+  await ask.getByRole("button", { name: "Yes, I'm sure" }).click();
+  await expect(page.getByText("Saved. Their session is now 10:00 am to 11:45 am, in your calendar too.")).toBeVisible();
+  await expect(page.getByText("Candid photos ✓")).toBeVisible();
+  await expect(page.getByText("On their booking: 10:00 am to 11:45 am.", { exact: false })).toBeVisible();
+
+  await page.getByRole("button", { name: "Take off candid photos" }).click();
+  const off = page.getByRole("alertdialog", { name: "Take off candid photos?" });
+  await expect(off).toContainText("Their pay link goes from $649 to $450. Their photos: −10. Their session: 10:00 am to 11:45 am → 10:00 am to 11:00 am, in your calendar too.");
+  await off.getByRole("button", { name: "Yes, I'm sure" }).click();
+  await expect(page.getByRole("button", { name: "Add candid photos" })).toBeVisible();
+  expect(sent).toEqual([
+    { reference: base.reference, on: true },
+    { reference: base.reference, on: false },
   ]);
 });
 

@@ -132,6 +132,20 @@ describe("the Tiny Life add-on on a newborn bundle (owner, Nov 28)", () => {
     expect(withAddons(computeQuote(tinyLife(), today), tinyLife(), 1, 0, true).addons).toEqual([]);
   });
 
+  test("added in Leads (owner, Dec 16): only when the minutes after the session, plus the buffer, are free", async () => {
+    const { freeAfter } = await import("@/lib/booking/availability");
+    const at = (hhmm: string) => new Date(`2026-12-20T${hhmm}:00Z`);
+    const end = at("17:00");
+    const longer = at("17:45");
+    expect(freeAfter(end, longer, [], 30)).toBe(true);
+    // the next session at 6:15 PM: 45 min + a 30-min buffer just fit; at 6:10 PM they don't
+    expect(freeAfter(end, longer, [{ start: at("18:15"), end: at("19:15") }], 30)).toBe(true);
+    expect(freeAfter(end, longer, [{ start: at("18:10"), end: at("19:10") }], 30)).toBe(false);
+    // a calendar event in the middle of the added time; one that ended before the session ended doesn't count
+    expect(freeAfter(end, longer, [{ start: at("17:20"), end: at("17:30") }], 0)).toBe(false);
+    expect(freeAfter(end, longer, [{ start: at("16:00"), end: at("17:00") }], 0)).toBe(true);
+  });
+
   test("6 people counting baby: 1 extra person at the bundle's price; 5 or fewer: none", async () => {
     const { extraPersonLine } = await import("@/lib/booking/extra-babies");
     expect(extraPersonLine(tinyLife(), 1, 5)).toMatchObject({ kind: "extra_person", quantity: 1, totalCents: 7500 });

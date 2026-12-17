@@ -20,7 +20,7 @@ import { addonsFor } from "./addons";
 import { findByCancelToken } from "./cancellation";
 import { BookingError } from "./errors";
 import { detailsFromRow, homeOf } from "./details";
-import { eventBodyHtml, formatAddress } from "./templates";
+import { eventBodyHtml, eventSubject, formatAddress } from "./templates";
 import { addDaysKey, todayInZone } from "./timezone";
 import en from "@/messages/en.json";
 import { site } from "@/config/site";
@@ -187,8 +187,12 @@ export async function afterBackdropChange(row: Booking, before: Looks, after: Lo
   await refreshCalendarEvent(row).catch((err) => log.error("backdrop", "Outlook event not updated", { reference: row.bookingReference, error: err as Error }));
 }
 
-/** Rebuilds the Outlook event's description and location from the saved booking (same rows as when it was booked). */
-export async function refreshCalendarEvent(row: Booking): Promise<void> {
+/**
+ * Rebuilds the Outlook event's description and location from the saved booking (same rows as when it was booked);
+ * `withTitle` also its title (candid photos added or taken off in Leads: "+ Tiny Life" in it).
+ */
+export async function refreshCalendarEvent(row: Booking, withTitle = false): Promise<void> {
   if (!row.outlookEventId || row.status === "cancelled" || !isMicrosoftConfigured()) return;
-  await updateCalendarEventBody(row.outlookEventId, eventBodyHtml(await detailsFromRow(row)), row.locationAddress);
+  const d = await detailsFromRow(row);
+  await updateCalendarEventBody(row.outlookEventId, eventBodyHtml(d), row.locationAddress, withTitle ? eventSubject(d) : undefined);
 }

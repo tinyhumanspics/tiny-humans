@@ -8,7 +8,7 @@ import { site } from "@/config/site";
 import { hashCancelToken, looksLikeCancelToken } from "@/lib/booking/cancel-token";
 import { formatLongDate } from "@/lib/booking/dates";
 import { BookingError } from "@/lib/booking/errors";
-import { extraBabyLine } from "@/lib/booking/extra-babies";
+import { extraBabyLine, filmLine } from "@/lib/booking/extra-babies";
 import { generateBookingReference } from "@/lib/booking/reference";
 import { todayInZone } from "@/lib/booking/timezone";
 import { getDb, isDatabaseConfigured, isUniqueViolation } from "@/lib/db/client";
@@ -344,11 +344,13 @@ export async function listDueReservations(): Promise<DueReservationRow[] | null>
     const rows = await db.select().from(dueDateReservations).orderBy(desc(dueDateReservations.createdAt)).limit(300);
     const ids = rows.map((r) => r.bookingId).filter((x): x is string => Boolean(x));
     const booked = ids.length ? await db.select({ id: bookings.id, reference: bookings.bookingReference, date: bookings.sessionDate, start: bookings.sessionStart, tz: bookings.timezone }).from(bookings).where(inArray(bookings.id, ids)) : [];
-    const [extras, missing] = await Promise.all([dueExtrasFor(rows.map((r) => r.id)), missingDepositsOf(rows)]);
+    const [extras, missing, catalog] = await Promise.all([dueExtrasFor(rows.map((r) => r.id)), missingDepositsOf(rows), getCatalog().catch(() => [])]);
     const open = (s: string) => (s === "reserved" || s === "scheduling" || s === "pending" ? 0 : 1);
     return rows
       .map((r) => {
         const b = booked.find((x) => x.id === r.bookingId);
+        const bundle = catalog.find((x) => x.id === r.packageId);
+        const film = bundle ? filmLine(bundle, true) : null;
         return {
           id: r.id,
           reference: r.reference,
@@ -376,6 +378,7 @@ export async function listDueReservations(): Promise<DueReservationRow[] | null>
           booking: b ? { reference: b.reference, date: b.date, start: localTime(b.start, b.tz) } : null,
           scheduleUrl: r.status === "reserved" ? scheduleUrlFor(r) : null,
           backdrops: extras.get(r.id)?.backdrops ?? [],
+          candid: film ? { priceCents: film.totalCents, photos: film.extraPhotos, minutes: film.extraMinutes } : null,
           discount: (() => {
             const c = extras.get(r.id)?.code;
             return c ? { code: c.code, offCents: codeDiscountCents(r.regularPriceCents, c) } : null;

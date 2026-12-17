@@ -197,27 +197,29 @@ function BookSession({ api, row, today, onBooked }: { api: AdminApi; row: DueRes
   const [start, setStart] = useState("");
   const [age, setAge] = useState<string>(babyAgeOptions[0]);
   const [name, setName] = useState("");
+  // candid photos (owner, Dec 16): a longer session, so its own open times
+  const [candid, setCandid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!date) return;
     let live = true;
-    fetch(`/api/booking/availability?${new URLSearchParams({ bundle: row.bundleId, babies: String(row.babyCount), from: date, to: date, zip: row.zip })}`, { cache: "no-store" })
+    fetch(`/api/booking/availability?${new URLSearchParams({ bundle: row.bundleId, babies: String(row.babyCount), from: date, to: date, zip: row.zip, ...(candid ? { film: "1" } : {}) })}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Couldn't load open times."))))
       .then((j: { days: DayAvailability[] }) => live && setSlots(j.days.find((d) => d.date === date)?.slots.map((s) => s.start) ?? []))
       .catch((e) => live && (setSlots([]), setErr(errText(e, "Couldn't load open times."))));
     return () => {
       live = false;
     };
-  }, [date, row.bundleId, row.babyCount, row.zip]);
+  }, [date, row.bundleId, row.babyCount, row.zip, candid]);
 
   const book = async () => {
     if (!date || !start) return setErr("Pick a day and an open time.");
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.bookDueDate({ id: row.id, date, start, babyAge: age, babyName: name.trim() || undefined });
+      const r = await api.bookDueDate({ id: row.id, date, start, babyAge: age, babyName: name.trim() || undefined, ...(candid ? { film: true } : {}) });
       onBooked(r, r.booked);
     } catch (e) {
       setErr(errText(e, "Couldn't book it."));
@@ -235,6 +237,17 @@ function BookSession({ api, row, today, onBooked }: { api: AdminApi; row: DueRes
         <label className={cn(styles.label, "chalk-soft")}>Baby&apos;s age<select className={styles.input} value={age} onChange={(e) => setAge(e.target.value)}>{babyAgeOptions.filter((o) => o !== "Not born yet").map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
         <label className={cn(styles.label, "chalk-soft")}>Baby&apos;s name (optional)<input className={styles.input} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
       </div>
+      {row.candid && (
+        <>
+          <label className={cn(styles.toggle, styles.formToggle)}>
+            <input type="checkbox" checked={candid} onChange={(e) => (setCandid(e.target.checked), setSlots(null), setStart(""), setErr(null))} />
+            <span className="chalk-soft">Candid photos too</span>
+          </label>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>
+            {formatMoney(row.candid.priceCents)} for {row.candid.photos} candid photos and a tiny movie. The session is {row.candid.minutes} min longer, in your calendar too, so the open times change.
+          </p>
+        </>
+      )}
       {date && (
         <div role="group" aria-label="Open times">
           {slots === null ? (

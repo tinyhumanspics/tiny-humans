@@ -43,6 +43,8 @@ const body = z.discriminatedUnion("action", [
     start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a time."),
     babyAge: z.enum(babyAgeOptions as unknown as [string, ...string[]]),
     babyName: z.string().trim().max(80).optional(),
+    // candid photos (owner, Dec 16): the add-on's price, photos and minutes (the session and its calendar event are longer)
+    film: z.boolean().optional(),
   }),
   z.object({ action: z.literal("cancel"), id: z.string().uuid(), refund: z.boolean() }),
   z.object({ action: z.literal("remind"), id: z.string().uuid() }),
@@ -87,6 +89,7 @@ export async function POST(req: Request) {
       // one booking per reservation, even if this is sent twice
       requestId: `due-${due.id}`,
       dueReservationId: due.id,
+      film: input.film,
     });
     log.info("admin.due", "Owner booked a due-date reservation", { reference: booking.id });
     return NextResponse.json({ ...(await list()), booked: booking.id });

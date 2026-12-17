@@ -12,12 +12,12 @@ From Nov 21 Carlos builds the site: wherever AGENTS.md or a brief says "ask the 
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), "New" till badge_ends_on; film + photos in 5 days;
-  own release; people +$75 over 5. Add-on `film`: +$199, +45 min, +10 photos.
-- % off / codes → whole $, rounded down (0070).
+  own release; people +$75 over 5. Add-on `film` +$199, +45 min, +10 photos (+Leads, Due dates).
+- % off/codes: whole $, round down (0070).
 - /home-sweet-home: no menu, H1 `?c=a|b|c`.
 - Travel: ZIP only; brief 3 in plan/shelved.
 - /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
-- /book calendar: Outlook slow → saved copy (0058); none → Try again + alert.
+- /book: Outlook slow → saved copy (0058); none → Try again + alert.
 - Pay link (#22): $50, then home, ages, backdrops; 1 prop per look after Cozy Wrap (0061-62); extra prop =
   extra look $75 + 5 photos. Paid → top-up, 1 line/extra (0067).
 

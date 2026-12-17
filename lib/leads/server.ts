@@ -34,7 +34,7 @@ import { asksFamily, type FamilyMember } from "@/lib/booking/family";
 import { waiversForBookings } from "@/lib/waiver/server";
 import { categoriesForCodes, getCatalog } from "@/lib/pricing/server";
 import type { WaiverSummary } from "@/lib/waiver/types";
-import type { AddonLine, BookingBaby } from "@/lib/booking/extra-babies";
+import { FILM_KIND, filmLine, type AddonLine, type BookingBaby } from "@/lib/booking/extra-babies";
 import { extrasIn, lookOfferOf, topupOwedCents } from "@/lib/booking/extras-lines";
 import type { Bundle } from "@/lib/pricing/types";
 
@@ -78,6 +78,8 @@ interface Extras {
   galleries: Map<string, { stage: string; picksSentAt: Date | null }>;
   /** Bundle id → its extra-look offer as set in Pricing (owner, Dec 15). */
   lookOffers: Map<string, Bundle["extraLook"]>;
+  /** Bundle id → its candid photos line as set in Pricing (owner, Dec 16); null = off for that bundle. */
+  candidOffers: Map<string, AddonLine | null>;
   /** The gallery's price per extra photo (Pricing → Photo extras): the owner adds photos at it in Leads. */
   photoCents: number | null;
   /** Booking id → extras paid after the booking was paid in full (best effort: none before migration 0063). */
@@ -135,7 +137,7 @@ async function completions(bookingIds?: string[]): Promise<Map<string, Date>> {
   }
 }
 
-const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map(), lookOffers: new Map(), photoCents: null, topups: new Map() };
+const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map(), lookOffers: new Map(), candidOffers: new Map(), photoCents: null, topups: new Map() };
 
 /** Reminder/after-session emails, payments and reviews of these bookings (empty if a table isn't there yet). */
 async function extrasFor(rows: Booking[]): Promise<Extras> {
@@ -174,7 +176,7 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
   const topups = new Map<string, number>();
   for (const t of topupRows) topups.set(t.bookingId, (topups.get(t.bookingId) ?? 0) + t.amountCents);
   const familyBundles = new Map(catalog.map((b) => [b.id, asksFamily(b)]));
-  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups };
+  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), candidOffers: new Map(catalog.map((b) => [b.id, filmLine(b, true)])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups };
 }
 
 /**
@@ -269,6 +271,9 @@ function lookExtrasOf(r: Booking, x: Extras): Lead["lookExtras"] {
   const now = extrasIn(x.addons.get(r.id) ?? []);
   const setups = setupsOf(r.packageInclusions ?? []);
   const offer = lookOfferOf({ extraLook: x.lookOffers.get(r.packageId) ?? null }, setups);
+  // candid photos: the line on the booking (its own price and minutes), else what its bundle offers now
+  const film = (x.addons.get(r.id) ?? []).find((a) => a.kind === FILM_KIND);
+  const candid = film ?? x.candidOffers.get(r.packageId) ?? null;
   return {
     offer: offer ?? (now.look ? { priceCents: now.look.unitPriceCents, photos: Math.round(now.look.extraPhotos / now.look.quantity), max: now.look.quantity } : null),
     choices: [...lookChoices(setups)],
@@ -276,6 +281,7 @@ function lookExtrasOf(r: Booking, x: Extras): Lead["lookExtras"] {
     looksCents: now.look?.totalCents ?? 0,
     photos: now.photo?.quantity ?? 0,
     photoCents: now.photo?.unitPriceCents ?? x.photoCents,
+    candid: candid ? { on: Boolean(film), priceCents: candid.totalCents, photos: candid.extraPhotos, minutes: candid.extraMinutes } : null,
   };
 }
 

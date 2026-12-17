@@ -91,6 +91,8 @@ export interface AdminApi {
   checkPayment(reference: string): Promise<Lead>;
   /** Looks & extras (owner, Dec 15): the family's props (past the included ones = extra looks) and/or photos to add. */
   saveLookExtras(reference: string, change: { props?: string[]; photos?: number }): Promise<Lead>;
+  /** Leads: candid photos (the Tiny Life add-on) on or off a booking; the session gets its minutes longer or shorter. */
+  saveCandid(reference: string, on: boolean): Promise<Lead>;
   /** The "Delivered" tick on a paid photo extras order (sends nothing). */
   setExtrasDelivered(reference: string, orderId: string, delivered: boolean): Promise<Lead>;
   /* pricing & promotions (owner only) */
@@ -106,7 +108,7 @@ export interface AdminApi {
   saveQuickPrices(rows: { id: string; price: number; durationMinutes: number; photos: string | null }[]): Promise<{ bundles: AdminBundle[]; count: number }>;
   /* due-date reservations ("Not born yet", owner only) */
   listDueDates(): Promise<DueList>;
-  bookDueDate(input: { id: string; date: string; start: string; babyAge: string; babyName?: string }): Promise<DueList & { booked: string }>;
+  bookDueDate(input: { id: string; date: string; start: string; babyAge: string; babyName?: string; film?: boolean }): Promise<DueList & { booked: string }>;
   cancelDueDate(id: string, refund: boolean): Promise<DueList & { refunded: boolean; refundError?: string }>;
   /** Leads → Due dates: email a "Not born yet" family the link to pay their missing deposit. */
   remindDueDeposit(id: string): Promise<{ ok: true }>;
@@ -271,6 +273,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/payment-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
   saveLookExtras: async (reference, change) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/look-extras", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, ...change }) }))).lead,
+  saveCandid: async (reference, on) =>
+    (await json<{ lead: Lead }>(await fetch("/api/admin/leads/candid", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, on }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-delivered", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, orderId, delivered }) }))).lead,
   getGallerySwitch: async () => json(await fetch("/api/admin/client-gallery/settings", { cache: "no-store" })),

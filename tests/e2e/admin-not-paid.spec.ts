@@ -59,6 +59,7 @@ const DUE: DueReservationRow = {
   booking: null,
   scheduleUrl: null,
   backdrops: [],
+  candid: null,
   discount: null,
 };
 
@@ -175,4 +176,38 @@ test("Due dates: a Not born yet family missing the deposit gets the reminder, or
   await dialog.getByRole("button", { name: "Delete Permanently" }).click();
   await expect.poll(() => sent.due.at(-1)).toEqual({ action: "delete", id: DUE.id });
   await expect(camila).toHaveCount(0);
+});
+
+test("Due dates: the owner books with candid photos; the open times are the longer session's (owner, Dec 16)", async ({ page }) => {
+  await signedInAdmin(page);
+  const RESERVED: DueReservationRow = { ...DUE, status: "reserved", depositStatus: "paid", depositMissing: null, candid: { priceCents: 19900, photos: 10, minutes: 45 } };
+  const posted: unknown[] = [];
+  await page.route("**/api/admin/due-dates", (route) => {
+    if (route.request().method() === "POST") {
+      posted.push(route.request().postDataJSON());
+      return route.fulfill({ json: { reservations: [], ready: true, booked: "TH-20270125-AB12" } });
+    }
+    return route.fulfill({ json: { reservations: [RESERVED], ready: true } });
+  });
+  // the candid session is 45 min longer: 1 PM doesn't fit before the next one
+  await page.route("**/api/booking/availability?*", (route) => {
+    const url = new URL(route.request().url());
+    const date = url.searchParams.get("from")!;
+    const starts = url.searchParams.get("film") === "1" ? ["10:00"] : ["10:00", "13:00"];
+    return route.fulfill({ json: { days: [{ date, slots: starts.map((start) => ({ id: `${date}T${start}`, date, start, end: "", label: start })) }] } });
+  });
+  await page.goto("/admin/leads?view=due");
+  const camila = page.getByRole("listitem").filter({ hasText: "Camila Reyes" });
+  await camila.getByRole("button", { name: /Camila Reyes/ }).click();
+  await camila.getByRole("button", { name: "Book their session" }).click();
+  await camila.getByLabel("Day").fill("2027-01-25");
+  await expect(camila.getByRole("button", { name: "1:00 pm" })).toBeVisible();
+  await camila.getByLabel("Candid photos too").check();
+  await expect(camila.getByText("$199 for 10 candid photos and a tiny movie. The session is 45 min longer, in your calendar too, so the open times change.")).toBeVisible();
+  await expect(camila.getByRole("button", { name: "1:00 pm" })).toHaveCount(0);
+  const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+  expect(scan.violations).toEqual([]);
+  await camila.getByRole("button", { name: "10:00 am" }).click();
+  await camila.getByRole("button", { name: "Book it" }).click();
+  await expect.poll(() => posted.at(-1)).toMatchObject({ action: "book", id: DUE.id, date: "2027-01-25", start: "10:00", film: true });
 });
