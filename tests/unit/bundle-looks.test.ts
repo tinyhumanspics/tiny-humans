@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { setupsOf } from "@/config/backdrops";
-import { featuresWithLooks, isLooksCount, looksOf } from "@/lib/pricing/looks";
+import { featuresWithLooks, featuresWithPhotos, isLooksCount, looksOf } from "@/lib/pricing/looks";
 import { requestSchema } from "@/lib/requests/validation";
 
 /** Owner, Nov 24: each bundle says what it includes, look by look; bundles with 2+ setups ask for prop ideas on /book. */
@@ -35,6 +35,17 @@ describe("bundle looks", () => {
     for (const line of ["1 look", "2 setups", "3 set-ups", "2 escenarios", "1 estilo"]) expect(isLooksCount(line)).toBe(true);
     for (const line of ["Up to 2 hours", "20 edited digital photos", "Baby + parents + siblings"]) expect(isLooksCount(line)).toBe(false);
     expect(setupsOf(features)).toBe(2);
+  });
+
+  test("the photo line says the photo count from Pricing, on the Bundles page and /book alike (owner, Dec 17)", () => {
+    expect(featuresWithPhotos(["Up to 1 hour", "Baby only", "1 setup", "12 edited digital photos"], "8")).toEqual(["Up to 1 hour", "Baby only", "1 setup", "8 edited digital photos"]);
+    expect(featuresWithPhotos(["Hasta 2 horas", "Solo el bebé", "25 fotos digitales editadas"], " 15 ")).toEqual(["Hasta 2 horas", "Solo el bebé", "15 fotos digitales editadas"]);
+    expect(featuresWithPhotos(["20 edited digital photos"], "5–8")).toEqual(["5–8 edited digital photos"]);
+    // only the first photo line; no count, or no photo line, leaves the details as written
+    expect(featuresWithPhotos(["20 edited digital photos", "1 printed photo"], "15")).toEqual(["15 edited digital photos", "1 printed photo"]);
+    expect(featuresWithPhotos(["Baby + parents photos", "20 edited digital photos"], "15")).toEqual(["Baby + parents photos", "15 edited digital photos"]);
+    expect(featuresWithPhotos(["Up to 2 hours", "20 edited digital photos"], "")).toEqual(["Up to 2 hours", "20 edited digital photos"]);
+    expect(featuresWithPhotos(["Up to 2 hours", "2 setups"], "15")).toEqual(["Up to 2 hours", "2 setups"]);
   });
 
   test("migration 0048 fills empty looks only, English and Spanish together, and removes nothing", () => {

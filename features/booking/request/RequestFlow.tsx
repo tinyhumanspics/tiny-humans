@@ -12,7 +12,7 @@ import type { AppLocale } from "@/i18n/config";
 import { addDays, formatLongDate, formatTimeLabel, fromDateKey, startOfDay, toDateKey, type DateKey, type TimeSlot } from "@/lib/booking";
 import { HttpBookingClient } from "@/lib/booking/http-client";
 import { cn } from "@/lib/cn";
-import { featuresWithLooks, hasMovie, lifestyleLooks, looksOf, photosLine } from "@/lib/pricing/looks";
+import { featuresWithLooks, featuresWithPhotos, hasMovie, lifestyleLooks, looksOf, photosLine } from "@/lib/pricing/looks";
 import { isLifestyle, setupsOf } from "@/config/backdrops";
 import BundleLooks from "@/features/booking/BundleLooks";
 import { dueWindow, type DueSummary } from "@/lib/due-date/types";
@@ -409,7 +409,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
           <span className={cn(styles.pickName, "chalk-soft")}>
             {bundle.name} · <BundlePrice bundle={bundle} today={today} label={m.when.offerPrice} />
           </span>
-          <span className={cn(styles.pickedFeatures, "chalk-soft")}>{featuresWithLooks(bundle.features, looks, "drop").join(" · ")}</span>
+          <span className={cn(styles.pickedFeatures, "chalk-soft")}>{featuresWithLooks(featuresWithPhotos(bundle.features, bundle.photos), looks, "drop").join(" · ")}</span>
         </span>
         <button type="button" className={cn(styles.pickedChange, "chalk-soft")} onClick={() => setComparing(true)} aria-expanded={false}>
           {m.when.change}
@@ -437,7 +437,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                 <BundlePrice bundle={b} today={today} label={m.when.offerPrice} />
               </span>
               <span className={cn(styles.compareFeatures, "chalk-soft")}>
-                {featuresWithLooks(b.features, looksOf(b.description), "swap").map((f) => (
+                {featuresWithLooks(featuresWithPhotos(b.features, b.photos), looksOf(b.description), "swap").map((f) => (
                   <span key={f}>{f}</span>
                 ))}
               </span>
@@ -450,7 +450,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
         (bundle && (
           <p className={cn(styles.includes, "chalk-soft")} aria-live="polite">
             <b>{fill(includesLead, { bundle: bundle.name })}</b>
-            {bundle.features.join(" · ")}
+            {featuresWithPhotos(bundle.features, bundle.photos).join(" · ")}
             {includesRest}
           </p>
         ))}

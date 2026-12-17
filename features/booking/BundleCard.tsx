@@ -13,7 +13,7 @@ import ChalkDoodle from "@/components/chalk/ChalkDoodle/ChalkDoodle";
 import Reveal from "@/components/layout/Reveal/Reveal";
 import BoardDoodles from "@/components/chalk/BoardDoodles/BoardDoodles";
 import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
-import { featuresWithLooks, looksOf } from "@/lib/pricing/looks";
+import { featuresWithLooks, featuresWithPhotos, looksOf } from "@/lib/pricing/looks";
 import BundleLooks from "./BundleLooks";
 import styles from "./BundleCard.module.css";
 import { cn } from "@/lib/cn";
@@ -87,7 +87,7 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
           <ChalkDoodle grain={false} name="underline" size={120} color="var(--sun-yellow)" strokeWidth={3} className={styles.priceLine} />
           {deposit ? <p className={styles.deposit}>{fill(messages.deposit, { deposit: formatMoney(deposit) })}</p> : null}
           <ul className={styles.features}>
-            {featuresWithLooks(bundle.features, looks, "drop").map((f, fi) => (
+            {featuresWithLooks(featuresWithPhotos(bundle.features, bundle.photos), looks, "drop").map((f, fi) => (
               <li key={`${fi}-${f}`}>
                 <ChalkDoodle grain={false} name="check" size={24} color="var(--sun-yellow)" strokeWidth={4.6} className={styles.check} />
                 <span>{f}</span>

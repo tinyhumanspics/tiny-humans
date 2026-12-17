@@ -47,6 +47,16 @@ const PHOTOS_LINE = /\b(?:photos?|fotos?)\b/i;
 /** A photo-count line ("25 candid photos") says the count they get. */
 const withPhotoCount = (feature: string, photos?: string | null) => (photos && PHOTOS_LINE.test(feature) ? feature.replace(/^\d+(?:\s*[–-]\s*\d+)?/, photos) : feature);
 
+/**
+ * The bundle's details with its photo line saying the photo count from /admin → Pricing (owner, Dec 17: the Bundles page
+ * said "12 edited digital photos" from the details while /book said 8 from the count). The count wins everywhere.
+ */
+export function featuresWithPhotos(features: string[], photos?: string | null): string[] {
+  // only the first line that counts photos ("8 edited digital photos"), so a later line like "1 printed photo" stays
+  const at = features.findIndex((f) => PHOTOS_LINE.test(f) && /^\s*\d/.test(f));
+  return at < 0 ? features : features.map((f, i) => (i === at ? withPhotoCount(f, photos?.trim()) : f));
+}
+
 /** The line that says the bundle comes with a movie ("A 30–60 second tiny movie", "Una película corta…"). */
 const MOVIE_LINE = /\b(?:movie|video|film)\b|pel[ií]cula|v[ií]deo/i;
 export const hasMovie = (features: string[]) => features.some((f) => MOVIE_LINE.test(f));
