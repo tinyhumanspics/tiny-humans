@@ -63,6 +63,8 @@ export interface AdminGalleryView {
     photos: { id: string; name: string }[];
     coverId: string | null;
     note: string | null;
+    /** Before delivery: the note written for them, in their language, with their baby's name (owner, Dec 17). */
+    notePreset: string | null;
     deliveredAt: string | null;
     closesAt: string | null;
     extrasReadyAt: string | null;

@@ -1473,6 +1473,8 @@
     "metaFinal": "{n} edited photos",
     "finalH": "Your photos are ready",
     "noteFrom": "Adrian & Alondra",
+    "notePreset": "It was such a pleasure photographing {baby}! Here are your finished photos, edited with love.\n\nIf you have a minute, a short review right here would really help us reach more families like yours. Thank you!",
+    "notePresetReviewed": "It was such a pleasure photographing {baby}! Here are your finished photos, edited with love.\n\nThank you so much for your review, it means the world to us!",
     "openTil": "Your gallery is open until {date}. Download your copies before then.",
     "promise": "Not in love with an edit? Tell us within 7 days of delivery and we'll re-edit it for free.",
     "subClosed": "This gallery is closed.",

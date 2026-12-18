@@ -1473,6 +1473,8 @@
     "metaFinal": "{n} fotos editadas",
     "finalH": "Tus fotos están listas",
     "noteFrom": "Adrian y Alondra",
+    "notePreset": "¡Fue un placer fotografiar a {baby}! Aquí tienes tus fotos finales, editadas con mucho cariño.\n\nSi tienes un minuto, una reseña cortita aquí mismo nos ayudaría a llegar a más familias como la tuya. ¡Gracias!",
+    "notePresetReviewed": "¡Fue un placer fotografiar a {baby}! Aquí tienes tus fotos finales, editadas con mucho cariño.\n\nMil gracias por tu reseña, ¡para nosotros vale muchísimo!",
     "openTil": "Tu galería está abierta hasta el {date}. Descarga tus fotos antes de esa fecha.",
     "promise": "¿Alguna edición no te encanta? Dinos en los 7 días después de la entrega y la volvemos a editar gratis.",
     "subClosed": "Esta galería está cerrada.",

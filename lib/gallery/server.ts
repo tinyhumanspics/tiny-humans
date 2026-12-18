@@ -2,7 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lte, lt, ne, or } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
-import { bookingBabies, bookings, galleries, gallerySettings, type Booking, type GalleryRow } from "@/lib/db/schema";
+import { bookingBabies, bookings, galleries, gallerySettings, reviews, type Booking, type GalleryRow } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
@@ -21,6 +21,8 @@ import { secondAskFor } from "@/lib/waiver/server";
 import { bookingPayUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
+import { babiesFor } from "@/lib/booking/addons";
+import { finalNotePreset } from "./note-preset";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
@@ -314,8 +316,17 @@ async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView
   }
 }
 
+/** The note written for them until the gallery is delivered: their babies' names, in their language (owner, Dec 17). */
+async function notePresetFor(row: Booking): Promise<string> {
+  const [babies, [review]] = await Promise.all([
+    babiesFor([row.id]),
+    getDb().select({ id: reviews.id }).from(reviews).where(eq(reviews.bookingId, row.id)).limit(1),
+  ]);
+  return finalNotePreset(row.locale, babies.get(row.id) ?? [{ name: row.babyName ?? undefined, age: row.babyAge }], Boolean(review));
+}
+
 async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
-  const [limit, bought, terms, picks, finished, finalFolder, video, dueCents, paid, ask] = await Promise.all([
+  const [limit, bought, terms, picks, finished, finalFolder, video, dueCents, paid, ask, notePreset] = await Promise.all([
     limitFor(row, g),
     boughtFor(row.id),
     termsFor([row.id]),
@@ -326,6 +337,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     balanceDueCents(row),
     isPaid(row.id),
     secondAskFor(row.id, g),
+    g.deliveredAt ? null : notePresetFor(row),
   ]);
   let picksFolder: AdminGalleryView["picksFolder"] = null;
   if (g.picksFolderId && isMicrosoftConfigured()) {
@@ -342,6 +354,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
       photos: (finished ?? []).slice(0, 60).map((p) => ({ id: p.id, name: p.name })),
       coverId: g.coverItemId,
       note: g.note,
+      notePreset,
       deliveredAt: g.deliveredAt?.toISOString() ?? null,
       closesAt: g.closesAt?.toISOString() ?? null,
       extrasReadyAt: g.extrasReadyAt?.toISOString() ?? null,

@@ -286,6 +286,9 @@ export function ClientGalleryBoxes({
   const [limitText, setLimitText] = useState("");
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
+  // the saved note, or before delivery the one written for them (owner, Dec 17): the box only takes it when it changes,
+  // so saving another switch doesn't undo what the owner typed
+  const noteFrom = useRef<string | null>(null);
   const [againIn, setAgainIn] = useState<"en" | "es">(lead.locale ?? "en");
   // the step bar (owner, Dec 16): one step at a time, opening on where the gallery is now
   const [step, setStep] = useState<GalleryStep | null>(null);
@@ -299,7 +302,11 @@ export function ClientGalleryBoxes({
     setView(v);
     setLimitText(v.gallery?.limit.owner != null ? String(v.gallery.limit.owner) : "");
     setCover(v.gallery?.final.coverId ?? v.gallery?.final.photos[0]?.id ?? null);
-    setFamNote(v.gallery?.final.note ?? "");
+    const noteNow = v.gallery?.final.note ?? v.gallery?.final.notePreset ?? "";
+    if (noteNow !== noteFrom.current) {
+      noteFrom.current = noteNow;
+      setFamNote(noteNow);
+    }
     onMode(Boolean(v.enabled && v.gallery && (v.folder.state === "made" || v.folder.state === "linked") && !onPixieset(v)));
     // the step bar opens on where the gallery is when it first shows, and stays put while the owner works in it
     const gal = v.enabled && !onPixieset(v) ? v.gallery : null;
@@ -371,6 +378,8 @@ export function ClientGalleryBoxes({
   const fin = g?.final;
   const delivered = Boolean(fin?.deliveredAt);
   const closed = g?.stage === "closed";
+  // paid (or nothing left to pay): their photos never show the logo, so the switch shows off (owner, Dec 17)
+  const paidUp = Boolean(g && (g.balance.paid || g.balance.dueCents <= 0));
   const finalDirty = Boolean(fin && ((cover ?? null) !== (fin.coverId ?? fin.photos[0]?.id ?? null) || famNote.trim() !== (fin.note ?? "")));
   const deliverWithEmail = () =>
     galleryEmail.send(async () => {
@@ -686,7 +695,20 @@ export function ClientGalleryBoxes({
               <label htmlFor={`${id}-note`} className={cn(styles.label, "chalk-soft")}>
                 Note for the family <span className={styles.optional}>(optional)</span>
               </label>
-              <textarea id={`${id}-note`} className={cn(styles.input, styles.reasonInput)} rows={3} maxLength={1000} placeholder="Shows on top of their gallery, signed Adrian & Alondra." value={famNote} onChange={(e) => setFamNote(e.target.value)} />
+              <textarea id={`${id}-note`} className={cn(styles.input, styles.reasonInput)} rows={fin.notePreset ? 7 : 3} maxLength={1000} placeholder="Shows on top of their gallery, signed Adrian & Alondra." value={famNote} onChange={(e) => setFamNote(e.target.value)} />
+              {fin.notePreset && (
+                <p className={cn(styles.hintSmall, "chalk-soft")}>
+                  Written for you in {lead.locale === "es" ? "Spanish" : "English"}, the language they chose. Change anything you like, or clear it to send no note.
+                  {famNote !== fin.notePreset && (
+                    <>
+                      {" "}
+                      <button type="button" className={styles.linkButton} onClick={() => setFamNote(fin.notePreset!)}>
+                        Put the written note back
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
             </>
           )}
           <p className={cn(styles.hintSmall, "chalk-soft")}>{balanceLine(g.balance, g.finalDownloads)}</p>
@@ -698,10 +720,11 @@ export function ClientGalleryBoxes({
           )}
           {!closed && (
             <label className={styles.toggle}>
-              <input type="checkbox" checked={g.finalWatermark} disabled={busy !== null} onChange={(e) => run("final-watermark", () => api.galleryAction(lead.reference, { action: "final-watermark", on: e.target.checked }), e.target.checked ? "Watermark on: until they pay, their photos show your logo in the middle." : "Watermark off: their photos show clean (downloads still wait until they pay).")} />
+              <input type="checkbox" checked={g.finalWatermark && !paidUp} disabled={busy !== null || paidUp} onChange={(e) => run("final-watermark", () => api.galleryAction(lead.reference, { action: "final-watermark", on: e.target.checked }), e.target.checked ? "Watermark on: until they pay, their photos show your logo in the middle." : "Watermark off: their photos show clean (downloads still wait until they pay).")} />
               <span className="chalk-soft">Watermark until they pay</span>
             </label>
           )}
+          {!closed && paidUp && <p className={cn(styles.hintSmall, "chalk-soft")}>They&apos;ve paid, so their photos show no watermark.</p>}
           <p className={cn(styles.hintSmall, "chalk-soft")}>
             {closed && fin.closesAt
               ? `Closed ${day(fin.closesAt)}. They see "This gallery is closed" and how to reach you.`

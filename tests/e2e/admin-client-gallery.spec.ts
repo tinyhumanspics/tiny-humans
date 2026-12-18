@@ -21,7 +21,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   secondAsk: null,
   picks: [],
   picksFolder: null,
-  final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
+  final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
   video: null,
   balance: { dueCents: 14900, paid: false },
   ...over,
@@ -249,10 +249,11 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
   const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
   const finished = [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }];
   const base = { stage: "editing" as const, picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false, fullBought: false } };
-  const editing = gallery({ ...base, final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 } });
+  const preset = "It was such a pleasure photographing Mateo and being part of something so beautiful.";
+  const editing = gallery({ ...base, final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, notePreset: preset, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 } });
   const deliveredAt = "2026-12-04T18:00:00.000Z";
   const done = (extrasReadyAt: string | null) =>
-    gallery({ ...base, stage: "final", final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F2", note: "Enjoy!", deliveredAt, closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt, pending: extrasReadyAt ? 0 : 1 } });
+    gallery({ ...base, stage: "final", final: { count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F2", note: "Enjoy!", notePreset: null, deliveredAt, closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt, pending: extrasReadyAt ? 0 : 1 } });
   const emailed = { ...lead, after: { ...lead.after!, gallery: { status: "sent" as const, at: deliveredAt, error: null } }, gallery: { stage: "final" as const, picksAt: base.picksSentAt } };
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
@@ -272,7 +273,14 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
   await expect(page.getByText("Balance: not paid yet ($149). They can look now; downloads unlock when they pay.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Use Mateo-2.jpg as the cover" }).click();
   await expect(page.getByRole("button", { name: "Use Mateo-2.jpg as the cover" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByLabel("Note for the family").fill("Enjoy!");
+  // the note comes written for them (owner, Dec 17), in the language they chose; the owner can change it or put it back
+  const noteBox = page.getByLabel("Note for the family");
+  await expect(noteBox).toHaveValue(preset);
+  await expect(page.getByText("Written for you in English, the language they chose.", { exact: false })).toBeVisible();
+  await noteBox.fill("Enjoy!");
+  await page.getByRole("button", { name: "Put the written note back" }).click();
+  await expect(noteBox).toHaveValue(preset);
+  await noteBox.fill("Enjoy!");
   await page.getByRole("button", { name: "Deliver and email the family" }).click();
   await expect(page.getByText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027.")).toBeVisible();
   await expect(page.getByText("They sent 1 extra photo to edit.", { exact: false })).toBeVisible();
@@ -285,7 +293,7 @@ test("3 · Deliver: Finished pictures, fewer than their picks warns, cover and n
 test("3 · Deliver: after the gallery email went out, Send the gallery email again in the language picked", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const finished = [{ id: "F1", name: "Diana-1.jpg" }];
-  const done = made(true, 0, gallery({ finalOnly: true, stage: "final", finalWatermark: false, final: { count: 1, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F1", note: null, deliveredAt: "2026-12-09T02:07:00.000Z", closesAt: "2027-03-09T02:07:00.000Z", extrasReadyAt: null, pending: 0 } }));
+  const done = made(true, 0, gallery({ finalOnly: true, stage: "final", finalWatermark: false, final: { count: 1, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-09T02:07:00.000Z", closesAt: "2027-03-09T02:07:00.000Z", extrasReadyAt: null, pending: 0 } }));
   const emailed = (at: string): Lead => ({ ...lead, locale: "en", after: { ...lead.after!, gallery: { status: "sent", at, error: null } }, gallery: { stage: "final", picksAt: null } });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
@@ -311,7 +319,7 @@ test("3 · Deliver: after the gallery email went out, Send the gallery email aga
 test("3 · Deliver: the watermark until they pay (on by default), and a closed gallery says so with no buttons", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const finished = [{ id: "F1", name: "Mateo-1.jpg" }];
-  const fin = (deliveredAt: string | null, closesAt: string | null) => ({ count: 1, webUrl: null, photos: finished, coverId: null, note: null, deliveredAt, closesAt, extrasReadyAt: null, pending: 0 });
+  const fin = (deliveredAt: string | null, closesAt: string | null) => ({ count: 1, webUrl: null, photos: finished, coverId: null, note: null, notePreset: null, deliveredAt, closesAt, extrasReadyAt: null, pending: 0 });
   const editing = gallery({ stage: "editing", final: fin(null, null) });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
@@ -330,9 +338,20 @@ test("3 · Deliver: the watermark until they pay (on by default), and a closed g
   expect(sent).toEqual([{ reference: lead.reference, action: "final-watermark", on: false }]);
 });
 
+test("3 · Deliver: once they've paid, the watermark switch shows off and can't be turned on (owner, Dec 17)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const fin = { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 };
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await openCard(page, made(true, 36, gallery({ stage: "editing", finalWatermark: true, final: fin, balance: { dueCents: 14900, paid: true } })));
+  const mark = page.getByRole("checkbox", { name: "Watermark until they pay" });
+  await expect(mark).not.toBeChecked();
+  await expect(mark).toBeDisabled();
+  await expect(page.getByText("They've paid, so their photos show no watermark.")).toBeVisible();
+});
+
 test("3 · Deliver: a closed gallery (day 90) says when it closed; Open 30 more days opens it again", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
-  const fin = (closesAt: string) => ({ count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt, extrasReadyAt: null, pending: 0 });
+  const fin = (closesAt: string) => ({ count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt, extrasReadyAt: null, pending: 0 });
   const closed = gallery({ stage: "closed", final: fin("2027-03-04T18:00:00.000Z") });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
@@ -412,7 +431,7 @@ test("a family whose sneak peek went out on Pixieset: Deliver on the new site in
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const pixieset: Lead = { ...lead, after: { ...lead.after!, sessionDone: { status: "sent", at: "2026-11-20T15:00:00.000Z", error: null } } };
   const finished = [{ id: "F1", name: "Diana-1.jpg" }, { id: "F2", name: "Diana-2.jpg" }];
-  const fin = (deliveredAt: string | null) => ({ count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, deliveredAt, closesAt: deliveredAt ? "2027-03-05T15:00:00.000Z" : null, extrasReadyAt: null, pending: 0 });
+  const fin = (deliveredAt: string | null) => ({ count: 2, webUrl: "https://onedrive.example/finished", photos: finished, coverId: null, note: null, notePreset: null, deliveredAt, closesAt: deliveredAt ? "2027-03-05T15:00:00.000Z" : null, extrasReadyAt: null, pending: 0 });
   const here = (deliveredAt: string | null) => made(true, 0, gallery({ finalOnly: true, stage: deliveredAt ? "final" : "new", final: fin(deliveredAt) }));
   const sent: { action: string; on?: boolean }[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
@@ -493,7 +512,7 @@ test("a family with a video: the folder is listed, and Deliver says if the video
 
 test("Full edited gallery, Let them download the finished photos, and the RAW files box (owner, Dec 15)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
-  const fin = { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: null, note: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 };
+  const fin = { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 };
   let now = gallery({ final: fin });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
