@@ -11,7 +11,9 @@ describe("the written gallery note", () => {
     const es = finalNotePreset("es", [{ name: "Camila", age: "8 días" }], false);
     expect(es).toContain("¡Fue un placer fotografiar a Camila!");
     expect(es).toContain("Aquí tienes tus fotos finales");
-    expect(es).toContain("una reseña cortita aquí mismo nos ayudaría a llegar a más familias");
+    // "cuéntanos tu experiencia", not "reseña" (owner, Dec 17)
+    expect(es).toContain("cuéntanos tu experiencia aquí mismo, nos ayudaría a llegar a más familias");
+    expect(es).not.toContain("reseña");
     for (const note of [en, es]) {
       expect(note).not.toMatch(/[—{}]/);
       // short: families won't stop to read a long note (owner, Dec 17)
@@ -28,6 +30,6 @@ describe("the written gallery note", () => {
     const thanks = finalNotePreset("en", [{ name: "Mateo", age: "10 days" }], true);
     expect(thanks).toContain("Thank you so much for your review");
     expect(thanks).not.toContain("short review");
-    expect(finalNotePreset("es", [{ name: "Mateo", age: "10 días" }], true)).toContain("Mil gracias por tu reseña");
+    expect(finalNotePreset("es", [{ name: "Mateo", age: "10 días" }], true)).toContain("Mil gracias por contarnos tu experiencia");
   });
 });
