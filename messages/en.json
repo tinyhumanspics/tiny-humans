@@ -1421,7 +1421,7 @@
     "subPeek": "Here's your sneak peek. Choose your favorite {n} and we'll edit them for you.",
     "subEdit": "Thank you! We got your picks and we're editing them now.",
     "subFull": "You have your full gallery. We're editing every photo for you.",
-    "subMore": "You added extra photos. Choose them from your sneak peek. The photos you already sent stay as they are.",
+    "subMore": "Choose your new photos from your sneak peek. The ones you already sent stay as they are.",
     "metaPeek": "{n} photos in your sneak peek",
     "counter": "{n} of {l} chosen",
     "sendPicks": "Send my picks",

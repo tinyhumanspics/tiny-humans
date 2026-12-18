@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
@@ -26,6 +26,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("raw-ready") }),
   z.object({ reference, action: z.literal("sneak-peek") }),
   z.object({ reference, action: z.literal("unlock") }),
+  z.object({ reference, action: z.literal("reopen-more"), count: z.number().int().min(1, "At least 1 photo.").max(100, "100 photos at most.") }),
   z.object({ reference, action: z.literal("copy") }),
   z.object({ reference, action: z.literal("deliver"), email: z.boolean(), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
   z.object({ reference, action: z.literal("save-final"), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
 /**
  * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
  * choose", "Full edited gallery", the download switches (sneak peek RAW files, finished photos) and "your RAW files are
- * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Reopen sneak peek", "Copy again" (into Their picks), and delivery:
+ * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Reopen sneak peek" (after delivery: N more to choose), "Copy again" (into Their picks), and delivery:
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
  * email again" (a sent one, in English or Spanish), "your extra photos are ready",
  * "Open 30 more days", the finished photos' order (dragged on the card), and a test family's "Pretend they paid".
@@ -95,6 +96,7 @@ export async function POST(req: Request) {
     else if (a.action === "raw-ready") await emailRawReady(row);
     else if (a.action === "sneak-peek") await emailSneakPeek(row);
     else if (a.action === "unlock") await unlockPicks(row);
+    else if (a.action === "reopen-more") await reopenForMore(row, a.count);
     else if (a.action === "copy") await copyPicksAgain(row);
     else if (a.action === "deliver") await deliverGallery(row, a);
     else if (a.action === "save-final") await saveFinal(row, a);

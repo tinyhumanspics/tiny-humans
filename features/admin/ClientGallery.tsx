@@ -288,6 +288,7 @@ export function ClientGalleryBoxes({
   const [picked, setPicked] = useState("");
   const [picking, setPicking] = useState(false);
   const [limitText, setLimitText] = useState("");
+  const [moreText, setMoreText] = useState("1");
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
   // the saved note, or before delivery the one written for them (owner, Dec 17): the box only takes it when it changes,
@@ -443,14 +444,29 @@ export function ClientGalleryBoxes({
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
   // "Reopen sneak peek" (owner, Dec 18: a family picked the wrong ones): they change their picks and send them again
-  const reopen = () => {
-    if (delivered && !window.confirm("Their finished photos hide while the sneak peek is open, until you deliver again. Reopen their sneak peek?")) return;
-    void run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
-  };
+  const reopen = () => void run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
   const reopenButton = (
     <button type="button" className={styles.smallButton} disabled={busy !== null || !sent.length} onClick={reopen}>
       {busy === "unlock" ? "Reopening…" : "Reopen sneak peek"}
     </button>
+  );
+  // after delivery (owner, Dec 18): their finished photos stay, and the owner says how many more they can choose
+  const moreCount = Number(moreText) || 0;
+  const reopenMore = () =>
+    void run("reopen-more", () => api.galleryAction(lead.reference, { action: "reopen-more", count: moreCount }), `Sneak peek reopened: their gallery now lets them choose ${moreCount === 1 ? "1 more photo" : `${moreCount} more photos`}. Text them so they know.`);
+  const moreBox = (where: string) => (
+    <>
+      <label htmlFor={`${id}-more-${where}`} className={cn(styles.label, "chalk-soft")}>Picked the wrong ones? How many more can they choose?</label>
+      <input id={`${id}-more-${where}`} className={styles.input} inputMode="numeric" maxLength={3} autoComplete="off" value={moreText} onChange={(e) => setMoreText(e.target.value.replace(/\D/g, ""))} />
+      <p className={styles.contactActions}>
+        <button type="button" className={styles.smallButton} disabled={busy !== null || moreCount < 1} onClick={reopenMore}>
+          {busy === "reopen-more" ? "Reopening…" : "Reopen sneak peek"}
+        </button>
+      </p>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>
+        Their finished photos stay. Their gallery says &ldquo;You can choose {moreCount || "N"} more&rdquo; and opens their sneak peek{g?.watermark ? ", with the watermark" : " (the watermark is off: turn it on in 1 · Sneak peek)"}. What they send comes in like extra photos.
+      </p>
+    </>
   );
   const included = g?.picks.filter((p) => !p.extra) ?? [];
   const askLine = g && secondAskLine(g);
@@ -655,8 +671,9 @@ export function ClientGalleryBoxes({
                 {busy === "copy" ? "Copying…" : "Copy again"}
               </button>
             )}
-            {reopenButton}
+            {!delivered && reopenButton}
           </p>
+          {delivered && !closed && !g.limit.full && moreBox("picks")}
           <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop. Picked the wrong ones? Reopen sneak peek lets them change their picks and send them again; the new ones go into &ldquo;Their picks updated&rdquo;.</p>
         </div>
       )}
@@ -819,6 +836,7 @@ export function ClientGalleryBoxes({
                 {fin.pending ? `They sent ${fin.pending} extra ${fin.pending === 1 ? "photo" : "photos"} to edit. ` : ""}After you add extra photos to Finished pictures, they show up in their gallery; this button tells them.
                 {fin.extrasReadyAt ? ` Last sent ${day(fin.extrasReadyAt)}.` : ""}
               </p>
+              {!finalOnly && !g.limit.full && moreBox("deliver")}
               {gallerySentAt && (
                 <>
                   <p className={cn(styles.hintSmall, "chalk-soft")}>Gallery email sent {day(gallerySentAt)}. If they can&apos;t find it, send it again, in English or Spanish.</p>

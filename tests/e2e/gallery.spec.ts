@@ -500,6 +500,42 @@ test("a tapped star comes already picked in the review form", async ({ page }) =
   expect(posted[0]).toMatchObject({ b: "TH-20261203-5925", s: "signature", rating: 4 });
 });
 
+// After delivery, "Reopen sneak peek" with a number (owner, Dec 18): their finished photos stay, the box says how many
+// more they can choose, and they can send fewer after a question that says how many are left.
+test("after delivery: N more to choose from the sneak peek, and fewer can still be sent after a question (owner, Dec 18)", async ({ page }) => {
+  let picks = ["P1", "P2"];
+  let sent = ["P1", "P2"];
+  const view = () => ({ ...peek, stage: "final", limit: 4, choosing: sent.length < 4, picks, sent, final: { ...final, pending: sent.length - 2 } });
+  await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ ...item, stage: "final" }] } }));
+  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: view() } }));
+  await page.route(`**/api/gallery/${item.id}/picks`, (route) => {
+    const { itemId, chosen } = route.request().postDataJSON() as { itemId: string; chosen: boolean };
+    picks = chosen ? [...picks, itemId] : picks.filter((x) => x !== itemId);
+    return route.fulfill({ json: { picks, limit: 4 } });
+  });
+  await page.route(`**/api/gallery/${item.id}/send?*`, (route) => ((sent = [...picks]), route.fulfill({ json: { gallery: view() } })));
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "You can choose 2 more photos" })).toBeVisible();
+  await expect(page.getByText("Choose your new photos from your sneak peek. The ones you already sent stay as they are.")).toBeVisible();
+  await page.getByRole("button", { name: "Choose my extra photos" }).click();
+  // nothing new chosen yet: one pick, not "1 extra picks"
+  await expect(page.getByRole("button", { name: "Send my extra pick" })).toBeVisible();
+  await page.getByRole("button", { name: "Choose 3", exact: true }).click();
+  await expect(page.getByText("3 of 4 chosen")).toBeVisible();
+  await page.getByRole("button", { name: "Send my extra pick" }).click();
+  await expect(page.getByRole("dialog", { name: "Send your picks?" })).toContainText("You chose 1 of 2. You can still choose 1 more. Send anyway?");
+  await page.getByRole("button", { name: "Keep choosing" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(sent).toEqual(["P1", "P2"]);
+  await page.getByRole("button", { name: "Send my extra pick" }).click();
+  await page.getByRole("button", { name: "Yes, send them" }).click();
+  // back on their finished gallery
+  await expect(page.getByText("Your extra photo is being edited. It shows up here within 72 hours.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You can choose 1 more photo" })).toBeVisible();
+  expect(sent).toEqual(["P1", "P2", "P3"]);
+});
+
 // Owner, Dec 15: the owner lets a family download their sneak peek (they bought the RAW files). Big files never wait in
 // the page's memory: on a computer (Chrome) one zip is written to the disk as the files arrive; on a phone each file
 // downloads by itself. Each photo also gets its own download button.

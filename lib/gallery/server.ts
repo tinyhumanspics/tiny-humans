@@ -28,7 +28,7 @@ import { emailMessages, fill } from "@/lib/email/messages";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
-import { bundlePhotos, choseAgain, extraPicks, pendingExtras } from "./limit";
+import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
 import { clientFolderName } from "./names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -470,6 +470,23 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
     .update(galleries)
     .set({ stage: g.stage === "new" ? "peek" : g.stage, sneakPeekSentAt: now, updatedAt: now })
     .where(eq(galleries.id, g.id));
+}
+
+/**
+ * "Reopen sneak peek" after delivery (owner, Dec 18): their finished gallery stays, and it offers `count` more photos
+ * to choose from their sneak peek (with its watermark, as the switch says). They come in like extra photos: the Picks
+ * email, copied into their picks folder, then "Email them: your extra photos are ready".
+ */
+export async function reopenForMore(row: Booking, count: number): Promise<void> {
+  const g = await needGallery(row);
+  if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
+  if (g.finalOnly) throw new GalleryInputError("Their sneak peek was on Pixieset: there's nothing to choose here.");
+  const db = getDb();
+  const [limit, picks] = await Promise.all([limitFor(row, g), db.select({ sentAt: galleryPicks.sentAt }).from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))]);
+  if (limit.full) throw new GalleryInputError("They have the full gallery: there's nothing to choose.");
+  const value = numberForMore(limit, picks.filter((p) => p.sentAt).length, count);
+  if (value == null) throw new GalleryInputError("That number doesn't work: try a smaller one.");
+  await db.update(galleries).set({ pickLimit: value, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
 /** "Reopen sneak peek": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */

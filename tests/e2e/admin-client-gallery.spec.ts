@@ -196,37 +196,37 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Reopen sn
   await expect(page.getByRole("link", { name: "Open Their picks updated" })).toHaveAttribute("href", "https://onedrive.example/updated");
 });
 
-test("Reopen sneak peek after delivery asks first, and Deliver comes back so their new picks can go out (owner, Dec 18)", async ({ page }, testInfo) => {
+test("Reopen sneak peek after delivery: their finished photos stay, and the owner says how many more they can choose (owner, Dec 18)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false }));
   const limit = { owner: null, bundle: 2, extras: 0, total: 2, full: false, fullBought: false };
   const fin = { count: 2, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }], coverId: "F1", note: "Enjoy!", notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt: null, pending: 0 };
   const done = gallery({ stage: "final", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit, final: fin });
-  const reopened = gallery({ stage: "peek", picksSentAt: "2026-12-04T15:00:00.000Z", picks: picks.map((p) => ({ ...p, sent: false })), limit, final: fin });
-  const sent: string[] = [];
+  const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await page.route("**/api/admin/client-gallery", (route) => {
-    sent.push((route.request().postDataJSON() as { action: string }).action);
-    return route.fulfill({ json: { view: made(true, 36, reopened), lead } });
+    const body = route.request().postDataJSON() as { action: string; count?: number };
+    sent.push({ action: body.action, count: body.count });
+    return route.fulfill({ json: { view: made(true, 36, gallery({ ...done, limit: { ...limit, owner: 4, total: 4 } })), lead } });
   });
   await openCard(page, made(true, 36, done));
   await expect(page.getByText("✓ Delivered Dec 4, 2026.", { exact: false })).toBeVisible();
-  // delivered: not offered on Deliver, only under Picks, and it asks first
-  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toHaveCount(0);
+  // delivered: a number, not the plain button that hides their finished photos
+  await expect(page.getByText("Picked the wrong ones? Reopen their sneak peek: they change their picks and send them again.")).toHaveCount(0);
+  const how = page.getByLabel("Picked the wrong ones? How many more can they choose?");
+  await expect(how).toHaveValue("1");
+  await how.fill("2");
+  await expect(page.getByText("Their finished photos stay. Their gallery says “You can choose 2 more” and opens their sneak peek, with the watermark. What they send comes in like extra photos.")).toBeVisible();
+  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: their gallery now lets them choose 2 more photos. Text them so they know.");
+  expect(sent).toEqual([{ action: "reopen-more", count: 2 }]);
+  // still delivered: nothing hid
+  await expect(page.getByText("✓ Delivered Dec 4, 2026.", { exact: false })).toBeVisible();
+  // the same under Picks
   await step(page, "Picks");
-  const asked: string[] = [];
-  page.once("dialog", (d) => (asked.push(d.message()), void d.dismiss()));
-  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
-  await expect.poll(() => asked).toEqual(["Their finished photos hide while the sneak peek is open, until you deliver again. Reopen their sneak peek?"]);
-  expect(sent).toEqual([]);
-  page.once("dialog", (d) => void d.accept());
-  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
-  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
-  expect(sent).toEqual(["unlock"]);
-  // Deliver isn't "✓ Sent" any more: its buttons are back, so their new picks can go out
-  await step(page, "Deliver");
-  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toBeVisible();
-  await expect(page.getByText("✓ Delivered Dec 4, 2026.", { exact: false })).toHaveCount(0);
+  await expect(page.getByLabel("Picked the wrong ones? How many more can they choose?")).toBeVisible();
+  await page.getByLabel("Picked the wrong ones? How many more can they choose?").fill("");
+  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toBeDisabled();
 });
 
 test("extra photos they bought: how many, which ones, and whether they're sent (owner, Dec 13)", async ({ page }, testInfo) => {

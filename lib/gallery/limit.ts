@@ -39,6 +39,16 @@ export function extraPicks<T>(limit: PickLimit, picks: T[]): T[] {
   return n > 0 ? picks.slice(-n) : [];
 }
 
+/**
+ * "Reopen sneak peek" on a delivered gallery (owner, Dec 18: "put a certain amount for them to choose"): the owner's
+ * number that leaves exactly `count` more to choose on top of the `sent` picks (extras they bought stay on top of it).
+ * Null when that number can't be one (1 to 500).
+ */
+export function numberForMore(limit: PickLimit, sent: number, count: number): number | null {
+  const n = sent + count - limit.extras;
+  return Number.isInteger(n) && count >= 1 && n >= 1 && n <= 500 ? n : null;
+}
+
 /** Extra photos bought after the picks were sent: how many more they can choose now (0 = nothing to do). */
 export function stillToChoose(limit: PickLimit, chosen: number): number {
   return limit.full ? 0 : Math.max(0, limit.total - chosen);

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { photosLabelOf } from "@/lib/booking/terms";
 import type { Booking, BookingTerm } from "@/lib/db/schema";
-import { FALLBACK_PICKS, bundlePhotos, canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
+import { FALLBACK_PICKS, bundlePhotos, canChoose, choseAgain, extraPicks, numberForMore, pendingExtras, pickLimit, stillToChoose } from "@/lib/gallery/limit";
 
 vi.mock("server-only", () => ({}));
 
@@ -85,5 +85,26 @@ describe("did they choose again after Reopen sneak peek (owner, Dec 14)", () => 
     expect(choseAgain(at(4), [at(4), at(4), at(9)])).toBe(false);
     expect(choseAgain(at(4), [at(14), at(14)])).toBe(true);
     expect(choseAgain(at(4), [at(14), at(14), at(16)])).toBe(true);
+  });
+});
+
+describe("Reopen sneak peek after delivery: N more to choose (owner, Dec 18)", () => {
+  test("the owner's number leaves exactly N to choose on top of what they sent", () => {
+    const limit = pickLimit({ ownerNumber: null, bundleLabel: "25", extrasBought: 0, fullBought: false });
+    const n = numberForMore(limit, 25, 2)!;
+    expect(n).toBe(27);
+    expect(stillToChoose(pickLimit({ ownerNumber: n, bundleLabel: "25", extrasBought: 0, fullBought: false }), 25)).toBe(2);
+  });
+  test("extras they bought stay on top", () => {
+    const limit = pickLimit({ ownerNumber: null, bundleLabel: "20", extrasBought: 5, fullBought: false });
+    const n = numberForMore(limit, 25, 3)!;
+    expect(n).toBe(23);
+    expect(stillToChoose(pickLimit({ ownerNumber: n, bundleLabel: "20", extrasBought: 5, fullBought: false }), 25)).toBe(3);
+  });
+  test("no number when it can't be one", () => {
+    const limit = pickLimit({ ownerNumber: null, bundleLabel: "20", extrasBought: 10, fullBought: false });
+    expect(numberForMore(limit, 2, 1)).toBeNull();
+    expect(numberForMore(limit, 20, 0)).toBeNull();
+    expect(numberForMore(limit, 600, 1)).toBeNull();
   });
 });

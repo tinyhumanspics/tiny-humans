@@ -357,7 +357,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     const at = g.stage === "peek" || adding ? 0 : g.stage === "editing" ? 1 : 2;
     return { s, state: i === at ? "on" : i < at ? "done" : "" };
   });
-  const confirmText = adding ? (fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? fill(m.cfAll, { n: String(g.picks.length) }) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
+  // fewer than they can choose: they can still send, and the question says how many are left (owner, Dec 18)
+  const confirmText = adding ? (fresh < more ? fill(m.cfLess, { n: String(fresh), l: String(more), m: String(more - fresh) }) : fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? fill(m.cfAll, { n: String(g.picks.length) }) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
 
   return (
     <section className={cn("container", styles.page)}>
@@ -389,7 +390,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
               {!adding && g.extrasUrl && <a className={styles.textLink} href={g.extrasUrl}>{fill(m.addPhotos, { n: String(g.limit) })}</a>}
             </div>
             <ChalkButton variant="solid" seed={14} onClick={askSend} disabled={busy}>
-              {adding ? (fresh === 1 ? m.sendMoreOne : fill(m.sendMore, { n: String(Math.max(fresh, 1)) })) : m.sendPicks}
+              {adding ? (fresh <= 1 ? m.sendMoreOne : fill(m.sendMore, { n: String(fresh) })) : m.sendPicks}
             </ChalkButton>
           </div>
         )}

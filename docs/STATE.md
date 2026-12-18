@@ -29,7 +29,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   0055 test family, "Open 30 more days"; 0056 switch on; 40% mark; daily folders; "Send … again".
 - Video (0059): Tiny Life (not add-on): "Finalized video"; /gallery Photos | Video once paid.
 - 0068: Full gallery switch; downloads on/off; RAW once ticked + email.
-- Dec 18: file no. under peek photos; "Reopen sneak peek" (Picks, Deliver).
+- Dec 18: file no. under peek photos; "Reopen sneak peek" (delivered: +N).
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.
