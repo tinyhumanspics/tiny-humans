@@ -1436,6 +1436,8 @@ export const galleries = pgTable(
     rawReadyAt: timestamp("raw_ready_at", { withTimezone: true }),
     coverItemId: text("cover_item_id"),
     note: text("note"),
+    /** The finished photos' order (owner, Dec 17: dragged on their card): OneDrive item ids; photos not in it follow, A to Z. */
+    finalOrder: jsonb("final_order").$type<string[]>(),
     sneakPeekSentAt: timestamp("sneak_peek_sent_at", { withTimezone: true }),
     picksSentAt: timestamp("picks_sent_at", { withTimezone: true }),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),

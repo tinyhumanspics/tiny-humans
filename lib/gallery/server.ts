@@ -23,6 +23,8 @@ import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
 import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
+import { cleanOrder, inOrder } from "./order";
+import { emailMessages, fill } from "@/lib/email/messages";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
@@ -316,6 +318,12 @@ async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView
   }
 }
 
+/** "Copy gallery link" / "Text gallery link" (owner, Dec 17): their gallery in their language and a short text to send. */
+function linkFor(row: Booking): AdminGalleryView["link"] {
+  const url = galleryUrlFor(row);
+  return { url, sms: fill(emailMessages(row.locale).galleryLink.smsBody, { name: row.parentName.split(" ")[0], url }) };
+}
+
 /** The note written for them until the gallery is delivered: their babies' names, in their language (owner, Dec 17). */
 async function notePresetFor(row: Booking): Promise<string> {
   const [babies, [review]] = await Promise.all([
@@ -351,7 +359,8 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     final: {
       count: finished?.length ?? null,
       webUrl: finalFolder?.webUrl ?? null,
-      photos: (finished ?? []).slice(0, 60).map((p) => ({ id: p.id, name: p.name })),
+      // all of them (up to 300), in the owner's order: he drags them into place on the card (owner, Dec 17)
+      photos: inOrder(finished ?? [], g.finalOrder).slice(0, 300).map((p) => ({ id: p.id, name: p.name })),
       coverId: g.coverItemId,
       note: g.note,
       notePreset,
@@ -361,6 +370,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
       pending: g.deliveredAt ? pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]) : 0,
     },
     video,
+    link: linkFor(row),
     balance: { dueCents, paid },
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full, fullBought: bought.full },
@@ -389,6 +399,14 @@ async function needGallery(row: Booking): Promise<GalleryRow> {
 export async function setPickLimit(row: Booking, value: number | null): Promise<void> {
   const g = await needGallery(row);
   await getDb().update(galleries).set({ pickLimit: value, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/** The finished photos' order, dragged on their card (owner, Dec 17): their gallery shows them that way. */
+export async function setFinalOrder(row: Booking, ids: string[]): Promise<void> {
+  const g = await needGallery(row);
+  const photos = g.finalFolderId ? await listPhotos(g.finalFolderId) : [];
+  if (!photos.length) throw new GalleryInputError("Finished pictures is empty: export the edited photos into it first.");
+  await getDb().update(galleries).set({ finalOrder: cleanOrder(ids, photos), updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
 /** "Watermark in the middle" on this family's sneak peek. */

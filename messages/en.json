@@ -1293,6 +1293,9 @@
       "paid": "Paid",
       "note": "We'll let you know when they're ready."
     },
+    "galleryLink": {
+      "smsBody": "Hi {name}! Your finished photos are ready: {url} Sign in with the email you booked with and we'll send you a code. Tiny Humans"
+    },
     "reviewAsk": {
       "stars": "Rate your session",
       "star": "{n} out of 5 stars",

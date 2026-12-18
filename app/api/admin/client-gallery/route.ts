@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalDownloads, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, saveFinal, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
@@ -33,6 +33,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("email-gallery-again"), locale: z.enum(locales) }),
   z.object({ reference, action: z.literal("extras-ready") }),
   z.object({ reference, action: z.literal("more-days") }),
+  z.object({ reference, action: z.literal("final-order"), ids: z.array(z.string().trim().min(1).max(200)).max(1000) }),
   z.object({ reference, action: z.literal("test-paid"), on: z.boolean() }),
 ]);
 
@@ -71,7 +72,7 @@ export async function GET(req: Request) {
  * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Unlock picks", "Copy again" (into Their picks), and delivery:
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
  * email again" (a sent one, in English or Spanish), "your extra photos are ready",
- * "Open 30 more days", and a test family's "Pretend they paid".
+ * "Open 30 more days", the finished photos' order (dragged on the card), and a test family's "Pretend they paid".
  */
 export async function POST(req: Request) {
   const denied = await guard();
@@ -101,6 +102,7 @@ export async function POST(req: Request) {
     else if (a.action === "email-gallery-again") await emailGalleryAgain(row, a.locale);
     else if (a.action === "extras-ready") await emailExtrasReady(row);
     else if (a.action === "more-days") await openMoreDays(row);
+    else if (a.action === "final-order") await setFinalOrder(row, a.ids);
     else await setTestPaid(row, a.on);
     return NextResponse.json({ view: await clientGalleryView(row), lead: await getLead(row.bookingReference) });
   } catch (err) {

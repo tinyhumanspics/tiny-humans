@@ -1293,6 +1293,9 @@
       "paid": "Pagado",
       "note": "Te avisaremos cuando estén listas."
     },
+    "galleryLink": {
+      "smsBody": "¡Hola, {name}! Tus fotos finales ya están listas: {url} Entra con el correo con el que reservaste y te enviamos un código. Tiny Humans"
+    },
     "reviewAsk": {
       "stars": "Califica tu sesión",
       "star": "{n} de 5 estrellas",

@@ -21,7 +21,8 @@ import { getSiteSettings } from "@/lib/settings/server";
 import { secondAskFor } from "@/lib/waiver/server";
 import { emailHashOf, newCode } from "./auth";
 import { copyInto, copyName, downloadUrl, driveProblem, listPhotos, listVideos, picksFolderFor, type DrivePhoto, type DriveVideo } from "./drive";
-import { isClosed } from "./closing";
+import { closesAtFor, isClosed } from "./closing";
+import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
 import { isRaw, welcomeName } from "./names";
@@ -121,8 +122,8 @@ export function forgetPhotos(galleryId: string): void {
   finalCache.forget(galleryId);
   videoCache.forget(galleryId);
 }
-/** The edited photos: the family's OneDrive "Finished pictures" folder (and its subfolders), as the owner exports them. */
-export const finalPhotos = (g: GalleryRow) => finalCache.get(g.id, g.finalFolderId);
+/** The edited photos: the family's OneDrive "Finished pictures" folder (and its subfolders), in the owner's order. */
+export const finalPhotos = async (g: GalleryRow) => inOrder(await finalCache.get(g.id, g.finalFolderId), g.finalOrder);
 /** The edited video: "Finalized video" (owner, Dec 12). A problem with it never keeps the family from their photos. */
 async function finalVideos(g: GalleryRow): Promise<DriveVideo[]> {
   try {
@@ -186,7 +187,7 @@ export async function declinePortfolio(emailHash: string, galleryId: string): Pr
 }
 
 /** The delivered gallery: finished photos, the cover and note, open until, paid or not, favorites, the family link. */
-async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale): Promise<FamilyFinal> {
+async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }[], locale: AppLocale, now?: Date): Promise<FamilyFinal> {
   const [photos, videos, paid, favs, extras] = await Promise.all([
     finalPhotos(g),
     finalVideos(g),
@@ -200,7 +201,8 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
     videos: videos.map((v) => ({ id: v.id, size: v.size })),
     coverId: photos.some((p) => p.id === g.coverItemId) ? g.coverItemId : (photos[0]?.id ?? null),
     note: g.note,
-    closesAt: g.closesAt?.toISOString() ?? null,
+    // the owner's preview before delivery (`now`): the day it would close if delivered now
+    closesAt: (g.closesAt ?? (now ? closesAtFor(now) : null))?.toISOString() ?? null,
     paid,
     downloads: g.finalDownloads,
     marked: g.finalWatermark && !paid,
@@ -222,6 +224,20 @@ async function reviewOf(b: Booking, locale: AppLocale): Promise<FamilyGallery["r
 
 export async function familyGallery(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
   const { g, b } = await owned(emailHash, galleryId);
+  return viewOf(g, b, locale);
+}
+
+/**
+ * "See what they see" (owner, Dec 17): the family's own gallery page for the owner, from their card. Before delivery it
+ * shows the finished photos as they will look once delivered. Nothing here is saved or sent.
+ */
+export async function ownerPreview(b: Booking): Promise<{ gallery: FamilyGallery; delivered: boolean } | null> {
+  const [g] = await getDb().select().from(galleries).where(eq(galleries.bookingId, b.id)).limit(1);
+  if (!g?.finalFolderId) return null;
+  return { gallery: await viewOf(asNow(g), b, b.locale, new Date()), delivered: delivered(g) };
+}
+
+async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Date): Promise<FamilyGallery> {
   const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
   const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
@@ -231,7 +247,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
     ...who,
-    stage: g.stage as FamilyGallery["stage"],
+    stage: (preview ? "final" : g.stage) as FamilyGallery["stage"],
     closedOn: null,
     limit: limit.total,
     full: limit.full,
@@ -242,7 +258,7 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
     extrasUrl: extrasLink,
     portfolioUrl,
-    final: delivered(g) ? await finalOf(g, b, picks, locale) : null,
+    final: delivered(g) || preview ? await finalOf(g, b, picks, locale, preview) : null,
     originals: g.peekDownloads && photos.length ? { count: photos.length, raw: photos.some((p) => isRaw(p.name)) } : null,
     review,
   };
@@ -462,6 +478,28 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
   } catch (err) {
     log.error("gallery", "Picks email not sent", { error: err as Error, reference: b.bookingReference });
   }
+}
+
+/** A photo for the owner's preview (signed in to /admin): marked as the family would see it. */
+export async function ownerPhoto(galleryId: string, itemId: string, asked: boolean): Promise<{ watermark: boolean; final: boolean; raw?: boolean }> {
+  const { g, b } = await ownerRows(galleryId);
+  if (await isFinal(g, itemId)) return { watermark: await markFinal(g, b, asked), final: true };
+  const photo = (await peekPhotos(g)).find((p) => p.id === itemId);
+  if (!photo) throw new GalleryError("photo");
+  return { watermark: g.watermark, final: false, raw: isRaw(photo.name) };
+}
+
+/** The video in the owner's preview. */
+export async function ownerVideo(galleryId: string, itemId: string): Promise<string> {
+  const { g, b } = await ownerRows(galleryId);
+  return playFrom(g, b, itemId);
+}
+
+async function ownerRows(galleryId: string): Promise<{ g: GalleryRow; b: Booking }> {
+  if (!/^[0-9a-f-]{36}$/.test(galleryId)) throw new GalleryError("not_found");
+  const [hit] = await getDb().select({ g: galleries, b: bookings }).from(galleries).innerJoin(bookings, eq(bookings.id, galleries.bookingId)).where(eq(galleries.id, galleryId)).limit(1);
+  if (!hit) throw new GalleryError("not_found");
+  return hit;
 }
 
 /**

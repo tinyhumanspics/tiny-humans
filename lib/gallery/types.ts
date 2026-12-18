@@ -77,6 +77,8 @@ export interface AdminGalleryView {
    */
   video: { webUrl: string | null; files: { name: string; mp4: boolean }[] | null } | null;
   /** What they still owe after the deposit (0 = nothing), and whether the session payment went through. */
+  /** Their gallery's address in their language, and a short text with it (owner, Dec 17: "Copy gallery link"). */
+  link: { url: string; sms: string };
   balance: { dueCents: number; paid: boolean };
 }
 

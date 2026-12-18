@@ -33,11 +33,14 @@ export default function Originals({
   m,
   call,
   say,
+  preview,
 }: {
   g: FamilyGallery;
   m: M;
   call: (url: string, init: RequestInit) => Promise<unknown>;
   say: (text: string) => void;
+  /** The owner's "See what they see": the button shows this note instead of downloading. */
+  preview?: string;
 }) {
   const phone = useTouchFirst();
   const [done, setDone] = useState<number | null>(null);
@@ -54,6 +57,7 @@ export default function Originals({
   }
 
   const downloadAll = async () => {
+    if (preview) return say(preview);
     // the save box must open right away, while the tap still counts
     const picker = phone ? undefined : savePicker();
     let out: Writable | null = null;

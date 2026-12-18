@@ -547,3 +547,34 @@ test("delivered, view only (the owner turned downloads off): no download buttons
   await page.getByRole("button", { name: "Open photo 1", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Open photo 1" }).getByRole("button", { name: /^(Download|Save to my phone)$/ })).toHaveCount(0);
 });
+
+// "See what they see" (owner, Dec 17): the owner opens a family's gallery from their card. Nothing is saved or sent.
+test("See what they see: the family's gallery for the owner, with the card's cover and note, saving nothing", async ({ page }) => {
+  const posts: string[] = [];
+  page.on("request", (r) => r.method() === "POST" && r.url().includes("/api/gallery") && posts.push(r.url()));
+  await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  await page.route("**/api/admin/client-gallery/preview?*", (route) =>
+    route.fulfill({ json: { gallery: { ...peek, stage: "final", choosing: false, final: { ...final, note: "Saved note" } }, delivered: false, parentName: "Maria" } }),
+  );
+  // the card left its cover and note (not saved yet)
+  await page.addInitScript(() => localStorage.setItem("th-gallery-preview", JSON.stringify({ reference: "TH-20261203-5925", cover: "E3", note: "Enjoy, Maria!", at: Date.now() })));
+  await page.goto("/gallery/preview?b=TH-20261203-5925");
+  await expect(page.getByText("Preview: Maria's gallery the way they see it once you deliver. Nothing you tap here is saved or sent.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
+  await expect(page.getByText("Enjoy, Maria!")).toBeVisible();
+  await expect(page.getByText("Saved note")).toHaveCount(0);
+  // the photos load for the owner (o=1), with the watermark while unpaid, like the family's
+  await expect.poll(() => page.locator("img[src*='/api/gallery/photo/']").first().getAttribute("src")).toMatch(/&w=1&o=1$/);
+  await page.getByRole("button", { name: "Favorite 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Favorite 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Preview:" })).toHaveText("Preview: on their gallery this button works. Nothing is saved or sent from here.");
+  expect(posts).toEqual([]);
+});
+
+test("See what they see, signed out of the owner area: says to sign in first", async ({ page }) => {
+  await page.route("**/api/admin/client-gallery/preview?*", (route) => route.fulfill({ status: 401, json: { error: "signed_out" } }));
+  await page.goto("/gallery/preview?b=TH-20261203-5925");
+  await expect(page.getByText("Sign in to the owner area on this phone or computer first, then tap See what they see again.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to Leads" })).toHaveAttribute("href", "/admin/leads");
+});

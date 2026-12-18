@@ -498,6 +498,13 @@
       "when": 1797428093036,
       "tag": "0070_whole_dollar_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797558760097,
+      "tag": "0071_gallery_photo_order",
+      "breakpoints": true
     }
   ]
 }

@@ -156,7 +156,8 @@ export interface AdminApi {
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
       | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "raw-ready" | "more-days" }
-      | { action: "email-gallery-again"; locale: AppLocale },
+      | { action: "email-gallery-again"; locale: AppLocale }
+      | { action: "final-order"; ids: string[] },
   ): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }
 

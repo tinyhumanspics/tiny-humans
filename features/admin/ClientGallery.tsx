@@ -14,6 +14,10 @@ import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import styles from "./Admin.module.css";
 import { cn } from "@/lib/cn";
+import { localePath } from "@/i18n/path";
+import { saveDraft } from "@/lib/gallery/preview-draft";
+import PhotoOrder from "./PhotoOrder";
+import { smsHref } from "./contact-links";
 
 /* Client gallery (brief 09): the Settings switch and the family's folder and gallery on their card. */
 
@@ -289,6 +293,7 @@ export function ClientGalleryBoxes({
   // the saved note, or before delivery the one written for them (owner, Dec 17): the box only takes it when it changes,
   // so saving another switch doesn't undo what the owner typed
   const noteFrom = useRef<string | null>(null);
+  const coverFrom = useRef<string | null | undefined>(undefined);
   const [againIn, setAgainIn] = useState<"en" | "es">(lead.locale ?? "en");
   // the step bar (owner, Dec 16): one step at a time, opening on where the gallery is now
   const [step, setStep] = useState<GalleryStep | null>(null);
@@ -301,7 +306,11 @@ export function ClientGalleryBoxes({
   const show = (v: ClientGalleryView) => {
     setView(v);
     setLimitText(v.gallery?.limit.owner != null ? String(v.gallery.limit.owner) : "");
-    setCover(v.gallery?.final.coverId ?? v.gallery?.final.photos[0]?.id ?? null);
+    const savedCover = v.gallery?.final.coverId ?? null;
+    if (coverFrom.current === undefined || savedCover !== coverFrom.current) {
+      coverFrom.current = savedCover;
+      setCover(savedCover ?? v.gallery?.final.photos[0]?.id ?? null);
+    }
     const noteNow = v.gallery?.final.note ?? v.gallery?.final.notePreset ?? "";
     if (noteNow !== noteFrom.current) {
       noteFrom.current = noteNow;
@@ -394,6 +403,14 @@ export function ClientGalleryBoxes({
     });
   // the gallery email went out: "Send the gallery email again" (owner, Dec 11: a family couldn't find it)
   const gallerySentAt = lead.after?.gallery?.status === "sent" ? lead.after.gallery.at : null;
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote({ kind: "ok", text: "Link copied. Paste it in a text or email: they sign in with the email they booked with and get a code." });
+    } catch {
+      setNote({ kind: "error", text: `Couldn't copy. Their link: ${url}` });
+    }
+  };
   const emailAgain = () =>
     galleryEmail.send(async () => {
       const r = await api.galleryAction(lead.reference, { action: "email-gallery" });
@@ -649,9 +666,15 @@ export function ClientGalleryBoxes({
           <p className={cn(styles.leadMeta, "chalk-soft")}>
             Folder: Clients/{f!.name}/Finished pictures · {fin.count == null ? "couldn't count the photos" : fin.count === 1 ? "1 photo found" : `${fin.count} photos found`}
           </p>
-          {fin.webUrl && (
+          {(fin.webUrl || fin.photos.length > 0) && (
             <p className={styles.contactActions}>
-              <a className={styles.smallButton} href={fin.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>
+              {fin.webUrl && <a className={styles.smallButton} href={fin.webUrl} target="_blank" rel="noopener noreferrer">Open in OneDrive</a>}
+              {/* their gallery as they get it, with the cover and note on this card (owner, Dec 17) */}
+              {fin.photos.length > 0 && (
+                <a className={styles.smallButton} href={`${localePath("/gallery/preview", lead.locale ?? "en")}?b=${encodeURIComponent(lead.reference)}`} target="_blank" rel="noopener" onClick={() => saveDraft({ reference: lead.reference, cover, note: famNote, at: Date.now() })}>
+                  See what they see
+                </a>
+              )}
             </p>
           )}
           {g.video && (
@@ -683,15 +706,17 @@ export function ClientGalleryBoxes({
           )}
           {fin.photos.length > 0 && (
             <>
-              <p className={cn(styles.label, "chalk-soft")}>Cover photo</p>
-              <div className={styles.slotTags} role="group" aria-label="Cover photo">
-                {fin.photos.map((p) => (
-                  <button key={p.id} type="button" className={cn(styles.coverPick, cover === p.id && styles.coverPicked)} aria-pressed={cover === p.id} aria-label={`Use ${p.name} as the cover`} onClick={() => setCover(p.id)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a private OneDrive thumbnail, owner only */}
-                    <img className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}`} alt="" loading="lazy" />
-                  </button>
-                ))}
-              </div>
+              <p className={cn(styles.label, "chalk-soft")}>Cover photo and order</p>
+              <p id="photo-order-help" className={cn(styles.hintSmall, "chalk-soft")}>
+                Tap a photo to make it the cover. To change the order their gallery shows, drag a photo where you want it (on a phone, press and hold it first). It saves when you let go.
+              </p>
+              <PhotoOrder
+                photos={fin.photos}
+                cover={cover}
+                disabled={busy !== null}
+                onCover={setCover}
+                onOrder={(ids) => void run("order", () => api.galleryAction(lead.reference, { action: "final-order", ids }), delivered ? "Order saved: their gallery shows the photos this way now." : "Order saved: their gallery will show the photos this way.")}
+              />
               <label htmlFor={`${id}-note`} className={cn(styles.label, "chalk-soft")}>
                 Note for the family <span className={styles.optional}>(optional)</span>
               </label>
@@ -737,6 +762,13 @@ export function ClientGalleryBoxes({
               <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("more", () => api.galleryAction(lead.reference, { action: "more-days" }), closed ? "Open again for 30 days: they can sign in again. Let them know, or press Email the family." : "30 more days added.")}>
                 {busy === "more" ? "Saving…" : closed ? "Open 30 more days" : "Add 30 more days"}
               </button>
+              {/* their gallery's address, in their language (owner, Dec 17: "I don't see it anywhere") */}
+              {!closed && (
+                <>
+                  <a className={styles.smallButton} href={smsHref(lead.phone, g.link.sms)}>Text gallery link</a>
+                  <button type="button" className={styles.smallButton} onClick={() => void copyLink(g.link.url)}>Copy gallery link</button>
+                </>
+              )}
             </p>
           )}
           {closed ? null : !delivered ? (

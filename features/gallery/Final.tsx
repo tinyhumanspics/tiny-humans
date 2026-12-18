@@ -40,6 +40,7 @@ export default function Final({
   onAddMore,
   onSignOut,
   onSignedOut,
+  preview,
 }: {
   g: FamilyGallery;
   final: FamilyFinal;
@@ -49,6 +50,11 @@ export default function Final({
   onAddMore: () => void;
   onSignOut: () => void;
   onSignedOut: () => void;
+  /**
+   * The owner's "See what they see" (owner, Dec 17): the photos load for the owner, and anything that would save, send
+   * or download shows this note instead.
+   */
+  preview?: string;
 }) {
   const [part, setPart] = useState<GalleryPart>("photos");
   const [tab, setTab] = useState("all");
@@ -68,6 +74,10 @@ export default function Final({
     timer.current = setTimeout(() => setToast(null), 4000);
   };
   const call = async (url: string, init: RequestInit) => {
+    if (preview) {
+      say(preview);
+      throw new Error("preview");
+    }
     const res = await fetch(url, { ...init, headers: { "content-type": "application/json" } });
     if (res.status === 401) {
       onSignedOut();
@@ -77,7 +87,7 @@ export default function Final({
     if (!res.ok) throw new Error((data as { error?: string }).error ?? "generic");
     return data;
   };
-  const fail = (e: unknown) => (e as Error).message === "unpaid" ? say(m.tLock) : (e as Error).message !== "signed_out" && say(m.generic);
+  const fail = (e: unknown) => (e as Error).message === "unpaid" ? say(m.tLock) : !["signed_out", "preview"].includes((e as Error).message) && say(m.generic);
 
   // hearts live here: each tap shows at once; only the newest answer from the server sets the list (fast taps)
   const [favList, setFavList] = useState(f.favorites);
@@ -85,7 +95,7 @@ export default function Final({
   const favs = new Set(favList);
   const shown = f.photos.filter((p) => tab === "all" || (tab === "favorites" ? favs.has(p.id) : p.section === tab));
   // w=1 while the photos carry the logo (not paid yet): after paying, new URLs, so no marked copy comes from the cache
-  const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}${f.marked ? "&w=1" : ""}`;
+  const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}${f.marked ? "&w=1" : ""}${preview ? "&o=1" : ""}`;
   const more = Math.max(0, g.limit - g.sent.length);
   const label = (k: "dlAll" | "dlAllV" | "dlSel" | "dlOne" | "dlVideo") => (phone ? m[`${k}P`] : m[k]);
   const hasVideo = f.videos.length > 0;
@@ -97,6 +107,7 @@ export default function Final({
     const on = !favs.has(pid);
     const flip = (list: string[], add: boolean) => (add ? [...list.filter((x) => x !== pid), pid] : list.filter((x) => x !== pid));
     setFavList((list) => flip(list, on));
+    if (preview) return;
     const mine = ++favSeq.current;
     try {
       const d = (await call(`/api/gallery/${g.id}/favorites`, { method: "PUT", body: JSON.stringify({ itemId: pid, on }) })) as { favorites: string[] };
@@ -110,6 +121,7 @@ export default function Final({
   /** One, selected or all: phones get the share menu (Save to Photos), computers a download (several = one zip). */
   const save = async (ids: string[]) => {
     if (!f.paid) return say(m.tLock);
+    if (preview) return say(preview);
     if (!ids.length) return say(m.noSel);
     setBusy(true);
     try {
@@ -134,6 +146,7 @@ export default function Final({
   /** The video: phones get the share menu ("Save Video"), computers (and a very big file) a plain download. */
   const saveVideo = async (v: FamilyFinal["videos"][number]) => {
     if (!f.paid) return say(m.tLock);
+    if (preview) return say(preview);
     setBusy(true);
     try {
       const { files } = (await call(`/api/gallery/${g.id}/downloads`, { method: "POST", body: JSON.stringify({ itemIds: [v.id] }) })) as { files: SaveFile[] };
@@ -162,7 +175,7 @@ export default function Final({
         </>
       )}
       <span className={styles.sp} />
-      <button type="button" className={styles.textLink} onClick={onSignOut}>{m.out}</button>
+      <button type="button" className={styles.textLink} onClick={() => (preview ? say(preview) : onSignOut())}>{m.out}</button>
     </div>
   );
 
@@ -250,11 +263,11 @@ export default function Final({
         <ChalkBox className={styles.msg} seed={57} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{more === 1 ? m.moreHOne : fill(m.moreH, { n: String(more) })}</h2>
           <p>{m.subMore}</p>
-          <ChalkButton variant="solid" seed={58} onClick={onAddMore}>{m.moreB}</ChalkButton>
+          <ChalkButton variant="solid" seed={58} onClick={() => (preview ? say(preview) : onAddMore())}>{m.moreB}</ChalkButton>
         </ChalkBox>
       )}
 
-      <Originals g={g} m={m} call={call} say={say} />
+      <Originals g={g} m={m} call={call} say={say} preview={preview} />
 
       {hasVideo && <PartSwitch part={part} photos={m.photos} video={m.video} onPick={setPart} />}
       {part === "photos" && (
@@ -270,7 +283,7 @@ export default function Final({
 
       {part === "video" ? (
         f.videos.map((v, i) => (
-          <GalleryVideo key={v.id} src={`/api/gallery/video/${encodeURIComponent(v.id)}?g=${g.id}`} poster={photoUrl(v.id, "web")} play={m.play} fail={m.videoFail} wait={f.marked ? m.videoWait : undefined} seed={81 + i}>
+          <GalleryVideo key={v.id} src={`/api/gallery/video/${encodeURIComponent(v.id)}?g=${g.id}${preview ? "&o=1" : ""}`} poster={photoUrl(v.id, "web")} play={m.play} fail={m.videoFail} wait={f.marked ? m.videoWait : undefined} seed={81 + i}>
             {dl && <ChalkButton variant="outline" seed={91 + i} className={f.paid ? undefined : styles.locked} onClick={() => void saveVideo(v)} disabled={busy}>{label("dlVideo")}</ChalkButton>}
           </GalleryVideo>
         ))
@@ -370,8 +383,8 @@ function ShareDialog({ g, f, m, locale, call, onChange, onClose, say }: { g: Fam
       const d = (await call(`/api/gallery/${g.id}/link`, { method: "POST", body: JSON.stringify({ on, locale }) })) as { link: string | null };
       onChange({ ...g, final: { ...f, link: d.link } });
       say(!on ? m.linkOff : f.link ? m.linkNew : m.linkMade);
-    } catch {
-      say(m.generic);
+    } catch (e) {
+      if ((e as Error).message !== "preview") say(m.generic);
     } finally {
       setBusy(false);
     }

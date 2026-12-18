@@ -23,6 +23,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   picksFolder: null,
   final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
   video: null,
+  link: { url: "https://www.tinyhumans.photography/gallery", sms: "Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans" },
   balance: { dueCents: 14900, paid: false },
   ...over,
 });
@@ -314,6 +315,74 @@ test("3 · Deliver: after the gallery email went out, Send the gallery email aga
   await expect(page.getByRole("status")).toHaveText("Sent again to family@example.com, in Spanish. Ask them to check Spam and Promotions too.");
   await expect(page.getByText("Gallery email sent Dec 11, 2026.", { exact: false })).toBeVisible();
   expect(sent).toEqual([{ reference: lead.reference, action: "email-gallery-again", locale: "es" }]);
+});
+
+test("3 · Deliver: drag a photo to change their order, See what they see, and their gallery link to copy or text (owner, Dec 17)", async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const finished = ["F1", "F2", "F3"].map((id, i) => ({ id, name: `Mateo-${i + 1}.jpg` }));
+  const fin = (deliveredAt: string | null) => ({ count: 3, webUrl: "https://onedrive.example/finished", photos: finished, coverId: "F1", note: null, notePreset: null, deliveredAt, closesAt: deliveredAt ? "2027-03-04T18:00:00.000Z" : null, extrasReadyAt: null, pending: 0 });
+  // the server answers with the photos in the order it saved
+  let order = finished;
+  const editing = () => made(true, 36, gallery({ stage: "editing", final: { ...fin(null), photos: order } }));
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { ids: string[] };
+    sent.push(body);
+    order = body.ids.map((id) => finished.find((p) => p.id === id)!);
+    return route.fulfill({ json: { view: editing(), lead } });
+  });
+  await openCard(page, editing());
+  await expect(page.getByText("3 · Deliver")).toBeVisible();
+  await expect(page.getByText("Tap a photo to make it the cover. To change the order their gallery shows, drag a photo", { exact: false })).toBeVisible();
+
+  // drag Mateo-1 onto Mateo-3's place: saved when it's let go
+  await page.getByRole("button", { name: "Photo 1:" }).scrollIntoViewIfNeeded();
+  const box = async (n: number) => (await page.getByRole("button", { name: `Photo ${n}:` }).boundingBox())!;
+  const from = await box(1);
+  const to = await box(3);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("status")).toHaveText("Order saved: their gallery will show the photos this way.");
+  await expect(page.getByRole("button", { name: "Photo 3: use Mateo-1.jpg as the cover" })).toBeVisible();
+  // a drag doesn't change the cover
+  await expect(page.getByRole("button", { name: "use Mateo-1.jpg as the cover" })).toHaveAttribute("aria-pressed", "true");
+  // from the keyboard: Shift + an arrow moves the focused photo
+  await page.getByRole("button", { name: "Photo 1: use Mateo-2.jpg as the cover" }).focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  expect(sent).toEqual([
+    { reference: lead.reference, action: "final-order", ids: ["F2", "F3", "F1"] },
+    { reference: lead.reference, action: "final-order", ids: ["F3", "F2", "F1"] },
+  ]);
+
+  // their gallery as they'll get it, with the cover and note on the card right now (not saved yet)
+  await page.getByRole("button", { name: "use Mateo-2.jpg as the cover" }).click();
+  await page.getByLabel("Note for the family").fill("Enjoy, Maria!");
+  const see = page.getByRole("link", { name: "See what they see" });
+  await expect(see).toHaveAttribute("href", `/gallery/preview?b=${lead.reference}`);
+  await expect(see).toHaveAttribute("target", "_blank");
+  await see.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
+  await see.click();
+  const draft = JSON.parse((await page.evaluate(() => localStorage.getItem("th-gallery-preview"))) ?? "null") as { reference: string; cover: string; note: string };
+  expect(draft).toMatchObject({ reference: lead.reference, cover: "F2", note: "Enjoy, Maria!" });
+  // no gallery link to send before delivery
+  await expect(page.getByRole("button", { name: "Copy gallery link" })).toHaveCount(0);
+
+  // delivered: copy their link, or text it to them
+  const delivered = made(true, 36, gallery({ stage: "final", final: fin("2026-12-04T18:00:00.000Z") }));
+  await page.unroute("**/api/admin/client-gallery?*");
+  await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: delivered } }));
+  // (the card stays open after a reload)
+  await page.reload();
+  const text = page.getByRole("link", { name: "Text gallery link" });
+  await expect(text).toHaveAttribute("href", /^sms:\+1\d{10}\?&body=Hi%20No!%20Your%20finished%20photos%20are%20ready%3A%20https%3A%2F%2Fwww\.tinyhumans\.photography%2Fgallery%20/);
+  await page.getByRole("button", { name: "Copy gallery link" }).click();
+  await expect(page.getByRole("status")).toHaveText("Link copied. Paste it in a text or email: they sign in with the email they booked with and get a code.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://www.tinyhumans.photography/gallery");
 });
 
 test("3 · Deliver: the watermark until they pay (on by default), and a closed gallery says so with no buttons", async ({ page }, testInfo) => {
