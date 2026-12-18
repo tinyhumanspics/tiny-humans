@@ -14,7 +14,7 @@ export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
 export const PEEK_FOLDER = "Sneak peek";
 export const FINAL_FOLDER = "Finished pictures";
 export const PICKS_FOLDER = "Their picks";
-/** They chose again after "Unlock picks" (owner, Dec 14): the new picks get their own folder, and the owner trashes the old one. */
+/** They chose again after "Reopen sneak peek" (owner, Dec 14): the new picks get their own folder, and the owner trashes the old one. */
 export const UPDATED_PICKS_FOLDER = "Their picks updated";
 /** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
 export const VIDEO_FOLDER = "Finalized video";

@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
-import { isRaw } from "@/lib/gallery/names";
+import { isRaw, photoRef } from "@/lib/gallery/names";
 import { developed, findPreview } from "@/lib/gallery/raw";
 
 /** A tiny Sony-style RAW file: two directories, the first with the big camera JPEG and the orientation. */
@@ -44,5 +44,14 @@ describe("RAW photos in the sneak peek (owner, Dec 13)", () => {
     expect(findPreview(file.subarray(0, 60))).toMatchObject({ at: found.at, length: jpeg.length });
     expect(findPreview(jpeg)).toBeNull();
     expect(findPreview(Buffer.from("not a photo"))).toBeNull();
+  });
+});
+
+describe("the number under each sneak peek photo (owner, Dec 18)", () => {
+  test("is the file name without its ending", () => {
+    expect(["DSC01234.ARW", "IMG_0042.jpg", "Baby Camille 7.JPEG", "photo.tiff"].map(photoRef)).toEqual(["DSC01234", "IMG_0042", "Baby Camille 7", "photo"]);
+  });
+  test("keeps a name without an ending, and a name that is only an ending", () => {
+    expect(["DSC01234", ".ARW", "a.b.jpg"].map(photoRef)).toEqual(["DSC01234", ".ARW", "a.b"]);
   });
 });

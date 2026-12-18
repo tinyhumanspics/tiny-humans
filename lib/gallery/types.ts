@@ -51,7 +51,7 @@ export interface AdminGalleryView {
   picks: { id: string; name: string; sent: boolean; extra: boolean }[];
   /**
    * OneDrive → <family>/Their picks ("Their picks updated" when they chose again): its name, link and how many photos
-   * are in it (null until the first picks). `again`: when they sent the new ones, after "Unlock picks".
+   * are in it (null until the first picks). `again`: when they sent the new ones, after "Reopen sneak peek".
    */
   picksFolder: { name: string; webUrl: string | null; count: number | null; again: string | null } | null;
   /** "3 · Deliver": the Finished pictures folder now, the cover and note, and once delivered, when it closes. */
@@ -128,8 +128,8 @@ export interface FamilyGallery {
   full: boolean;
   /** Choosing is open now (the sneak peek, or extra photos bought after sending). */
   choosing: boolean;
-  /** Sneak peek photos, A to Z, with the section (subfolder) each is in. */
-  photos: { id: string; section: string | null }[];
+  /** Sneak peek photos, A to Z, with the section (subfolder) each is in and its number (photoRef: "DSC01234"), shown under it. */
+  photos: { id: string; section: string | null; name: string }[];
   sections: string[];
   /** Every chosen photo, and the ones already sent (they can't change). */
   picks: string[];

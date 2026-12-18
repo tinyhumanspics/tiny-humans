@@ -55,7 +55,7 @@ export function canChoose(g: { stage: string; finalOnly: boolean }, limit: PickL
 }
 
 /**
- * Did they choose again after "Unlock picks" (owner, Dec 14)? Unlocking clears when each pick was sent, so then every
+ * Did they choose again after "Reopen sneak peek" (owner, Dec 14)? Reopening clears when each pick was sent, so then every
  * sent pick is newer than the first time they sent them (`firstSentAt`). Extras sent later keep the older ones' dates.
  */
 export function choseAgain(firstSentAt: Date | null, sentAt: Date[]): boolean {

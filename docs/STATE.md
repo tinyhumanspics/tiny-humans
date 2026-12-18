@@ -1,4 +1,4 @@
-# State (Dec 17, 2026)
+# State (Dec 18, 2026)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -17,8 +17,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Review asks (Dec 17): stars in peek/gallery emails; pay email + paid page after the session; /gallery;
   1 reminder 7–10 days after the gallery email (cron); Leads "Text review link".
 - /home-sweet-home: no menu, H1 `?c=a|b|c`. Travel: ZIP only; brief 3 in plan/shelved.
-- /book: candid box (Photos → Big box), 2-column times; Ages ≤ 1 year.
-- /book: Outlook slow → saved copy (0058); none → Try again.
+- /book: candid box (Photos → Big box), 2-col times; Ages ≤ 1 yr; Outlook slow → saved copy (0058) or Try again.
 - Pay link (#22): $50, then home, ages, backdrops; 1 prop/look after Cozy Wrap (0061-62); extra prop =
   extra look $75 + 5 photos. Paid → top-up (0067).
 
@@ -27,10 +26,10 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token>, "extras ready" email. 4: logo until paid,
   review card, cron: "closes in 7 days" + day-90 close, Terms promise.
-  0055 test family, "Open 30 more days"; 0056 switch on; white 40% mark; daily folders.
-  "Send the gallery email again".
-- Video (0059): Tiny Life (not the add-on) gets "Finalized video"; /gallery: Photos | Video, once paid.
-- 0068: Full gallery switch; downloads on/off; RAW (Sneak peek) once ticked + email.
+  0055 test family, "Open 30 more days"; 0056 switch on; 40% mark; daily folders; "Send … again".
+- Video (0059): Tiny Life (not add-on): "Finalized video"; /gallery Photos | Video once paid.
+- 0068: Full gallery switch; downloads on/off; RAW once ticked + email.
+- Dec 18: file no. under peek photos; "Reopen sneak peek" (Picks, Deliver).
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.

@@ -30,7 +30,7 @@ describe("client gallery emails (brief 09)", () => {
     // which ones they bought (owner, Dec 13)
     expect(extra.text).toContain("Extra photos they bought: 2: IMG_0021.jpg, IMG_0022.jpg");
     expect(first.text).not.toContain("Extra photos they bought");
-    // after "Unlock picks" (owner, Dec 14)
+    // after "Reopen sneak peek" (owner, Dec 14)
     const again = await internalPicksInEmail({ ...base, again: true, sentNow: 20, sentTotal: 20, bought: [], folder: "OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks updated" });
     expect(again.subject).toBe("Picks updated: Maria Lopez chose again, 20 photos (Baby Mateo)");
     expect(again.text).toContain("Maria Lopez chose again for Baby Mateo: 20 photos. Use these, not the ones from before.");

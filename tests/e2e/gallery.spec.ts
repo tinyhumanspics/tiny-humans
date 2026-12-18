@@ -4,7 +4,7 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The family's gallery (brief 09, session 2): sign in with a code, choose with hearts up to the limit, send.
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
-const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null })), { id: "F1", section: "Family" }, { id: "F2", section: "Family" }];
+const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null, name: `DSC0100${i + 1}` })), { id: "F1", section: "Family", name: "DSC01005" }, { id: "F2", section: "Family", name: "DSC01006" }];
 const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: { url: "/review?b=TH-20261203-5925&s=signature", done: false } };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
@@ -60,6 +60,21 @@ test("sign in with the emailed code, choose up to the limit with hearts, and sen
   await expect(page.getByRole("heading", { name: "Welcome, Mateo" })).toBeVisible();
   const wall = page.getByRole("list", { name: "Your photos" });
   await expect(wall.getByRole("listitem")).toHaveCount(6);
+  // each photo's number under it, and on the full-screen photo (owner, Dec 18)
+  await expect(wall.getByRole("listitem").first()).toContainText("DSC01001");
+  await expect(wall.getByRole("listitem").last()).toContainText("DSC01006");
+  await page.getByRole("button", { name: "Open photo 2", exact: true }).click();
+  // right under the photo, above the heart (owner, Dec 18)
+  const number = page.getByRole("dialog").getByText("DSC01002", { exact: true });
+  await expect(number).toBeVisible();
+  await expect.poll(() => page.getByRole("dialog").locator("img").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  const [photo, under, chooseBox] = await Promise.all([page.getByRole("dialog").locator("img").boundingBox(), number.boundingBox(), page.getByRole("dialog").getByRole("button", { name: "Choose", exact: true }).boundingBox()]);
+  expect(under!.y).toBeGreaterThanOrEqual(photo!.y + photo!.height);
+  expect(under!.y - (photo!.y + photo!.height)).toBeLessThan(24);
+  expect(under!.y + under!.height).toBeLessThanOrEqual(chooseBox!.y);
+  await expect(page.getByRole("dialog").getByText("Sneak peek · not edited yet")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("0 of 2 chosen")).toBeVisible();
   await page.getByRole("button", { name: "Choose 1", exact: true }).click();
   await page.getByRole("button", { name: "Choose 2", exact: true }).click();

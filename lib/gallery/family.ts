@@ -25,7 +25,7 @@ import { closesAtFor, isClosed } from "./closing";
 import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
-import { isRaw, welcomeName } from "./names";
+import { isRaw, photoRef, welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
 /**
@@ -252,7 +252,7 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
     limit: limit.total,
     full: limit.full,
     choosing: canChoose(g, limit, picks),
-    photos: photos.map((p) => ({ id: p.id, section: p.section })),
+    photos: photos.map((p) => ({ id: p.id, section: p.section, name: photoRef(p.name) })),
     sections,
     picks: picks.map((p) => p.itemId),
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
@@ -413,7 +413,7 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
 /**
  * "Send my picks" (and later "Send my N extra picks"): they can't change them after this. The first time, the gallery
  * moves to Editing. After the answer goes out: the new picks are copied into OneDrive → Their picks, and the owner
- * gets "Picks in". After "Unlock picks" it's the Sneak peek step again, so these go into a new folder (picksFolderFor).
+ * gets "Picks in". After "Reopen sneak peek" it's the Sneak peek step again, so these go into a new folder (picksFolderFor).
  */
 export async function sendPicks(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
   const { g, b } = await owned(emailHash, galleryId);

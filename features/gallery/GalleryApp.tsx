@@ -485,6 +485,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
                     </button>
                   )}
                 </ChalkBox>
+                {/* its number, so they can tell us which one (owner, Dec 18) */}
+                <p className={styles.ref}>{p.name}</p>
               </li>
             );
           })}
@@ -505,6 +507,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
           index={lightbox}
           count={shown.length}
           src={photoUrl(shown[lightbox].id, "view")}
+          caption={shown[lightbox].name}
           foot={m.notEdited}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
           onClose={() => setLightbox(null)}

@@ -75,7 +75,7 @@ describe("how many photos a family can choose (owner, Dec 3)", () => {
   });
 });
 
-describe("did they choose again after Unlock picks (owner, Dec 14)", () => {
+describe("did they choose again after Reopen sneak peek (owner, Dec 14)", () => {
   const at = (day: number) => new Date(Date.UTC(2026, 11, day, 15));
   test("only when every sent pick is newer than the first time they sent them", () => {
     expect(choseAgain(null, [])).toBe(false);

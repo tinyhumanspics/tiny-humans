@@ -156,7 +156,7 @@ test("switch on: the number they can choose, then Email the sneak peek replaces 
   expect(sent).toEqual([{ reference: lead.reference, action: "limit", value: 25 }, { reference: lead.reference, action: "sneak-peek" }]);
 });
 
-test("their picks: thumbnails, copied into Their picks, Copy again and Unlock picks", async ({ page }, testInfo) => {
+test("their picks: thumbnails, copied into Their picks, Copy again and Reopen sneak peek (also on Deliver while editing)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_000${n}.jpg`, sent: true, extra: false }));
   const editing = gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false, fullBought: false }, picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null } });
@@ -173,6 +173,9 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   await expect(page.getByRole("group", { name: "Gallery steps" }).getByRole("button", { name: /Deliver$/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("To do: deliver 3 photos by Dec 9")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add the delivery to your calendar" })).toHaveAttribute("href", `/api/admin/todos/calendar?reference=${lead.reference}`);
+  // picked the wrong ones (owner, Dec 18): Reopen sneak peek is on Deliver too while editing
+  await expect(page.getByText("Picked the wrong ones? Reopen their sneak peek: they change their picks and send them again.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toBeEnabled();
   await step(page, "Picks");
   await expect(page.getByText("3 of 3 chosen, sent Dec 4, 2026")).toBeVisible();
   await expect(page.getByRole("img", { name: "IMG_0001.jpg" })).toBeVisible();
@@ -180,9 +183,9 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   await expect(page.getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
   await page.getByRole("button", { name: "Copy again" }).click();
   await expect(page.getByText("✓ Copied into OneDrive › Clients/Baby Mateo/Their picks")).toBeVisible();
-  await page.getByRole("button", { name: "Unlock picks" }).click();
-  await expect(page.getByRole("status")).toHaveText("Picks unlocked. When they send again, the new ones go into a new folder: Their picks updated.");
-  await expect(page.getByRole("button", { name: "Unlock picks" })).toBeDisabled();
+  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
+  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toBeDisabled();
   expect(sent).toEqual(["copy", "unlock"]);
 
   // they chose again (owner, Dec 14): the card names the new folder and says the older one can go
@@ -191,6 +194,39 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Unlock pi
   await expect(page.getByText("✓ Copied into OneDrive › Clients/Baby Mateo/Their picks updated")).toBeVisible();
   await expect(page.getByText("They chose again on Dec 14, 2026. These are the new ones: you can trash the older picks folder in OneDrive.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Their picks updated" })).toHaveAttribute("href", "https://onedrive.example/updated");
+});
+
+test("Reopen sneak peek after delivery asks first, and Deliver comes back so their new picks can go out (owner, Dec 18)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = [1, 2].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false }));
+  const limit = { owner: null, bundle: 2, extras: 0, total: 2, full: false, fullBought: false };
+  const fin = { count: 2, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }], coverId: "F1", note: "Enjoy!", notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt: null, pending: 0 };
+  const done = gallery({ stage: "final", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit, final: fin });
+  const reopened = gallery({ stage: "peek", picksSentAt: "2026-12-04T15:00:00.000Z", picks: picks.map((p) => ({ ...p, sent: false })), limit, final: fin });
+  const sent: string[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    sent.push((route.request().postDataJSON() as { action: string }).action);
+    return route.fulfill({ json: { view: made(true, 36, reopened), lead } });
+  });
+  await openCard(page, made(true, 36, done));
+  await expect(page.getByText("✓ Delivered Dec 4, 2026.", { exact: false })).toBeVisible();
+  // delivered: not offered on Deliver, only under Picks, and it asks first
+  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toHaveCount(0);
+  await step(page, "Picks");
+  const asked: string[] = [];
+  page.once("dialog", (d) => (asked.push(d.message()), void d.dismiss()));
+  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
+  await expect.poll(() => asked).toEqual(["Their finished photos hide while the sneak peek is open, until you deliver again. Reopen their sneak peek?"]);
+  expect(sent).toEqual([]);
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
+  expect(sent).toEqual(["unlock"]);
+  // Deliver isn't "✓ Sent" any more: its buttons are back, so their new picks can go out
+  await step(page, "Deliver");
+  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toBeVisible();
+  await expect(page.getByText("✓ Delivered Dec 4, 2026.", { exact: false })).toHaveCount(0);
 });
 
 test("extra photos they bought: how many, which ones, and whether they're sent (owner, Dec 13)", async ({ page }, testInfo) => {

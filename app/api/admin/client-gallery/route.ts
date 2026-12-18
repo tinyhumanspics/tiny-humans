@@ -69,7 +69,7 @@ export async function GET(req: Request) {
 /**
  * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
  * choose", "Full edited gallery", the download switches (sneak peek RAW files, finished photos) and "your RAW files are
- * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Unlock picks", "Copy again" (into Their picks), and delivery:
+ * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Reopen sneak peek", "Copy again" (into Their picks), and delivery:
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
  * email again" (a sent one, in English or Spanish), "your extra photos are ready",
  * "Open 30 more days", the finished photos' order (dragged on the card), and a test family's "Pretend they paid".

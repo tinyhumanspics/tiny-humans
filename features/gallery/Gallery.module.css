@@ -83,6 +83,9 @@
 .tile { display: inline-block; width: 100%; margin: 0 0 22px; break-inside: avoid; }
 .frame { position: relative; padding: 11px 11px 12px; border-radius: 6px; background: color-mix(in srgb, var(--chalkboard-dark) 55%, transparent); transition: background 0.2s ease; }
 @media (max-width: 560px) { .tile { margin-bottom: 14px; } .frame { padding: 6px 6px 7px; } }
+/* the photo's number under it (owner, Dec 18) */
+.ref { margin: 6px 4px 0; font-size: 0.95rem; line-height: 1.25; letter-spacing: 0.03em; text-align: center; color: var(--chalk-muted); overflow-wrap: anywhere; }
+@media (max-width: 560px) { .ref { margin-top: 4px; font-size: 0.85rem; } }
 .tape { position: absolute; top: -12px; left: 50%; z-index: 2; width: 74px; height: 22px; translate: -50% 0; rotate: -4deg; -webkit-mask-image: url("/textures/chalk-mask.webp"); mask-image: url("/textures/chalk-mask.webp"); -webkit-mask-size: 120px 120px; mask-size: 120px 120px; opacity: 0.8; border-radius: 3px; pointer-events: none; }
 @media (max-width: 560px) { .tape { top: -9px; width: 52px; height: 18px; } }
 .yellow { background: var(--accent); }
@@ -143,7 +146,10 @@
 .lbBar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); font-size: 1.05rem; color: var(--chalk-muted); }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--chalkboard-dark) 82%, transparent); color: var(--chalk-white); cursor: pointer; }
 .lbStage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 64px; overflow: hidden; touch-action: pan-y; }
-.lbImg { max-width: 100%; max-height: 100%; border-radius: 6px; object-fit: contain; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* the photo and, right under it, its number (owner, Dec 18) */
+.lbFig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; min-height: 0; margin: 0; }
+.lbRef { flex: none; margin: 0; font-size: 1.05rem; line-height: 1.2; letter-spacing: 0.03em; text-align: center; color: var(--chalk-white); }
+.lbImg { flex: 0 1 auto; min-height: 0; max-width: 100%; max-height: 100%; border-radius: 6px; object-fit: contain; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .lbNav { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 48px; height: 48px; border: 2.5px solid var(--chalk-dim); border-radius: 99px; background: none; color: var(--chalk-white); cursor: pointer; }
 .lbPrev { left: 8px; }
 .lbNext { right: 8px; }

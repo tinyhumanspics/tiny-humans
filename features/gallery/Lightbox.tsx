@@ -10,7 +10,7 @@ import styles from "./Gallery.module.css";
  * A photo full screen (gallery and family link): "← All photos" back to the wall (owner, Dec 4), the photo with
  * arrows (keys and swipe too), and the actions under it (the heart, Save). On <body>, above the site's header.
  * `canSave`: long-press "Save to Photos" only on a paid family's finished photos. `paused`: a box is open on top
- * (Save to your phone), so the keys are its own.
+ * (Save to your phone), so the keys are its own. `caption`: right under the photo (the sneak peek's photo number, owner, Dec 18).
  */
 export default function Lightbox({
   label,
@@ -23,6 +23,7 @@ export default function Lightbox({
   canSave = false,
   paused = false,
   foot,
+  caption,
   onMove,
   onClose,
   children,
@@ -37,6 +38,7 @@ export default function Lightbox({
   canSave?: boolean;
   paused?: boolean;
   foot?: string | null;
+  caption?: string | null;
   onMove: (d: number) => void;
   onClose: () => void;
   children?: ReactNode;
@@ -85,8 +87,11 @@ export default function Lightbox({
         <button type="button" className={cn(styles.lbNav, styles.lbPrev)} aria-label={prev} onClick={() => onMove(-1)}>
           <ChalkDoodle name="arrowLeft" size={26} strokeWidth={3} />
         </button>
-        {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL */}
-        <img src={src} alt="" className={cn(styles.lbImg, canSave && styles.canSave)} onContextMenu={canSave ? undefined : (e) => e.preventDefault()} draggable={canSave} />
+        <figure className={styles.lbFig}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL */}
+          <img src={src} alt="" className={cn(styles.lbImg, canSave && styles.canSave)} onContextMenu={canSave ? undefined : (e) => e.preventDefault()} draggable={canSave} />
+          {caption && <figcaption className={styles.lbRef}>{caption}</figcaption>}
+        </figure>
         <button type="button" className={cn(styles.lbNav, styles.lbNext)} aria-label={next} onClick={() => onMove(1)}>
           <ChalkDoodle name="arrowRight" size={26} strokeWidth={3} />
         </button>

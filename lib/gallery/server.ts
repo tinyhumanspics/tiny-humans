@@ -472,7 +472,7 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
     .where(eq(galleries.id, g.id));
 }
 
-/** "Unlock picks": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */
+/** "Reopen sneak peek": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */
 export async function unlockPicks(row: Booking): Promise<void> {
   const g = await needGallery(row);
   const db = getDb();

@@ -228,7 +228,7 @@ function currentStep(g: AdminGalleryView, peekBox: boolean): GalleryStep {
 function stepState(s: GalleryStep, g: AdminGalleryView, now: GalleryStep): string {
   if (s === "peek") return g.sneakPeekSentAt ? "✓ Sent" : s === now ? "Now" : "";
   if (s === "picks") return g.limit.full ? "Not needed" : g.picksSentAt ? "✓ In" : g.stage === "peek" ? "Waiting" : "";
-  if (s === "deliver") return g.final.deliveredAt ? "✓ Sent" : s === now ? "Now" : "";
+  if (s === "deliver") return g.final.deliveredAt && (g.stage === "final" || g.stage === "closed") ? "✓ Sent" : s === now ? "Now" : "";
   return g.raw.readyAt ? "✓ Sent" : g.peekDownloads ? "On" : "Off";
 }
 
@@ -385,7 +385,8 @@ export function ClientGalleryBoxes({
   // "1 · Sneak peek" holds "Change folder"; without it (Pixieset families, switch off) the folder box does
   const peekBox = Boolean(view?.enabled && !pixieset && !finalOnly);
   const fin = g?.final;
-  const delivered = Boolean(fin?.deliveredAt);
+  // their gallery shows the finished photos now; after "Reopen sneak peek" it's their sneak peek again until Deliver
+  const delivered = Boolean(fin?.deliveredAt) && (g?.stage === "final" || g?.stage === "closed");
   const closed = g?.stage === "closed";
   // paid (or nothing left to pay): their photos never show the logo, so the switch shows off (owner, Dec 17)
   const paidUp = Boolean(g && (g.balance.paid || g.balance.dueCents <= 0));
@@ -441,6 +442,16 @@ export function ClientGalleryBoxes({
     </div>
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
+  // "Reopen sneak peek" (owner, Dec 18: a family picked the wrong ones): they change their picks and send them again
+  const reopen = () => {
+    if (delivered && !window.confirm("Their finished photos hide while the sneak peek is open, until you deliver again. Reopen their sneak peek?")) return;
+    void run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
+  };
+  const reopenButton = (
+    <button type="button" className={styles.smallButton} disabled={busy !== null || !sent.length} onClick={reopen}>
+      {busy === "unlock" ? "Reopening…" : "Reopen sneak peek"}
+    </button>
+  );
   const included = g?.picks.filter((p) => !p.extra) ?? [];
   const askLine = g && secondAskLine(g);
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
@@ -644,11 +655,9 @@ export function ClientGalleryBoxes({
                 {busy === "copy" ? "Copying…" : "Copy again"}
               </button>
             )}
-            <button type="button" className={styles.smallButton} disabled={busy !== null || !sent.length} onClick={() => run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Picks unlocked. When they send again, the new ones go into a new folder: Their picks updated.")}>
-              {busy === "unlock" ? "Unlocking…" : "Unlock picks"}
-            </button>
+            {reopenButton}
           </p>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop. If you unlock their picks and they choose again, the new ones go into &ldquo;Their picks updated&rdquo;.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop. Picked the wrong ones? Reopen sneak peek lets them change their picks and send them again; the new ones go into &ldquo;Their picks updated&rdquo;.</p>
         </div>
       )}
 
@@ -772,14 +781,23 @@ export function ClientGalleryBoxes({
             </p>
           )}
           {closed ? null : !delivered ? (
-            <p className={styles.contactActions}>
-              <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={() => run("deliver", () => api.galleryAction(lead.reference, { action: "deliver", email: false, cover, note: famNote }), "Delivered without an email: their gallery shows the finished photos.")}>
-                {busy === "deliver" ? "Saving…" : "Save without emailing"}
-              </button>
-              <button type="button" className={cn(styles.smallButton, styles.primarySmall)} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={deliverWithEmail}>
-                {galleryEmail.busy ? "Delivering…" : "Deliver and email the family"}
-              </button>
-            </p>
+            <>
+              <p className={styles.contactActions}>
+                <button type="button" className={styles.smallButton} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={() => run("deliver", () => api.galleryAction(lead.reference, { action: "deliver", email: false, cover, note: famNote }), "Delivered without an email: their gallery shows the finished photos.")}>
+                  {busy === "deliver" ? "Saving…" : "Save without emailing"}
+                </button>
+                <button type="button" className={cn(styles.smallButton, styles.primarySmall)} disabled={busy !== null || galleryEmail.busy || !fin.count} onClick={deliverWithEmail}>
+                  {galleryEmail.busy ? "Delivering…" : "Deliver and email the family"}
+                </button>
+              </p>
+              {/* while editing, a family that picked the wrong ones (owner, Dec 18) */}
+              {g.stage === "editing" && !finalOnly && !g.limit.full && sent.length > 0 && (
+                <>
+                  <p className={cn(styles.hintSmall, "chalk-soft")}>Picked the wrong ones? Reopen their sneak peek: they change their picks and send them again.</p>
+                  <p className={styles.contactActions}>{reopenButton}</p>
+                </>
+              )}
+            </>
           ) : (
             <>
               <p className={styles.contactActions}>
