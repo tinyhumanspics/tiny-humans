@@ -1,18 +1,21 @@
 import "server-only";
 
 /**
- * Microsoft settings from environment variables (server only, never NEXT_PUBLIC). The account is addressed by its
- * main address: Microsoft Graph doesn't find a user by an alias (owner, Dec 18: hello@ became an alias of admin@,
- * and OneDrive folders looked "gone").
+ * The Microsoft account whose Outlook calendar holds the sessions and whose OneDrive holds the client folders, by its
+ * main address: Microsoft Graph doesn't find a user by an alias. Owner, Dec 18: hello@ became an alias of admin@ and
+ * every client folder looked "gone"; the old OUTLOOK_MAILBOX / OUTLOOK_CALENDAR_USER settings in Vercel still said
+ * hello@, so the account lives here now, not in a setting.
  */
-const ACCOUNT = "admin@tinyhumans.photography";
+export const MICROSOFT_ACCOUNT = "admin@tinyhumans.photography";
+
+/** Microsoft settings (server only, never NEXT_PUBLIC). */
 export function microsoftConfig() {
   return {
     tenantId: process.env.MICROSOFT_TENANT_ID ?? "",
     clientId: process.env.MICROSOFT_CLIENT_ID ?? "",
     clientSecret: process.env.MICROSOFT_CLIENT_SECRET ?? "",
-    mailbox: process.env.OUTLOOK_MAILBOX || ACCOUNT,
-    calendarUser: process.env.OUTLOOK_CALENDAR_USER || process.env.OUTLOOK_MAILBOX || ACCOUNT,
+    mailbox: MICROSOFT_ACCOUNT,
+    calendarUser: MICROSOFT_ACCOUNT,
   };
 }
 

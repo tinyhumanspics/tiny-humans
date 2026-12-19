@@ -50,7 +50,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   shoot_inspo.who (0025), shoot_sections + shoot_inspo.section_id (0033). Never `drizzle-kit push`.
 - Migrations: `npm run db:generate`, add-only, safe twice (drops: OK + `-- destructive-ok:`).
 - ADMIN_SESSION_SECRET signs pay, due-date, extras and waiver links: never rotate it.
-- Microsoft: admin@ (hello@ = alias); Graph needs the main one (OUTLOOK_* in Vercel).
+- Microsoft: admin@ in lib/microsoft/config.ts (hello@ = alias; Graph needs the main).
 - iCloud folder: no git stash/switch (worktree). Owner's dev server on :3000: stop yours by port.
   `next dev` may append to AGENTS.md: revert it. DECISIONS.md at 6 KB: shorten.
 - e2e: reduced motion; hydrated(); calendarReady(); a day per browser; no Pixel, DB.

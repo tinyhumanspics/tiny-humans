@@ -7,7 +7,7 @@ import { developed, findPreview } from "./raw";
 
 /**
  * The Tiny Humans OneDrive (brief 09), through the Microsoft app the site already uses for Outlook (app-only token,
- * Files.ReadWrite.All). Everything lives in `Tiny Humans/Clients/<family>/` of the OUTLOOK_MAILBOX user's OneDrive.
+ * Files.ReadWrite.All). Everything lives in `Tiny Humans/Clients/<family>/` of MICROSOFT_ACCOUNT's OneDrive (lib/microsoft/config.ts).
  * We keep item ids, never paths, so the owner can rename or move folders. Photos are never copied out of OneDrive.
  */
 export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
