@@ -17,7 +17,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   email + password; Families only (lib/admin/families-only.ts).
 - Review asks (Dec 17): stars in peek/gallery emails; pay email + paid page after the session; /gallery;
   1 reminder 7–10 days after the gallery email (cron); Leads "Text review link".
-- /home-sweet-home: no menu, H1 `?c=a|b|c`. Travel: ZIP only (brief 3 shelved).
+- /home-sweet-home: H1 `?c=a|b|c`. Travel: ZIP only (brief 3 shelved).
 - /book: candid box, 2-col times; Ages ≤ 1 yr; Outlook slow → saved copy (0058).
 - Pay link (#22): $50, then home, ages, backdrops; 1 prop/look after Cozy Wrap (0061-62); extra prop =
   extra look $75 + 5 photos. Paid → top-up (0067).
@@ -37,20 +37,21 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 
 ## Waiting on owner (Carlos)
 - Adrian: /admin → Pricing (05b steps 1–2).
-- Spanish review: docs/spanish-review.md.
+- Spanish: docs/spanish-review.md.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian/Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Dec 10 booking's address: Prepare page or "Edit address".
 - Policy words → brief 06. plan/OWNER-ACTIONS.md 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
-- Request bookings: "FL 33139" (homeOf), baby_age "". CSS modules until brief 07.
-- Pay-link bookings confirm before the home is saved: email shows "Prepare".
+- Request bookings: "FL 33139", baby_age "". CSS modules until brief 07.
+- Pay-link bookings confirm before the home is saved.
 - DB-only objects: bookings.blocked_until + bookings_no_overlap (0015), waiver trigger (0023),
   shoot_inspo.who (0025), shoot_sections + shoot_inspo.section_id (0033). Never `drizzle-kit push`.
 - Migrations: `npm run db:generate`, add-only, safe twice (drops: OK + `-- destructive-ok:`).
 - ADMIN_SESSION_SECRET signs pay, due-date, extras and waiver links: never rotate it.
-- iCloud folder: never git stash/switch there (use a worktree). Owner's dev server on :3000: stop yours by port.
-  `next dev` may append to AGENTS.md: revert it. DECISIONS.md at 6 KB: shorten as you add.
-- e2e: reduced motion; hydrated(); calendarReady(); a day per browser; no Spanish, Pixel, DB.
+- Microsoft: admin@ (hello@ = alias); Graph needs the main one (OUTLOOK_* in Vercel).
+- iCloud folder: no git stash/switch (worktree). Owner's dev server on :3000: stop yours by port.
+  `next dev` may append to AGENTS.md: revert it. DECISIONS.md at 6 KB: shorten.
+- e2e: reduced motion; hydrated(); calendarReady(); a day per browser; no Pixel, DB.
   Fixture dates age: date by today. Run unit tests after docs edits.

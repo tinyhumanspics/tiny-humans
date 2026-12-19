@@ -58,7 +58,7 @@ test("a to-do on Fri, Dec 18 at 3:30 pm: a free half hour in the sessions' calen
   expect(await addOwnTodo("Buy more newborn wraps", "2026-12-18", "15:30", NOW)).toBe("added");
   expect(posted()).toEqual([
     {
-      path: "/users/hello%40tinyhumans.photography/events",
+      path: "/users/admin%40tinyhumans.photography/events",
       method: "POST",
       body: expect.objectContaining({
         subject: "To do: Buy more newborn wraps",
@@ -107,12 +107,12 @@ test("the to-do is saved even when Outlook doesn't answer, and never in tests or
 
 test("deleting it, or ticking it done, takes it out of the calendar; Put back brings it back while its day is ahead", async () => {
   await removeOwnTodo(ID);
-  expect(deleted()).toEqual(["/users/hello%40tinyhumans.photography/events/EVENT-1"]);
+  expect(deleted()).toEqual(["/users/admin%40tinyhumans.photography/events/EVENT-1"]);
 
   h.outlook = [];
   h.row = [ID, "Buy more newborn wraps", "2026-12-18", "15:30", "EVENT-1", null, "2026-12-16 13:00:00+00"];
   await setTodoDone(`own:${ID}`, "Buy more newborn wraps", true, NOW);
-  expect(deleted()).toEqual(["/users/hello%40tinyhumans.photography/events/EVENT-1"]);
+  expect(deleted()).toEqual(["/users/admin%40tinyhumans.photography/events/EVENT-1"]);
   expect(h.sql.find((q) => q.sql.startsWith('update "owner_todos"'))!.sql).toContain('"calendar_event_id" = $');
 
   h.outlook = [];
