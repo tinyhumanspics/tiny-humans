@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ATTRIBUTION_MAX_AGE, FBC_COOKIE, LAST_TOUCH_COOKIE, SOURCE_COOKIE, attributionFromRequest, decodeAttribution, encodeAttribution, isCampaign } from "@/lib/tracking/attribution";
 import { PUBLIC_LOCALE_HEADER } from "@/i18n/config";
 import { hasTrustedMutationOrigin } from "@/lib/security/origin";
+import { SESSION_COOKIE } from "@/lib/admin/cookie";
+import { isPersonCookie, personMayUse } from "@/lib/admin/families-only";
 
 /**
  * Booking source capture (first touch). On a page visit, store where the family came from in a first-party,
@@ -13,6 +15,10 @@ import { hasTrustedMutationOrigin } from "@/lib/security/origin";
 export function proxy(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith("/api/admin/") && !hasTrustedMutationOrigin(req)) {
     return NextResponse.json({ error: "This request didn't come from the owner area. Reload the page and try again." }, { status: 403 });
+  }
+  // someone the owner added: Families only (owner, Dec 18)
+  if (req.nextUrl.pathname.startsWith("/api/admin/") && isPersonCookie(req.cookies.get(SESSION_COOKIE)?.value) && !personMayUse(req.nextUrl.pathname, req.method)) {
+    return NextResponse.json({ error: "This part is for the owner." }, { status: 403, headers: { "cache-control": "no-store" } });
   }
   const requestHeaders = new Headers(req.headers);
   const spanish = req.nextUrl.pathname === "/es" || req.nextUrl.pathname.startsWith("/es/");

@@ -9,14 +9,14 @@ const NOW = Date.UTC(2026, 9, 12, 12);
 describe("owner session cookie", () => {
   test("a new session carries its epoch and expires after its max age", () => {
     const token = createSessionToken(SECRET, 3, 60, NOW);
-    expect(readSessionToken(token, SECRET, NOW)).toEqual({ epoch: 3, expiresAt: NOW + 60_000 });
+    expect(readSessionToken(token, SECRET, NOW)).toEqual({ epoch: 3, expiresAt: NOW + 60_000, person: null });
     expect(readSessionToken(token, SECRET, NOW + 61_000)).toBeNull();
   });
 
   test("cookies from before epochs existed read as epoch 0, so the upgrade signs nobody out", () => {
     const exp = String(NOW + 60_000);
     const legacy = `${exp}.${createHmac("sha256", SECRET).update(exp).digest("base64url")}`;
-    expect(readSessionToken(legacy, SECRET, NOW)).toEqual({ epoch: 0, expiresAt: NOW + 60_000 });
+    expect(readSessionToken(legacy, SECRET, NOW)).toEqual({ epoch: 0, expiresAt: NOW + 60_000, person: null });
   });
 
   test("a changed epoch, expiry or secret breaks the signature", () => {
@@ -55,5 +55,22 @@ describe("passkey relying party", () => {
     expect(passkeyLabel("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15")).toBe("Mac");
     expect(passkeyLabel("Mozilla/5.0 (Linux; Android 15; Pixel 9)")).toBe("Android phone");
     expect(passkeyLabel(null)).toBe("This device");
+  });
+});
+
+describe("sessions of people the owner added (owner, Dec 18)", () => {
+  const PERSON = "0b9f6c1e-7a2d-4c3b-9e8f-112233445566";
+  test("carry who they are", () => {
+    const token = createSessionToken(SECRET, 2, 60, NOW, PERSON);
+    expect(readSessionToken(token, SECRET, NOW)).toEqual({ epoch: 2, expiresAt: NOW + 60_000, person: PERSON });
+  });
+  test("can't be turned into the owner's, or into someone else's", () => {
+    const [exp, epoch, , sig] = createSessionToken(SECRET, 2, 60, NOW, PERSON).split(".");
+    expect(readSessionToken(`${exp}.${epoch}.${sig}`, SECRET, NOW)).toBeNull();
+    expect(readSessionToken(`${exp}.${epoch}.0b9f6c1e-7a2d-4c3b-9e8f-112233445567.${sig}`, SECRET, NOW)).toBeNull();
+    expect(readSessionToken(`${exp}.${epoch}.not-a-person.${sig}`, SECRET, NOW)).toBeNull();
+  });
+  test("a bad id is never written", () => {
+    expect(() => createSessionToken(SECRET, 0, 60, NOW, "x.y")).toThrow();
   });
 });

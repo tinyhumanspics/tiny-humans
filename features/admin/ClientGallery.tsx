@@ -16,6 +16,7 @@ import styles from "./Admin.module.css";
 import { cn } from "@/lib/cn";
 import { localePath } from "@/i18n/path";
 import { saveDraft } from "@/lib/gallery/preview-draft";
+import DownloadPicks from "./DownloadPicks";
 import PhotoOrder from "./PhotoOrder";
 import { smsHref } from "./contact-links";
 
@@ -663,6 +664,7 @@ export function ClientGalleryBoxes({
           )}
           {g.picksFolder?.again && <p className={cn(styles.leadLine, "chalk-soft")}>They chose again on {day(g.picksFolder.again)}. These are the new ones: you can trash the older picks folder in OneDrive.</p>}
           <p className={styles.contactActions}>
+            {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f?.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
             {g.picksFolder?.webUrl && (
               <a className={styles.smallButton} href={g.picksFolder.webUrl} target="_blank" rel="noopener noreferrer">Open {g.picksFolder.name}</a>
             )}
@@ -674,7 +676,7 @@ export function ClientGalleryBoxes({
             {!delivered && reopenButton}
           </p>
           {delivered && !closed && !g.limit.full && moreBox("picks")}
-          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop. Picked the wrong ones? Reopen sneak peek lets them change their picks and send them again; the new ones go into &ldquo;Their picks updated&rdquo;.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop, or tap Download their picks (no OneDrive needed: one zip with Chrome or Edge on a computer). Picked the wrong ones? Reopen sneak peek lets them change their picks and send them again; the new ones go into &ldquo;Their picks updated&rdquo;.</p>
         </div>
       )}
 

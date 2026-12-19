@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAdmin, signedInRecently } from "@/lib/admin/auth";
+import { signedInRecently } from "@/lib/admin/auth";
+import { ownerOnly } from "@/lib/admin/owner-only";
 import { PasskeyError, registrationOptions } from "@/lib/admin/passkeys";
 import { log } from "@/lib/log";
 
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** Owner only: step 1 of adding Face ID / Touch ID on this device. */
 export async function POST(req: Request) {
-  if (!(await isAdmin())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  const denied = await ownerOnly();
+  if (denied) return denied;
   if (!(await signedInRecently())) {
     return NextResponse.json({ error: "For your safety, sign out and sign back in, then add this device (within 15 minutes of signing in)." }, { status: 403 });
   }

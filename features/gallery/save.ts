@@ -80,3 +80,56 @@ export function downloadStraight(file: SaveFile): void {
 export function downloadEach(files: File[]): void {
   for (const f of files) saveBlob(f, f.name);
 }
+
+/** Without one zip, each big file downloads by itself; a short gap keeps the browser from dropping some. */
+const GAP_MS = 1200;
+type Writable = WritableStream<Uint8Array>;
+type SavePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{ createWritable: () => Promise<Writable> }>;
+/** Chrome and Edge on a computer: save one zip straight to the disk, as big as it needs to be. */
+const savePicker = () => (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Big files (RAW photos: a session can be several GB) that must never wait in the browser's memory: on a computer with
+ * Chrome or Edge they're written into one zip on the disk as they arrive; elsewhere each file downloads by itself, one
+ * after another, straight from OneDrive. Call it right from the tap (the save box must open while the tap still
+ * counts). `files` asks for the addresses a few at a time. Returns how many were saved, or null when they closed the
+ * save box. Used by the family's "Your original files" and the owner area's "Download their picks" (owner, Dec 18).
+ */
+export async function saveBigFiles(
+  files: () => AsyncGenerator<SaveFile>,
+  o: { zipName: string; phone: boolean; onStart: () => void; onEach: (n: number) => void; onOneByOne?: () => void },
+): Promise<number | null> {
+  const picker = o.phone ? undefined : savePicker();
+  let out: Writable | null = null;
+  if (picker) {
+    try {
+      out = await (await picker({ suggestedName: o.zipName, types: [{ description: "Zip", accept: { "application/zip": [".zip"] } }] })).createWritable();
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return null;
+    }
+  }
+  o.onStart();
+  let n = 0;
+  if (out) {
+    const { downloadZip: zip } = await import("client-zip");
+    const seen = new Map<string, number>();
+    async function* entries() {
+      for await (const f of files()) {
+        yield { name: nameOnce(seen, f.name), input: await fetch(f.url) };
+        o.onEach(++n);
+      }
+    }
+    const body = zip(entries()).body;
+    if (!body) throw new Error("zip");
+    await body.pipeTo(out);
+  } else {
+    o.onOneByOne?.();
+    for await (const f of files()) {
+      downloadStraight(f);
+      o.onEach(++n);
+      await sleep(GAP_MS);
+    }
+  }
+  return n;
+}

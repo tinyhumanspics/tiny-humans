@@ -990,6 +990,30 @@ export const adminAuth = pgTable("admin_auth", {
 });
 
 /**
+ * People the owner lets into /admin (owner, Dec 18: his brother, who edits the photos), each with their own email and
+ * password. Migration 0072. The password is kept only as a scrypt hash (lib/admin/password.ts) and the invite link's
+ * token only as a sha256, so nothing here can sign anyone in. Removing a person deletes the row and ends their sessions;
+ * `sessions_from` ends the sessions from before their newest password.
+ */
+export const adminPeople = pgTable(
+  "admin_people",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash"),
+    inviteHash: text("invite_hash"),
+    inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
+    sessionsFrom: timestamp("sessions_from", { withTimezone: true }),
+    lastSignInAt: timestamp("last_sign_in_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("admin_people_email_idx").on(sql`lower(${t.email})`), uniqueIndex("admin_people_invite_idx").on(t.inviteHash)],
+);
+
+export type AdminPerson = typeof adminPeople.$inferSelect;
+
+/**
  * Leads the owner marked "Completed" (owner, Nov 11: "for email marketing"): the session is done, the family is a past
  * client. Its own table (migration 0030), read best effort; the booking's status doesn't change, so payment links,
  * gallery emails and reviews keep working.

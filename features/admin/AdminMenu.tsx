@@ -34,7 +34,22 @@ const badgeLabel = (id: AdminGroupId, n: number) => (id === "todo" ? (n === 1 ? 
  * same places down the left, with the open place's sections under it. CSS shows one or the other, so nothing jumps
  * while the page loads.
  */
-export default function AdminMenu({ section, badges = {}, onSignOut, children }: { section: AdminSection; badges?: MenuBadges; onSignOut: () => void; children: ReactNode }) {
+export default function AdminMenu({
+  section,
+  badges = {},
+  onSignOut,
+  who,
+  children,
+}: {
+  section: AdminSection;
+  badges?: MenuBadges;
+  onSignOut: () => void;
+  /** Someone the owner added (owner, Dec 18): their name, and Families only. */
+  who?: string;
+  children: ReactNode;
+}) {
+  const groups = who ? ADMIN_GROUPS.filter((g) => g.id === "families") : ADMIN_GROUPS;
+  const area = who ? `Signed in as ${who}` : "Owner area";
   const group = groupOf(section);
   const subs = group.sections.length > 1 ? group.sections.map(sectionOf) : [];
   const home = (id: AdminGroupId) => sectionOf(ADMIN_GROUPS.find((g) => g.id === id)!.home).href;
@@ -42,15 +57,15 @@ export default function AdminMenu({ section, badges = {}, onSignOut, children }:
   return (
     <div className={styles.frame}>
       <div className={styles.topbar}>
-        <p className={cn(styles.areaName, "chalk-soft")}>Owner area</p>
+        <p className={cn(styles.areaName, "chalk-soft")}>{area}</p>
         <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={onSignOut}>Sign out</button>
       </div>
 
       <nav className={styles.rail} aria-label="Owner area">
         <p className={cn(styles.railTitle, "chalk")}>Tiny Humans</p>
-        <p className={cn(styles.areaName, "chalk-soft")}>Owner area</p>
+        <p className={cn(styles.areaName, "chalk-soft")}>{area}</p>
         <ul className={styles.railList}>
-          {ADMIN_GROUPS.map((g) => (
+          {groups.map((g) => (
             <li key={g.id}>
               <Link href={home(g.id)} className={cn(styles.railLink, "chalk-soft")} aria-current={g.id === group.id && g.sections.length === 1 ? "page" : undefined} data-open={g.id === group.id || undefined}>
                 <Icon d={g.icon} />
@@ -87,8 +102,10 @@ export default function AdminMenu({ section, badges = {}, onSignOut, children }:
         {children}
       </div>
 
+      {/* one place only (Families): its sections are already the row at the top */}
+      {groups.length > 1 && (
       <nav className={styles.bottomBar} aria-label="Owner area">
-        {ADMIN_GROUPS.map((g) => (
+        {groups.map((g) => (
           <Link key={g.id} href={home(g.id)} className={cn(styles.bottomTab, "chalk-soft")} aria-current={g.id === group.id ? "page" : undefined}>
             <span className={styles.bottomPill}>
               <Icon d={g.icon} />
@@ -98,6 +115,7 @@ export default function AdminMenu({ section, badges = {}, onSignOut, children }:
           </Link>
         ))}
       </nav>
+      )}
     </div>
   );
 }

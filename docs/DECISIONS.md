@@ -61,8 +61,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
 - 2026-11-21 · Carlos builds the site; "ask the owner" means ask Carlos · Carlos
 - 2026-11-23 · Chalk intro at every home load · owner
-- 2026-11-24 · Signature poses; looks; Cream, Wooden out · owner
-- 2026-11-25 · Reminders: looks, backdrop ask · owner
+- 2026-11-24 · Signature poses; looks; Cream, Wooden out; 11-25 reminders: looks, backdrop · owner
 - 2026-11-21 · Seasonal boxes cut (#26), /admin one 11-28 · Carlos
 - 2026-11-29 · Tiny Life: no backdrops, last, own release; add-on +45 min; >5 people +$75 · owner
 - 2026-11-29 · Maps: Apple Maps · owner
@@ -70,10 +69,10 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
 - 2026-12-12 · /book: saved copy if Outlook is slow; live check · owner
-- 2026-12-13 · Tiny Life: finished video once paid; family greeting, reminders · owner
-- 2026-12-13 · Sneak peek shows RAW; finished = JPG · owner
+- 2026-12-13 · Tiny Life: finished video once paid; greeting, reminders; peek RAW, finished JPG · owner
 - 2026-12-14 · /book: candid box; chose again → "Their picks updated" · owner
-- 2026-12-15 · 1 prop per look after Cozy Wrap; extra look $75 + 5 photos; twins $125 · owner
-- 2026-12-15 · Full gallery + RAW downloads: switches per family; admin: no site header · owner
+- 2026-12-15 · 1 prop/look after Cozy Wrap; extra look $75 + 5 photos; twins $125; Full gallery
+  + RAW: per family; admin: no site header · owner
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks; % off/codes: whole $ · owner
 - 2026-12-17 · Review asks in every after-session step, same for all; 1 reminder; no gifts · owner
+- 2026-12-18 · Helpers: own email + password (Settings → People); see Families only · owner

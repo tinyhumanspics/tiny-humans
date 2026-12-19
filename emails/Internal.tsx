@@ -515,3 +515,41 @@ export async function internalPortfolioYesEmail(p: { reference: string; parentNa
     attachments: [],
   };
 }
+
+/**
+ * Someone the owner added to /admin (owner, Dec 18): their link to choose a password. It works once, for 7 days.
+ * The link is a secret: nothing else (logs, the sent-emails list) keeps it.
+ */
+export async function teamInviteEmail(p: { name: string; url: string }): Promise<RenderedEmail> {
+  const first = firstName(p.name.trim()) || "there";
+  const rows: [string, string][] = [
+    ["Choose your password", p.url],
+    ["The link works", "Once, for 7 days"],
+    ["Then sign in at", "www.tinyhumans.photography/admin, with this email and your password"],
+  ];
+  const html = await renderHtml(
+    <InternalLayout
+      banner="YOU'RE INVITED"
+      bannerBg={C.yellow}
+      bannerFg={C.ink}
+      summary={
+        <>
+          Hi {first}! Adrian added you to the <b>Tiny Humans owner area</b>, where the families&apos; photos and picks are. Choose your password to get started.
+          <br />
+          <br />
+          <a href={p.url} style={{ display: "inline-block", padding: "12px 22px", borderRadius: 8, background: C.green, color: "#ffffff", fontWeight: "bold", textDecoration: "none" }}>
+            Choose my password
+          </a>
+        </>
+      }
+      rows={rows}
+      footer="Didn't expect this? You can ignore it: without the link, nobody can sign in as you."
+    />,
+  );
+  return {
+    subject: "You're invited to the Tiny Humans owner area",
+    html,
+    text: text(["YOU'RE INVITED", "", `Hi ${first}! Adrian added you to the Tiny Humans owner area. Open the link to choose your password.`], rows),
+    attachments: [],
+  };
+}

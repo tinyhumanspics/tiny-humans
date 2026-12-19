@@ -25,7 +25,7 @@ import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
 import { emailMessages, fill } from "@/lib/email/messages";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
@@ -495,6 +495,17 @@ export async function unlockPicks(row: Booking): Promise<void> {
   const db = getDb();
   await db.update(galleryPicks).set({ sentAt: null }).where(eq(galleryPicks.galleryId, g.id));
   await db.update(galleries).set({ stage: "peek", updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
+/**
+ * "Download their picks" (owner, Dec 18: his brother edits from the owner area, without OneDrive): OneDrive's
+ * short-lived download addresses for the picks they sent, only those asked for. The browser fetches the files itself.
+ */
+export async function pickDownloads(row: Booking, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
+  const g = await needGallery(row);
+  const sent = (await getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))).filter((p) => p.sentAt && itemIds.includes(p.itemId));
+  if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
+  return Promise.all(sent.map(async (p) => ({ id: p.itemId, ...(await downloadUrl(p.itemId)) })));
 }
 
 /** "Copy again": every sent pick into their picks folder (a file already there is replaced). */

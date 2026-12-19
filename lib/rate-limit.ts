@@ -53,6 +53,8 @@ export const RULES = {
   adminLoginGlobal: { limit: 60, windowSec: 3600 },
   // Face ID / Touch ID sign-in: each try is two requests (options + check)
   passkeyLogin: { limit: 20, windowSec: 900 },
+  // someone the owner added choosing their password from their link (owner, Dec 18)
+  adminJoin: { limit: 10, windowSec: 900 },
   // owner area → Shoots: autosave, ticks, and the day sheet checking for the other phone's ticks every ~10 s
   adminShoots: { limit: 600, windowSec: 600 },
   // owner area → Leads → photo and video release (open, sign, see a signed copy)

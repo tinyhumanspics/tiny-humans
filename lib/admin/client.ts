@@ -30,8 +30,9 @@ export interface DueList {
 
 /** What the owner area needs: the /api/admin routes. */
 export interface AdminApi {
-  session(): Promise<{ authenticated: boolean; authConfigured: boolean; storageConfigured: boolean }>;
-  login(password: string): Promise<{ ok: boolean; error?: string }>;
+  /** `person`: someone the owner added is signed in (null = the owner). */
+  session(): Promise<{ authenticated: boolean; person: { name: string; email: string } | null; authConfigured: boolean; storageConfigured: boolean }>;
+  login(email: string, password: string): Promise<{ ok: boolean; error?: string }>;
   logout(): Promise<void>;
   getSettings(): Promise<SiteSettings>;
   saveSettings(settings: SiteSettings): Promise<SiteSettings>;
@@ -170,8 +171,8 @@ async function json<T>(res: Response): Promise<T> {
 
 const httpApi: AdminApi = {
   session: async () => json(await fetch("/api/admin/session", { cache: "no-store" })),
-  login: async (password) => {
-    const res = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
+  login: async (email, password) => {
+    const res = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
     if (res.ok) return { ok: true };
     const data = await res.json().catch(() => ({}));
     return { ok: false, error: (data as { error?: string }).error };

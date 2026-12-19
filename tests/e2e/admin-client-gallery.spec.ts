@@ -196,6 +196,41 @@ test("their picks: thumbnails, copied into Their picks, Copy again and Reopen sn
   await expect(page.getByRole("link", { name: "Open Their picks updated" })).toHaveAttribute("href", "https://onedrive.example/updated");
 });
 
+test("2 · Their picks: Download their picks, straight from OneDrive into one zip, no OneDrive needed (owner, Dec 18)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: n < 3, extra: false }));
+  const editing = gallery({ stage: "peek", picks, limit: { owner: null, bundle: 3, extras: 0, total: 3, full: false, fullBought: false } });
+  const asked: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery/downloads", (route) => {
+    const body = route.request().postDataJSON() as { reference: string; itemIds: string[] };
+    asked.push(body);
+    return route.fulfill({ json: { files: body.itemIds.map((id) => ({ id, name: `DSC0000${id.slice(1)}.ARW`, url: `/__raw/${id}.ARW` })) } });
+  });
+  await page.route("**/__raw/*", (route) => route.fulfill({ body: "raw bytes", contentType: "image/x-sony-arw" }));
+  // a computer's "Save as" box, faked: it keeps the zip's name and size
+  await page.addInitScript(() => {
+    const w = window as unknown as { showSaveFilePicker: unknown; savedZip: { name: string; bytes: number } };
+    w.showSaveFilePicker = async (o: { suggestedName: string }) => {
+      let bytes = 0;
+      return { createWritable: async () => new WritableStream<Uint8Array>({ write: (c) => void (bytes += c.length), close: () => void (w.savedZip = { name: o.suggestedName, bytes }) }) };
+    };
+  });
+  await openCard(page, made(true, 36, editing));
+  await step(page, "Picks");
+  // only the ones they sent
+  await page.getByRole("button", { name: "Download their picks (2)" }).click();
+  await expect(page.getByRole("status")).toHaveText("✓ 2 photos downloaded.");
+  expect(asked).toEqual([{ reference: lead.reference, itemIds: ["P1", "P2"] }]);
+  const zip = await page.evaluate(() => (window as unknown as { savedZip: { name: string; bytes: number } }).savedZip);
+  expect(zip.name).toBe("Baby Mateo - Their picks.zip");
+  expect(zip.bytes).toBeGreaterThan(2 * "raw bytes".length);
+  // nothing sent yet: no button
+  await openCard(page, made(true, 36, gallery({ stage: "peek", picks: picks.map((p) => ({ ...p, sent: false })), limit: editing.limit })));
+  await step(page, "Picks");
+  await expect(page.getByRole("button", { name: /^Download their picks/ })).toHaveCount(0);
+});
+
 test("Reopen sneak peek after delivery: their finished photos stay, and the owner says how many more they can choose (owner, Dec 18)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false }));

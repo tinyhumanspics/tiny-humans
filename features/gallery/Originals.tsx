@@ -7,26 +7,16 @@ import { cn } from "@/lib/cn";
 import { fill } from "@/lib/email/messages";
 import type { FamilyGallery } from "@/lib/gallery/types";
 import type en from "@/messages/en.json";
-import { downloadStraight, nameOnce, useTouchFirst, type SaveFile } from "./save";
+import { saveBigFiles, useTouchFirst, type SaveFile } from "./save";
 import styles from "./Gallery.module.css";
 
 type M = typeof en.gallery;
 /** Addresses are asked for a few at a time, right before they're used: OneDrive's last about an hour. */
 const CHUNK = 20;
-/** Without one zip, each file downloads by itself; a short gap keeps the browser from dropping some. */
-const GAP_MS = 1200;
-
-type Writable = WritableStream<Uint8Array>;
-type SavePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{ createWritable: () => Promise<Writable> }>;
-/** Chrome and Edge on a computer: save one zip straight to the disk, as big as it needs to be. */
-const savePicker = () => (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * "Your original files" (owner, Dec 15): once the owner lets a family download their sneak peek (they bought the RAW
- * files), one box with "Download all". RAW files are big (a session can be several GB), so they never wait in the
- * browser's memory: on a computer with Chrome or Edge they're written into one zip on the disk as they arrive;
- * elsewhere each file downloads by itself, one after another, straight from OneDrive.
+ * files), one box with "Download all" (saveBigFiles: one zip on the disk, or one file at a time).
  */
 export default function Originals({
   g,
@@ -58,40 +48,15 @@ export default function Originals({
 
   const downloadAll = async () => {
     if (preview) return say(preview);
-    // the save box must open right away, while the tap still counts
-    const picker = phone ? undefined : savePicker();
-    let out: Writable | null = null;
-    if (picker) {
-      try {
-        out = await (await picker({ suggestedName: `${m.zipName} - ${g.babyName ? `Baby ${g.babyName}` : g.parentName} - RAW.zip`, types: [{ description: "Zip", accept: { "application/zip": [".zip"] } }] })).createWritable();
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-      }
-    }
-    setDone(0);
-    let n = 0;
     try {
-      if (out) {
-        const { downloadZip } = await import("client-zip");
-        const seen = new Map<string, number>();
-        async function* entries() {
-          for await (const f of addresses()) {
-            yield { name: nameOnce(seen, f.name), input: await fetch(f.url) };
-            setDone(++n);
-          }
-        }
-        const body = downloadZip(entries()).body;
-        if (!body) throw new Error("zip");
-        await body.pipeTo(out);
-      } else {
-        say(m.origAsk);
-        for await (const f of addresses()) {
-          downloadStraight(f);
-          setDone(++n);
-          await sleep(GAP_MS);
-        }
-      }
-      say(fill(m.origDone, { n: String(n) }));
+      const n = await saveBigFiles(addresses, {
+        zipName: `${m.zipName} - ${g.babyName ? `Baby ${g.babyName}` : g.parentName} - RAW.zip`,
+        phone,
+        onStart: () => setDone(0),
+        onEach: setDone,
+        onOneByOne: () => say(m.origAsk),
+      });
+      if (n !== null) say(fill(m.origDone, { n: String(n) }));
     } catch (e) {
       if ((e as Error).message !== "signed_out") say(m.dlFail);
     } finally {

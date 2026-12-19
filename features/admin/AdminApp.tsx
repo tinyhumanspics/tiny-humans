@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { themes, THEME_IDS, type TinyHumansTheme } from "@/config/themes";
 import type { SiteSettings, SpanishPublicationStatus } from "@/lib/settings/types";
@@ -26,7 +27,8 @@ import RequestsPanel from "./RequestsPanel";
 import AdminMenu from "./AdminMenu";
 import SlotsLeft from "./SlotsLeft";
 import { GallerySwitch } from "./ClientGallery";
-import { sectionOf, type AdminSection } from "./nav";
+import { groupOf, sectionOf, type AdminSection } from "./nav";
+import PeoplePanel from "./PeoplePanel";
 import TodoPanel, { TodoLine } from "./TodoPanel";
 import type { TodoList } from "@/lib/todo/types";
 import { addPasskey, listPasskeys, passkeySignInAvailable, passkeysSupported, removePasskey, signInWithPasskey, signOutOtherDevices, type PasskeyList } from "@/lib/admin/passkeys-client";
@@ -35,6 +37,8 @@ import { cn } from "@/lib/cn";
 
 type Status = "loading" | "signedOut" | "ready";
 type Note = { kind: "ok" | "error"; text: string } | null;
+/** Someone the owner added (owner, Dec 18); null = the owner. */
+type Person = { name: string; email: string } | null;
 
 /**
  * Owner area shell: sign-in, settings, navigation, then one section. `view` picks a screen inside a section
@@ -47,17 +51,21 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
   const [status, setStatus] = useState<Status>("loading");
   const [storageReady, setStorageReady] = useState(true);
   const [authReady, setAuthReady] = useState(true);
+  const [person, setPerson] = useState<Person>(null);
+  const router = useRouter();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [spanishStatus, setSpanishStatus] = useState<SpanishPublicationStatus | null>(null);
   // the To do list: its page, the dashboard's line and the menu's badges (owner, Dec 16)
   const [todos, setTodos] = useState<TodoList | null>(null);
   const [todoError, setTodoError] = useState<string | null>(null);
 
-  const load = async () => {
-    api
-      .todos()
-      .then(setTodos)
-      .catch((e: unknown) => setTodoError(e instanceof Error ? e.message : "Couldn't load your To do list."));
+  const load = async (who: Person = null) => {
+    // someone the owner added: Families only (owner, Dec 18), so no To do list
+    if (!who)
+      api
+        .todos()
+        .then(setTodos)
+        .catch((e: unknown) => setTodoError(e instanceof Error ? e.message : "Couldn't load your To do list."));
     const [s, publication] = await Promise.all([
       api.getSettings(),
       section === "settings" ? api.getSpanishPublication() : Promise.resolve(null),
@@ -68,21 +76,26 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
     setStatus("ready");
   };
 
-  useEffect(() => {
+  const start = () =>
     api
       .session()
       .then((s) => {
         setStorageReady(s.storageConfigured);
         setAuthReady(s.authConfigured);
-        if (s.authenticated) return load();
+        setPerson(s.person ?? null);
+        if (s.authenticated && s.person && groupOf(section).id !== "families") return router.replace("/admin/leads");
+        if (s.authenticated) return load(s.person ?? null);
         setStatus("signedOut");
       })
       .catch(() => setStatus("signedOut"));
+
+  useEffect(() => {
+    void start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (status === "loading") return <p className={cn(styles.loading, "chalk-soft")}>Opening the owner area…</p>;
-  if (status === "signedOut" || !settings) return <Login api={api} authReady={authReady} onSignedIn={load} />;
+  if (status === "signedOut" || !settings) return <Login api={api} authReady={authReady} onSignedIn={start} />;
 
   const save = async (next: SiteSettings) => {
     const saved = await api.saveSettings(next);
@@ -105,7 +118,7 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
 
   return (
     <div className={styles.page}>
-      <AdminMenu section={section} badges={{ todo: todos?.items.length, families: todos?.newRequests }} onSignOut={signOut}>
+      <AdminMenu section={section} badges={{ todo: todos?.items.length, families: todos?.newRequests }} onSignOut={signOut} who={person?.name}>
         {!(section === "shoots" && (view === "folder" || view === "day")) && <h1 className={cn(styles.h1, "chalk")}>{current.label}</h1>}
 
         {!storageReady && (section === "photos" || section === "theme") && (
@@ -285,9 +298,12 @@ function SettingsPanel({
       <h2 className={cn(styles.h2, "chalk")}>Sign-in</h2>
       <SignInDevices />
       <p className={cn(styles.muted, "chalk-soft")}>
-        The owner password is set with ADMIN_PASSWORD in Vercel and always works as a backup. To change it, update the variable and redeploy.
+        The owner password is set with ADMIN_PASSWORD in Vercel and always works as a backup, with your email or without it. To change it, update the
+        variable and redeploy.
       </p>
       <ChalkButton variant="outline" onClick={onSignOut} seed={970}>Sign out</ChalkButton>
+      <h2 className={cn(styles.h2, "chalk")}>People who can sign in</h2>
+      <PeoplePanel />
       <h2 className={cn(styles.h2, "chalk")}>Connections</h2>
       <ul className={styles.connList}>
         <li className="chalk-soft"><b>Photos &amp; theme storage (Vercel Blob):</b> {storageReady ? "connected" : "not connected yet"}</li>
@@ -420,6 +436,7 @@ function SignInDevices() {
 /* ---------------- login ---------------- */
 
 function Login({ api, authReady, onSignedIn }: { api: ReturnType<typeof getAdminApi>; authReady: boolean; onSignedIn: () => Promise<void> }) {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -441,19 +458,19 @@ function Login({ api, authReady, onSignedIn }: { api: ReturnType<typeof getAdmin
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!password) return setError("Enter the owner password.");
+    if (!password) return setError("Enter your password.");
     setBusy(true);
     setError(null);
-    const res = await api.login(password);
+    const res = await api.login(email.trim(), password);
     if (res.ok) await onSignedIn();
-    else setError(res.error ?? "That password isn't right.");
+    else setError(res.error ?? "That email or password isn't right.");
     setBusy(false);
   };
 
   return (
     <ChalkBox className={styles.login} seed={801} wobble={3} strokeWidth={2.6}>
       <h1 className={cn(styles.h1, "chalk")}>Owner area</h1>
-      <p className={cn(styles.muted, "chalk-soft")}>Sign in to change the website theme and photos.</p>
+      <p className={cn(styles.muted, "chalk-soft")}>Sign in with your email and password.</p>
       {!authReady && (
         <p className={cn(styles.bannerError, "chalk-soft")}>The owner password isn&apos;t set up yet. Add ADMIN_PASSWORD and ADMIN_SESSION_SECRET in Vercel (see README).</p>
       )}
@@ -467,10 +484,14 @@ function Login({ api, authReady, onSignedIn }: { api: ReturnType<typeof getAdmin
               {passkeyError}
             </p>
           )}
-          <p className={cn(styles.loginOr, "chalk-soft")}>or use the password</p>
+          <p className={cn(styles.loginOr, "chalk-soft")}>or use your email and password</p>
         </div>
       )}
       <form onSubmit={submit} className={styles.loginForm} noValidate>
+        <label htmlFor="admin-email" className={cn(styles.label, "chalk-soft")}>
+          Email
+        </label>
+        <input id="admin-email" className={styles.input} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
         <label htmlFor="admin-password" className={cn(styles.label, "chalk-soft")}>
           Password
         </label>
@@ -492,6 +513,7 @@ function Login({ api, authReady, onSignedIn }: { api: ReturnType<typeof getAdmin
         <ChalkButton type="submit" variant="solid" disabled={busy} seed={802}>
           {busy ? "Signing in…" : "Sign in"}
         </ChalkButton>
+        <p className={cn(styles.hintSmall, "chalk-soft")}>Forgot your password? Ask Adrian for a new password link.</p>
       </form>
     </ChalkBox>
   );
