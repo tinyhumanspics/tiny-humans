@@ -7,7 +7,7 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { deliveryDue, monthDay } from "@/lib/todo/rules";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
-import { FINAL_FOLDER as FINISHED, isRaw, PEEK_FOLDER as PEEK, PICKS_FOLDER as PICKS, VIDEO_FOLDER as VIDEO } from "@/lib/gallery/names";
+import { folderNames, isRaw, replacedFolder } from "@/lib/gallery/names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView, TestFamily } from "@/lib/gallery/types";
 import type { Lead } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
@@ -344,6 +344,10 @@ export function FamilyGallery({
   const [picking, setPicking] = useState(false);
   const [limitText, setLimitText] = useState("");
   const [moreText, setMoreText] = useState("1");
+  // one "Reopen sneak peek" (owner, Dec 19): what for, and how they pay for more; then the text to send them
+  const [reopenFor, setReopenFor] = useState<"change" | "more">("change");
+  const [payBy, setPayBy] = useState<"site" | "free">("free");
+  const [textNow, setTextNow] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
   // the saved note, or before delivery the one written for them (owner, Dec 17): the box only takes it when it changes,
@@ -485,12 +489,23 @@ export function FamilyGallery({
     </div>
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
-  // "Reopen sneak peek" (owner, Dec 18: a family picked the wrong ones): they change their picks and send them again
-  const reopen = () => void run("unlock", () => api.galleryAction(lead.reference, { action: "unlock" }), "Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
-  // after delivery (owner, Dec 18): their finished photos stay, and the owner says how many more they can choose
+  const names = folderNames(Boolean(view?.gallery?.numbered));
+  // numbered folders (owner, Dec 19): each round's folder lives inside "2 Their picks"
+  const inPicks = (name: string) => (g?.numbered ? `${names.picks} › ${name}` : name);
   const moreCount = Number(moreText) || 0;
-  const reopenMore = () =>
-    void run("reopen-more", () => api.galleryAction(lead.reference, { action: "reopen-more", count: moreCount }), `Sneak peek reopened: their gallery now lets them choose ${moreCount === 1 ? "1 more photo" : `${moreCount} more photos`}. Text them so they know.`);
+  // "Reopen sneak peek" (owner, Dec 18; one box Dec 19): change their picks (before delivery), or choose more photos
+  // (bought on the site, or paid another way / free: opens now). Then the owner texts them, in their language.
+  const changing = reopenFor === "change" && !delivered;
+  const reopen = async () => {
+    if (!g) return;
+    const text = changing ? g.link.reopen.change : (moreCount === 1 ? g.link.reopen.moreOne : g.link.reopen.more).replace("{count}", String(moreCount));
+    await run(
+      changing ? "unlock" : "reopen-more",
+      () => api.galleryAction(lead.reference, changing ? { action: "unlock" } : { action: "reopen-more", count: moreCount }),
+      changing ? "Sneak peek reopened: they can change their picks and send them again." : `Sneak peek reopened: their gallery lets them choose ${count(moreCount, "more photo")}.`,
+    );
+    setTextNow(text);
+  };
   const included = g?.picks.filter((p) => !p.extra) ?? [];
   const askLine = g && secondAskLine(g);
   const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.filter((p) => !p.late).length;
@@ -623,7 +638,7 @@ export function FamilyGallery({
           {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>Export the edited photos (JPG) into Finished pictures; they show up here.</p>}
           <p className={styles.contactActions}>
             {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f?.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
-            {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? PICKS}`)}
+            {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? names.picks}`)}
             {openLink(fin.webUrl, "Open Finished pictures")}
             {due && (
               <a className={styles.smallButton} href={`/api/admin/todos/calendar?reference=${encodeURIComponent(lead.reference)}`} aria-label="Add the delivery to your calendar">
@@ -776,34 +791,34 @@ export function FamilyGallery({
           {hasFolder ? (
             <>
               <p className={cn(styles.leadMeta, "chalk-soft")}>OneDrive › Tiny Humans/Clients/{f.name}</p>
-              <ol className={styles.folderList} aria-label={`Folders inside ${f.name}`}>
+              <ol className={styles.folderList} data-numbered={g?.numbered || undefined} aria-label={`Folders inside ${f.name}`}>
                 <li>
-                  <span className={styles.folderName}>{PEEK}</span>
+                  <span className={styles.folderName}>{names.peek}</span>
                   <span className={styles.folderCount}>{f.peek?.count == null ? "" : count(f.peek.count, "photo")}</span>
                   {openLink(f.peek?.webUrl, "Open")}
                 </li>
                 {g?.picksFolder && (
                   <li>
-                    <span className={styles.folderName}>{g.picksFolder.name}</span>
+                    <span className={styles.folderName}>{inPicks(g.picksFolder.name)}</span>
                     <span className={styles.folderCount}>{g.picksFolder.count == null ? "" : count(g.picksFolder.count, "photo")}</span>
                     {openLink(g.picksFolder.webUrl, "Open")}
                   </li>
                 )}
                 {g?.newPicksFolder && (
                   <li>
-                    <span className={styles.folderName}>{g.newPicksFolder.name}</span>
+                    <span className={styles.folderName}>{inPicks(g.newPicksFolder.name)}</span>
                     <span className={styles.folderCount}>{g.newPicksFolder.count == null ? "" : count(g.newPicksFolder.count, "photo")}</span>
                     {openLink(g.newPicksFolder.webUrl, "Open")}
                   </li>
                 )}
                 <li>
-                  <span className={styles.folderName}>{FINISHED}</span>
+                  <span className={styles.folderName}>{names.final}</span>
                   <span className={styles.folderCount}>{fin?.count == null ? "" : count(fin.count, "photo")}</span>
                   {openLink(fin?.webUrl, "Open")}
                 </li>
                 {g?.video && (
                   <li>
-                    <span className={styles.folderName}>{VIDEO}</span>
+                    <span className={styles.folderName}>{names.video}</span>
                     <span className={styles.folderCount}>{g.video.files ? count(g.video.files.length, "video") : ""}</span>
                     {openLink(g.video.webUrl, "Open")}
                   </li>
@@ -856,7 +871,11 @@ export function FamilyGallery({
             {g.picksFolder && (
               <p className={cn(styles.hintSmall, "chalk-soft")}>{missingCopies ? `${g.picksFolder.count} of ${sent.length} copied into ${g.picksFolder.name} so far.` : `✓ Copied into ${g.picksFolder.name}.`}</p>
             )}
-            {g.picksFolder?.again && <p className={cn(styles.leadLine, "chalk-soft")}>They chose again on {day(g.picksFolder.again)}. These are the new ones: you can trash the older picks folder in OneDrive.</p>}
+            {g.picksFolder?.again && (
+              <p className={cn(styles.leadLine, "chalk-soft")}>
+                They chose again on {day(g.picksFolder.again)}. These are the new ones: {g.numbered ? `the old ones are in ${replacedFolder(1)}, so nobody edits them.` : "you can trash the older picks folder in OneDrive."}
+              </p>
+            )}
             {g.newPicksFolder && !newPicks && <p className={cn(styles.leadLine, "chalk-soft")}>Their last new picks are in {g.newPicksFolder.name}.</p>}
             <p className={styles.contactActions}>
               {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f?.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
@@ -871,29 +890,102 @@ export function FamilyGallery({
         </details>
       )}
 
-      {g && hasFolder && !closed && !finalOnly && !g.limit.full && (delivered || (sent.length > 0 && g.stage !== "new")) && (
+      {g && g.rounds.length > 0 && !finalOnly && !g.limit.full && (
+        <section className={styles.adminReschedule} aria-labelledby={`${id}-rounds`}>
+          <h2 id={`${id}-rounds`} className={cn(styles.h3, "chalk-soft")}>Rounds</h2>
+          <ul className={styles.roundList}>
+            {g.rounds.map((r) => (
+              <li key={r.n}>
+                <span className={styles.folderName}>Round {r.n}</span>
+                <span className={r.done ? styles.folderCount : styles.todoTag}>{r.done ? (r.n === 1 ? "✓ Delivered" : "✓ Ready email sent") : "To edit"}</span>
+                <span className={cn(styles.hintSmall, styles.roundLine, "chalk-soft")}>
+                  {count(r.photos, "photo")} · sent {day(r.sentAt)}
+                  {r.changed ? " · they changed their picks" : r.n > 1 ? " · more photos after delivery" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Every time they choose photos is a round. More photos after delivery (bought, or free from you) are the next round, until you email them &ldquo;your extra photos are ready&rdquo;.</p>
+        </section>
+      )}
+
+      {g && hasFolder && !closed && !finalOnly && !g.limit.full && (textNow || delivered || (sent.length > 0 && g.stage === "editing")) && (
         <section className={styles.adminReschedule} aria-labelledby={`${id}-reopen`}>
           <h2 id={`${id}-reopen`} className={cn(styles.h3, "chalk-soft")}>Reopen sneak peek</h2>
-          {delivered ? (
+          {textNow ? (
             <>
-              <label htmlFor={`${id}-more`} className={cn(styles.label, "chalk-soft")}>How many more can they choose?</label>
-              <input id={`${id}-more`} className={styles.input} inputMode="numeric" maxLength={3} autoComplete="off" value={moreText} onChange={(e) => setMoreText(e.target.value.replace(/\D/g, ""))} />
+              <p className={cn(styles.leadLine, "chalk-soft")}>✓ Reopened. Now text them: Messages opens with a short text in their language, and you press send.</p>
               <p className={styles.contactActions}>
-                <button type="button" className={styles.smallButton} disabled={busy !== null || moreCount < 1} onClick={reopenMore}>
-                  {busy === "reopen-more" ? "Reopening…" : "Reopen sneak peek"}
+                <a className={cn(styles.smallButton, styles.primarySmall)} href={smsHref(lead.phone, textNow)}>
+                  Text them
+                </a>
+                <button type="button" className={styles.smallButton} onClick={() => setTextNow(null)}>
+                  Done
                 </button>
-              </p>
-              <p className={cn(styles.hintSmall, "chalk-soft")}>
-                For more photos (bought or free). Their finished photos stay. Their gallery says &ldquo;You can choose {moreCount || "N"} more&rdquo; and opens their sneak peek{g.watermark ? ", with the watermark" : " (the watermark is off: turn it on in Settings)"}. What they send goes into &ldquo;New picks&rdquo;: those are the ones to edit.
               </p>
             </>
           ) : (
             <>
-              <p className={cn(styles.hintSmall, "chalk-soft")}>Picked the wrong ones? They change their picks and send them again. The new ones go into &ldquo;Their picks updated&rdquo;.</p>
+              {!delivered && (
+                <fieldset className={styles.reopenGroup}>
+                  <legend className={cn(styles.label, "chalk-soft")}>What for?</legend>
+                  <label className={styles.toggle}>
+                    <input type="radio" name={`${id}-for`} checked={reopenFor === "change"} onChange={() => setReopenFor("change")} />
+                    <span className="chalk-soft">Change their picks</span>
+                  </label>
+                  <p className={cn(styles.hintSmall, "chalk-soft")}>
+                    They start over and send them again. {g.numbered ? `Their first ones stay in OneDrive as “${replacedFolder(1)}”, so nobody edits them.` : "The new ones go into “Their picks updated”."}
+                  </p>
+                  <label className={styles.toggle}>
+                    <input type="radio" name={`${id}-for`} checked={reopenFor === "more"} onChange={() => setReopenFor("more")} />
+                    <span className="chalk-soft">Choose more photos</span>
+                  </label>
+                  <p className={cn(styles.hintSmall, "chalk-soft")}>Their picks stay. The extra ones go with them.</p>
+                </fieldset>
+              )}
+              {!changing && (
+                <>
+                  {delivered && <p className={cn(styles.hintSmall, "chalk-soft")}>For more photos: their finished photos stay, and what they choose is a new round, the ones to edit.</p>}
+                  <fieldset className={styles.reopenGroup}>
+                    <legend className={cn(styles.label, "chalk-soft")}>How are they paying?</legend>
+                    <label className={styles.toggle}>
+                      <input type="radio" name={`${id}-pay`} checked={payBy === "site"} onChange={() => setPayBy("site")} />
+                      <span className="chalk-soft">They pay on the site</span>
+                    </label>
+                    <p className={cn(styles.hintSmall, "chalk-soft")}>Text them their extras page. Once they pay, their gallery lets them choose by itself.</p>
+                    <label className={styles.toggle}>
+                      <input type="radio" name={`${id}-pay`} checked={payBy === "free"} onChange={() => setPayBy("free")} />
+                      <span className="chalk-soft">Already paid, or free</span>
+                    </label>
+                    <p className={cn(styles.hintSmall, "chalk-soft")}>Paid by text, cash or a gift. It opens now.</p>
+                  </fieldset>
+                  {payBy === "free" && (
+                    <>
+                      <label htmlFor={`${id}-more`} className={cn(styles.label, "chalk-soft")}>How many more?</label>
+                      <input id={`${id}-more`} className={styles.input} inputMode="numeric" maxLength={3} autoComplete="off" value={moreText} onChange={(e) => setMoreText(e.target.value.replace(/\D/g, ""))} />
+                    </>
+                  )}
+                </>
+              )}
               <p className={styles.contactActions}>
-                <button type="button" className={styles.smallButton} disabled={busy !== null || !sent.length} onClick={reopen}>
-                  {busy === "unlock" ? "Reopening…" : "Reopen sneak peek"}
-                </button>
+                {!changing && payBy === "site" ? (
+                  g.link.reopen.pay ? (
+                    <a className={cn(styles.smallButton, styles.primarySmall)} href={smsHref(lead.phone, g.link.reopen.pay)}>
+                      Text them the extras page
+                    </a>
+                  ) : (
+                    <span className={cn(styles.hintSmall, "chalk-soft")}>Their extras page link isn&apos;t available here.</span>
+                  )
+                ) : (
+                  <button type="button" className={styles.smallButton} disabled={busy !== null || (!changing && moreCount < 1)} onClick={() => void reopen()}>
+                    {busy === "unlock" || busy === "reopen-more" ? "Reopening…" : "Reopen sneak peek"}
+                  </button>
+                )}
+              </p>
+              <p className={cn(styles.hintSmall, "chalk-soft")}>
+                {changing || payBy === "free"
+                  ? `Then you text them, in their language.${changing ? "" : g.watermark ? " Their sneak peek keeps the watermark." : " The watermark is off: turn it on in Settings."}`
+                  : "Opens Messages with a short text in their language and the link. You press send."}
               </p>
             </>
           )}

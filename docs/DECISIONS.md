@@ -75,4 +75,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step, same for all; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns editing; late picks: New picks; cents back (small); 1.5/2.5/3.5/4 h · owner
-- 2026-12-19 · Admin Galleries: lanes; a screen per family (Next, Folders, Settings) · owner
+- 2026-12-19 · Admin Galleries: lanes; family screen; rounds; numbered folders · owner

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Lead, LeadList } from "@/lib/leads/types";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "@/lib/gallery/types";
 import { noDepositLead, signedInAdmin } from "./fixtures/admin";
@@ -23,7 +23,18 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   picksFolder: null,
   final: { count: 0, webUrl: null, photos: [], coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 },
   video: null,
-  link: { url: "https://www.tinyhumans.photography/gallery", sms: "Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans" },
+  link: {
+    url: "https://www.tinyhumans.photography/gallery",
+    sms: "Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans",
+    reopen: {
+      change: "Hi No! Your sneak peek is open again, so you can change your picks: https://www.tinyhumans.photography/gallery Tiny Humans",
+      more: "Hi No! You can choose {count} more photos from your sneak peek: https://www.tinyhumans.photography/gallery Tiny Humans",
+      moreOne: "Hi No! You can choose 1 more photo from your sneak peek: https://www.tinyhumans.photography/gallery Tiny Humans",
+      pay: "Hi No! Want more photos from your session? Add them here: https://www.tinyhumans.photography/extras?b=TH&s=x Right after, your gallery lets you choose them from your sneak peek. Tiny Humans",
+    },
+  },
+  numbered: false,
+  rounds: [],
   balance: { dueCents: 14900, paid: false },
   ...over,
 });
@@ -33,6 +44,14 @@ const made = (enabled: boolean, count = 36, g: AdminGalleryView | null = gallery
   folder: { state: "made", name: "Baby Mateo", webUrl: "https://onedrive.example/Baby%20Mateo", peek: { webUrl: "https://onedrive.example/Baby%20Mateo/Sneak%20peek", count }, error: null },
   gallery: g,
 });
+
+/** The text a Messages link opens with. */
+async function smsBody(link: Locator): Promise<string> {
+  await expect(link).toBeVisible();
+  const href = (await link.getAttribute("href")) ?? "";
+  expect(href).toMatch(/^sms:\+\d+\?&body=/);
+  return decodeURIComponent(href.split("body=")[1]);
+}
 
 /** Leads (the list, or one family by ?reference=) and their gallery, as the server answers. */
 async function fakeServer(page: Page, view: ClientGalleryView, who: Lead) {
@@ -207,17 +226,22 @@ test("their picks: Next while editing, the thumbnails, copied into Their picks, 
   await expect(page.getByRole("list", { name: "Where their gallery is" }).locator('[aria-current="step"]')).toContainText("EditingNow");
   await expect(page.getByRole("link", { name: "Add the delivery to your calendar" })).toHaveAttribute("href", `/api/admin/todos/calendar?reference=${lead.reference}`);
   await expect(next(page).getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
-  // picked the wrong ones (owner, Dec 18): Reopen sneak peek while editing
-  await expect(page.getByText("Picked the wrong ones? They change their picks and send them again.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toBeEnabled();
+  // picked the wrong ones (owner, Dec 18; one box Dec 19): Reopen sneak peek while editing, Change their picks first
+  const box = page.getByRole("region", { name: "Reopen sneak peek" });
+  await expect(box.getByRole("radio", { name: "Change their picks" })).toBeChecked();
+  await expect(box.getByText("They start over and send them again. The new ones go into “Their picks updated”.")).toBeVisible();
+  await expect(box.getByRole("button", { name: "Reopen sneak peek" })).toBeEnabled();
   await unfold(page, "Their picks");
   await expect(page.getByText("3 of 3 chosen, sent Dec 4, 2026")).toBeVisible();
   await expect(page.getByRole("img", { name: "IMG_0001.jpg" })).toBeVisible();
   await expect(page.getByText("2 of 3 copied into Their picks so far.")).toBeVisible();
   await page.getByRole("button", { name: "Copy again" }).click();
   await expect(page.getByText("✓ Copied into Their picks.")).toBeVisible();
-  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
-  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: they can change their picks and send them again. Text them so they know. The new ones go into Their picks updated.");
+  await box.getByRole("button", { name: "Reopen sneak peek" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: they can change their picks and send them again.");
+  // then the text, in their language: Messages opens with it
+  expect(await smsBody(box.getByRole("link", { name: "Text them" }))).toBe("Hi No! Your sneak peek is open again, so you can change your picks: https://www.tinyhumans.photography/gallery Tiny Humans");
+  await box.getByRole("button", { name: "Done" }).click();
   // choosing again: nothing to reopen until they send
   await expect(next(page)).toHaveAccessibleName("Next: Waiting for their picks");
   await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toHaveCount(0);
@@ -282,19 +306,54 @@ test("Reopen sneak peek after delivery: their finished photos stay, and the owne
   await openGallery(page, made(true, 36, done));
   await expect(next(page)).toHaveAccessibleName("Next: Delivered Dec 4, 2026");
   await expect(next(page)).toContainText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027.");
-  // delivered: a number, not the plain button that hides their finished photos
-  await expect(page.getByText("Picked the wrong ones?", { exact: false })).toHaveCount(0);
-  const how = page.getByLabel("How many more can they choose?");
+  // delivered: more photos only, never Change their picks (it would hide their finished photos)
+  const box = page.getByRole("region", { name: "Reopen sneak peek" });
+  await expect(box.getByRole("radio", { name: "Change their picks" })).toHaveCount(0);
+  await expect(box.getByText("For more photos: their finished photos stay, and what they choose is a new round, the ones to edit.")).toBeVisible();
+  // they pay on the site: just the text with their extras page, nothing changes yet
+  await box.getByRole("radio", { name: "They pay on the site" }).check();
+  await expect(box.getByLabel("How many more?")).toHaveCount(0);
+  expect(await smsBody(box.getByRole("link", { name: "Text them the extras page" }))).toMatch(/^Hi No! Want more photos from your session\? Add them here: https:\/\/www\.tinyhumans\.photography\/extras\?b=TH&s=x /);
+  // already paid, or free: how many, then it opens now
+  await box.getByRole("radio", { name: "Already paid, or free" }).check();
+  const how = box.getByLabel("How many more?");
   await expect(how).toHaveValue("1");
+  await how.fill("");
+  await expect(box.getByRole("button", { name: "Reopen sneak peek" })).toBeDisabled();
   await how.fill("2");
-  await expect(page.getByText("For more photos (bought or free). Their finished photos stay. Their gallery says “You can choose 2 more” and opens their sneak peek, with the watermark. What they send goes into “New picks”: those are the ones to edit.")).toBeVisible();
-  await page.getByRole("button", { name: "Reopen sneak peek" }).click();
-  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: their gallery now lets them choose 2 more photos. Text them so they know.");
+  await expect(box.getByText("Then you text them, in their language. Their sneak peek keeps the watermark.")).toBeVisible();
+  await box.getByRole("button", { name: "Reopen sneak peek" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: their gallery lets them choose 2 more photos.");
   expect(sent).toEqual([{ action: "reopen-more", count: 2 }]);
+  expect(await smsBody(box.getByRole("link", { name: "Text them" }))).toBe("Hi No! You can choose 2 more photos from your sneak peek: https://www.tinyhumans.photography/gallery Tiny Humans");
   // still delivered: nothing hid
   await expect(next(page)).toContainText("✓ Delivered Dec 4, 2026.");
-  await how.fill("");
-  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toBeDisabled();
+});
+
+test("numbered folders and rounds: 1 Sneak peek, 2 Their picks › Round 1 and Round 2, 3 Finished pictures; each round to edit or done (owner, Dec 19)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false, late: n === 3 }));
+  const limit = { owner: 3, bundle: 2, extras: 0, total: 3, full: false, fullBought: false };
+  const fin = { count: 2, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt: null, pending: 1 };
+  const rounds = [
+    { n: 1, photos: 2, sentAt: "2026-12-03T15:00:00.000Z", done: true, changed: true },
+    { n: 2, photos: 1, sentAt: "2026-12-06T15:00:00.000Z", done: false, changed: false },
+  ];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await openGallery(
+    page,
+    made(true, 36, {
+      ...gallery({ stage: "final", picksSentAt: "2026-12-02T15:00:00.000Z", picks, limit, final: fin, picksFolder: { name: "Round 1", webUrl: "https://onedrive.example/r1", count: 2, again: "2026-12-03T15:00:00.000Z" }, newPicksFolder: { name: "Round 2", webUrl: "https://onedrive.example/r2", count: 1 } }),
+      numbered: true,
+      rounds,
+    }),
+  );
+  await expect(page.getByRole("list", { name: "Folders inside Baby Mateo" }).getByRole("listitem")).toHaveText([/^1 Sneak peek/, /^2 Their picks › Round 12 photos/, /^2 Their picks › Round 21 photo/, /^3 Finished pictures2 photos/]);
+  await expect(next(page).getByRole("link", { name: "Open Round 2" })).toHaveAttribute("href", "https://onedrive.example/r2");
+  const list = page.getByRole("region", { name: "Rounds" }).getByRole("listitem");
+  await expect(list).toHaveText(["Round 1✓ Delivered2 photos · sent Dec 3, 2026 · they changed their picks", "Round 2To edit1 photo · sent Dec 6, 2026 · more photos after delivery"]);
+  await unfold(page, "Their picks");
+  await expect(page.getByText("They chose again on Dec 3, 2026. These are the new ones: the old ones are in Round 1 (replaced), so nobody edits them.")).toBeVisible();
 });
 
 test("what they choose after delivery: in New picks, with its own button; Copy again only when some are missing (owner, Dec 18)", async ({ page }, testInfo) => {

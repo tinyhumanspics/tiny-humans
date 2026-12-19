@@ -19,6 +19,7 @@ const facts = (over: Partial<BoardFacts> = {}): BoardFacts => ({
   sent: 0,
   total: 25,
   late: 0,
+  round: 1,
   finalCount: null,
   paid: null,
   ...over,
@@ -57,7 +58,7 @@ describe("the lane each gallery goes in", () => {
   test("delivered: open until and paid; new picks after delivery go back to To edit; closed", () => {
     expect(boardPlace(facts({ stage: "final", closesDay: "2027-03-18", paid: true }), today)).toMatchObject({ lane: "delivered", detail: "Open until Mar 18 · Paid" });
     expect(boardPlace(facts({ stage: "final", closesDay: "2027-03-18", paid: false }), today)?.detail).toBe("Open until Mar 18 · Balance not paid");
-    expect(boardPlace(facts({ stage: "final", late: 3 }), today)).toMatchObject({ lane: "edit", detail: "3 photos more since delivery, in New picks" });
+    expect(boardPlace(facts({ stage: "final", late: 3, round: 2 }), today)).toMatchObject({ lane: "edit", detail: "Round 2: 3 photos more to edit" });
     expect(boardPlace(facts({ stage: "final", closed: true, closesDay: "2026-12-01" }), today)).toMatchObject({ lane: "closed", detail: "Closed Dec 1" });
   });
 });

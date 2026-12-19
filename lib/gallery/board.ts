@@ -11,6 +11,7 @@ import { isClosed } from "./closing";
 import { countImages } from "./drive";
 import { limitFor, paidUp } from "./family";
 import { pendingExtras } from "./limit";
+import { roundOfPick } from "./rounds";
 
 /** Closed galleries on the page: the newest few (the rest are done). */
 const CLOSED_SHOWN = 10;
@@ -37,7 +38,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
   if (!rows.length) return { ready: true, items: [] };
   const bookingIds = rows.map((r) => r.b.id);
   const [picks, editors, peekEmails] = await Promise.all([
-    db.select({ galleryId: galleryPicks.galleryId, sentAt: galleryPicks.sentAt }).from(galleryPicks).where(inArray(galleryPicks.galleryId, rows.map((r) => r.g.id))),
+    db.select({ galleryId: galleryPicks.galleryId, sentAt: galleryPicks.sentAt, roundNo: galleryPicks.roundNo }).from(galleryPicks).where(inArray(galleryPicks.galleryId, rows.map((r) => r.g.id))),
     db
       .select({ bookingId: bookingEditors.bookingId, personId: adminPeople.id, name: adminPeople.name })
       .from(bookingEditors)
@@ -87,6 +88,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
             sent,
             total: limit?.total ?? null,
             late: delivered && g.deliveredAt ? pendingExtras(mine, [g.deliveredAt, g.extrasReadyAt]) : 0,
+            round: Math.max(1, ...mine.flatMap((p) => (p.sentAt ? [roundOfPick({ roundNo: p.roundNo, sentAt: p.sentAt }, g.deliveredAt)] : []))),
             finalCount,
             paid,
           },

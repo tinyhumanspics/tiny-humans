@@ -540,6 +540,13 @@
       "when": 1797820000000,
       "tag": "0076_review_top",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797880000000,
+      "tag": "0077_gallery_rounds",
+      "breakpoints": true
     }
   ]
 }

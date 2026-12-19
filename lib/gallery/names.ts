@@ -66,3 +66,18 @@ export const UPDATED_PICKS_FOLDER = "Their picks updated";
 export const NEW_PICKS_FOLDER = "New picks";
 /** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
 export const VIDEO_FOLDER = "Finalized video";
+
+/**
+ * Folders for bookings from Dec 19 (owner: "having folders and stuff must feel easy"): numbered, so OneDrive lists them
+ * in the order he works, and every round of picks gets its own folder inside "2 Their picks" (Round 1, Round 2…).
+ */
+export const NUMBERED_FOLDERS = { peek: "1 Sneak peek", picks: "2 Their picks", final: "3 Finished pictures", video: "4 Video" } as const;
+
+/** A family's folder names: numbered (folders made from Dec 19) or as they were made before. */
+export const folderNames = (numbered: boolean) => (numbered ? NUMBERED_FOLDERS : { peek: PEEK_FOLDER, picks: PICKS_FOLDER, final: FINAL_FOLDER, video: VIDEO_FOLDER });
+
+/** A round's folder inside "2 Their picks". */
+export const roundFolder = (n: number) => `Round ${n}`;
+
+/** Their first picks once they changed them ("Reopen sneak peek"): kept, and nobody edits them. */
+export const replacedFolder = (n: number) => `Round ${n} (replaced)`;

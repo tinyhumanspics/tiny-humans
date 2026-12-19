@@ -24,8 +24,10 @@ export interface BoardFacts {
   sent: number;
   /** How many they can choose (null when not worked out). */
   total: number | null;
-  /** Picks sent after delivery that aren't marked ready yet (New picks). */
+  /** Picks sent after delivery that aren't marked ready yet. */
   late: number;
+  /** Their latest round (owner, Dec 19): the one those late picks are in. */
+  round: number;
   /** Photos in Finished pictures (null when not asked or OneDrive didn't answer). */
   finalCount: number | null;
   /** Paid in full (null when not asked). */
@@ -50,7 +52,7 @@ export function boardPlace(f: BoardFacts, today: string): BoardPlace | null {
   const place = (lane: GalleryLane, detail: string, tag: string | null = null, urgent = false): BoardPlace => ({ lane, detail, tag, urgent });
   if (f.closed) return place("closed", f.closesDay ? `Closed ${monthDay(f.closesDay)}` : "Closed");
   if (f.stage === "final") {
-    if (f.late > 0) return place("edit", `${photos(f.late)} more since delivery, in New picks`);
+    if (f.late > 0) return place("edit", `Round ${f.round}: ${photos(f.late)} more to edit`);
     return place("delivered", [f.closesDay && `Open until ${monthDay(f.closesDay)}`, f.paid === null ? null : f.paid ? "Paid" : "Balance not paid"].filter(Boolean).join(" · "));
   }
   const inFinished = f.finalCount ? ` · ${f.finalCount} in Finished pictures` : "";

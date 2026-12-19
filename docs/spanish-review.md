@@ -524,3 +524,4 @@ Dec 17: best age now 5–14 days ("de 5 a 14 días de nacido"): bookingRequest.w
 Dec 17: gallery.notePreset + notePresetReviewed (the note written for the family on top of the finished gallery).
 Dec 17: emails.galleryLink.smsBody (the text with their gallery link, from Text gallery link on their card).
 Dec 18: gallery.subMore ("Elige tus fotos nuevas de tu adelanto…", when they can choose more after delivery).
+Dec 19: emails.galleryLink.reopenChange, reopenMore, reopenMoreOne, reopenPay (the texts from Reopen sneak peek).

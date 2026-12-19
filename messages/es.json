@@ -1294,7 +1294,11 @@
       "note": "Te avisaremos cuando estén listas."
     },
     "galleryLink": {
-      "smsBody": "¡Hola, {name}! Tus fotos finales ya están listas: {url} Entra con el correo con el que reservaste y te enviamos un código. Tiny Humans"
+      "smsBody": "¡Hola, {name}! Tus fotos finales ya están listas: {url} Entra con el correo con el que reservaste y te enviamos un código. Tiny Humans",
+      "reopenChange": "¡Hola, {name}! Tu adelanto está abierto otra vez para que cambies tus fotos: {url} Tiny Humans",
+      "reopenMore": "¡Hola, {name}! Puedes elegir {count} fotos más de tu adelanto: {url} Tiny Humans",
+      "reopenMoreOne": "¡Hola, {name}! Puedes elegir 1 foto más de tu adelanto: {url} Tiny Humans",
+      "reopenPay": "¡Hola, {name}! ¿Quieres más fotos de tu sesión? Agrégalas aquí: {url} Justo después, tu galería te deja elegirlas de tu adelanto. Tiny Humans"
     },
     "reviewAsk": {
       "stars": "Califica tu sesión",

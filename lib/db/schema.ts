@@ -1461,6 +1461,8 @@ export const galleries = pgTable(
     newPicksFolderId: text("new_picks_folder_id"),
     /** "Finalized video" (owner, Dec 12): only the Tiny Life at Home bundle. */
     videoFolderId: text("video_folder_id"),
+    /** Numbered folders (owner, Dec 19; new bookings): 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
+    numberedFolders: boolean("numbered_folders").notNull().default(false),
     folderName: text("folder_name"),
     folderSource: text("folder_source"),
     folderError: text("folder_error"),
@@ -1521,6 +1523,8 @@ export const galleryPicks = pgTable(
     itemId: text("item_id").notNull(),
     fileName: text("file_name").notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** The round it was sent in (owner, Dec 19); null for picks sent before rounds (1 before delivery, 2 after). */
+    roundNo: integer("round_no"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.galleryId, t.itemId] })],

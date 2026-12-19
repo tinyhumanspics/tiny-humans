@@ -25,6 +25,7 @@ import { closesAtFor, isClosed } from "./closing";
 import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
+import { roundForSend } from "./rounds";
 import { isRaw, photoRef, welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
@@ -426,11 +427,13 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   if (limit.full) throw new GalleryError("closed");
   if (picks.length > limit.total) throw new GalleryError("full", limit.total);
   const now = new Date();
-  const marked = await db.update(galleryPicks).set({ sentAt: now }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt))).returning({ itemId: galleryPicks.itemId });
+  // the round these go into (owner, Dec 19): 1 until delivery, then each new batch of photos to edit is the next one
+  const round = roundForSend(picks, g);
+  const marked = await db.update(galleryPicks).set({ sentAt: now, roundNo: round.round }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt))).returning({ itemId: galleryPicks.itemId });
   // sent from two phones at once: the other one already copies them and emails the owner
   if (!marked.length) return familyGallery(emailHash, galleryId, locale);
   if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, picksFolderId: null, updatedAt: now }).where(eq(galleries.id, g.id));
-  const run = () => afterPicks(g.id, b, picks, limit, now);
+  const run = () => afterPicks(g.id, b, picks, limit, now, round);
   try {
     after(run);
   } catch {
@@ -440,7 +443,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
 }
 
 /** Copies the new picks (not sent before) into their picks folder and emails the owner. Never throws. */
-async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryPicks.$inferSelect)[], limit: PickLimit, at: Date): Promise<void> {
+async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryPicks.$inferSelect)[], limit: PickLimit, at: Date, round: { round: number; fresh: boolean }): Promise<void> {
   const db = getDb();
   const fresh = picks.filter((p) => !p.sentAt);
   let folder = "not copied (see their card)";
@@ -448,12 +451,13 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
   try {
     const [g] = await db.select().from(galleries).where(eq(galleries.id, galleryId)).limit(1);
     if (g?.clientFolderId) {
-      // after delivery (owner, Dec 18): their own New picks folder, so the owner sees which ones to edit
+      // after delivery (owner, Dec 18): the round's own folder (Round 2, 3…; New picks before Dec 19), so the owner sees which ones to edit
       const late = Boolean(g.deliveredAt);
       again = !late && fresh.length === picks.length && choseAgain(g.picksSentAt, [at]);
+      const place = { clientFolderId: g.clientFolderId, numberedFolders: g.numberedFolders };
       const target = late
-        ? await newPicksFolderFor({ clientFolderId: g.clientFolderId, newPicksFolderId: g.newPicksFolderId }, !pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]))
-        : await picksFolderFor({ clientFolderId: g.clientFolderId, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
+        ? await newPicksFolderFor({ ...place, newPicksFolderId: g.newPicksFolderId }, round.fresh, round.round)
+        : await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
       if (target.id !== (late ? g.newPicksFolderId : g.picksFolderId)) await db.update(galleries).set({ ...(late ? { newPicksFolderId: target.id } : { picksFolderId: target.id }), updatedAt: new Date() }).where(eq(galleries.id, g.id));
       const photos = await peekPhotos(g);
       await copyInto(target.id, fresh.map(({ itemId }) => photos.find((p) => p.id === itemId)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: copyName(p) })));

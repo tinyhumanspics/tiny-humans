@@ -2,7 +2,7 @@ import "server-only";
 import { GraphAuthError } from "@/lib/microsoft/auth";
 import { microsoftConfig } from "@/lib/microsoft/config";
 import { GraphError, graphFetch } from "@/lib/microsoft/graph";
-import { FINAL_FOLDER, isRaw, NEW_PICKS_FOLDER, numberedName, PEEK_FOLDER, PICKS_FOLDER, UPDATED_PICKS_FOLDER, VIDEO_FOLDER } from "./names";
+import { FINAL_FOLDER, folderNames, isRaw, NEW_PICKS_FOLDER, NUMBERED_FOLDERS, numberedName, PEEK_FOLDER, PICKS_FOLDER, replacedFolder, roundFolder, UPDATED_PICKS_FOLDER } from "./names";
 import { developed, findPreview } from "./raw";
 
 /**
@@ -11,7 +11,6 @@ import { developed, findPreview } from "./raw";
  * We keep item ids, never paths, so the owner can rename or move folders. Photos are never copied out of OneDrive.
  */
 export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
-export { FINAL_FOLDER, NEW_PICKS_FOLDER, PEEK_FOLDER, PICKS_FOLDER, UPDATED_PICKS_FOLDER, VIDEO_FOLDER };
 const SCOPE = "gallery.drive";
 
 export interface DriveFolder {
@@ -79,28 +78,45 @@ async function createNumbered(parentId: string, name: string): Promise<RawItem> 
   throw new GraphError(409, "nameAlreadyExists", `Too many folders named "${name}"`);
 }
 
+/** A family's gallery folders as the site keeps them. `numberedFolders`: made from Dec 19 (1 Sneak peek, 2 Their picks…). */
+interface PicksPlace {
+  clientFolderId: string;
+  numberedFolders: boolean;
+}
+
 /**
- * Where a family's picks go: the folder they already have; else "Their picks" the first time, or a new "Their picks
- * updated" when they chose `again`. The older folder is never changed or removed.
+ * Where a family's picks go (Round 1): the folder they already have; else "2 Their picks › Round 1" (before Dec 19:
+ * "Their picks"). When they chose `again`, the old Round 1 becomes "Round 1 (replaced)" and a new Round 1 is made
+ * (before Dec 19: a new "Their picks updated"). Nothing is removed.
  */
-export async function picksFolderFor(g: { clientFolderId: string; picksFolderId: string | null }, again: boolean): Promise<DriveFolder> {
+export async function picksFolderFor(g: PicksPlace & { picksFolderId: string | null }, again: boolean): Promise<DriveFolder> {
   const current = g.picksFolderId ? await getFolder(g.picksFolderId) : null;
-  return current ?? toFolder(await (again ? createNumbered(g.clientFolderId, UPDATED_PICKS_FOLDER) : ensureFolder(g.clientFolderId, PICKS_FOLDER)));
+  if (current) return current;
+  if (!g.numberedFolders) return toFolder(await (again ? createNumbered(g.clientFolderId, UPDATED_PICKS_FOLDER) : ensureFolder(g.clientFolderId, PICKS_FOLDER)));
+  const parent = await ensureFolder(g.clientFolderId, NUMBERED_FOLDERS.picks);
+  if (again) {
+    const old = await childByName(parent.id, roundFolder(1));
+    if (old?.folder) await renameFolder(old.id, replacedFolder(1));
+  }
+  return toFolder(await ensureFolder(parent.id, roundFolder(1)));
 }
 
 /**
- * Where picks sent after delivery go: the New picks folder they're filling now; a new one ("New picks", then "New
- * picks 2"…) when it's gone or these are the `first` since delivery or since "your extra photos are ready". Their
- * picks and older New picks folders never change.
+ * Where picks sent after delivery go: the folder of the round they're in now; a new one when these are the `first` of
+ * a round (since delivery, or since "your extra photos are ready") or it's gone: "2 Their picks › Round N" (before
+ * Dec 19: "New picks", then "New picks 2"…). Older rounds' folders never change.
  */
-export async function newPicksFolderFor(g: { clientFolderId: string; newPicksFolderId: string | null }, first: boolean): Promise<DriveFolder> {
+export async function newPicksFolderFor(g: PicksPlace & { newPicksFolderId: string | null }, first: boolean, round: number): Promise<DriveFolder> {
   const current = !first && g.newPicksFolderId ? await getFolder(g.newPicksFolderId) : null;
-  return current ?? toFolder(await createNumbered(g.clientFolderId, NEW_PICKS_FOLDER));
+  if (current) return current;
+  if (!g.numberedFolders) return toFolder(await createNumbered(g.clientFolderId, NEW_PICKS_FOLDER));
+  const parent = await ensureFolder(g.clientFolderId, NUMBERED_FOLDERS.picks);
+  return toFolder(await ensureFolder(parent.id, roundFolder(round)));
 }
 
-/** "Finalized video" inside the folder of a family who gets a video. */
-export async function ensureVideoFolder(clientFolderId: string): Promise<DriveFolder> {
-  return toFolder(await ensureFolder(clientFolderId, VIDEO_FOLDER));
+/** The video folder ("4 Video"; before Dec 19 "Finalized video") inside the folder of a family who gets a video. */
+export async function ensureVideoFolder(clientFolderId: string, numbered: boolean): Promise<DriveFolder> {
+  return toFolder(await ensureFolder(clientFolderId, folderNames(numbered).video));
 }
 
 let clientsId: string | null = null;
@@ -129,19 +145,26 @@ export interface FamilyFolders {
   client: DriveFolder;
   peek: DriveFolder;
   final: DriveFolder;
+  numbered: boolean;
 }
 
 /** `Clients/<name>` (or "<name> 2", "<name> 3"… when taken) with `Sneak peek` and `Finished pictures` inside. */
 export async function createClientFolders(name: string): Promise<FamilyFolders> {
   const client = await inClients((parent) => createNumbered(parent, name));
-  return { client: toFolder(client), ...(await ensureSubfolders(client.id)) };
+  return { client: toFolder(client), ...(await ensureSubfolders(client.id, true)) };
 }
 
-/** The two folders inside a family's folder (made when missing, e.g. a folder the owner made by hand). */
-export async function ensureSubfolders(clientFolderId: string): Promise<{ peek: DriveFolder; final: DriveFolder }> {
-  const peek = await ensureFolder(clientFolderId, PEEK_FOLDER);
-  const final = await ensureFolder(clientFolderId, FINAL_FOLDER);
-  return { peek: toFolder(peek), final: toFolder(final) };
+/**
+ * The sneak peek and finished pictures folders inside a family's folder, made when missing (e.g. a folder the owner made
+ * by hand). `numbered` unknown (a folder picked with Change folder): one that already has "Sneak peek" or "Finished
+ * pictures" keeps those names; any other gets the numbered ones.
+ */
+export async function ensureSubfolders(clientFolderId: string, numbered?: boolean): Promise<{ peek: DriveFolder; final: DriveFolder; numbered: boolean }> {
+  const style = numbered ?? !((await childByName(clientFolderId, PEEK_FOLDER))?.folder || (await childByName(clientFolderId, FINAL_FOLDER))?.folder);
+  const names = folderNames(style);
+  const peek = await ensureFolder(clientFolderId, names.peek);
+  const final = await ensureFolder(clientFolderId, names.final);
+  return { peek: toFolder(peek), final: toFolder(final), numbered: style };
 }
 
 /** Renames a folder; tries "<name> 2", "<name> 3"… when the name is taken. Returns the name it got. */

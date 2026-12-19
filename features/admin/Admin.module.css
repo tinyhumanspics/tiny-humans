@@ -614,6 +614,12 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 .folderList { list-style: none; counter-reset: folder; margin: 8px 0 4px; padding: 0; display: grid; gap: 6px; }
 .folderList li { counter-increment: folder; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; min-height: 52px; padding: 4px 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); }
 .folderList li::before { content: counter(folder); width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 13px; background: color-mix(in srgb, var(--chalk-white) 14%, transparent); font-size: 0.9rem; color: var(--chalk-white); }
+.folderList[data-numbered] li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.folderList[data-numbered] li::before { content: none; }
+.roundList { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 4px; }
+.roundList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 6px 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); }
+.roundLine { grid-column: 1 / -1; margin: 0; }
+.reopenGroup { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; }
 .folderName { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-white); }
 .folderCount { font-size: 1rem; color: var(--chalk-muted); white-space: nowrap; }
 .galleryFold { border: 2px dashed color-mix(in srgb, var(--cloud-blue) 45%, transparent); border-radius: 14px; }

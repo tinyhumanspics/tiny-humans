@@ -2,6 +2,7 @@
 
 import type { AppLocale } from "@/i18n/config";
 import type { SecondAsk } from "@/lib/waiver/second-ask";
+import type { PickRound } from "./rounds";
 
 /**
  * The family's OneDrive folder on their card:
@@ -82,8 +83,16 @@ export interface AdminGalleryView {
    */
   video: { webUrl: string | null; files: { name: string; mp4: boolean }[] | null } | null;
   /** What they still owe after the deposit (0 = nothing), and whether the session payment went through. */
-  /** Their gallery's address in their language, and a short text with it (owner, Dec 17: "Copy gallery link"). */
-  link: { url: string; sms: string };
+  /**
+   * Their gallery's address in their language, and a short text with it (owner, Dec 17: "Copy gallery link"). `reopen`
+   * (owner, Dec 19): the text for each "Reopen sneak peek" choice, in their language; `more` has "{count}" to fill in,
+   * `pay` links their extras page (null without the signing secret).
+   */
+  link: { url: string; sms: string; reopen: { change: string; more: string; moreOne: string; pay: string | null } };
+  /** Folders made from Dec 19: 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
+  numbered: boolean;
+  /** Every round of picks they sent, oldest first (owner, Dec 19). */
+  rounds: PickRound[];
   balance: { dueCents: number; paid: boolean };
 }
 

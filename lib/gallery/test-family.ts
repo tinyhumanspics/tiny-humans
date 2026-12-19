@@ -84,7 +84,7 @@ export async function makeTestFamily(input: TestFamilyInput): Promise<TestFamily
   if (!row) throw new GalleryInputError("The test family couldn't be made. Please try again.");
   const notice = await getAvailabilityRules().then((r) => r.limits.rescheduleNoticeHours).catch(() => 48);
   await saveBookingTerms(row.id, notice, bundle.photos, row.bookingReference);
-  // its OneDrive folder, like a real booking's: Clients/Baby <name> with Sneak peek and Finished pictures
+  // its OneDrive folder, like a real booking's: Clients/Baby <name> with 1 Sneak peek and 3 Finished pictures
   scheduleClientFolders(row.id);
   log.info("gallery", "Test family made", { reference: row.bookingReference });
   return view(row);

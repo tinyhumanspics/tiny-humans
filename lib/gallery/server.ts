@@ -18,18 +18,19 @@ import { extrasReadyEmail, galleryClosingEmail } from "@/lib/email";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
 import { secondAskFor } from "@/lib/waiver/server";
-import { bookingPayUrl } from "@/lib/payments/link";
+import { bookingPayUrl, extrasUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
 import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
 import { emailMessages, fill } from "@/lib/email/messages";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, newPicksFolderFor, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, newPicksFolderFor, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
-import { clientFolderName } from "./names";
+import { clientFolderName, folderNames } from "./names";
+import { roundOfPick, roundsOf } from "./rounds";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
 /**
@@ -82,7 +83,7 @@ const getsVideo = (row: Booking) => isLifestyle(row.packageInclusions ?? []);
 async function videoFolderOf(row: Booking, g: GalleryRow): Promise<DriveFolder | null> {
   const folder = g.videoFolderId ? await getFolder(g.videoFolderId) : null;
   if (folder || !g.clientFolderId || !getsVideo(row)) return folder;
-  const made = await ensureVideoFolder(g.clientFolderId);
+  const made = await ensureVideoFolder(g.clientFolderId, g.numberedFolders);
   await getDb().update(galleries).set({ videoFolderId: made.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
   return made;
 }
@@ -123,7 +124,7 @@ export async function makeClientFolders(bookingId: string, now = new Date()): Pr
       const f = await createClientFolders(await folderNameFor(row));
       const [made] = await db
         .update(galleries)
-        .set({ clientFolderId: f.client.id, peekFolderId: f.peek.id, finalFolderId: f.final.id, folderName: f.client.name, folderSource: "made", folderError: null, updatedAt: new Date() })
+        .set({ clientFolderId: f.client.id, peekFolderId: f.peek.id, finalFolderId: f.final.id, numberedFolders: f.numbered, folderName: f.client.name, folderSource: "made", folderError: null, updatedAt: new Date() })
         .where(eq(galleries.id, claimed.id))
         .returning();
       log.info("gallery", "Client folder made", { reference });
@@ -248,9 +249,9 @@ export async function linkClientFolder(row: Booking, folderId: string): Promise<
     .where(and(eq(galleries.clientFolderId, folder.id), ne(galleries.bookingId, row.id)))
     .limit(1);
   if (taken) throw new GalleryInputError(`That folder already belongs to ${taken.reference}. Pick another one.`);
-  const { peek, final } = await ensureSubfolders(folder.id);
+  const { peek, final, numbered } = await ensureSubfolders(folder.id);
   const now = new Date();
-  const set = { clientFolderId: folder.id, peekFolderId: peek.id, finalFolderId: final.id, videoFolderId: null, folderName: folder.name, folderSource: "linked", folderError: null, folderTriedAt: now, updatedAt: now };
+  const set = { clientFolderId: folder.id, peekFolderId: peek.id, finalFolderId: final.id, numberedFolders: numbered, videoFolderId: null, folderName: folder.name, folderSource: "linked", folderError: null, folderTriedAt: now, updatedAt: now };
   const [linked] = await db.insert(galleries).values({ bookingId: row.id, ...set }).onConflictDoUpdate({ target: galleries.bookingId, set }).returning();
   await addVideoFolder(row, linked);
 }
@@ -321,7 +322,15 @@ async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView
 /** "Copy gallery link" / "Text gallery link" (owner, Dec 17): their gallery in their language and a short text to send. */
 function linkFor(row: Booking): AdminGalleryView["link"] {
   const url = galleryUrlFor(row);
-  return { url, sms: fill(emailMessages(row.locale).galleryLink.smsBody, { name: row.parentName.split(" ")[0], url }) };
+  const t = emailMessages(row.locale).galleryLink;
+  const name = row.parentName.split(" ")[0];
+  const extras = extrasUrl(row.bookingReference, row.locale);
+  return {
+    url,
+    sms: fill(t.smsBody, { name, url }),
+    // "Reopen sneak peek" (owner, Dec 19): the text that goes with each choice; {count} is filled in on the card
+    reopen: { change: fill(t.reopenChange, { name, url }), more: fill(t.reopenMore, { name, url }), moreOne: fill(t.reopenMoreOne, { name, url }), pay: extras ? fill(t.reopenPay, { name, url: extras }) : null },
+  };
 }
 
 /** The note written for them until the gallery is delivered: their babies' names, in their language (owner, Dec 17). */
@@ -352,7 +361,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     const f = await getFolder(g.picksFolderId).catch(() => null);
     const sent = picks.flatMap((p) => p.sentAt ?? []);
     const again = choseAgain(g.picksSentAt, sent) ? new Date(Math.min(...sent.map(Number))).toISOString() : null;
-    picksFolder = { name: f?.name ?? PICKS_FOLDER, webUrl: f?.webUrl ?? null, again, count: f ? await countImages(f.id).catch(() => null) : null };
+    picksFolder = { name: f?.name ?? folderNames(g.numberedFolders).picks, webUrl: f?.webUrl ?? null, again, count: f ? await countImages(f.id).catch(() => null) : null };
   }
   let newPicksFolder: AdminGalleryView["newPicksFolder"] = null;
   if (g.newPicksFolderId && isMicrosoftConfigured()) {
@@ -376,6 +385,8 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     },
     video,
     link: linkFor(row),
+    numbered: g.numberedFolders,
+    rounds: roundsOf(picks, g),
     balance: { dueCents, paid },
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full, fullBought: bought.full },
@@ -485,7 +496,8 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
  */
 export async function reopenForMore(row: Booking, count: number): Promise<void> {
   const g = await needGallery(row);
-  if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
+  // before delivery too (owner, Dec 19: one Reopen sneak peek): the extra ones go into Round 1 with the others
+  if (g.stage !== "final" && g.stage !== "editing") throw new GalleryInputError("They haven't sent their picks yet: change how many they can choose in Settings.");
   if (g.finalOnly) throw new GalleryInputError("Their sneak peek was on Pixieset: there's nothing to choose here.");
   const db = getDb();
   const [limit, picks] = await Promise.all([limitFor(row, g), db.select({ sentAt: galleryPicks.sentAt }).from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))]);
@@ -498,6 +510,8 @@ export async function reopenForMore(row: Booking, count: number): Promise<void> 
 /** "Reopen sneak peek": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */
 export async function unlockPicks(row: Booking): Promise<void> {
   const g = await needGallery(row);
+  // delivered (their gallery shows the finished photos): only more photos, so those stay (owner, Dec 19)
+  if (g.stage === "final" || g.stage === "closed") throw new GalleryInputError("Their gallery is delivered: choose more photos instead, so their finished photos stay.");
   const db = getDb();
   await db.update(galleryPicks).set({ sentAt: null }).where(eq(galleryPicks.galleryId, g.id));
   await db.update(galleries).set({ stage: "peek", updatedAt: new Date() }).where(eq(galleries.id, g.id));
@@ -526,16 +540,18 @@ export async function copyPicksAgain(row: Booking): Promise<void> {
   const photos = await peekPhotos(g);
   const copy = (folderId: string, list: typeof sent) =>
     copyInto(folderId, list.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
+  const place = { clientFolderId: g.clientFolderId!, numberedFolders: g.numberedFolders };
   const before = sent.filter((p) => !g.deliveredAt || p.sentAt! <= g.deliveredAt);
   if (before.length) {
-    const picks = await picksFolderFor({ clientFolderId: g.clientFolderId!, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, before.map((p) => p.sentAt!)));
+    const picks = await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, before.map((p) => p.sentAt!)));
     if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
     await copy(picks.id, before);
   }
   const since = Math.max(g.deliveredAt?.getTime() ?? Infinity, g.extrasReadyAt?.getTime() ?? 0);
   const late = sent.filter((p) => p.sentAt!.getTime() > since);
   if (late.length) {
-    const folder = await newPicksFolderFor({ clientFolderId: g.clientFolderId!, newPicksFolderId: g.newPicksFolderId }, false);
+    const round = Math.max(2, ...late.map((p) => roundOfPick({ roundNo: p.roundNo, sentAt: p.sentAt! }, g.deliveredAt)));
+    const folder = await newPicksFolderFor({ ...place, newPicksFolderId: g.newPicksFolderId }, false, round);
     if (folder.id !== g.newPicksFolderId) await db.update(galleries).set({ newPicksFolderId: folder.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
     await copy(folder.id, late);
   }
