@@ -27,6 +27,7 @@ import RequestsPanel from "./RequestsPanel";
 import AdminMenu from "./AdminMenu";
 import SlotsLeft from "./SlotsLeft";
 import { GallerySwitch } from "./ClientGallery";
+import WebsiteReviews from "./WebsiteReviews";
 import { groupOf, sectionOf, type AdminSection } from "./nav";
 import PeoplePanel from "./PeoplePanel";
 import TodoPanel, { TodoLine } from "./TodoPanel";
@@ -294,6 +295,8 @@ function SettingsPanel({
           </p>
         )}
       </ChalkBox>
+
+      <WebsiteReviews api={api} />
 
       <h2 className={cn(styles.h2, "chalk")}>Sign-in</h2>
       <SignInDevices />

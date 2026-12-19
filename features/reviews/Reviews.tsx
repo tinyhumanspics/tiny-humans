@@ -20,7 +20,8 @@ const PER_SLIDE = 2;
 
 /**
  * "What families say": the reviews the owner picked in /admin → Leads ("Use on the website"; only reviews the family
- * said OK to show), between the photographers and the questions on the ad page and the home page. Renders nothing while
+ * said OK to show), the page's language first (owner, Dec 19: his top pick for it leads, see reviewsForPage), between
+ * the photographers and the questions on the ad page and the home page. Renders nothing while
  * there are none. Two reviews per slide (side by side from 700 px, stacked on phones); with more than two, the slides
  * swipe sideways and arrows + dots move between them. A review in the other language is shown as written, labelled
  * ("en inglés", brief 05).

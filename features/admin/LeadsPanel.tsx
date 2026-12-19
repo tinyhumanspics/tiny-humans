@@ -927,7 +927,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
                 {busy === "review" ? "Saving…" : a.review.approved ? "Don't use on the website" : "Use on the website"}
               </button>
               <p className={cn(styles.hintSmall, "chalk-soft")}>
-                Picked reviews show under “What families say” on the home page and the ad page ({PUBLIC_REVIEWS_MAX} newest).
+                Picked reviews show under “What families say” on the home page and the ad page ({PUBLIC_REVIEWS_MAX} at most). Choose the one at the top of the English and the Spanish pages in Settings → Reviews on the website.
               </p>
             </>
           )}

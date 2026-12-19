@@ -29,7 +29,7 @@ export default async function Page({
     getNoticeHoursSetting(),
     getTravelSettings(),
     siteDeposit(),
-    getPublicReviews(),
+    getPublicReviews("es"),
     searchParams,
   ]);
   const { concept, query } = landingParams(search);

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb, isDatabaseConfigured } from "@/lib/db/client";
 import { bookings, reviews, type Booking, type Review } from "@/lib/db/schema";
@@ -8,7 +8,7 @@ import { AFTER_KINDS, findByEmailLink } from "@/lib/booking/after-session";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { internalNewReviewEmail } from "@/lib/email";
 import { log } from "@/lib/log";
-import { PUBLIC_REVIEWS_MAX, type PublicReview } from "./public";
+import { reviewsForPage, type PickedReview, type PublicReview, type WebsiteReview } from "./public";
 import type { AppLocale } from "@/i18n/config";
 
 /** Cache tag of the reviews the website shows (expired whenever a review or the owner's pick changes). */
@@ -23,27 +23,31 @@ export function expireReviews(): void {
   }
 }
 
-const readPublicReviews = unstable_cache(
-  async (): Promise<PublicReview[]> =>
-    getDb()
-      .select({ rating: reviews.rating, body: reviews.body, displayName: reviews.displayName, lang: bookings.locale })
+/** Every picked review (the family said OK), newest first, with the pages it's the top quote of. */
+const readPickedReviews = unstable_cache(
+  async (): Promise<PickedReview[]> => {
+    const rows = await getDb()
+      .select({ rating: reviews.rating, body: reviews.body, displayName: reviews.displayName, lang: bookings.locale, topEn: reviews.topEn, topEs: reviews.topEs })
       .from(reviews)
       .innerJoin(bookings, eq(bookings.id, reviews.bookingId))
       .where(and(eq(reviews.approved, true), eq(reviews.consentPublic, true)))
       .orderBy(desc(reviews.createdAt))
-      .limit(PUBLIC_REVIEWS_MAX),
-  ["public-reviews-v1"],
+      .limit(100);
+    return rows.map(({ topEn, topEs, ...r }) => ({ ...r, top: [...(topEn ? (["en"] as const) : []), ...(topEs ? (["es"] as const) : [])] }));
+  },
+  ["public-reviews-v2"],
   { tags: [REVIEWS_TAG], revalidate: 300 },
 );
 
 /**
- * Reviews the owner picked for the website (only ones the family said OK to show), newest first, for the home page and
- * the ad landing page. Empty without a database or when the query fails: the section then simply isn't shown.
+ * The reviews a page in `locale` shows (home page and ad landing page): the owner's top quote for that language first,
+ * then the page's language, then the rest (reviewsForPage). Empty without a database or when the query fails: the
+ * section then simply isn't shown.
  */
-export async function getPublicReviews(): Promise<PublicReview[]> {
+export async function getPublicReviews(locale: AppLocale): Promise<PublicReview[]> {
   if (!isDatabaseConfigured()) return [];
   try {
-    return await readPublicReviews();
+    return reviewsForPage(await readPickedReviews(), locale);
   } catch (err) {
     log.error("reviews", "Could not load the website reviews (section hidden)", { error: err as Error });
     return [];
@@ -114,7 +118,7 @@ export async function saveReview(key: ReviewKey, input: ReviewInput): Promise<bo
     .insert(reviews)
     .values({ bookingId: row.id, ...input })
     // without the family's OK the owner can't keep it picked for the website
-    .onConflictDoUpdate({ target: reviews.bookingId, set: { ...input, ...(input.consentPublic ? {} : { approved: false }), updatedAt: now } });
+    .onConflictDoUpdate({ target: reviews.bookingId, set: { ...input, ...(input.consentPublic ? {} : { approved: false, topEn: false, topEs: false }), updatedAt: now } });
   log.info("reviews", before ? "Review updated" : "Review received", { reference: row.bookingReference });
   expireReviews(); // a picked review's new words (or a withdrawn OK) reach the website at once
   try {
@@ -132,11 +136,69 @@ export async function reviewsFor(bookingIds: string[]): Promise<Review[]> {
   return getDb().select().from(reviews).where(inArray(reviews.bookingId, bookingIds));
 }
 
-/** Owner's pick for the website; only possible when the family said OK. */
+/** Owner's pick for the website; only possible when the family said OK. Taking it off also takes it off the top. */
 export async function setReviewApproved(bookingId: string, approved: boolean): Promise<boolean> {
   const [r] = await getDb().select().from(reviews).where(eq(reviews.bookingId, bookingId)).limit(1);
   if (!r || (approved && !r.consentPublic)) return false;
-  await getDb().update(reviews).set({ approved, updatedAt: new Date() }).where(eq(reviews.bookingId, bookingId));
+  await getDb()
+    .update(reviews)
+    .set({ approved, ...(approved ? {} : { topEn: false, topEs: false }), updatedAt: new Date() })
+    .where(eq(reviews.bookingId, bookingId));
   expireReviews();
   return true;
+}
+
+/**
+ * /admin → Settings, "Reviews on the website" (owner, Dec 19): every review the family said OK to show, newest first,
+ * whether it's picked and which pages it's the top quote of.
+ */
+export async function listWebsiteReviews(): Promise<WebsiteReview[]> {
+  const rows = await getDb()
+    .select({ r: reviews, reference: bookings.bookingReference, parentName: bookings.parentName, lang: bookings.locale })
+    .from(reviews)
+    .innerJoin(bookings, eq(bookings.id, reviews.bookingId))
+    .where(eq(reviews.consentPublic, true))
+    .orderBy(desc(reviews.createdAt));
+  return rows.map(({ r, reference, parentName, lang }) => ({
+    reference,
+    parentName,
+    rating: r.rating,
+    body: r.body,
+    displayName: r.displayName,
+    lang,
+    at: r.createdAt.toISOString(),
+    approved: r.approved,
+    top: [...(r.topEn ? (["en"] as const) : []), ...(r.topEs ? (["es"] as const) : [])],
+  }));
+}
+
+/**
+ * Puts a review at the top of the English or the Spanish pages (owner, Dec 19), or takes it off (then the newest review
+ * in that language is on top). It must have the family's OK; it's picked for the website too. One per language.
+ */
+export async function setReviewTop(reference: string, locale: AppLocale, on: boolean): Promise<boolean> {
+  const db = getDb();
+  const r = await reviewOf(reference);
+  if (!r || (on && !r.consentPublic)) return false;
+  const column = locale === "es" ? { topEs: false } : { topEn: false };
+  const now = new Date();
+  if (on) {
+    await db.update(reviews).set({ ...column, updatedAt: now }).where(and(eq(locale === "es" ? reviews.topEs : reviews.topEn, true), ne(reviews.id, r.id)));
+    await db.update(reviews).set({ approved: true, ...(locale === "es" ? { topEs: true } : { topEn: true }), updatedAt: now }).where(eq(reviews.id, r.id));
+  } else {
+    await db.update(reviews).set({ ...column, updatedAt: now }).where(eq(reviews.id, r.id));
+  }
+  expireReviews();
+  return true;
+}
+
+/** "On the website" in Settings → Reviews on the website: the same pick as the lead's "Use on the website". */
+export async function setReviewShown(reference: string, approved: boolean): Promise<boolean> {
+  const r = await reviewOf(reference);
+  return Boolean(r) && setReviewApproved(r!.bookingId, approved);
+}
+
+async function reviewOf(reference: string): Promise<Review | null> {
+  const [hit] = await getDb().select({ r: reviews }).from(reviews).innerJoin(bookings, eq(bookings.id, reviews.bookingId)).where(eq(bookings.bookingReference, reference)).limit(1);
+  return hit?.r ?? null;
 }

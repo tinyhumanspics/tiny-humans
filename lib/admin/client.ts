@@ -20,6 +20,13 @@ import type { BookingLinkInput, BookingLinkMade } from "@/lib/booking-links/type
 import type { ClientFolderChoice, ClientGalleryView, TestFamily, TestFamilyInput } from "@/lib/gallery/types";
 import type { AppLocale } from "@/i18n/config";
 import type { TodoList, TodoSaved } from "@/lib/todo/types";
+import type { WebsiteReview } from "@/lib/reviews/public";
+
+/** /admin → Settings → Reviews on the website. `ready` false = no database. */
+export interface WebsiteReviewList {
+  ready: boolean;
+  reviews: WebsiteReview[];
+}
 
 /** /admin → Leads → Due dates. `ready` false = migration 0026 not run yet. */
 export interface DueList {
@@ -133,6 +140,9 @@ export interface AdminApi {
   deleteRequest(id: string): Promise<void>;
   /* client gallery (brief 09) */
   /** Settings: the "Client gallery" switch. */
+  /** Settings: "Reviews on the website" (owner, Dec 19): the ones the family said OK to show, and the top quote per language. */
+  websiteReviews(): Promise<WebsiteReviewList>;
+  setWebsiteReview(change: { reference: string; approved: boolean } | { reference: string; locale: AppLocale; on: boolean }): Promise<WebsiteReviewList>;
   getGallerySwitch(): Promise<{ enabled: boolean; databaseConfigured: boolean }>;
   setGallerySwitch(enabled: boolean): Promise<{ enabled: boolean; databaseConfigured: boolean }>;
   /** Settings: "Try it with a test family" (owner, Dec 4): the one there is now, and making it. */
@@ -284,6 +294,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/candid", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, on }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-delivered", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, orderId, delivered }) }))).lead,
+  websiteReviews: async () => json(await fetch("/api/admin/reviews", { cache: "no-store" })),
+  setWebsiteReview: async (change) => json(await fetch("/api/admin/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(change) })),
   getGallerySwitch: async () => json(await fetch("/api/admin/client-gallery/settings", { cache: "no-store" })),
   setGallerySwitch: async (enabled) => json(await fetch("/api/admin/client-gallery/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) })),
   testFamily: async () => (await json<{ family: TestFamily | null }>(await fetch("/api/admin/client-gallery/test", { cache: "no-store" }))).family,

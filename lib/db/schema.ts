@@ -531,10 +531,17 @@ export const reviews = pgTable(
     consentPublic: boolean("consent_public").notNull().default(false),
     /** Owner's pick for the website (only possible with the family's OK). */
     approved: boolean("approved").notNull().default(false),
+    /** The quote at the top of the English pages / the Spanish pages (owner, Dec 19): at most one each, a picked review. */
+    topEn: boolean("top_en").notNull().default(false),
+    topEs: boolean("top_es").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("reviews_rating_check", sql`${t.rating} between 1 and 5`)],
+  (t) => [
+    check("reviews_rating_check", sql`${t.rating} between 1 and 5`),
+    uniqueIndex("reviews_top_en_idx").on(t.topEn).where(sql`${t.topEn}`),
+    uniqueIndex("reviews_top_es_idx").on(t.topEs).where(sql`${t.topEs}`),
+  ],
 );
 
 export type Review = typeof reviews.$inferSelect;
