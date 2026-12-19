@@ -3,7 +3,7 @@ import { isPersonCookie, personMayUse } from "@/lib/admin/families-only";
 
 describe("people the owner adds: Families only (owner, Dec 18)", () => {
   test("Requests, Leads with each family's gallery, and Shoots", () => {
-    for (const path of ["/api/admin/leads", "/api/admin/leads/reschedule", "/api/admin/requests", "/api/admin/booking/slots", "/api/admin/due-dates", "/api/admin/client-gallery", "/api/admin/client-gallery/downloads", "/api/admin/client-gallery/photo/P1", "/api/admin/waiver/abc", "/api/admin/todos/calendar", "/api/admin/shoots/day/2026-12-20"]) {
+    for (const path of ["/api/admin/leads", "/api/admin/leads/reschedule", "/api/admin/requests", "/api/admin/booking/slots", "/api/admin/due-dates", "/api/admin/client-gallery", "/api/admin/client-gallery/downloads", "/api/admin/client-gallery/photo/P1", "/api/admin/galleries", "/api/admin/waiver/abc", "/api/admin/todos/calendar", "/api/admin/shoots/day/2026-12-20"]) {
       expect(personMayUse(path, "POST"), path).toBe(true);
     }
   });

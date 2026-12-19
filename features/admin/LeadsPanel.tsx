@@ -15,7 +15,8 @@ import { findPhoto, useSiteSettings } from "@/components/providers/SiteSettingsP
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import RescheduleFlow from "@/features/booking/RescheduleFlow";
 import DueDatesPanel from "./DueDatesPanel";
-import { ClientGalleryBoxes } from "./ClientGallery";
+import { GalleryLine } from "./ClientGallery";
+import { useAfterSend } from "./useAfterSend";
 import EditorPicker, { firstOf } from "./EditorPicker";
 import { DepositReminder, NOT_PAID_INTRO } from "./NotPaid";
 import { mapsHref } from "@/lib/shoots/links";
@@ -800,10 +801,8 @@ const sentLine = (e: SentEmail) => (e.status === "sent" ? `Sent ${when(e.at)}` :
 /** After the session: "Send sneak peek" (thank-you + Pixieset gallery to choose favorites + pay button if unpaid), "Gallery delivered" (review request), the review. */
 function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onUpdated: (l: Lead) => void }) {
   const a = lead.after!;
-  const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
   // before the session these can still be sent, after a confirm (owner, Oct 7)
-  const [early, setEarly] = useState<{ what: "done" | "gallery"; fn: () => Promise<Lead> } | null>(null);
+  const { busy, err, run, sendOrConfirm, dialog } = useAfterSend(lead, onUpdated);
   const [galleryUrl, setGalleryUrl] = useState("");
   const [downloadPin, setDownloadPin] = useState("");
   const [peekUrl, setPeekUrl] = useState("");
@@ -819,20 +818,8 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
       setReviewNote("Couldn't copy. Press and hold the link to copy it.");
     }
   };
-  const run = async (what: string, fn: () => Promise<Lead>) => {
-    setBusy(what);
-    setErr(null);
-    try {
-      onUpdated(await fn());
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Something went wrong. Please try again.");
-    } finally {
-      setBusy(null);
-    }
-  };
   const amount = formatMoney(a.payment.amountCents);
   const canRetry = (e: SentEmail | null) => !e || e.status === "failed";
-  const sendOrConfirm = (what: "done" | "gallery", fn: () => Promise<Lead>) => (a.started ? run(what, fn) : setEarly({ what, fn }));
   const id = `after-${lead.reference}`;
   if (lead.status === "cancelled" || lead.status === "pending") return null;
   return (
@@ -860,14 +847,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           </div>
         )}
       </dl>
-      <ClientGalleryBoxes
-        lead={lead}
-        api={api}
-        onMode={setGalleryMode}
-        onLead={onUpdated}
-        peek={{ can: canRetry(a.sessionDone) && a.canSend, busy: busy === "done", send: (fn) => sendOrConfirm("done", fn) }}
-        galleryEmail={{ can: canRetry(a.gallery), busy: busy === "gallery", send: (fn) => sendOrConfirm("gallery", fn) }}
-      />
+      <GalleryLine lead={lead} api={api} onMode={setGalleryMode} />
       {!galleryMode && canRetry(a.sessionDone) && a.canSend && (
           <div className={styles.adminReschedule}>
             <label htmlFor={`${id}-peek`} className={cn(styles.label, "chalk-soft")}>Pixieset sneak peek link</label>
@@ -934,29 +914,7 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
         </div>
       )}
       {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
-      {early && (
-            <AdminDialog labelledBy={`${id}-early-t`} describedBy={`${id}-early-d`} onClose={() => setEarly(null)}>
-              <h3 id={`${id}-early-t`} className={cn(styles.h3, "chalk")}>The session hasn&apos;t happened yet</h3>
-              <p id={`${id}-early-d`} className={cn(styles.muted, "chalk-soft")}>
-                {lead.parentName}&apos;s session is on {formatLongDate(lead.sessionDate)} at {formatTimeLabel(lead.start)}. Send the {early.what === "done" ? "sneak peek" : "gallery and review request"} anyway?
-              </p>
-              <div className={styles.photoBar}>
-                <button type="button" className={styles.smallButton} onClick={() => setEarly(null)}>
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  onClick={() => {
-                    setEarly(null);
-                    run(early.what, early.fn);
-                  }}
-                >
-                  Send anyway
-                </button>
-              </div>
-            </AdminDialog>
-        )}
+      {dialog}
     </div>
   );
 }

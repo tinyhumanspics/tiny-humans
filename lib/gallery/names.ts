@@ -55,3 +55,14 @@ export const isRaw = (fileName: string) => /\.(arw|cr2|cr3|dng|nef|orf|raf|rw2)$
 
 /** The number under each sneak peek photo (owner, Dec 18): its file name without the ending ("DSC01234.ARW" → "DSC01234"), so a family can tell us which one. */
 export const photoRef = (fileName: string) => fileName.replace(/\.[a-z0-9]{1,5}$/i, "") || fileName;
+
+/** The folders inside a family's OneDrive folder (the owner area lists them too, so they live here, not in drive.ts). */
+export const PEEK_FOLDER = "Sneak peek";
+export const FINAL_FOLDER = "Finished pictures";
+export const PICKS_FOLDER = "Their picks";
+/** They chose again after "Reopen sneak peek" (owner, Dec 14): the new picks get their own folder, and the owner trashes the old one. */
+export const UPDATED_PICKS_FOLDER = "Their picks updated";
+/** Picks sent after delivery (owner, Dec 18: "Reopen sneak peek" on a finished gallery): their own folder, the ones to edit. */
+export const NEW_PICKS_FOLDER = "New picks";
+/** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
+export const VIDEO_FOLDER = "Finalized video";

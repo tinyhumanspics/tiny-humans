@@ -45,7 +45,7 @@ test("the menu: five places, the open one marked, and its three sections", async
     expect(box!.y + box!.height).toBeGreaterThan(page.viewportSize()!.height - 2);
     await expect(menu.getByRole("link", { name: "Families" })).toHaveAttribute("aria-current", "page");
     const tabs = page.getByRole("navigation", { name: "Families" }).getByRole("link");
-    await expect(tabs).toHaveText(["Requests", "Leads", "Shoots"]);
+    await expect(tabs).toHaveText(["Requests", "Leads", "Galleries", "Shoots"]);
     await expect(tabs.first()).toHaveAttribute("aria-current", "page");
   } else {
     await expect(menu.getByRole("link", { name: "Requests" })).toHaveAttribute("aria-current", "page");

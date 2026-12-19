@@ -85,7 +85,7 @@ export default function PeoplePanel() {
     <>
       <p className={cn(styles.muted, "chalk-soft")}>
         Add someone who helps you, like an editor. They get an email to choose their password, then sign in here with their email. They see Families
-        only: Requests, Leads and Shoots, with each family&apos;s gallery (download their picks, deliver, the gallery emails). Not the dashboard, To do,
+        only: Requests, Leads, Galleries (the families they edit) and Shoots, with each family&apos;s gallery (download their picks, deliver, the gallery emails). Not the dashboard, To do,
         prices, availability or website settings. To give them a family to edit, open its card and choose them under Who edits their photos.
       </p>
       {list.people.length > 0 && (

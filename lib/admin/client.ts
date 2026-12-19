@@ -21,6 +21,7 @@ import type { ClientFolderChoice, ClientGalleryView, TestFamily, TestFamilyInput
 import type { AppLocale } from "@/i18n/config";
 import type { TodoList, TodoSaved } from "@/lib/todo/types";
 import type { WebsiteReview } from "@/lib/reviews/public";
+import type { GalleryBoard } from "@/lib/gallery/board-types";
 
 /** /admin → Settings → Reviews on the website. `ready` false = no database. */
 export interface WebsiteReviewList {
@@ -140,6 +141,8 @@ export interface AdminApi {
   deleteRequest(id: string): Promise<void>;
   /* client gallery (brief 09) */
   /** Settings: the "Client gallery" switch. */
+  /** Families → Galleries (owner, Dec 19): every family's gallery, sorted by what's next. */
+  galleryBoard(): Promise<GalleryBoard>;
   /** Settings: "Reviews on the website" (owner, Dec 19): the ones the family said OK to show, and the top quote per language. */
   websiteReviews(): Promise<WebsiteReviewList>;
   setWebsiteReview(change: { reference: string; approved: boolean } | { reference: string; locale: AppLocale; on: boolean }): Promise<WebsiteReviewList>;
@@ -294,6 +297,7 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/candid", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, on }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/extras-delivered", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, orderId, delivered }) }))).lead,
+  galleryBoard: async () => json(await fetch("/api/admin/galleries", { cache: "no-store" })),
   websiteReviews: async () => json(await fetch("/api/admin/reviews", { cache: "no-store" })),
   setWebsiteReview: async (change) => json(await fetch("/api/admin/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(change) })),
   getGallerySwitch: async () => json(await fetch("/api/admin/client-gallery/settings", { cache: "no-store" })),

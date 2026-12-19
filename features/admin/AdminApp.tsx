@@ -29,6 +29,8 @@ import SlotsLeft from "./SlotsLeft";
 import { GallerySwitch } from "./ClientGallery";
 import WebsiteReviews from "./WebsiteReviews";
 import { groupOf, sectionOf, type AdminSection } from "./nav";
+import GalleriesPanel from "./GalleriesPanel";
+import GalleryScreen from "./GalleryScreen";
 import PeoplePanel from "./PeoplePanel";
 import TodoPanel, { TodoLine } from "./TodoPanel";
 import type { TodoList } from "@/lib/todo/types";
@@ -44,9 +46,22 @@ type Person = { name: string; email: string } | null;
 /**
  * Owner area shell: sign-in, settings, navigation, then one section. `view` picks a screen inside a section
  * (Shoots: "days" = Shoot days, "bring" = What we always bring, "poses" = Signature poses, "folder" = the shoot `shootKey`, "day" = the day sheet
- * of `date`; the folder and the day sheet draw their own main heading).
+ * of `date`; the folder and the day sheet draw their own main heading). Galleries: `reference` = one family's gallery
+ * (owner, Dec 19), which draws its own heading too.
  */
-export default function AdminApp({ section = "dashboard", view, shootKey, date }: { section?: AdminSection; view?: "days" | "bring" | "poses" | "folder" | "day"; shootKey?: string; date?: string }) {
+export default function AdminApp({
+  section = "dashboard",
+  view,
+  shootKey,
+  date,
+  reference,
+}: {
+  section?: AdminSection;
+  view?: "days" | "bring" | "poses" | "folder" | "day";
+  shootKey?: string;
+  date?: string;
+  reference?: string;
+}) {
   const api = useMemo(() => getAdminApi(), []);
   const { applySettings } = useSiteSettings();
   const [status, setStatus] = useState<Status>("loading");
@@ -120,7 +135,7 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
   return (
     <div className={styles.page}>
       <AdminMenu section={section} badges={{ todo: todos?.items.length, families: todos?.newRequests }} onSignOut={signOut} who={person?.name}>
-        {!(section === "shoots" && (view === "folder" || view === "day")) && <h1 className={cn(styles.h1, "chalk")}>{current.label}</h1>}
+        {!(section === "shoots" && (view === "folder" || view === "day")) && !(section === "galleries" && reference) && <h1 className={cn(styles.h1, "chalk")}>{current.label}</h1>}
 
         {!storageReady && (section === "photos" || section === "theme") && (
           <p className={cn(styles.bannerError, "chalk-soft")} role="alert">Storage isn&apos;t connected yet, so changes can&apos;t be saved. Connect a Vercel Blob store to this project (see README).</p>
@@ -130,6 +145,7 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
         {section === "dashboard" && <Dashboard api={api} settings={settings} todos={todos} />}
         {section === "requests" && <RequestsPanel api={api} />}
         {section === "leads" && <LeadsPanel api={api} helper={Boolean(person)} />}
+        {section === "galleries" && (reference ? <GalleryScreen api={api} reference={reference} /> : <GalleriesPanel api={api} helper={Boolean(person)} />)}
         {section === "shoots" && (view === "bring" ? <BringLists /> : view === "poses" ? <SignaturePoses /> : view === "folder" && shootKey ? <ShootFolder shootKey={shootKey} /> : view === "day" && date ? <DaySheet date={date} /> : <ShootsList />)}
         {section === "availability" && <AvailabilityPanel api={api} />}
         {section === "pricing" && <PricingPanel api={api} />}

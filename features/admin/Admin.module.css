@@ -304,12 +304,12 @@
   min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px;
   background: var(--chalk-error); color: var(--chalkboard-dark); font-family: var(--font-hand); font-size: 0.85rem; font-weight: 700; line-height: 22px; text-align: center;
 }
-/* phone: the place's three sections in a row at the top, the five places in a bar at the bottom */
+/* phone: the place's sections in a row at the top, the five places in a bar at the bottom */
 .frame { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 /* a field or link scrolled to never hides under the bottom bar */
 :global(html):has(.frame) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 .subTabs {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 10px 0 18px; padding: 4px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 10px 0 18px; padding: 4px;
   border-radius: 14px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent);
 }
 .subTab {
@@ -592,22 +592,43 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 /* Leads: "View details" opens the family's folder; this takes the owner back to the list (owner, Nov 29) */
 .folderBack { margin-bottom: 4px; }
 
-/* a family's gallery: the step bar and its to-do (owner, Dec 16, Layout A) */
-.galleryTop { display: grid; gap: 10px; scroll-margin-top: 12px; }
-.steps { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent); }
-.step {
-  min-height: 54px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  font-family: var(--font-chalk); font-size: 1.02rem; line-height: 1.1; color: var(--chalk-white); text-align: center;
+/* a family's gallery screen (owner, Dec 19): where it is, Next, Folders, then folds (their picks, settings) */
+.familyGallery { display: grid; gap: 14px; margin-top: 14px; }
+.familyGallery > .adminReschedule { margin: 0; }
+.galleryMeta { margin: 4px 0 0; }
+.progress { list-style: none; margin: 0; padding: 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; border-radius: 14px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent); }
+.progressStep {
+  min-height: 54px; padding: 4px 2px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-family: var(--font-chalk); font-size: 1.02rem; line-height: 1.1; color: var(--chalk-muted); text-align: center;
 }
-.step:disabled { cursor: default; opacity: 0.55; }
-.step[aria-pressed="true"] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.progressStep[data-state="done"] { color: var(--chalk-white); }
+.progressStep[data-state="now"] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.progressLabel { overflow-wrap: anywhere; }
 .stepState { min-height: 1.1em; font-family: var(--font-hand); font-size: 0.85rem; opacity: 0.85; }
-.todoStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--cloud-blue); }
-.todoStrip p { margin: 0; flex: 1 1 14em; font-size: 1.02rem; color: var(--chalk-white); }
-.todoStripUrgent { border-color: var(--chalk-error); }
 .todoTag { padding: 0 10px; min-height: 26px; display: inline-flex; align-items: center; border-radius: 13px; border: 1.5px solid currentColor; font-size: 0.92rem; color: var(--cloud-blue); white-space: nowrap; }
-.todoStripUrgent .todoTag { color: var(--chalk-error); }
+.nextBox { padding: 14px 16px 16px; border: 2.5px solid var(--sun-yellow); border-radius: 16px; background: color-mix(in srgb, var(--sun-yellow) 7%, transparent); }
+.nextHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.nextTitle { margin: 0; flex: 1 1 12em; font-family: var(--font-chalk); font-weight: 400; font-size: 1.7rem; line-height: 1.15; color: var(--chalk-white); }
+.nextKicker { color: var(--sun-yellow); }
+.nextHead .nextLate { color: var(--chalk-error); }
+.folderList { list-style: none; counter-reset: folder; margin: 8px 0 4px; padding: 0; display: grid; gap: 6px; }
+.folderList li { counter-increment: folder; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; min-height: 52px; padding: 4px 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); }
+.folderList li::before { content: counter(folder); width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 13px; background: color-mix(in srgb, var(--chalk-white) 14%, transparent); font-size: 0.9rem; color: var(--chalk-white); }
+.folderName { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-white); }
+.folderCount { font-size: 1rem; color: var(--chalk-muted); white-space: nowrap; }
+.galleryFold { border: 2px dashed color-mix(in srgb, var(--cloud-blue) 45%, transparent); border-radius: 14px; }
+.galleryFoldHead { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 48px; padding: 12px 16px; border-radius: 12px; }
+.galleryFoldHead::-webkit-details-marker { display: none; }
+.galleryFoldHead::before { content: "▸"; color: var(--sun-yellow); font-size: 1.1rem; transition: transform 0.15s ease; }
+.galleryFold[open] > .galleryFoldHead::before { transform: rotate(90deg); }
+.galleryFoldHead:hover .galleryFoldTitle, .galleryFoldHead:focus-visible .galleryFoldTitle { color: var(--sun-yellow); }
+.galleryFoldHead:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 2px; }
+.galleryFoldTitle { font-size: 1.45rem; color: var(--chalk-white); }
+.galleryFoldSummary { color: var(--chalk-muted); font-size: 1rem; }
+.galleryFoldBody { padding: 0 16px 16px; }
+/* what an action did stays in sight above the bottom bar, wherever on the screen it was pressed */
+.galleryNote { position: sticky; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--chalkboard-dark); box-shadow: 0 0 0 2px currentColor; }
+@media (min-width: 900px) { .galleryNote { bottom: 16px; } }
 
 /* Settings → Reviews on the website (owner, Dec 19): the top review for the English and the Spanish pages */
 .smallButton[aria-pressed="true"] { background: var(--sun-yellow); border-color: var(--sun-yellow); color: var(--chalkboard-dark); }
@@ -616,3 +637,21 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 .reviewPick { display: grid; gap: 6px; padding: 12px 14px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 24%, transparent); border-radius: 12px; }
 .reviewPickTop { border-style: solid; border-color: var(--sun-yellow); }
 .reviewQuote { margin: 0; font-size: 1.05rem; color: var(--chalk-white); }
+
+/* Families → Galleries (owner, Dec 19): every family's gallery in lanes, sorted by what's next */
+.lane { margin-top: 22px; }
+.laneTitle { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; font-family: var(--font-chalk); font-weight: 400; font-size: 1.45rem; color: var(--chalk-white); }
+.laneHot { color: var(--sun-yellow); }
+.laneCount { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; background: color-mix(in srgb, var(--chalk-white) 16%, transparent); color: var(--chalk-white); }
+.laneHot .laneCount { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.laneList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.laneRow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 24%, transparent); border-radius: 12px; color: var(--chalk-white); text-decoration: none; }
+.laneRow:hover, .laneRow:focus-visible { border-color: var(--sun-yellow); }
+.laneRow:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 3px; }
+.laneRowUrgent { border-color: color-mix(in srgb, var(--chalk-error) 70%, transparent); }
+.laneRowUrgent .todoTag { color: var(--chalk-error); }
+.laneText { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.laneName { font-size: 1.3rem; line-height: 1.2; }
+.laneDetail { font-size: 1.02rem; color: var(--chalk-white); }
+.laneGo { flex: none; padding: 6px 14px; border-radius: 12px; background: var(--sun-yellow); color: var(--chalkboard-dark); font-family: var(--font-chalk); font-size: 1.05rem; }
+.laneArrow { flex: none; font-size: 1.6rem; color: var(--chalk-muted); }

@@ -1,18 +1,19 @@
 /**
- * People the owner adds use Families only (owner, Dec 18: "Families only"): Requests, Leads and Shoots, with each
+ * People the owner adds use Families only (owner, Dec 18: "Families only"): Requests, Leads, Galleries and Shoots, with each
  * family's gallery (download their picks, deliver, the gallery emails). Not the dashboard, To do, Booking (prices,
  * availability, quotes) or Website (photos, theme, settings). The proxy refuses every other owner API for them, so
  * hiding the menu isn't the only lock.
  */
 /** Signing in and out works for everyone (exactly these: "Sign out all other devices" is the owner's). */
 const OPEN = ["/api/admin/session", "/api/admin/logout", "/api/admin/login", "/api/admin/passkeys/available", "/api/admin/passkeys/login", "/api/admin/passkeys/login/options", "/api/admin/people/join"];
-/** What Requests, Leads (and each family's gallery and release) and Shoots use. */
+/** What Requests, Leads (and each family's release), Galleries (owner, Dec 19) and Shoots use. */
 const FAMILIES = [
   "/api/admin/requests",
   "/api/admin/booking/slots",
   "/api/admin/leads",
   "/api/admin/due-dates",
   "/api/admin/client-gallery",
+  "/api/admin/galleries",
   "/api/admin/waiver",
   "/api/admin/todos/calendar",
   "/api/admin/shoots",

@@ -47,7 +47,7 @@ describe("Add to calendar", () => {
         minutes: 30,
         title: "Tiny Humans · Deliver Camila Torres’s 25 photos",
         description: "Picks came in Wed, Dec 9: deliver by Mon, Dec 14.\nCamila Torres · Our Little Story · 25 photos · TH-1; thanks",
-        url: "https://www.tinyhumans.photography/admin/leads?lead=TH-1&tab=all&open=gallery",
+        url: "https://www.tinyhumans.photography/admin/galleries/TH-1",
         alarmMinutesBefore: 1440,
       },
       new Date("2026-12-09T15:00:00Z"),

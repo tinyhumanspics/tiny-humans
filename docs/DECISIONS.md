@@ -4,25 +4,25 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 ## Booking path
 - 2026-11-14 · One booking path: /book (+ /es); every link goes there · Carlos
 - 2026-11-14 · /book: when (day + time or due date) → details → sent · Carlos
-- 2026-11-14 · Request first: nothing paid in the flow; owner confirms, sends the $50 pay link · Carlos
+- 2026-11-14 · Request first: nothing paid; owner confirms, sends the $50 pay link · Carlos
 - 2026-11-14 · A dated request holds its slot 12 h; confirmed = 48 h hold + pay link · Carlos
 - 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
 - 2026-11-14 · /quick and /due-date retired, no redirects · Carlos
 - 2026-11-15 · Due-date deposits pay at /pay?d=; Not born yet → /book?when=due · brief 04
-- 2026-11-21 · Same bundles on every page (on in /admin), cheapest first · brief 05
+- 2026-11-21 · Same bundles everywhere (on in /admin), cheapest first · brief 05
 - 2026-11-16 · Trip days: 70+ mi takes the day (same trip ≤30 mi; next day from 12 PM), no /admin · owner
 - 2026-11-28 · Best at 2–4 weeks old; ages up to 1 year · owner
 - 2026-11-22 · Pay link: the $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
-- 2026-11-14 · "Questions? Text us" (sms:): secondary, fires Contact · Carlos
+- 2026-11-14 · "Questions? Text us" (sms:) fires Contact · Carlos
 - 2026-11-21 · /book: bundle radio rows; screen 2 a form · Carlos
 - 2026-12-13 · Not paid = held now; Shoots + Coming up = paid · owner
 - 2026-11-21 · Ad page: no menu (plain logo, EN | ES only); no eyebrows on public pages · Carlos
 
 ## Tracking
 - 2026-11-14 · Meta's checkout-start event retired: nothing fires when /book opens · Carlos
-- 2026-11-14 · Lead fires when a request is saved (browser + CAPI, one event_id, once per 30 d) · Carlos
-- 2026-11-14 · Requests save attribution (first/last touch, Meta ad ids, fbp/fbc/IP/UA) · Carlos
+- 2026-11-14 · Lead fires when a request is saved (browser + CAPI, one event_id, 1×/30 d) · Carlos
+- 2026-11-14 · Requests save attribution (touches, Meta ad ids, fbp/fbc/IP/UA) · Carlos
 - 2026-11-14 · Schedule = booking: deposit paid or owner marks booked · Carlos
 - 2026-11-14 · Nothing-to-pay Schedule: action_source chat · brief 03
 
@@ -40,7 +40,6 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 
 ## Build
 - 2026-11-14 · Keep the custom site, trimmed · Carlos
-- 2026-11-14 · Admin: 5 screens (Today/Week, Requests, Availability, Prices, Settings) · Carlos
 - 2026-11-14 · Tailwind v4 migration, tokens first, after the cuts · Carlos
 - 2026-11-14 · Texting manual until a business line and lawyer-OK consent · Carlos
 - 2026-11-14 · Spanish stays live; fix the /es defects · Carlos
@@ -53,7 +52,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-10 · Shoot videos: links in our own player · owner
 - 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
-- 2026-11-30 · Reviews: 2 per slide, swipe/arrows + dots · owner
+- 2026-11-30 · Reviews: 2 per slide, swipe/arrows + dots; page's language first, top picked per language (12-19) · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
@@ -76,3 +75,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step, same for all; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns editing; late picks: New picks; cents back (small); 1.5/2.5/3.5/4 h · owner
+- 2026-12-19 · Admin Galleries: lanes; a screen per family (Next, Folders, Settings) · owner

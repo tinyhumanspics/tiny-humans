@@ -58,7 +58,7 @@ test("Settings → People: add someone (their link is emailed, and can be copied
   });
   await page.goto("/admin/settings");
   await expect(page.getByRole("heading", { name: "People who can sign in" })).toBeVisible();
-  await expect(page.getByText("They see Families only: Requests, Leads and Shoots", { exact: false })).toBeVisible();
+  await expect(page.getByText("They see Families only: Requests, Leads, Galleries (the families they edit) and Shoots", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Add and email their link" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Their name and email, please." })).toBeVisible();
   await page.getByLabel("Their name").fill("Sam Editor");
@@ -105,7 +105,7 @@ test("someone the owner added: Families only, with their name in the menu; any o
   await expect(page.getByRole("heading", { name: "Leads" })).toBeVisible();
   const menu = page.getByRole("navigation", { name: "Owner area" });
   await expect(menu.getByText("Signed in as Sam Editor")).toBeVisible();
-  await expect(menu.getByRole("link")).toHaveText(["Families", "Requests", "Leads", "Shoots"]);
+  await expect(menu.getByRole("link")).toHaveText(["Families", "Requests", "Leads", "Galleries", "Shoots"]);
   await expect(page.getByRole("link", { name: /Dashboard|Booking|Website|To do/ })).toHaveCount(0);
   expect(todos).toEqual([]);
 });

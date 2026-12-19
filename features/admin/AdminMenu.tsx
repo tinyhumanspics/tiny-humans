@@ -30,7 +30,7 @@ const badgeLabel = (id: AdminGroupId, n: number) => (id === "todo" ? (n === 1 ? 
 
 /**
  * The owner area's frame, Layout A (owner, Dec 16): five places with icons (To do, Dashboard, Families, Booking,
- * Website). Phone: a bar at the bottom, and the place's three sections in a row at the top. iPad and computer: the
+ * Website). Phone: a bar at the bottom, and the place's sections in a row at the top. iPad and computer: the
  * same places down the left, with the open place's sections under it. CSS shows one or the other, so nothing jumps
  * while the page loads.
  */

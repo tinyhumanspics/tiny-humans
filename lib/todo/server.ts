@@ -23,7 +23,9 @@ const hhmm = (instant: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: tim
 const possessive = (name: string) => `${name.trim()}’s`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** A family's folder in Leads (it opens whichever tab they are in). */
-const leadHref = (reference: string, open?: "gallery") => `/admin/leads?lead=${encodeURIComponent(reference)}&tab=all${open ? `&open=${open}` : ""}`;
+const leadHref = (reference: string) => `/admin/leads?lead=${encodeURIComponent(reference)}&tab=all`;
+/** The family's gallery screen (owner, Dec 19): where the sneak peek and the delivery are done. */
+const galleryHref = (reference: string) => `/admin/galleries/${encodeURIComponent(reference)}`;
 
 /** A table added by a later migration (0069) reads as empty until it exists; anything else is logged and reads as empty. */
 const orNone = <T,>(what: string) => (err: unknown): T[] => {
@@ -122,8 +124,8 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       sub: `Picks in ${monthDay(picksDay)} · deliver by ${monthDay(w.due)}`,
       tag: w.tag,
       urgent: w.urgent,
-      href: leadHref(p.reference, "gallery"),
-      go: "Open 3 · Deliver",
+      href: galleryHref(p.reference),
+      go: "Open their gallery",
       calendarHref: `/api/admin/todos/calendar?reference=${encodeURIComponent(p.reference)}`,
     });
   }
@@ -135,8 +137,8 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       title: `Send ${possessive(s.parentName)} sneak peek`,
       sub: `Shoot was ${formatShortDate(s.date)} · ${s.bundleName}`,
       tag: `Shoot ${relativeDay(s.date, today).toLowerCase()}`,
-      href: leadHref(s.reference, "gallery"),
-      go: "Open 1 · Sneak peek",
+      href: galleryHref(s.reference),
+      go: "Open their gallery",
     });
   }
   for (const r of requests) {
@@ -338,7 +340,7 @@ export async function deliveryEvent(reference: string, now = new Date()): Promis
   const picksDay = todayInZone(timeZone(), p.picksSentAt);
   const due = addDaysKey(picksDay, DELIVERY_DAY);
   const title = `Tiny Humans · ${deliverTitle(p.parentName, p.picks)}`;
-  const url = `${site.url}${leadHref(p.reference, "gallery")}`;
+  const url = `${site.url}${galleryHref(p.reference)}`;
   const file = calendarFile(
     {
       uid: `deliver-${p.reference}-${p.picksSentAt.getTime()}@tinyhumans.photography`,

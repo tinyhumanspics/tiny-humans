@@ -48,8 +48,8 @@ test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to 
       sub: "Picks in Dec 9 · deliver by Dec 14",
       tag: "1 day late",
       urgent: true,
-      href: "/admin/leads?lead=TH-20261203-0001&tab=all&open=gallery",
-      go: "Open 3 · Deliver",
+      href: "/admin/galleries/TH-20261203-0001",
+      go: "Open their gallery",
       calendarHref: "/api/admin/todos/calendar?reference=TH-20261203-0001",
     },
   ]);

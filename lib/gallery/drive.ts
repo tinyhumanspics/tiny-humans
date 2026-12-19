@@ -2,7 +2,7 @@ import "server-only";
 import { GraphAuthError } from "@/lib/microsoft/auth";
 import { microsoftConfig } from "@/lib/microsoft/config";
 import { GraphError, graphFetch } from "@/lib/microsoft/graph";
-import { isRaw, numberedName } from "./names";
+import { FINAL_FOLDER, isRaw, NEW_PICKS_FOLDER, numberedName, PEEK_FOLDER, PICKS_FOLDER, UPDATED_PICKS_FOLDER, VIDEO_FOLDER } from "./names";
 import { developed, findPreview } from "./raw";
 
 /**
@@ -11,15 +11,7 @@ import { developed, findPreview } from "./raw";
  * We keep item ids, never paths, so the owner can rename or move folders. Photos are never copied out of OneDrive.
  */
 export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
-export const PEEK_FOLDER = "Sneak peek";
-export const FINAL_FOLDER = "Finished pictures";
-export const PICKS_FOLDER = "Their picks";
-/** They chose again after "Reopen sneak peek" (owner, Dec 14): the new picks get their own folder, and the owner trashes the old one. */
-export const UPDATED_PICKS_FOLDER = "Their picks updated";
-/** Picks sent after delivery (owner, Dec 18: "Reopen sneak peek" on a finished gallery): their own folder, the ones to edit. */
-export const NEW_PICKS_FOLDER = "New picks";
-/** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
-export const VIDEO_FOLDER = "Finalized video";
+export { FINAL_FOLDER, NEW_PICKS_FOLDER, PEEK_FOLDER, PICKS_FOLDER, UPDATED_PICKS_FOLDER, VIDEO_FOLDER };
 const SCOPE = "gallery.drive";
 
 export interface DriveFolder {

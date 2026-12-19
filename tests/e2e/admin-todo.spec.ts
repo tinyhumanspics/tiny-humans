@@ -15,8 +15,8 @@ const deliver: TodoItem = {
   sub: "Picks in Dec 9 · deliver by Dec 14",
   tag: "1 day late",
   urgent: true,
-  href: "/admin/leads?lead=TH-20261203-0001&tab=all&open=gallery",
-  go: "Open 3 · Deliver",
+  href: "/admin/galleries/TH-20261203-0001",
+  go: "Open their gallery",
   calendarHref: "/api/admin/todos/calendar?reference=TH-20261203-0001",
 };
 const request: TodoItem = {
@@ -62,7 +62,7 @@ test("To do: the coming shoots first, then Late and Today, with Add to calendar 
   await expect(page.getByRole("heading", { name: /^Today/, level: 3 })).toBeVisible();
   await expect(page.getByText("Picks in Dec 9 · deliver by Dec 14")).toBeVisible();
   await expect(page.getByText("1 day late")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open 3 · Deliver" })).toHaveAttribute("href", deliver.href!);
+  await expect(page.getByRole("link", { name: "Open their gallery" })).toHaveAttribute("href", deliver.href!);
   await expect(page.getByRole("link", { name: "Add to calendar: Deliver Camila Torres’s 25 photos" })).toHaveAttribute("href", deliver.calendarHref!);
   // only the delivery has a calendar button
   await expect(page.getByRole("link", { name: /^Add to calendar/ })).toHaveCount(1);

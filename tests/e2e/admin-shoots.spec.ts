@@ -66,11 +66,11 @@ test("Shoot days: menu entry after Leads, coming up / done cards, links to folde
   const requests = await fakeDays(page);
   await page.goto("/admin/shoots");
 
-  // Families (Layout A, owner Dec 16): Requests (brief 02) first, then Leads and Shoots
+  // Families (Layout A, owner Dec 16): Requests (brief 02) first, then Leads, Galleries (owner, Dec 19) and Shoots
   const menu = page.getByRole("navigation", { name: "Owner area" });
   const families = menu.getByRole("link", { name: "Families" }).locator("xpath=following-sibling::ul").getByRole("link");
-  await expect(families).toHaveText(["Requests", "Leads", "Shoots"]);
-  await expect(families.nth(2)).toHaveAttribute("aria-current", "page");
+  await expect(families).toHaveText(["Requests", "Leads", "Galleries", "Shoots"]);
+  await expect(families.nth(3)).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Shoots", level: 1 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Shoots" }).getByRole("link", { name: "Shoot days" })).toHaveAttribute("aria-current", "page");
 
