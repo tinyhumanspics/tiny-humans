@@ -47,13 +47,18 @@ export interface AdminGalleryView {
   picksSentAt: string | null;
   /** The second ask after they sent their picks (null = not asked: lib/waiver/second-ask.ts). */
   secondAsk: { answer: SecondAsk["answer"]; at: string | null; where: string | null } | null;
-  /** Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought. */
-  picks: { id: string; name: string; sent: boolean; extra: boolean }[];
+  /**
+   * Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought.
+   * `late`: sent after delivery (it went into New picks).
+   */
+  picks: { id: string; name: string; sent: boolean; extra: boolean; late?: boolean }[];
   /**
    * OneDrive → <family>/Their picks ("Their picks updated" when they chose again): its name, link and how many photos
    * are in it (null until the first picks). `again`: when they sent the new ones, after "Reopen sneak peek".
    */
   picksFolder: { name: string; webUrl: string | null; count: number | null; again: string | null } | null;
+  /** OneDrive → <family>/New picks (owner, Dec 18): what they chose after delivery, the ones to edit now. */
+  newPicksFolder?: { name: string; webUrl: string | null; count: number | null } | null;
   /** "3 · Deliver": the Finished pictures folder now, the cover and note, and once delivered, when it closes. */
   final: {
     /** Photos in Finished pictures (null when OneDrive didn't answer). */

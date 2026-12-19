@@ -25,7 +25,7 @@ import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
 import { emailMessages, fill } from "@/lib/email/messages";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, newPicksFolderFor, PICKS_FOLDER, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
@@ -266,7 +266,7 @@ export async function makeClientFoldersNow(row: Booking): Promise<void> {
   if (g?.clientFolderId) {
     if (await getFolder(g.clientFolderId)) return;
     // deleted in OneDrive: forget it and make a new one
-    await db.update(galleries).set({ clientFolderId: null, peekFolderId: null, finalFolderId: null, picksFolderId: null, videoFolderId: null, folderSource: null, folderError: "deleted in OneDrive", updatedAt: new Date() }).where(eq(galleries.id, g.id));
+    await db.update(galleries).set({ clientFolderId: null, peekFolderId: null, finalFolderId: null, picksFolderId: null, newPicksFolderId: null, videoFolderId: null, folderSource: null, folderError: "deleted in OneDrive", updatedAt: new Date() }).where(eq(galleries.id, g.id));
   }
   await makeClientFolders(row.id);
   const now = await galleryOf(row.id);
@@ -354,6 +354,11 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     const again = choseAgain(g.picksSentAt, sent) ? new Date(Math.min(...sent.map(Number))).toISOString() : null;
     picksFolder = { name: f?.name ?? PICKS_FOLDER, webUrl: f?.webUrl ?? null, again, count: f ? await countImages(f.id).catch(() => null) : null };
   }
+  let newPicksFolder: AdminGalleryView["newPicksFolder"] = null;
+  if (g.newPicksFolderId && isMicrosoftConfigured()) {
+    const f = await getFolder(g.newPicksFolderId).catch(() => null);
+    if (f) newPicksFolder = { name: f.name, webUrl: f.webUrl ?? null, count: await countImages(f.id).catch(() => null) };
+  }
   const extra = new Set(extraPicks(limit, picks));
   return {
     final: {
@@ -384,8 +389,9 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
     secondAsk: ask && { answer: ask.answer, at: ask.at?.toISOString() ?? null, where: ask.where ?? null },
-    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p) })),
+    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p), late: Boolean(p.sentAt && g.deliveredAt && p.sentAt > g.deliveredAt) })),
     picksFolder,
+    newPicksFolder,
   };
 }
 
@@ -475,7 +481,7 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
 /**
  * "Reopen sneak peek" after delivery (owner, Dec 18): their finished gallery stays, and it offers `count` more photos
  * to choose from their sneak peek (with its watermark, as the switch says). They come in like extra photos: the Picks
- * email, copied into their picks folder, then "Email them: your extra photos are ready".
+ * email, copied into New picks (the ones to edit), then "Email them: your extra photos are ready".
  */
 export async function reopenForMore(row: Booking, count: number): Promise<void> {
   const g = await needGallery(row);
@@ -508,16 +514,31 @@ export async function pickDownloads(row: Booking, itemIds: string[]): Promise<{ 
   return Promise.all(sent.map(async (p) => ({ id: p.itemId, ...(await downloadUrl(p.itemId)) })));
 }
 
-/** "Copy again": every sent pick into their picks folder (a file already there is replaced). */
+/**
+ * "Copy again": every pick sent before delivery into their picks folder, and the ones sent since delivery (or since
+ * "your extra photos are ready") into New picks. A file already there is replaced.
+ */
 export async function copyPicksAgain(row: Booking): Promise<void> {
   const g = await needGallery(row);
   const db = getDb();
   const sent = (await db.select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))).filter((p) => p.sentAt);
   if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
-  const picks = await picksFolderFor({ clientFolderId: g.clientFolderId!, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, sent.map((p) => p.sentAt!)));
-  if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
   const photos = await peekPhotos(g);
-  await copyInto(picks.id, sent.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
+  const copy = (folderId: string, list: typeof sent) =>
+    copyInto(folderId, list.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
+  const before = sent.filter((p) => !g.deliveredAt || p.sentAt! <= g.deliveredAt);
+  if (before.length) {
+    const picks = await picksFolderFor({ clientFolderId: g.clientFolderId!, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, before.map((p) => p.sentAt!)));
+    if (picks.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: picks.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+    await copy(picks.id, before);
+  }
+  const since = Math.max(g.deliveredAt?.getTime() ?? Infinity, g.extrasReadyAt?.getTime() ?? 0);
+  const late = sent.filter((p) => p.sentAt!.getTime() > since);
+  if (late.length) {
+    const folder = await newPicksFolderFor({ clientFolderId: g.clientFolderId!, newPicksFolderId: g.newPicksFolderId }, false);
+    if (folder.id !== g.newPicksFolderId) await db.update(galleries).set({ newPicksFolderId: folder.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+    await copy(folder.id, late);
+  }
 }
 
 /** The cover and note the owner typed: a cover must be one of the finished photos (none = the first one). */

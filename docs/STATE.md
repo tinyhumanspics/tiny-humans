@@ -30,7 +30,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   0055 test family, "Open 30 more days"; 40% mark; daily folders; "Send … again".
 - Video (0059): Tiny Life (not add-on): "Finalized video"; /gallery Photos | Video once paid.
 - 0068: Full gallery switch; downloads on/off; RAW once ticked + email.
-- Dec 18: file no. under peek photos; "Reopen sneak peek" (delivered: +N); "Download their picks".
+- Dec 18: file no. under peek photos; "Reopen sneak peek" (delivered: +N → New picks, 0074); downloads.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.
@@ -41,7 +41,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian/Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Dec 10 booking's address: Prepare or "Edit address".
-- Policy words → brief 06. plan/OWNER-ACTIONS.md 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
+- Policy words → brief 06. OWNER-ACTIONS 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
 - Request bookings: "FL 33139", baby_age "". CSS modules until brief 07.

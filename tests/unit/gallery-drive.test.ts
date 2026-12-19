@@ -207,4 +207,23 @@ describe("sneak peek photos and Their picks", () => {
     items.delete(second.id);
     expect((await picksFolderFor({ clientFolderId: client, picksFolderId: second.id }, true)).name).toBe("Their picks updated");
   });
+
+  test("picks after delivery go into New picks; the next reopen gets New picks 2; Their picks stays (owner, Dec 18)", async () => {
+    const client = add("Baby Ana", "root");
+    const { newPicksFolderFor, picksFolderFor } = await import("@/lib/gallery/drive");
+    const theirs = await picksFolderFor({ clientFolderId: client, picksFolderId: null }, false);
+    add("IMG_1.jpg", theirs.id, "image/jpeg");
+    const first = await newPicksFolderFor({ clientFolderId: client, newPicksFolderId: null }, true);
+    expect(pathOf(first.id)).toBe("Baby Ana/New picks");
+    // more from the same reopen: the same folder
+    expect((await newPicksFolderFor({ clientFolderId: client, newPicksFolderId: first.id }, false)).id).toBe(first.id);
+    // the next reopen (after "your extra photos are ready"): a new one
+    const second = await newPicksFolderFor({ clientFolderId: client, newPicksFolderId: first.id }, true);
+    expect(pathOf(second.id)).toBe("Baby Ana/New picks 2");
+    // the owner trashed it: a new one, never Their picks
+    items.delete(second.id);
+    expect((await newPicksFolderFor({ clientFolderId: client, newPicksFolderId: second.id }, false)).id).not.toBe(second.id);
+    expect([...items.values()].filter((i) => i.parentId === theirs.id)).toHaveLength(1);
+    expect(calls.every((c) => !/^(DELETE|PATCH)/.test(c))).toBe(true);
+  });
 });

@@ -20,7 +20,7 @@ import type { ExtraLine, ExtrasBought } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { secondAskFor } from "@/lib/waiver/server";
 import { emailHashOf, newCode } from "./auth";
-import { copyInto, copyName, downloadUrl, driveProblem, listPhotos, listVideos, picksFolderFor, type DrivePhoto, type DriveVideo } from "./drive";
+import { copyInto, copyName, downloadUrl, driveProblem, listPhotos, listVideos, newPicksFolderFor, picksFolderFor, type DrivePhoto, type DriveVideo } from "./drive";
 import { closesAtFor, isClosed } from "./closing";
 import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
@@ -414,6 +414,7 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
  * "Send my picks" (and later "Send my N extra picks"): they can't change them after this. The first time, the gallery
  * moves to Editing. After the answer goes out: the new picks are copied into OneDrive → Their picks, and the owner
  * gets "Picks in". After "Reopen sneak peek" it's the Sneak peek step again, so these go into a new folder (picksFolderFor).
+ * After delivery they go into New picks (newPicksFolderFor).
  */
 export async function sendPicks(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
   const { g, b } = await owned(emailHash, galleryId);
@@ -447,9 +448,13 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
   try {
     const [g] = await db.select().from(galleries).where(eq(galleries.id, galleryId)).limit(1);
     if (g?.clientFolderId) {
-      again = fresh.length === picks.length && choseAgain(g.picksSentAt, [at]);
-      const target = await picksFolderFor({ clientFolderId: g.clientFolderId, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
-      if (target.id !== g.picksFolderId) await db.update(galleries).set({ picksFolderId: target.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+      // after delivery (owner, Dec 18): their own New picks folder, so the owner sees which ones to edit
+      const late = Boolean(g.deliveredAt);
+      again = !late && fresh.length === picks.length && choseAgain(g.picksSentAt, [at]);
+      const target = late
+        ? await newPicksFolderFor({ clientFolderId: g.clientFolderId, newPicksFolderId: g.newPicksFolderId }, !pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]))
+        : await picksFolderFor({ clientFolderId: g.clientFolderId, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
+      if (target.id !== (late ? g.newPicksFolderId : g.picksFolderId)) await db.update(galleries).set({ ...(late ? { newPicksFolderId: target.id } : { picksFolderId: target.id }), updatedAt: new Date() }).where(eq(galleries.id, g.id));
       const photos = await peekPhotos(g);
       await copyInto(target.id, fresh.map(({ itemId }) => photos.find((p) => p.id === itemId)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: copyName(p) })));
       folder = `OneDrive › Tiny Humans/Clients/${g.folderName ?? "…"}/${target.name}`;

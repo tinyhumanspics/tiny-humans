@@ -251,7 +251,7 @@ test("Reopen sneak peek after delivery: their finished photos stay, and the owne
   const how = page.getByLabel("Picked the wrong ones? How many more can they choose?");
   await expect(how).toHaveValue("1");
   await how.fill("2");
-  await expect(page.getByText("Their finished photos stay. Their gallery says “You can choose 2 more” and opens their sneak peek, with the watermark. What they send comes in like extra photos.")).toBeVisible();
+  await expect(page.getByText("Their finished photos stay. Their gallery says “You can choose 2 more” and opens their sneak peek, with the watermark. What they send goes into a new folder in OneDrive, “New picks”, next to Their picks: those are the ones to edit.")).toBeVisible();
   await page.getByRole("button", { name: "Reopen sneak peek" }).click();
   await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: their gallery now lets them choose 2 more photos. Text them so they know.");
   expect(sent).toEqual([{ action: "reopen-more", count: 2 }]);
@@ -262,6 +262,33 @@ test("Reopen sneak peek after delivery: their finished photos stay, and the owne
   await expect(page.getByLabel("Picked the wrong ones? How many more can they choose?")).toBeVisible();
   await page.getByLabel("Picked the wrong ones? How many more can they choose?").fill("");
   await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toBeDisabled();
+});
+
+test("what they choose after delivery: in New picks, with its own button; Copy again only when some are missing (owner, Dec 18)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  const picks = [1, 2, 3, 4].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false, late: n > 2 }));
+  const limit = { owner: 4, bundle: 2, extras: 0, total: 4, full: false, fullBought: false };
+  const fin = { count: 2, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "Mateo-1.jpg" }, { id: "F2", name: "Mateo-2.jpg" }], coverId: "F1", note: "Enjoy!", notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-03-04T18:00:00.000Z", extrasReadyAt: null, pending: 2 };
+  const their = { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null };
+  const at = (copied: number, pending = 2) =>
+    made(true, 36, gallery({ stage: "final", picksSentAt: "2026-12-04T15:00:00.000Z", picks, limit, final: { ...fin, pending }, picksFolder: their, newPicksFolder: { name: "New picks", webUrl: "https://onedrive.example/new", count: copied } }));
+  await openCard(page, at(2));
+  await expect(page.getByText("They sent 2 extra photos to edit (in New picks).", { exact: false })).toBeVisible();
+  await step(page, "Picks");
+  await expect(page.getByText("✓ 2 new picks since delivery, in OneDrive › Clients/Baby Mateo/New picks: those are the ones to edit.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open New picks" })).toHaveAttribute("href", "https://onedrive.example/new");
+  await expect(page.getByRole("link", { name: "Open Their picks" })).toBeVisible();
+  // Their picks has the first 2: nothing missing
+  await expect(page.getByRole("button", { name: "Copy again" })).toHaveCount(0);
+  await openCard(page, at(1));
+  await step(page, "Picks");
+  await expect(page.getByText("1 of 2 new picks copied into OneDrive › Clients/Baby Mateo/New picks so far.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy again" })).toBeVisible();
+  // after "your extra photos are ready"
+  await openCard(page, at(2, 0));
+  await step(page, "Picks");
+  await expect(page.getByText("Their last new picks are in OneDrive › Clients/Baby Mateo/New picks.")).toBeVisible();
 });
 
 test("extra photos they bought: how many, which ones, and whether they're sent (owner, Dec 13)", async ({ page }, testInfo) => {

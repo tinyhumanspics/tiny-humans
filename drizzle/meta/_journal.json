@@ -519,6 +519,13 @@
       "when": 1797640051831,
       "tag": "0073_booking_editors",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0074_new_picks_folder",
+      "breakpoints": true
     }
   ]
 }

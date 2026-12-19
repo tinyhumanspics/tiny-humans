@@ -465,13 +465,16 @@ export function ClientGalleryBoxes({
         </button>
       </p>
       <p className={cn(styles.hintSmall, "chalk-soft")}>
-        Their finished photos stay. Their gallery says &ldquo;You can choose {moreCount || "N"} more&rdquo; and opens their sneak peek{g?.watermark ? ", with the watermark" : " (the watermark is off: turn it on in 1 · Sneak peek)"}. What they send comes in like extra photos.
+        Their finished photos stay. Their gallery says &ldquo;You can choose {moreCount || "N"} more&rdquo; and opens their sneak peek{g?.watermark ? ", with the watermark" : " (the watermark is off: turn it on in 1 · Sneak peek)"}. What they send goes into a new folder in OneDrive, &ldquo;New picks&rdquo;, next to Their picks: those are the ones to edit.
       </p>
     </>
   );
   const included = g?.picks.filter((p) => !p.extra) ?? [];
   const askLine = g && secondAskLine(g);
-  const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.length;
+  const missingCopies = g?.picksFolder?.count != null && g.picksFolder.count < sent.filter((p) => !p.late).length;
+  // after delivery (owner, Dec 18): what they choose goes into New picks, the ones to edit now
+  const newPicks = g?.final.pending ?? 0;
+  const missingNew = g?.newPicksFolder?.count != null && newPicks > 0 && g.newPicksFolder.count < newPicks;
   const limitDirty = (limitText.trim() || null) !== (g?.limit.owner != null ? String(g.limit.owner) : null);
   const can: Record<GalleryStep, boolean> = {
     peek: Boolean(peekBox && view),
@@ -499,6 +502,7 @@ export function ClientGalleryBoxes({
               <li><b className="chalk-soft">Finished pictures</b></li>
               {view?.gallery?.video && <li><b className="chalk-soft">Finalized video</b></li>}
               {g?.picksFolder && <li><b className="chalk-soft">Their picks</b></li>}
+              {g?.newPicksFolder && <li><b className="chalk-soft">{g.newPicksFolder.name}</b></li>}
             </ul>
             {(f.webUrl || (!peekBox && view?.connected)) && (
               <p className={styles.contactActions}>
@@ -663,12 +667,24 @@ export function ClientGalleryBoxes({
             </p>
           )}
           {g.picksFolder?.again && <p className={cn(styles.leadLine, "chalk-soft")}>They chose again on {day(g.picksFolder.again)}. These are the new ones: you can trash the older picks folder in OneDrive.</p>}
+          {g.newPicksFolder && (
+            <p className={cn(styles.leadLine, "chalk-soft")}>
+              {!newPicks
+                ? `Their last new picks are in OneDrive › Clients/${f!.name}/${g.newPicksFolder.name}.`
+                : missingNew
+                  ? `${g.newPicksFolder.count} of ${newPicks} new picks copied into OneDrive › Clients/${f!.name}/${g.newPicksFolder.name} so far.`
+                  : `✓ ${newPicks === 1 ? "1 new pick" : `${newPicks} new picks`} since delivery, in OneDrive › Clients/${f!.name}/${g.newPicksFolder.name}: those are the ones to edit.`}
+            </p>
+          )}
           <p className={styles.contactActions}>
             {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f?.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
             {g.picksFolder?.webUrl && (
               <a className={styles.smallButton} href={g.picksFolder.webUrl} target="_blank" rel="noopener noreferrer">Open {g.picksFolder.name}</a>
             )}
-            {sent.length > 0 && (missingCopies || !g.picksFolder) && (
+            {g.newPicksFolder?.webUrl && (
+              <a className={styles.smallButton} href={g.newPicksFolder.webUrl} target="_blank" rel="noopener noreferrer">Open {g.newPicksFolder.name}</a>
+            )}
+            {sent.length > 0 && (missingCopies || missingNew || !g.picksFolder) && (
               <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("copy", () => api.galleryAction(lead.reference, { action: "copy" }), "Copying into their picks folder. OneDrive takes a few seconds.")}>
                 {busy === "copy" ? "Copying…" : "Copy again"}
               </button>
@@ -676,7 +692,7 @@ export function ClientGalleryBoxes({
             {!delivered && reopenButton}
           </p>
           {delivered && !closed && !g.limit.full && moreBox("picks")}
-          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop, or tap Download their picks (no OneDrive needed: one zip with Chrome or Edge on a computer). Picked the wrong ones? Reopen sneak peek lets them change their picks and send them again; the new ones go into &ldquo;Their picks updated&rdquo;.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>When they send their picks, the site copies those photos into a &ldquo;Their picks&rdquo; folder in their OneDrive folder. On your Mac, open it and drag them into Photoshop, or tap Download their picks (no OneDrive needed: one zip with Chrome or Edge on a computer). Picked the wrong ones? Reopen sneak peek lets them change their picks and send them again; the new ones go into &ldquo;Their picks updated&rdquo;. After delivery, what they choose goes into &ldquo;New picks&rdquo;.</p>
         </div>
       )}
 
@@ -835,7 +851,7 @@ export function ClientGalleryBoxes({
                 </button>
               </p>
               <p className={cn(styles.hintSmall, "chalk-soft")}>
-                {fin.pending ? `They sent ${fin.pending} extra ${fin.pending === 1 ? "photo" : "photos"} to edit. ` : ""}After you add extra photos to Finished pictures, they show up in their gallery; this button tells them.
+                {fin.pending ? `They sent ${fin.pending} extra ${fin.pending === 1 ? "photo" : "photos"} to edit${g.newPicksFolder ? ` (in ${g.newPicksFolder.name})` : ""}. ` : ""}After you add extra photos to Finished pictures, they show up in their gallery; this button tells them.
                 {fin.extrasReadyAt ? ` Last sent ${day(fin.extrasReadyAt)}.` : ""}
               </p>
               {!finalOnly && !g.limit.full && moreBox("deliver")}

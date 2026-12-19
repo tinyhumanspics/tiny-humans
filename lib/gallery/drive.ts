@@ -16,6 +16,8 @@ export const FINAL_FOLDER = "Finished pictures";
 export const PICKS_FOLDER = "Their picks";
 /** They chose again after "Reopen sneak peek" (owner, Dec 14): the new picks get their own folder, and the owner trashes the old one. */
 export const UPDATED_PICKS_FOLDER = "Their picks updated";
+/** Picks sent after delivery (owner, Dec 18: "Reopen sneak peek" on a finished gallery): their own folder, the ones to edit. */
+export const NEW_PICKS_FOLDER = "New picks";
 /** Only for families who get a video (owner, Dec 12: Tiny Life at Home); the owner drags the edited one in. */
 export const VIDEO_FOLDER = "Finalized video";
 const SCOPE = "gallery.drive";
@@ -92,6 +94,16 @@ async function createNumbered(parentId: string, name: string): Promise<RawItem> 
 export async function picksFolderFor(g: { clientFolderId: string; picksFolderId: string | null }, again: boolean): Promise<DriveFolder> {
   const current = g.picksFolderId ? await getFolder(g.picksFolderId) : null;
   return current ?? toFolder(await (again ? createNumbered(g.clientFolderId, UPDATED_PICKS_FOLDER) : ensureFolder(g.clientFolderId, PICKS_FOLDER)));
+}
+
+/**
+ * Where picks sent after delivery go: the New picks folder they're filling now; a new one ("New picks", then "New
+ * picks 2"…) when it's gone or these are the `first` since delivery or since "your extra photos are ready". Their
+ * picks and older New picks folders never change.
+ */
+export async function newPicksFolderFor(g: { clientFolderId: string; newPicksFolderId: string | null }, first: boolean): Promise<DriveFolder> {
+  const current = !first && g.newPicksFolderId ? await getFolder(g.newPicksFolderId) : null;
+  return current ?? toFolder(await createNumbered(g.clientFolderId, NEW_PICKS_FOLDER));
 }
 
 /** "Finalized video" inside the folder of a family who gets a video. */
