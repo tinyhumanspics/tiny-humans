@@ -1,0 +1,2 @@
+/* the cents small and raised, a little apart: "$314.10" never reads as "$31,410" (owner, Dec 18) */
+.cents { margin-left: 0.06em; font-size: 0.5em; vertical-align: 0.72em; line-height: 0; }

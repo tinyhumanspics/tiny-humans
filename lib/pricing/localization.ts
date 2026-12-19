@@ -21,7 +21,7 @@ function requireMatchingOptional(bundleId: string, english: string | null | unde
 
 function spanishDuration(minutes: number): string {
   if (minutes === 60) return es.catalog.durationHour;
-  if (minutes > 0 && minutes % 60 === 0) return es.catalog.durationHours.replace("{hours}", String(minutes / 60));
+  if (minutes > 60 && minutes % 30 === 0) return es.catalog.durationHours.replace("{hours}", String(minutes / 60));
   return es.catalog.durationMinutes.replace("{minutes}", String(minutes));
 }
 

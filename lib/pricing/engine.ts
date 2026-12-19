@@ -47,31 +47,29 @@ export function formatMoney(cents: number): string {
   return `$${Number.isInteger(d) ? d.toString() : d.toFixed(2)}`;
 }
 
+/** formatMoney in two parts, "$314" and ".10" ("" for whole dollars), so the bundle cards can show the cents small. */
+export function moneyParts(cents: number): { dollars: string; cents: string } {
+  const [dollars, rest] = formatMoney(cents).split(".");
+  return { dollars, cents: rest ? `.${rest}` : "" };
+}
+
 /** Percent offers: the most a "% off" offer can take off (an offer must stay above $0). */
 export const MAX_OFFER_PERCENT = 90;
 
 /**
- * A price after a saving, in whole dollars, rounded down (owner, Dec 16): "$404", never "$404.10", which families read
- * as a higher number. Rounding down means the family never pays more than the percent says.
+ * The price after a whole-percent offer, in exact cents, rounded like a percentage discount code: $349 at 10% off is
+ * $314.10 (owner, Dec 18: the cents are back; the bundle cards show them small, see moneyParts).
  */
-export const wholeDollars = (cents: number) => Math.floor(cents / 100) * 100;
-
-/** The price after a whole-percent offer: $449 at 10% off is $404 (wholeDollars, like a percentage discount code). */
-export const percentOffCents = (regularCents: number, percent: number) => wholeDollars((regularCents * (100 - percent)) / 100);
+export const percentOffCents = (regularCents: number, percent: number) => Math.round((regularCents * (100 - percent)) / 100);
 
 /**
  * The whole percent an offer takes off, when its price is exactly that percent off the regular price, else null.
- * "% off" offers are saved as that price, so no separate column is needed (owner, Nov 10). Whole dollars can match
- * two percents on a very low price: the one nearest the real saving counts.
+ * "% off" offers are saved as that exact price, so no separate column is needed (owner, Nov 10).
  */
 export function offerPercent(regularCents: number, offerCents: number): number | null {
   if (!(offerCents > 0) || offerCents >= regularCents) return null;
-  const saved = (1 - offerCents / regularCents) * 100;
-  let best: number | null = null;
-  for (let p = 1; p <= MAX_OFFER_PERCENT; p++) {
-    if (percentOffCents(regularCents, p) === offerCents && (best === null || Math.abs(p - saved) < Math.abs(best - saved))) best = p;
-  }
-  return best;
+  const percent = Math.round((1 - offerCents / regularCents) * 100);
+  return percent >= 1 && percent <= MAX_OFFER_PERCENT && percentOffCents(regularCents, percent) === offerCents ? percent : null;
 }
 
 /** The offer that applies today, or null (disabled, expired, or not cheaper). */
@@ -99,10 +97,9 @@ export const shownBundles = (bundles: Bundle[], today: string) => bundles.filter
 /** The small label ("Most loved", "New") while it lasts: a label with an end date shows through that day (owner, Nov 28). */
 export const activeBadge = (b: Pick<Bundle, "badge" | "badgeEndsOn">, today: string) => (b.badge && !(b.badgeEndsOn && today > b.badgeEndsOn) ? b.badge : undefined);
 
-/** What a code takes off: the price left is whole dollars, rounded down (wholeDollars), and never below $0. */
 export function codeDiscountCents(regularCents: number, c: CodeTerms): number {
-  const off = c.type === "percent" ? (regularCents * Math.min(100, Math.max(0, c.value))) / 100 : Math.max(0, c.value);
-  return regularCents - wholeDollars(Math.max(0, regularCents - off));
+  const d = c.type === "percent" ? Math.round((regularCents * Math.min(100, Math.max(0, c.value))) / 100) : Math.max(0, c.value);
+  return Math.min(regularCents, d);
 }
 
 /** Price for a bundle today, optionally with a (server-validated) code. Never stacks. */
@@ -120,9 +117,9 @@ export function computeQuote(b: Bundle, today: string, code?: CodeTerms | null):
   return offerQuote ? { ...codeQuote, note: `Your code gives you a better price than the ${offer!.label}, so we've used the code instead. Only one saving can be used per booking.` } : codeQuote;
 }
 
-/** "Up to 45 minutes" / "Up to 90 minutes" / "Up to 2 hours" / "Up to 2.5 hours" (same wording as the original bundles). */
+/** "Up to 45 minutes" / "Up to 1 hour" / "Up to 1.5 hours" / "Up to 2.5 hours" (as on the cards, owner Dec 18). */
 export function durationLabel(minutes: number): string {
-  if (minutes < 120 || minutes % 30 !== 0) return `Up to ${minutes} minutes`;
+  if (minutes < 60 || minutes % 30 !== 0) return `Up to ${minutes} minutes`;
   const h = minutes / 60;
   return `Up to ${h} ${h === 1 ? "hour" : "hours"}`;
 }

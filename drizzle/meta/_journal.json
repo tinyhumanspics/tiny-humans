@@ -526,6 +526,13 @@
       "when": 1797700000000,
       "tag": "0074_new_picks_folder",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797760000000,
+      "tag": "0075_cents_and_session_hours",
+      "breakpoints": true
     }
   ]
 }

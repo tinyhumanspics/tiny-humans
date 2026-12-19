@@ -19,7 +19,7 @@ import styles from "./Admin.module.css";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
 const errText = (e: unknown, f: string) => (e instanceof Error && e.message ? e.message : f);
-/** "Our Little Story · $269 (Thanksgiving Offer, was $299)": the price a family books at today. */
+/** "Our Little Story · $269.10 (Thanksgiving Offer, was $299)": the price a family books at today. */
 const bundleLabel = (b: Bundle, todayKey: string) => {
   const offer = activeOffer(b, todayKey);
   const regular = formatMoney(toCents(b.price));

@@ -36,7 +36,7 @@ export function quoteMessage(input: { zip: string; lines: QuoteLine[]; travel: T
       if (!extras.length && !travel.length) {
         return offer ? fill(copy.lineParts, { bundle: l.name, total, parts: fill(copy.offerOnly, { offer, regular: formatMoney(l.regularCents) }) }) : fill(copy.line, { bundle: l.name, total });
       }
-      // "Thanksgiving offer $134", but "$134 with 10% off" (never "10% off $134", which reads as 10% off of it)
+      // "Thanksgiving offer $134.10", but "$134.10 with 10% off" (never "10% off $134.10", which reads as 10% off of it)
       const first = offer ? fill(l.saving === "percent" ? copy.withPercent : copy.offer, { offer, price: formatMoney(l.bundleCents) }) : formatMoney(l.bundleCents);
       return fill(copy.lineParts, { bundle: l.name, total, parts: [first, ...extras, ...travel].join(" + ") });
     });

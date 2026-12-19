@@ -236,29 +236,29 @@ test("Spanish customer-email formatting covers dates, babies, prices, backdrops 
     offerLabel: null,
     offerEndsOn: null,
     discountCode: "BABY20",
-    discountCents: 3000,
-    finalCents: 11900,
+    discountCents: 2980,
+    finalCents: 11920,
     addons: [{ kind: "extra_baby", name: "Extra baby", quantity: 1, unitPriceCents: 7500, totalCents: 7500, extraMinutes: 30, extraPhotos: 5 }],
     addonsCents: 7500,
-    totalCents: 19400,
+    totalCents: 19420,
     pricingType: "discount",
   };
   expect(customerPricingRows(quote, "es")).toEqual([
     ["Precio regular", "$149"],
     ["Código de descuento", "BABY20"],
-    ["Descuento", "-$30"],
-    ["Total del paquete", "$119"],
+    ["Descuento", "-$29.80"],
+    ["Total del paquete", "$119.20"],
     ["Bebé adicional", "1 × $75 = $75"],
-    ["Total de la sesión antes del viaje", "$194"],
+    ["Total de la sesión antes del viaje", "$194.20"],
   ]);
   expect(customerPricingRows(quote, "en").at(-2)?.[0]).toBe("Extra baby");
   expect(bookingPricingRows(quote, { offer: null }, es.bookingFlow.review)).toEqual([
     ["Precio regular", "$149"],
     ["Código de descuento", "BABY20"],
-    ["Descuento", "-$30"],
-    ["Total del paquete", "$119"],
+    ["Descuento", "-$29.80"],
+    ["Total del paquete", "$119.20"],
     ["Bebé adicional", "1 × $75 = $75"],
-    ["Total de la sesión antes del viaje", "$194"],
+    ["Total de la sesión antes del viaje", "$194.20"],
   ]);
   expect(emailChangePolicyText(48, "es")).toContain("48 horas");
   expect(emailChangePolicyText(48, "es")).toContain("(786) 222-7194");

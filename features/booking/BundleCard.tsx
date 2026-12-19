@@ -15,6 +15,7 @@ import BoardDoodles from "@/components/chalk/BoardDoodles/BoardDoodles";
 import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import { featuresWithLooks, featuresWithPhotos, looksOf } from "@/lib/pricing/looks";
 import BundleLooks from "./BundleLooks";
+import Money from "./Money";
 import styles from "./BundleCard.module.css";
 import { cn } from "@/lib/cn";
 
@@ -73,15 +74,15 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
             <>
               <p className={styles.price}>
                 <span className="visually-hidden">{fill(messages.offerPrice, { offer: offer.label, regular: formatMoney(toCents(bundle.price)), price: formatMoney(offer.cents) })}</span>
-                <s className={styles.wasPrice} aria-hidden="true">{formatMoney(toCents(bundle.price))}</s>{" "}
-                <span className={styles.offerPrice} aria-hidden="true">{formatMoney(offer.cents)}</span>
+                <s className={styles.wasPrice} aria-hidden="true"><Money cents={toCents(bundle.price)} /></s>{" "}
+                <span className={styles.offerPrice} aria-hidden="true"><Money cents={offer.cents} /></span>
               </p>
               {offer.endsOn && <p className={styles.offerEnds}>{fill(messages.offerEnds, { date: formatLongDate(offer.endsOn, locale).replace(/^[^,]+, /, "") })}</p>}
             </>
           ) : (
             <p className={styles.price}>
               <span className="visually-hidden">{fill(messages.regularPrice, { price: formatMoney(toCents(bundle.price)) })}</span>
-              <span aria-hidden="true">{formatMoney(toCents(bundle.price))}</span>
+              <span aria-hidden="true"><Money cents={toCents(bundle.price)} /></span>
             </p>
           )}
           <ChalkDoodle grain={false} name="underline" size={120} color="var(--sun-yellow)" strokeWidth={3} className={styles.priceLine} />

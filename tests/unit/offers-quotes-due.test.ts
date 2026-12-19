@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { activeOffer, computeQuote, offerPercent, percentOffCents } from "@/lib/pricing/engine";
+import { activeOffer, computeQuote, durationLabel, moneyParts, offerPercent, percentOffCents } from "@/lib/pricing/engine";
 import { promoLine, promoSummary } from "@/lib/pricing/promo";
 import { offerForAllSchema } from "@/lib/pricing/validation";
 import { zipFromText, type QuoteLine } from "@/lib/quotes/types";
@@ -21,19 +21,27 @@ const list = (names: string[]) => new Intl.ListFormat("en", { type: "conjunction
 const date = (key: string) => ({ "2026-11-30": "November 30, 2026", "2026-12-24": "December 24, 2026" })[key] ?? key;
 
 describe("percent-off offers (owner, Nov 10)", () => {
-  test("whole dollars, rounded down (owner, Dec 16: $404, never $404.10)", () => {
-    expect(percentOffCents(44900, 10)).toBe(40400);
-    expect(percentOffCents(14900, 10)).toBe(13400);
-    expect(percentOffCents(24900, 10)).toBe(22400);
-    expect(percentOffCents(39900, 10)).toBe(35900);
-    expect(percentOffCents(39900, 15)).toBe(33900);
-    expect(percentOffCents(40000, 10)).toBe(36000);
+  test("exact cents, like a percentage discount code", () => {
+    expect(percentOffCents(14900, 10)).toBe(13410);
+    expect(percentOffCents(24900, 10)).toBe(22410);
+    expect(percentOffCents(39900, 10)).toBe(35910);
+    expect(percentOffCents(39900, 15)).toBe(33915);
+  });
+
+  test("the bundle cards show the cents apart, small (owner, Dec 18); session lengths read in hours", () => {
+    expect(moneyParts(31410)).toEqual({ dollars: "$314", cents: ".10" });
+    expect(moneyParts(34900)).toEqual({ dollars: "$349", cents: "" });
+    expect(durationLabel(60)).toBe("Up to 1 hour");
+    expect(durationLabel(90)).toBe("Up to 1.5 hours");
+    expect(durationLabel(45)).toBe("Up to 45 minutes");
+    expect(durationLabel(150)).toBe("Up to 2.5 hours");
+    expect(durationLabel(210)).toBe("Up to 3.5 hours");
+    expect(durationLabel(240)).toBe("Up to 4 hours");
   });
 
   test("a price that is exactly a whole percent off reads as that percent; any other price doesn't", () => {
-    expect(offerPercent(14900, 13400)).toBe(10);
-    expect(offerPercent(44900, 40400)).toBe(10);
-    expect(offerPercent(39900, 33900)).toBe(15);
+    expect(offerPercent(14900, 13410)).toBe(10);
+    expect(offerPercent(39900, 33915)).toBe(15);
     expect(offerPercent(39900, 34900)).toBeNull();
     expect(offerPercent(39900, 39900)).toBeNull();
     expect(offerPercent(39900, 0)).toBeNull();
@@ -41,21 +49,13 @@ describe("percent-off offers (owner, Nov 10)", () => {
     expect(offerPercent(10000, 500)).toBeNull(); // 95% is over the 90% limit
   });
 
-  test("the active offer carries its percent, and the booking price is the same whole dollars", () => {
+  test("the active offer carries its percent, and the booking price is the same exact cents", () => {
     const b = pct(three[0], 10);
-    expect(activeOffer(b, "2026-11-10")).toMatchObject({ cents: 13400, percent: 10, label: "Thanksgiving offer" });
+    expect(activeOffer(b, "2026-11-10")).toMatchObject({ cents: 13410, percent: 10, label: "Thanksgiving offer" });
     expect(activeOffer(b, "2026-12-01")).toBeNull();
-    expect(computeQuote(b, "2026-11-10")).toMatchObject({ finalCents: 13400, pricingType: "offer" });
+    expect(computeQuote(b, "2026-11-10")).toMatchObject({ finalCents: 13410, pricingType: "offer" });
     // twins stay full price on top of the offer
-    expect(withAddons(computeQuote(b, "2026-11-10"), b, 2).totalCents).toBe(13400 + 7500);
-  });
-
-  test("a discount code leaves whole dollars too, rounded down", () => {
-    const b = bundle("ls", "Our Little Story", 449);
-    expect(computeQuote(b, "2026-12-16", { code: "XMAS10", type: "percent", value: 10 })).toMatchObject({ finalCents: 40400, discountCents: 4500, pricingType: "discount" });
-    expect(computeQuote(b, "2026-12-16", { code: "SAVE50", type: "fixed", value: 5000 })).toMatchObject({ finalCents: 39900, discountCents: 5000 });
-    expect(computeQuote(b, "2026-12-16", { code: "ODD", type: "fixed", value: 2550 })).toMatchObject({ finalCents: 42300, discountCents: 2600 });
-    expect(computeQuote(b, "2026-12-16", { code: "FREE", type: "percent", value: 100 })).toMatchObject({ finalCents: 0, discountCents: 44900 });
+    expect(withAddons(computeQuote(b, "2026-11-10"), b, 2).totalCents).toBe(13410 + 7500);
   });
 
   test("the offer-for-every-bundle form: whole percent 1 to 90, a real last day", () => {
@@ -119,7 +119,7 @@ describe("Quotes: the message to send", () => {
     const text = quoteMessage(
       {
         zip: "33326",
-        lines: [line({ bundleCents: 13400, offerLabel: "Thanksgiving offer", travelCents: 2000, totalCents: 15400 }), line({ bundleId: "x", name: "Triplets only", unavailable: "No triplets option" })],
+        lines: [line({ bundleCents: 13410, offerLabel: "Thanksgiving offer", travelCents: 2000, totalCents: 15410 }), line({ bundleId: "x", name: "Triplets only", unavailable: "No triplets option" })],
         travel: travel("fee", 2000),
         offerLine: "Thanksgiving offer: 10% off every bundle. Book by November 30, 2026.",
         deposit: { cents: 5000, varies: false },
@@ -131,7 +131,7 @@ describe("Quotes: the message to send", () => {
       [
         "Hi! Here are our prices for a session at your home (ZIP code 33326):",
         "",
-        "• Little Moments: $154 (Thanksgiving offer $134 + $20 travel fee)",
+        "• Little Moments: $154.10 (Thanksgiving offer $134.10 + $20 travel fee)",
         "",
         "Thanksgiving offer: 10% off every bundle. Book by November 30, 2026.",
         "A $50 deposit holds your date, and the rest is paid after your session.",
@@ -154,33 +154,33 @@ describe("Quotes: the owner's % off", () => {
   test("priced like a % discount code on the bundle only; twins and travel stay full price", () => {
     const b = three[0];
     const q = withAddons(computeQuote(b, "2026-11-10", quotePercentTerms(10)), b, 2);
-    expect(q).toMatchObject({ finalCents: 13400, addonsCents: 7500, totalCents: 20900, pricingType: "discount" });
+    expect(q).toMatchObject({ finalCents: 13410, addonsCents: 7500, totalCents: 20910, pricingType: "discount" });
     expect(quoteSaving(q, 10, en.quoteMessage.percentOff)).toEqual({ saving: "percent", label: "10% off" });
     expect(quoteSaving(q, 10, es.quoteMessage.percentOff).label).toBe("10% de descuento");
     expect(quotePercentTerms(0)).toBeNull();
   });
 
   test("never stacks with a special offer: the bigger saving is used", () => {
-    const offer = pct(three[0], 15); // Thanksgiving 15% = $126
+    const offer = pct(three[0], 15); // Thanksgiving 15% = $126.65
     const smaller = computeQuote(offer, "2026-11-10", quotePercentTerms(10));
-    expect(smaller.finalCents).toBe(12600);
+    expect(smaller.finalCents).toBe(12665);
     expect(quoteSaving(smaller, 10, en.quoteMessage.percentOff)).toEqual({ saving: "offer", label: "Thanksgiving offer" });
     const bigger = computeQuote(offer, "2026-11-10", quotePercentTerms(20));
-    expect(bigger.finalCents).toBe(11900);
+    expect(bigger.finalCents).toBe(11920);
     expect(quoteSaving(bigger, 20, en.quoteMessage.percentOff)).toEqual({ saving: "percent", label: "20% off" });
   });
 
   test("the message names the % off", () => {
     const text = quoteMessage(
-      { zip: "33139", lines: [{ bundleId: "lm", name: "Little Moments", bundleCents: 13400, regularCents: 14900, offerLabel: "10% off", saving: "percent", addons: [], travelCents: 0, totalCents: 13400, depositCents: 5000, unavailable: null }], travel: { status: "free", miles: 3, feeCents: 0, freeMiles: 30, perMileCents: 100, maxMiles: 250 }, offerLine: null, deposit: { cents: 5000, varies: false }, link: "L" },
+      { zip: "33139", lines: [{ bundleId: "lm", name: "Little Moments", bundleCents: 13410, regularCents: 14900, offerLabel: "10% off", saving: "percent", addons: [], travelCents: 0, totalCents: 13410, depositCents: 5000, unavailable: null }], travel: { status: "free", miles: 3, feeCents: 0, freeMiles: 30, perMileCents: 100, maxMiles: 250 }, offerLine: null, deposit: { cents: 5000, varies: false }, link: "L" },
       en.quoteMessage,
     );
-    expect(text).toContain("• Little Moments: $134 (10% off, regular $149)");
+    expect(text).toContain("• Little Moments: $134.10 (10% off, regular $149)");
     const travel = quoteMessage(
-      { zip: "33326", lines: [{ bundleId: "lm", name: "Little Moments", bundleCents: 13400, regularCents: 14900, offerLabel: "10% de descuento", saving: "percent", addons: [], travelCents: 100, totalCents: 13500, depositCents: 5000, unavailable: null }], travel: { status: "fee", miles: 31, feeCents: 100, freeMiles: 30, perMileCents: 100, maxMiles: 250 }, offerLine: null, deposit: { cents: 5000, varies: false }, link: "L" },
+      { zip: "33326", lines: [{ bundleId: "lm", name: "Little Moments", bundleCents: 13410, regularCents: 14900, offerLabel: "10% de descuento", saving: "percent", addons: [], travelCents: 100, totalCents: 13510, depositCents: 5000, unavailable: null }], travel: { status: "fee", miles: 31, feeCents: 100, freeMiles: 30, perMileCents: 100, maxMiles: 250 }, offerLine: null, deposit: { cents: 5000, varies: false }, link: "L" },
       es.quoteMessage,
     );
-    expect(travel).toContain("• Little Moments: $135 ($134 con 10% de descuento + $1 de cargo de viaje)");
+    expect(travel).toContain("• Little Moments: $135.10 ($134.10 con 10% de descuento + $1 de cargo de viaje)");
   });
 });
 
