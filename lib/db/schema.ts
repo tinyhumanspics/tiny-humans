@@ -1018,6 +1018,21 @@ export type AdminPerson = typeof adminPeople.$inferSelect;
  * client. Its own table (migration 0030), read best effort; the booking's status doesn't change, so payment links,
  * gallery emails and reviews keep working.
  */
+/** Who edits a family's photos (owner, Dec 18): one person he added per booking; gone with the person or booking. */
+export const bookingEditors = pgTable(
+  "booking_editors",
+  {
+    bookingId: uuid("booking_id")
+      .primaryKey()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => adminPeople.id, { onDelete: "cascade" }),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("booking_editors_person_idx").on(t.personId)],
+);
+
 export const bookingCompletions = pgTable("booking_completions", {
   bookingId: uuid("booking_id").primaryKey().references(() => bookings.id, { onDelete: "cascade" }),
   completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),

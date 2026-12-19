@@ -16,6 +16,7 @@ import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import RescheduleFlow from "@/features/booking/RescheduleFlow";
 import DueDatesPanel from "./DueDatesPanel";
 import { ClientGalleryBoxes } from "./ClientGallery";
+import EditorPicker, { firstOf } from "./EditorPicker";
 import { DepositReminder, NOT_PAID_INTRO } from "./NotPaid";
 import { mapsHref } from "@/lib/shoots/links";
 import { smsHref, telHref } from "./contact-links";
@@ -33,6 +34,8 @@ import { addDaysKey, todayInZone } from "@/lib/booking/timezone";
 const FILTERS: { id: LeadFilter; label: string; alwaysShow: boolean }[] = [
   { id: "all", label: "All", alwaysShow: true },
   { id: "confirmed", label: "Confirmed", alwaysShow: true },
+  // families given to someone to edit, until delivered (owner, Dec 18); shown once there's one
+  { id: "editing", label: "Editing", alwaysShow: false },
   { id: "rescheduled", label: "Rescheduled", alwaysShow: true },
   // sessions PAST_AFTER_DAYS after their date leave Confirmed / Rescheduled (owner, Nov 19)
   { id: "past", label: "Past", alwaysShow: true },
@@ -182,10 +185,14 @@ function emailStatusLine(e: LeadEmail): string {
   return `${sent} · ${e.tracked ? "delivery not confirmed yet" : "sent before delivery tracking"}`;
 }
 
-/** Owner area: every booking/lead, filterable, with details and admin cancellation. */
-export default function LeadsPanel({ api }: { api: AdminApi }) {
-  // opens on Confirmed, the sessions coming up (owner, Nov 20)
-  const [filter, setFilter] = useState<LeadFilter>("confirmed");
+/**
+ * Owner area: every booking/lead, filterable, with details and admin cancellation. helper: someone the owner added
+ * (owner, Dec 18), who opens on their own "To edit" list and can't choose who edits.
+ */
+export default function LeadsPanel({ api, helper = false }: { api: AdminApi; helper?: boolean }) {
+  // opens on Confirmed, the sessions coming up (owner, Nov 20); a helper on what they have to edit
+  const [filter, setFilter] = useState<LeadFilter>(helper ? "editing" : "confirmed");
+  const filters = helper ? [{ id: "editing" as const, label: "To edit", alwaysShow: true }, ...FILTERS.filter((f) => f.id !== "editing")] : FILTERS;
   // "Due dates" ("Not born yet" reservations) shows its own list instead of the bookings (?view=due opens it)
   const [dueView, setDueView] = useState(false);
   const [dueWaiting, setDueWaiting] = useState<number | null>(null);
@@ -341,7 +348,7 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
         {savedNote && <p className={cn(styles.ok, "chalk-soft")} role="status">{savedNote}</p>}
         {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}
         <ul className={styles.leadList}>
-          <LeadCard key={folder.reference} lead={folder} api={api} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
+          <LeadCard key={folder.reference} lead={folder} api={api} helper={helper} onCancelled={onCancelled} onCompleted={onCompleted} onDeleted={onDeleted}
             onHeldAgain={onHeldAgain} onReminded={filter === "not_paid" ? onReminded : undefined} />
         </ul>
         {back}
@@ -352,14 +359,17 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
   return (
     <section className={styles.section} aria-label="Leads">
       <div className={styles.leadsTop}>
-        <p className={cn(styles.muted, "chalk-soft")}>{`Every booking. Confirmed shows every coming session, the rescheduled ones too (with a Rescheduled tag), the next one first; ${PAST_AFTER_DAYS} days after its date a session moves to Past. All shows active leads, newest first; cancelled ones stay under Cancelled as history.`}</p>
+        {/* a helper's list comes first: the To edit chip says what it is (owner, Dec 18) */}
+        <p className={cn(styles.muted, "chalk-soft")}>
+          {helper ? "" : `Every booking. Confirmed shows every coming session, the rescheduled ones too (with a Rescheduled tag), the next one first; ${PAST_AFTER_DAYS} days after its date a session moves to Past. All shows active leads, newest first; cancelled ones stay under Cancelled as history.`}
+        </p>
         <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={() => load(filter)} disabled={loading}>
           {loading ? "Loading…" : "Refresh"}
         </button>
       </div>
 
       <div className={styles.editTabs} role="group" aria-label="Filter leads">
-        {FILTERS.filter((f) => f.alwaysShow || (data?.counts[f.id] ?? 0) > 0).map((f) => (
+        {filters.filter((f) => f.alwaysShow || (data?.counts[f.id] ?? 0) > 0).map((f) => (
           <button key={f.id} type="button" className={cn(styles.tab, !dueView && filter === f.id ? styles.tabActive : "")} aria-pressed={!dueView && filter === f.id} onClick={() => (setDueView(false), setFilter(f.id))}>
             {f.label} ({data?.counts[f.id] ?? 0})
           </button>
@@ -378,9 +388,16 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
       {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}
       {filter === "not_paid" && <p className={cn(styles.hintSmall, "chalk-soft")}>{NOT_PAID_INTRO}</p>}
       {filter === "cancelled" && <p className={cn(styles.hintSmall, "chalk-soft")}>Families who ran out of time to pay their deposit land here too. If their time is still free, you can hold it again and send them the link.</p>}
+      {filter === "editing" && (
+        <p className={cn(styles.hintSmall, "chalk-soft")}>
+          {helper ? "Families Adrian gave you to edit, the oldest session first. Open one for their picks." : "Families you gave someone to edit, until their photos are delivered."}
+        </p>
+      )}
       {filter === "past" && <p className={cn(styles.hintSmall, "chalk-soft")}>{`Sessions whose date was more than ${PAST_AFTER_DAYS} days ago, latest first. Mark one Completed to keep it with your past clients.`}</p>}
       {data && data.leads.length === 0 && !loading && (filter === "not_paid" ? (
         <p className={cn(styles.hintSmall, "chalk-soft")}>Nobody&apos;s time is on hold right now.</p>
+      ) : filter === "editing" ? (
+        <p className={cn(styles.hintSmall, "chalk-soft")}>{helper ? "Nothing to edit right now. When Adrian gives you a family, it shows up here and you get an email." : "Nobody is editing a family right now."}</p>
       ) : (
         <p className={cn(styles.hintSmall, "chalk-soft")}>No {filter === "all" ? "" : `${filter} `}leads yet.</p>
       ))}
@@ -405,7 +422,7 @@ export default function LeadsPanel({ api }: { api: AdminApi }) {
 }
 
 /** A lead in the list (with "View details"), or opened as its folder (no onOpen: everything shown). */
-function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHeldAgain, onReminded }: { lead: Lead; api: AdminApi; onOpen?: () => void; onCancelled: (l: Lead) => void; onCompleted: (l: Lead) => void; onDeleted: () => void; onHeldAgain: (l: Lead) => void; onReminded?: () => void }) {
+function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted, onDeleted, onHeldAgain, onReminded }: { lead: Lead; api: AdminApi; helper?: boolean; onOpen?: () => void; onCancelled: (l: Lead) => void; onCompleted: (l: Lead) => void; onDeleted: () => void; onHeldAgain: (l: Lead) => void; onReminded?: () => void }) {
   const open = !onOpen;
   const { photos } = useSiteSettings();
   const [completing, setCompleting] = useState(false);
@@ -531,6 +548,7 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHe
           <PaidTag lead={lead} />
           <ExtrasTag lead={lead} />
           <GalleryTag lead={lead} />
+          <EditorTag lead={lead} />
           {duplicate && <span className={cn(styles.statusPill, styles.duplicatePill)}>Possible duplicate</span>}
         </span>
       </div>
@@ -544,6 +562,8 @@ function LeadCard({ lead, api, onOpen, onCancelled, onCompleted, onDeleted, onHe
         {babyCard(lead)}
         {lead.family?.length ? ` · +${lead.family.length} family` : ""} · At home in {city}
       </p>
+      {/* the owner gives the editing to someone he added (owner, Dec 18); onCancelled shows the saved lead and refreshes */}
+      {open && !helper && lead.status !== "cancelled" && <EditorPicker lead={lead} api={api} onSaved={onCancelled} />}
       {onReminded && <DepositReminder lead={lead} api={api} onSent={onReminded} onDelete={() => setConfirmDelete(true)} />}
       {/* on the card under Cancelled, and first in the folder: the link is what gets sent next (owner, Dec 13) */}
       {(open || lead.status === "cancelled") && <DepositLinkPanel lead={lead} api={api} onUpdated={lead.status === "cancelled" ? onHeldAgain : onCancelled} />}
@@ -744,6 +764,15 @@ function PaidTag({ lead }: { lead: Lead }) {
 
 /** The client gallery's step on the card (brief 09): dashed while the family is choosing or we're editing. */
 const GALLERY_TAG: Partial<Record<NonNullable<Lead["gallery"]>["stage"], string>> = { peek: "Sneak peek sent", editing: "Picks in · editing", final: "Gallery delivered", closed: "Gallery closed" };
+/** Who edits their photos (owner, Dec 18): "Yours to edit" for that person; once delivered, "Edited by …". */
+function EditorTag({ lead }: { lead: Lead }) {
+  const e = lead.editor;
+  if (!e) return null;
+  const done = lead.gallery?.stage === "final" || lead.gallery?.stage === "closed";
+  const who = e.mine ? "you" : firstOf(e.name);
+  return <span className={cn(styles.statusPill, done ? styles.extrasPill : styles.extrasOpenPill)}>{done ? `Edited by ${who}` : e.mine ? "Yours to edit" : `Editing: ${who}`}</span>;
+}
+
 function GalleryTag({ lead }: { lead: Lead }) {
   const g = lead.gallery;
   const label = g && GALLERY_TAG[g.stage];

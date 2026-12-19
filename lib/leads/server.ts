@@ -5,7 +5,7 @@ import { and, count, desc, eq, gte, inArray, lt, lte, ne, notInArray, sql } from
 import { PAST_AFTER_DAYS, bookingRules } from "@/config/booking";
 import { addDaysKey, todayInZone } from "@/lib/booking/timezone";
 import { getDb, isMissingTable } from "@/lib/db/client";
-import { bookingCompletions, bookingConsents, bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookingTopups, bookings, dueDateReservations, galleries, reviews, type Booking, type BookingAccess, type BookingBackdrops, type BookingConsent, type BookingDeposit, type BookingEmail, type BookingPayment, type BookingTerm, type EmailEvent, type Review, type SentEmailRow } from "@/lib/db/schema";
+import { adminPeople, bookingCompletions, bookingConsents, bookingEditors, bookingDeposits, bookingEmails, bookingPayments, bookingRequests, bookingTopups, bookings, dueDateReservations, galleries, reviews, type Booking, type BookingAccess, type BookingBackdrops, type BookingConsent, type BookingDeposit, type BookingEmail, type BookingPayment, type BookingTerm, type EmailEvent, type Review, type SentEmailRow } from "@/lib/db/schema";
 import { emailEventsFor, emailNameOf, problemsOf, type EmailProblem } from "@/lib/email/delivery";
 import { sentEmailsFor } from "@/lib/email/sent-log";
 import { extrasForBookings, extrasOpenUntil, getExtrasSettings } from "@/lib/photo-extras/server";
@@ -79,6 +79,7 @@ interface Extras {
   extrasOpenDays: number | null;
   /** Booking id → its client gallery step (brief 09; best effort: none before migration 0053). */
   galleries: Map<string, { stage: string; picksSentAt: Date | null }>;
+  editors: Map<string, { id: string; name: string }>;
   /** Bundle id → its extra-look offer as set in Pricing (owner, Dec 15). */
   lookOffers: Map<string, Bundle["extraLook"]>;
   /** Bundle id → its candid photos line as set in Pricing (owner, Dec 16); null = off for that bundle. */
@@ -140,7 +141,7 @@ async function completions(bookingIds?: string[]): Promise<Map<string, Date>> {
   }
 }
 
-const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map(), lookOffers: new Map(), candidOffers: new Map(), photoCents: null, topups: new Map() };
+const NO_EXTRAS: Extras = { emails: [], payments: [], reviews: [], consents: [], terms: [], access: [], backdrops: [], deposits: [], emailEvents: [], babies: new Map(), family: new Map(), addons: new Map(), waivers: new Map(), noticeHours: 48, codeCategories: new Map(), completions: new Map(), familyBundles: new Map(), sentEmails: new Map(), extras: new Map(), extrasOpenDays: null, galleries: new Map(), editors: new Map(), lookOffers: new Map(), candidOffers: new Map(), photoCents: null, topups: new Map() };
 
 /** Reminder/after-session emails, payments and reviews of these bookings (empty if a table isn't there yet). */
 async function extrasFor(rows: Booking[]): Promise<Extras> {
@@ -152,7 +153,7 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
       log.error("leads", `Could not load ${what}`, { error: err as Error });
       return [] as T[];
     });
-  const [emails, payments, revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, done, catalog, sentEmails, extras, extrasSettings, galleryRows, topupRows] = await Promise.all([
+  const [emails, payments, revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, done, catalog, sentEmails, extras, extrasSettings, galleryRows, topupRows, editorRows] = await Promise.all([
     safe("emails", db.select().from(bookingEmails).where(inArray(bookingEmails.bookingId, bookingIds))),
     safe("payments", db.select().from(bookingPayments).where(inArray(bookingPayments.bookingId, bookingIds))),
     safe("reviews", db.select().from(reviews).where(inArray(reviews.bookingId, bookingIds))),
@@ -175,11 +176,12 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
     getExtrasSettings().catch(() => null),
     safe("galleries", db.select({ bookingId: galleries.bookingId, stage: galleries.stage, picksSentAt: galleries.picksSentAt }).from(galleries).where(inArray(galleries.bookingId, bookingIds))),
     safe("extras payments", db.select({ bookingId: bookingTopups.bookingId, amountCents: bookingTopups.amountCents }).from(bookingTopups).where(and(inArray(bookingTopups.bookingId, bookingIds), eq(bookingTopups.status, "paid")))),
+    safe("editors", db.select({ bookingId: bookingEditors.bookingId, id: adminPeople.id, name: adminPeople.name }).from(bookingEditors).innerJoin(adminPeople, eq(adminPeople.id, bookingEditors.personId)).where(inArray(bookingEditors.bookingId, bookingIds))),
   ]);
   const topups = new Map<string, number>();
   for (const t of topupRows) topups.set(t.bookingId, (topups.get(t.bookingId) ?? 0) + t.amountCents);
   const familyBundles = new Map(catalog.map((b) => [b.id, asksFamily(b)]));
-  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), candidOffers: new Map(catalog.map((b) => [b.id, filmLine(b, true)])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups };
+  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), candidOffers: new Map(catalog.map((b) => [b.id, filmLine(b, true)])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups, editors: new Map(editorRows.map((e) => [e.bookingId, { id: e.id, name: e.name }])) };
 }
 
 /**
@@ -339,6 +341,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     sentEmails: (x.sentEmails.get(r.id) ?? []).map(leadEmailOf),
     extras: extrasOf(r, x),
     gallery: galleryStepOf(r, x),
+    editor: x.editors.get(r.id) ?? null,
     after: afterOf(r, x),
     deposit: leadDepositOf(r, x),
     emailProblems: problemsOf(r, x.emailEvents).map((e) => ({ kind: e.type as EmailProblem, at: e.occurredAt.toISOString(), email: emailNameOf(e.category), detail: e.detail })),
@@ -380,8 +383,22 @@ const STATUSES: LeadStatus[] = ["pending", "confirmed", "rescheduled", "cancelle
 /** Bookings with a session still on: the ones that move to "Past" after their date. */
 const SESSION_STATUSES: LeadStatus[] = ["confirmed", "rescheduled"];
 
-/** Newest first. "all" = every NON-cancelled lead. Counts come from the database (all leads, not this page). */
-export async function listLeads(filter: LeadFilter, limit = 50, offset = 0): Promise<LeadList> {
+/**
+ * "Editing" (owner, Dec 18): given to someone to edit and not delivered yet (a reopened gallery comes back);
+ * editorId = only that person's ("To edit"), null = everyone's (the owner).
+ */
+function editingWhere(editorId: string | null) {
+  const db = getDb();
+  const given = db.select({ id: bookingEditors.bookingId }).from(bookingEditors).where(editorId ? eq(bookingEditors.personId, editorId) : undefined);
+  const delivered = db.select({ id: galleries.bookingId }).from(galleries).where(inArray(galleries.stage, ["final", "closed"]));
+  return and(ne(bookings.status, "cancelled"), inArray(bookings.id, given), notInArray(bookings.id, delivered));
+}
+
+/**
+ * Newest first. "all" = every NON-cancelled lead. Counts come from the database (all leads, not this page).
+ * editorId: the person signed in (someone the owner added), so "Editing" lists only theirs.
+ */
+export async function listLeads(filter: LeadFilter, limit = 50, offset = 0, editorId: string | null = null): Promise<LeadList> {
   const db = getDb();
   const today = todayInZone(bookingRules.timeZone);
   // "Completed" (owner, Nov 11): a marked lead moves out of its status section into Completed (All still lists it)
@@ -393,8 +410,10 @@ export async function listLeads(filter: LeadFilter, limit = 50, offset = 0): Pro
   const cutoff = addDaysKey(today, -PAST_AFTER_DAYS);
   const past = and(inArray(bookings.status, SESSION_STATUSES), lt(bookings.sessionDate, cutoff), notDone);
   const sessions = filter === "confirmed" || filter === "rescheduled";
+  const editing = editingWhere(editorId);
   const where =
-    filter === "all" ? active
+    filter === "editing" ? editing
+    : filter === "all" ? active
     : filter === "not_paid" ? notPaid
     : filter === "completed" ? (doneIds.length ? and(active, inArray(bookings.id, doneIds)) : sql`false`)
     : filter === "past" ? past
@@ -407,15 +426,19 @@ export async function listLeads(filter: LeadFilter, limit = 50, offset = 0): Pro
   const order =
     sessions ? [sql`${bookings.sessionDate} < ${today}`, sql`case when ${bookings.sessionDate} >= ${today} then ${bookings.sessionStart} end asc nulls last`, desc(bookings.sessionStart), desc(bookings.createdAt)]
     : filter === "past" ? [desc(bookings.sessionStart), desc(bookings.createdAt)]
+    // To edit: the oldest session first (it's been waiting longest)
+    : filter === "editing" ? [bookings.sessionStart, desc(bookings.createdAt)]
     : [desc(bookings.createdAt)];
-  const [rows, grouped, groupedDone, groupedPast, [notPaidCount]] = await Promise.all([
+  const [rows, grouped, groupedDone, groupedPast, [notPaidCount], [editingCount]] = await Promise.all([
     db.select().from(bookings).where(where).orderBy(...order).limit(limit).offset(offset),
     db.select({ status: bookings.status, n: count() }).from(bookings).groupBy(bookings.status),
     doneIds.length ? db.select({ status: bookings.status, n: count() }).from(bookings).where(inArray(bookings.id, doneIds)).groupBy(bookings.status) : Promise.resolve([]),
     db.select({ status: bookings.status, n: count() }).from(bookings).where(past).groupBy(bookings.status),
     db.select({ n: count() }).from(bookings).where(notPaid),
+    // before the deploy that adds booking_editors (0073), nobody is editing
+    db.select({ n: count() }).from(bookings).where(editing).catch((err) => (isMissingTable(err) ? [{ n: 0 }] : Promise.reject(err))),
   ]);
-  const counts = { all: 0, pending: 0, confirmed: 0, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: Number(notPaidCount?.n ?? 0) } as Record<LeadFilter, number>;
+  const counts = { all: 0, pending: 0, confirmed: 0, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: Number(notPaidCount?.n ?? 0), editing: Number(editingCount?.n ?? 0) } as Record<LeadFilter, number>;
   for (const g of grouped) {
     counts[g.status as LeadStatus] = Number(g.n);
     if (g.status !== "cancelled") counts.all += Number(g.n);
@@ -486,7 +509,7 @@ export async function getLeadRow(reference: string): Promise<Booking | null> {
   return row ?? null;
 }
 
-export const isLeadFilter = (v: unknown): v is LeadFilter => v === "all" || v === "completed" || v === "not_paid" || v === "past" || STATUSES.includes(v as LeadStatus);
+export const isLeadFilter = (v: unknown): v is LeadFilter => v === "all" || v === "editing" || v === "completed" || v === "not_paid" || v === "past" || STATUSES.includes(v as LeadStatus);
 
 /**
  * Permanently delete a lead (admin cleanup, e.g. test bookings). Never leaves an

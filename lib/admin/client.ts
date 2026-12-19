@@ -85,6 +85,8 @@ export interface AdminApi {
   setConsent(reference: string, change: { sms?: boolean; photos?: boolean }): Promise<Lead>;
   /** Mark a lead "Completed" (moves to Leads → Completed) or take it back. */
   setCompleted(reference: string, completed: boolean): Promise<Lead>;
+  /** Who edits their photos (owner, Dec 18): someone he added, or null (him); emailed = they got an email. */
+  assignEditor(reference: string, personId: string | null): Promise<{ lead: Lead; emailed: boolean }>;
   emailPaymentLink(reference: string): Promise<Lead>;
   /** Email the family their photo extras link; the page opens again (owner, Nov 28). */
   emailExtrasLink(reference: string): Promise<Lead>;
@@ -264,6 +266,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, galleryUrl, downloadPin }) }))).lead,
   setReviewApproved: async (reference, approved) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, approved }) }))).lead,
+  assignEditor: async (reference, personId) =>
+    json(await fetch("/api/admin/leads/editor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, personId }) })),
   setCompleted: async (reference, completed) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/complete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, completed }) }))).lead,
   setConsent: async (reference, change) =>

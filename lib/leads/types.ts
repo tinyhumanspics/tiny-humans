@@ -159,6 +159,8 @@ export interface Lead {
   sentEmails: LeadEmail[];
   /** The client gallery (brief 09): its step and when the picks came in; null = no gallery yet; undefined in mock mode. */
   gallery?: { stage: "new" | "peek" | "editing" | "final" | "closed"; picksAt: string | null } | null;
+  /** Who edits their photos (owner, Dec 18); mine = the person signed in. Null = the owner; undefined in mock mode. */
+  editor?: { id: string; name: string; mine?: boolean } | null;
   /** Photo extras after the session (owner, Nov 20); undefined in mock mode. */
   extras?: {
     /** The family's extras page (null for cancelled or unconfirmed bookings). */
@@ -199,16 +201,18 @@ export interface Lead {
 }
 
 /**
+ * "Editing" (owner, Dec 18): families given to someone to edit, until their photos are delivered; for that person,
+ * only theirs ("To edit").
  * The Leads sections: every active lead, one status, the owner's "Completed", "Not paid" (families whose time is held
  * while they pay the deposit; owner, Dec 13), or "Past" (confirmed or rescheduled sessions PAST_AFTER_DAYS after their date; owner,
  * Nov 19). "Confirmed" lists and counts the rescheduled sessions too; "Rescheduled" is only those (owner, Dec 12).
  */
-export type LeadFilter = "all" | LeadStatus | "completed" | "not_paid" | "past";
+export type LeadFilter = "all" | LeadStatus | "completed" | "not_paid" | "past" | "editing";
 
 export interface LeadList {
   leads: Lead[];
-  /** Counts across ALL leads (not just this page). */
-  counts: Record<LeadFilter, number>;
+  /** Counts across ALL leads (not just this page); editing: for the person signed in, only theirs (missing = 0). */
+  counts: Record<Exclude<LeadFilter, "editing">, number> & { editing?: number };
   total: number;
   /** Dashboard money numbers ("all" list only; null if the payments table isn't there). */
   money?: { unpaidCount: number } | null;

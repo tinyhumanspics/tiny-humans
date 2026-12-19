@@ -128,7 +128,7 @@ export default function AdminApp({ section = "dashboard", view, shootKey, date }
         {section === "todo" && <TodoPanel api={api} list={todos} error={todoError} onChange={setTodos} />}
         {section === "dashboard" && <Dashboard api={api} settings={settings} todos={todos} />}
         {section === "requests" && <RequestsPanel api={api} />}
-        {section === "leads" && <LeadsPanel api={api} />}
+        {section === "leads" && <LeadsPanel api={api} helper={Boolean(person)} />}
         {section === "shoots" && (view === "bring" ? <BringLists /> : view === "poses" ? <SignaturePoses /> : view === "folder" && shootKey ? <ShootFolder shootKey={shootKey} /> : view === "day" && date ? <DaySheet date={date} /> : <ShootsList />)}
         {section === "availability" && <AvailabilityPanel api={api} />}
         {section === "pricing" && <PricingPanel api={api} />}

@@ -75,4 +75,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
   + RAW: per family; admin: no site header · owner
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks; % off/codes: whole $ · owner
 - 2026-12-17 · Review asks in every after-session step, same for all; 1 reminder; no gifts · owner
-- 2026-12-18 · Helpers: own email + password (Settings → People); see Families only · owner
+- 2026-12-18 · Helpers: own email + password (Settings → People); Families only; owner assigns editing · owner

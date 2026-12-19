@@ -512,6 +512,13 @@
       "when": 1797638351354,
       "tag": "0072_admin_people",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797640051831,
+      "tag": "0073_booking_editors",
+      "breakpoints": true
     }
   ]
 }

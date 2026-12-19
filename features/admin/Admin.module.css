@@ -509,6 +509,9 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 .signInActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 /* Settings → People (owner, Dec 18): name and email on top, the two buttons under them (fits a phone) */
 .personRow { display: grid; gap: 4px; padding: 10px 14px; border: 1px dashed var(--chalk-faint); border-radius: 8px; }
+/* Who edits their photos, on a family's card (owner, Dec 18) */
+.editorPick { display: grid; gap: 6px; max-width: 360px; margin: 12px 0 4px; }
+.editorPick .ok, .editorPick .error { margin: 2px 0 0; font-size: 1.02rem; }
 .personActions { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 4px; }
 
 /* Quotes (owner, Nov 10): address/ZIP, babies, family members, % off, then the button; one under the other on phones. */

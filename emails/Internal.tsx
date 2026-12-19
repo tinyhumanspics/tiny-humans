@@ -520,6 +520,43 @@ export async function internalPortfolioYesEmail(p: { reference: string; parentNa
  * Someone the owner added to /admin (owner, Dec 18): their link to choose a password. It works once, for 7 days.
  * The link is a secret: nothing else (logs, the sent-emails list) keeps it.
  */
+/** To someone the owner added, when he gives them a family's photos to edit (owner, Dec 18). */
+export async function editingEmail(p: { name: string; family: string; baby: string | null; session: string; picks: string; url: string }): Promise<RenderedEmail> {
+  const first = firstName(p.name.trim()) || "there";
+  const rows: [string, string][] = [
+    ["Family", p.family],
+    ...(p.baby ? ([["Baby", p.baby]] as [string, string][]) : []),
+    ["Session", p.session],
+    ["Their picks", p.picks],
+    ["Their card", p.url],
+  ];
+  const html = await renderHtml(
+    <InternalLayout
+      banner="PHOTOS TO EDIT"
+      bannerBg={C.yellow}
+      bannerFg={C.ink}
+      summary={
+        <>
+          Hi {first}! Adrian gave you <b>{p.family}</b>&apos;s photos to edit. They&apos;re on your To edit list in the owner area.
+          <br />
+          <br />
+          <a href={p.url} style={{ display: "inline-block", padding: "12px 22px", borderRadius: 8, background: C.green, color: "#ffffff", fontWeight: "bold", textDecoration: "none" }}>
+            Open their card
+          </a>
+        </>
+      }
+      rows={rows}
+      footer="On their card, 2 · Their picks has Download their picks."
+    />,
+  );
+  return {
+    subject: `Photos to edit: ${p.family}`,
+    html,
+    text: text(["PHOTOS TO EDIT", "", `Hi ${first}! Adrian gave you ${p.family}'s photos to edit. They're on your To edit list in the owner area.`], rows),
+    attachments: [],
+  };
+}
+
 export async function teamInviteEmail(p: { name: string; url: string }): Promise<RenderedEmail> {
   const first = firstName(p.name.trim()) || "there";
   const rows: [string, string][] = [

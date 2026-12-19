@@ -6,7 +6,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Site EN + /es. Briefs 01–05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each load; Shoots: poses, Family photos; looks; dashboard For/During,
   Slots (Coming up → To do). Aura navy; darkGreen = Sage.
-  Release v5: website, IG apart, yes / no face / no; BTS, ads.
+  Release v5: website, IG apart; BTS, ads.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: details (?lead=&tab=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
@@ -14,7 +14,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), "New" till badge_ends_on; film + photos in 5 days;
   own release; people +$75 over 5. Add-on `film` +$199, +45 min, +10 photos (+Leads, Due dates).
 - % off/codes: whole $, round down (0070). Helpers (0072): Settings → People;
-  email + password; Families only (lib/admin/families-only.ts).
+  email + password; Families only (lib/admin/families-only.ts); Who edits → To edit.
 - Review asks (Dec 17): stars in peek/gallery emails; pay email + paid page after the session; /gallery;
   1 reminder 7–10 days after the gallery email (cron); Leads "Text review link".
 - /home-sweet-home: H1 `?c=a|b|c`. Travel: ZIP only (brief 3 shelved).
@@ -40,7 +40,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Spanish: docs/spanish-review.md.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian/Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
-- Dec 10 booking's address: Prepare page or "Edit address".
+- Dec 10 booking's address: Prepare or "Edit address".
 - Policy words → brief 06. plan/OWNER-ACTIONS.md 7–13. Feb 1 → Valentine's theme, back Mar 1. CSP: enforce after reading `csp` logs.
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
