@@ -113,3 +113,21 @@ describe("checking the hand-run migrations", () => {
     expect(statements("-- note\n--> statement-breakpoint\nSELECT 1;")).toEqual(["\nSELECT 1;"]);
   });
 });
+
+describe("one command per statement", () => {
+  // Each piece goes to Neon as one query, and a query can't hold two commands: the Dec 18 deploy stopped on a file
+  // without `--> statement-breakpoint` between them. Comments and DO $$ … $$ bodies don't count.
+  const commands = (piece: string) =>
+    piece
+      .replace(/\$\$[\s\S]*?\$\$/g, "$$$$")
+      .replace(/--.*$/gm, "")
+      .split(";")
+      .filter((s) => s.trim()).length;
+  it.each(entries.filter((e) => e.when > when(BASELINE_TAG)).map((e) => [e.tag, e.sql] as const))("%s", (_tag, sql) => {
+    for (const piece of statements(sql)) expect(commands(piece)).toBe(1);
+  });
+  it("catches two commands in one piece", () => {
+    expect(statements("CREATE TABLE a (x int);\nCREATE INDEX b ON a (x);").map(commands)).toEqual([2]);
+    expect(statements("DO $$ BEGIN PERFORM 1; END $$;").map(commands)).toEqual([1]);
+  });
+});

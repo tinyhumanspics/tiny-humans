@@ -11,5 +11,7 @@ CREATE TABLE IF NOT EXISTS "admin_people" (
   "last_sign_in_at" timestamp with time zone,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "admin_people_email_idx" ON "admin_people" (lower("email"));
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "admin_people_invite_idx" ON "admin_people" ("invite_hash");
