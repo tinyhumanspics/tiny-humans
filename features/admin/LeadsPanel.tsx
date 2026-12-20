@@ -24,7 +24,8 @@ import { smsHref, telHref } from "./contact-links";
 import styles from "./Admin.module.css";
 import { cn } from "@/lib/cn";
 import en from "@/messages/en.json";
-import { babiesLabel, babiesShort } from "@/lib/booking/extra-babies";
+import { addPhotos, babiesLabel, babiesShort } from "@/lib/booking/extra-babies";
+import { boughtFrom } from "@/lib/photo-extras/math";
 import { familyLabel } from "@/lib/booking/family";
 import { PUBLIC_REVIEWS_MAX } from "@/lib/reviews/public";
 import { RELEASE_WORD, usesSummary } from "@/lib/waiver/text";
@@ -497,7 +498,9 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
     ...((pr.addonsCents > 0 || lead.travel?.feeCents) ? [["Total due", formatMoney(pr.totalCents + (lead.travel?.feeCents ?? 0))] as [string, string]] : []),
     ...depositRows(lead),
   ];
+  const count = photosOf(lead);
   const rows: [string, string][] = [
+    ...(count ? [["Photos", count.detail] as [string, string]] : []),
     [lead.babies && lead.babies.length > 1 ? "Babies" : "Baby", babiesLabel(lead.babies ?? [{ name: lead.babyName ?? undefined, age: lead.babyAge }])],
     ...(lead.family?.length ? [["Family in the photos", familyLabel(lead.family)] as [string, string]] : []),
     ...(lead.party ? [["Tiny movie", lead.party] as [string, string]] : []),
@@ -556,7 +559,8 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
       </div>
       {completeErr && <p className={cn(styles.error, "chalk-soft")} role="alert">{completeErr}</p>}
       <p className={cn(styles.leadLine, "chalk-soft")}>
-        <b>{lead.bundleName}</b> · {formatMoney(lead.pricing.totalCents + (lead.travel?.feeCents ?? 0))}
+        <b>{lead.bundleName}</b>
+        {count ? ` · ${count.short}` : ""} · {formatMoney(lead.pricing.totalCents + (lead.travel?.feeCents ?? 0))}
         {lead.travel?.feeCents ? ` (incl. ${formatMoney(lead.travel.feeCents)} travel)` : ""} · {formatLongDate(lead.sessionDate)}, {formatTimeLabel(lead.start)}–{formatTimeLabel(lead.end)}
       </p>
       <p className={cn(styles.leadMeta, "chalk-soft")}>
@@ -790,6 +794,20 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
       )}
     </li>
   );
+}
+
+/**
+ * How many photos they get (owner, Dec 20), as their emails say it: the bundle's count when they booked, with twins,
+ * candid photos and what you added in Extras; then extra photos bought on their extras page, or the full gallery.
+ */
+function photosOf(lead: Lead): { short: string; detail: string } | null {
+  const label = lead.after?.favorites?.trim() || null;
+  const bought = boughtFrom((lead.extras?.orders ?? []).filter((o) => o.status === "paid"));
+  if (bought.full) return { short: "Full gallery", detail: `Full gallery: every edited photo (bought after the session${label ? `; ${label} with their booking` : ""})` };
+  if (!label) return null;
+  if (!bought.extras) return { short: `${label} photos`, detail: `${label} edited photos` };
+  const total = addPhotos(label, bought.extras);
+  return { short: `${total} photos`, detail: `${total} edited photos: ${label} with their booking + ${bought.extras} bought after the session` };
 }
 
 type LeadTab = "info" | "pay" | "extras" | "gallery" | "emails" | "waiver" | "booking";

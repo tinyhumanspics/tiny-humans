@@ -262,3 +262,31 @@ test("View details in tabs (owner, Dec 20): Info first, one tab open at a time, 
   await expect(tabs.getByRole("tab", { name: /^Payment/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: /^Payment/ }).getByText("Final bundle price")).toBeVisible();
 });
+
+test("how many photos they get (owner, Dec 20): on the card's top line and first in Info, with photos bought after the session", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const { noDepositLead, signedInAdmin } = await import("./fixtures/admin");
+  await signedInAdmin(page);
+  const booked: Lead = { ...noDepositLead, after: { ...noDepositLead.after!, favorites: "20" } };
+  const order = { id: "0b8f2a52-6d0e-4a8e-9f3e-2f1c5c0b7a12", creditCents: 0, totalCents: 5200, note: null, createdAt: "2026-11-20T20:00:00.000Z", deliveredAt: null };
+  const line = { kind: "extra_photos" as const, quantity: 4, unitCents: 1300, totalCents: 5200, delivery: { amount: 72, unit: "hours" as const } };
+  const extras = (status: "open" | "paid"): Lead["extras"] => ({ link: null, orders: [{ ...order, lines: [line], status, paidAt: status === "paid" ? "2026-11-20T20:05:00.000Z" : null }], paidCents: status === "paid" ? 5200 : 0, sessionTotalCents: 14900, sessionPaidCents: 14900 });
+  let lead = booked;
+  await page.route("**/api/admin/leads?*", (route) =>
+    route.fulfill({ json: { leads: [lead], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } } satisfies LeadList }),
+  );
+  await page.goto("/admin/leads");
+  await expect(page.getByText(/^Little Moments · 20 photos · \$149 · /)).toBeVisible();
+  await page.getByRole("button", { name: "View details" }).click();
+  const info = page.getByRole("tabpanel", { name: "Info" });
+  await expect(info.locator("dl > div").first()).toHaveText("Photos20 edited photos");
+
+  // an order they started but didn't pay changes nothing; paid extra photos add up
+  lead = { ...booked, extras: extras("open") };
+  await page.reload();
+  await expect(page.getByText(/^Little Moments · 20 photos · /)).toBeVisible();
+  lead = { ...booked, extras: extras("paid") };
+  await page.reload();
+  await expect(page.getByText(/^Little Moments · 24 photos · /)).toBeVisible();
+  await expect(info.getByText("24 edited photos: 20 with their booking + 4 bought after the session")).toBeVisible();
+});

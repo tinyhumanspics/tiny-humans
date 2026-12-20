@@ -7,7 +7,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Owner (Nov 23–30): intro each load; Shoots: poses, Family photos; looks; dashboard For/During,
   Slots (Coming up → To do). Aura navy; darkGreen = Sage.
   Release v5: web, IG apart.
-  A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: details in tabs (?lead=);
+  A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
