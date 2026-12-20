@@ -15,7 +15,7 @@ export interface ShootPerson {
   /** "Ava", "Baby 2", "Mom", "Brother (Leo)" */
   label: string;
   kind: "baby" | "family";
-  /** Babies: "Girl · Newborn (0–2 weeks)"; family: their role when a name is shown. */
+  /** Babies: "Girl · Newborn (1–2 weeks)"; family: their role when a name is shown. */
   detail: string | null;
 }
 

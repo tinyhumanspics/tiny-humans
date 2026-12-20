@@ -280,7 +280,8 @@
         "name": "Baby name",
         "age": "Age (required)",
         "chooseAge": "Choose an age",
-        "ageOptions": ["Newborn (0–2 weeks)", "2–6 weeks", "6 weeks – 3 months", "3–6 months", "6–12 months", "Not born yet"],
+        "ageOptions": ["Newborn (1–2 weeks)", "2–4 weeks", "4–6 weeks", "6–8 weeks", "2–3 months", "3–6 months", "6–12 months", "Not born yet"],
+        "oldAges": { "2–6 weeks": "2–6 weeks", "6 weeks – 3 months": "6 weeks – 3 months" },
         "gender": "Gender",
         "genders": { "boy": "Boy", "girl": "Girl" }
       },
@@ -971,7 +972,12 @@
       "roles": { "mom": "Mom", "dad": "Dad", "sister": "Sister", "brother": "Brother", "grandma": "Grandma", "grandpa": "Grandpa", "aunt": "Aunt", "uncle": "Uncle", "cousin": "Cousin", "other": "Family member" },
       "and": "and",
       "ages": {
-        "Newborn (0–2 weeks)": "Newborn (0–2 weeks)",
+        "Newborn (1–2 weeks)": "Newborn (1–2 weeks)",
+        "2–4 weeks": "2–4 weeks",
+        "4–6 weeks": "4–6 weeks",
+        "6–8 weeks": "6–8 weeks",
+        "2–3 months": "2–3 months",
+        "Newborn (0–2 weeks)": "Newborn (1–2 weeks)",
         "2–6 weeks": "2–6 weeks",
         "6 weeks – 3 months": "6 weeks – 3 months",
         "3–6 months": "3–6 months",

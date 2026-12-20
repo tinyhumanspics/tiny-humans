@@ -68,7 +68,7 @@ test("after paying, Tiny Life asks the family name, how many people (+$75 over 5
   const saved: Record<string, unknown>[] = [];
   await page.route("**/api/booking/deposit/home", (r) => {
     saved.push(r.request().postDataJSON());
-    return r.fulfill({ json: { home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "2–6 weeks" }] } });
+    return r.fulfill({ json: { home: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139", accessNotes: "" }, babies: [{ name: "", gender: "", age: "2–4 weeks" }] } });
   });
   await page.goto(`/book?bundle=tiny-life-at-home&deposit=${REF}&k=test&paid=1`);
   await hydrated(page, "#link-street");
@@ -76,7 +76,12 @@ test("after paying, Tiny Life asks the family name, how many people (+$75 over 5
   await page.fill("#link-street", "1500 Bay Rd");
   await page.fill("#link-city", "Miami Beach");
   await page.fill("#link-family-name", "The Morales Family");
-  await page.selectOption("#link-age-0", "2–6 weeks");
+  // by keyboard: open on the first age, one down, Enter
+  await page.focus("#link-age-0");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#link-age-0")).toHaveText("2–4 weeks");
   await expect(page.getByText("3 of 5 people, counting baby. Each extra person is +$75, paid after your session.")).toBeVisible();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "One more" }).click();
   await expect(page.getByText("6 people, counting baby: 1 extra × $75 = $75, added to what you pay after your session.")).toBeVisible();

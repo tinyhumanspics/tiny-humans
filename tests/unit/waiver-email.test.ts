@@ -5,7 +5,7 @@ import { waiverSnapshot, WAIVER_USES, WAIVER_VERSION, type WaiverUses } from "@/
 import { V3_SNAPSHOT } from "../e2e/fixtures/waiver-v3";
 
 const NONE = Object.fromEntries(WAIVER_USES.map((k) => [k, false])) as WaiverUses;
-const facts = (lang: "en" | "es") => waiverFacts({ parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (0–2 weeks)" }], sessionDate: "2026-11-16" }, lang);
+const facts = (lang: "en" | "es") => waiverFacts({ parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (1–2 weeks)" }], sessionDate: "2026-11-16" }, lang);
 const details = (lang: "en" | "es") => ({
   reference: "TH-20261103-4821",
   signerName: "Maria Morales",

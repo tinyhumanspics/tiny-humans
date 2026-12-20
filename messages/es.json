@@ -448,7 +448,8 @@
         "name": "Nombre del bebé",
         "age": "Edad (obligatoria)",
         "chooseAge": "Elige una edad",
-        "ageOptions": ["Recién nacido (0–2 semanas)", "2–6 semanas", "6 semanas–3 meses", "3–6 meses", "6–12 meses", "Aún no ha nacido"],
+        "ageOptions": ["Recién nacido (1–2 semanas)", "2–4 semanas", "4–6 semanas", "6–8 semanas", "2–3 meses", "3–6 meses", "6–12 meses", "Aún no ha nacido"],
+        "oldAges": { "2–6 weeks": "2–6 semanas", "6 weeks – 3 months": "6 semanas–3 meses" },
         "gender": "Género",
         "genders": { "boy": "Niño", "girl": "Niña" }
       },
@@ -971,7 +972,12 @@
       "roles": { "mom": "Mamá", "dad": "Papá", "sister": "Hermana", "brother": "Hermano", "grandma": "Abuela", "grandpa": "Abuelo", "aunt": "Tía", "uncle": "Tío", "cousin": "Primo o prima", "other": "Familiar" },
       "and": "y",
       "ages": {
-        "Newborn (0–2 weeks)": "Recién nacido (0–2 semanas)",
+        "Newborn (1–2 weeks)": "Recién nacido (1–2 semanas)",
+        "2–4 weeks": "2–4 semanas",
+        "4–6 weeks": "4–6 semanas",
+        "6–8 weeks": "6–8 semanas",
+        "2–3 months": "2–3 meses",
+        "Newborn (0–2 weeks)": "Recién nacido (1–2 semanas)",
         "2–6 weeks": "2–6 semanas",
         "6 weeks – 3 months": "6 semanas–3 meses",
         "3–6 months": "3–6 meses",

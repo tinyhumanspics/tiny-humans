@@ -139,7 +139,7 @@ export function inspoTitleOf(facts: Pick<ShootBookingFacts, "babies"> | null): s
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
- * Who's on camera: "Sofia, newborn (0–2 weeks)", twins joined with "and", then the family as listed
+ * Who's on camera: "Sofia, newborn (1–2 weeks)", twins joined with "and", then the family as listed
  * (", with Mom, Dad, Brother (Leo)") or, when the bundle includes them but nobody was listed, ", with parents and siblings".
  */
 export function whoLineOf(facts: (Pick<ShootBookingFacts, "babies" | "siblings"> & { family?: FamilyMember[]; party?: string | null }) | null): string {

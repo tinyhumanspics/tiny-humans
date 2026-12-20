@@ -18,7 +18,7 @@ import { sendWaiverEmails } from "@/lib/waiver/server";
 import { waiverSnapshot, WAIVER_USES, WAIVER_VERSION, type WaiverUse, type WaiverUses } from "@/lib/waiver/text";
 
 const uses = (...yes: WaiverUse[]) => Object.fromEntries(WAIVER_USES.map((k) => [k, yes.includes(k)])) as WaiverUses;
-const children = [{ name: "Luna", age: "Newborn (0–2 weeks)" }];
+const children = [{ name: "Luna", age: "Newborn (1–2 weeks)" }];
 const base = { reference: "TH-1", parentName: "Ana Prueba", babyNames: "Luna", kind: "baby" as const, firstNameOk: true, signedAt: new Date("2026-12-13T20:14:00Z"), releaseUrl: "https://example.com/admin/waiver/signed/w1", leadUrl: "https://example.com/admin/leads?lead=TH-1" };
 
 describe("the owner's email when a family says yes", () => {

@@ -25,11 +25,11 @@ const morales: ShootDetail = {
   booking: {
     bookingId: "0b6f5a3e-1111-4222-8333-944455556666", reference: "TH-20261103-4821", status: "confirmed", date: DATE, start: "09:00", end: "11:00",
     durationMinutes: 120, parentName: "Maria Morales", defaultTitle: "The Morales family", defaultTabLabel: "Morales", bundleName: "Our Little Story",
-    backdropsAllowed: 2, people: "Baby only", siblings: false, babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)", gender: null }], family: [],
+    backdropsAllowed: 2, people: "Baby only", siblings: false, babies: [{ name: "Sofia", age: "Newborn (1–2 weeks)", gender: null }], family: [],
     backdrops: [{ id: "cream", name: "Cream", color: "#efe3cc" }], props: [], addons: [], pick: null, notes: null,
     address: "1500 Bay Rd, Miami Beach, FL 33139", city: "Miami Beach", mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd", deposit: null,
   },
-  inspoTitle: "Inspo for Sofia", whoLine: "Sofia, newborn (0–2 weeks)", said: "Sofia sleeps best right after her 9:00 feed.", saidFromBooking: true,
+  inspoTitle: "Inspo for Sofia", whoLine: "Sofia, newborn (1–2 weeks)", said: "Sofia sleeps best right after her 9:00 feed.", saidFromBooking: true,
   confirm: ["Leo (4) in a few?"], autoConfirm: ["Backdrops: 1 of 2 picked. The family picks the rest on their backdrop page."], bringExtra: ["Small stool for Leo"],
   inspo: [PHOTO1, PHOTO2],
   sections: [],
@@ -92,7 +92,7 @@ test("the day sheet: header, who's on camera, still to confirm, the family, insp
   await expect(page.getByText("2 inspo · sunset 5:31")).toBeVisible();
   await expect(page.getByText("0 of 5 ticked")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Jump to" }).getByRole("button")).toHaveText(["Morales", "What to bring"]);
-  await expect(page.getByRole("region", { name: "Who's on camera" })).toContainText("Morales: Sofia, newborn (0–2 weeks). 9:00, Miami Beach.");
+  await expect(page.getByRole("region", { name: "Who's on camera" })).toContainText("Morales: Sofia, newborn (1–2 weeks). 9:00, Miami Beach.");
   const confirm = page.getByRole("region", { name: "Still to confirm" });
   await expect(confirm).toContainText("Backdrops: 1 of 2 picked.");
   await expect(confirm).toContainText("Leo (4) in a few?");

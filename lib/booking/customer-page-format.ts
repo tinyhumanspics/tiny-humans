@@ -1,5 +1,5 @@
 import type { Bundle } from "@/lib/pricing/types";
-import { babyAgeOptions } from "@/config/booking";
+import { babyAgeOptions, currentAge } from "@/config/booking";
 import type { PriceQuote } from "@/lib/pricing/engine";
 import { formatMoney } from "@/lib/pricing/engine";
 import type en from "@/messages/en.json";
@@ -11,12 +11,20 @@ const fill = (template: string, values: Record<string, string>) =>
 /** Saved babies, or the form's drafts (gender "" = not picked). */
 type BabyLike = Omit<BookingBaby, "gender"> & { gender?: BookingBaby["gender"] | "" };
 
+/**
+ * A stored age in the page's language: one of today's choices, or one picked before the new ranges (owner, Dec 19:
+ * "2–6 weeks", "6 weeks – 3 months"), else as stored. "Newborn (0–2 weeks)" reads as today's "Newborn (1–2 weeks)".
+ */
+export function ageText(age: string, baby: typeof en.bookingFlow.details.baby): string {
+  const at = (babyAgeOptions as readonly string[]).indexOf(currentAge(age));
+  return at >= 0 ? baby.ageOptions[at] : ((baby.oldAges as Record<string, string>)[age] ?? age);
+}
+
 /** Baby names, genders and stored age values as the booking page shows them in the selected language. */
 export function bookingBabiesLabel(babies: BabyLike[], messages: typeof en.bookingFlow.details): string {
   return babies
     .map((baby, index) => {
-      const ageIndex = babyAgeOptions.indexOf(baby.age as (typeof babyAgeOptions)[number]);
-      const age = ageIndex >= 0 ? messages.baby.ageOptions[ageIndex] : baby.age;
+      const age = baby.age ? ageText(baby.age, messages.baby) : "";
       // a website request has no age yet: "Mia (Girl)", never "Mia (Girl, )"
       const about = [baby.gender ? messages.baby.genders[baby.gender] : "", age].filter(Boolean).join(", ");
       return `${baby.name?.trim() || fill(messages.baby.number, { number: String(index + 1) })}${about ? ` (${about})` : ""}`;

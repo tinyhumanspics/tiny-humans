@@ -118,7 +118,7 @@ export interface ShootDetail extends ShootSummary {
   booking: ShootBookingFacts | null;
   /** "Inspo for Sofia" / "Inspo for the set". */
   inspoTitle: string;
-  /** "Sofia, newborn (0–2 weeks)" / "No baby: just the set". */
+  /** "Sofia, newborn (1–2 weeks)" / "No baby: just the set". */
   whoLine: string;
   said: string;
   /** True while "What the family asked for" still shows the booking's notes (never edited). */

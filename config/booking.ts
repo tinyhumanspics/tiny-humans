@@ -1,14 +1,26 @@
 import type { AppLocale } from "@/i18n/config";
 import { localePath } from "@/i18n/path";
 
+/**
+ * The ages families choose from (owner, Dec 19: two weeks at a time while they're tiny). Stored as these English
+ * labels; messages/ has the words in each language. Bookings from before keep what they chose ("2–6 weeks",
+ * "6 weeks – 3 months"): emails still translate those (emails.*.ages), and their link asks for the age again.
+ */
 export const babyAgeOptions = [
-  "Newborn (0–2 weeks)",
-  "2–6 weeks",
-  "6 weeks – 3 months",
+  "Newborn (1–2 weeks)",
+  "2–4 weeks",
+  "4–6 weeks",
+  "6–8 weeks",
+  "2–3 months",
   "3–6 months",
   "6–12 months",
   "Not born yet",
 ] as const;
+
+/** Renamed, same babies (owner, Dec 19: "1 to 2 weeks", not 0): a booking from before reads as the new name. */
+const renamedAges: Readonly<Record<string, string>> = { "Newborn (0–2 weeks)": "Newborn (1–2 weeks)" };
+/** A stored age as today's choice when only its name changed; any other age as stored. */
+export const currentAge = (age: string) => renamedAges[age] ?? age;
 
 /** Optional, per baby (owner, Oct 17: Boy or Girl only). Stored as these codes; the words live in messages/. */
 export const babyGenders = ["boy", "girl"] as const;

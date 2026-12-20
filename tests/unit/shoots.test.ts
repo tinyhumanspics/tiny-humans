@@ -34,7 +34,7 @@ const booking = (over: Partial<BookingSource> = {}): BookingSource => ({
   packageName: "Our Little Story",
   packageInclusions: ["Up to 2 hours", "Baby only", "2 setups", "20 edited digital photos"],
   babyName: "Sofia",
-  babyAge: "Newborn (0–2 weeks)",
+  babyAge: "Newborn (1–2 weeks)",
   babies: [],
   family: [],
   backdropPicks: ["cream"],
@@ -80,7 +80,7 @@ describe("shoots: what a booking feeds in", () => {
       backdropsAllowed: 2,
       people: "Baby only",
       siblings: false,
-      babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)" }],
+      babies: [{ name: "Sofia", age: "Newborn (1–2 weeks)" }],
       backdrops: [{ id: "cream", name: "Cream", color: "#efe3cc" }],
       notes: "Sofia sleeps best right after her 9:00 feed.",
       mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd%2C%20Miami%20Beach%2C%20FL%2033139",
@@ -94,20 +94,20 @@ describe("shoots: what a booking feeds in", () => {
       booking({
         packageName: "Our Family Story",
         packageInclusions: ["Up to 3 hours", "Baby + parents + siblings", "3 setups"],
-        babies: [{ name: "Ava", age: "Newborn (0–2 weeks)", gender: "girl" }, { name: " ", age: "Newborn (0–2 weeks)" }],
+        babies: [{ name: "Ava", age: "Newborn (1–2 weeks)", gender: "girl" }, { name: " ", age: "Newborn (1–2 weeks)" }],
         backdropPicks: ["burgundy", "retired-backdrop"],
         sessionEnd: new Date("2026-11-16T17:30:00.000Z"),
       }),
     );
     expect(f.babies).toEqual([
-      { name: "Ava", age: "Newborn (0–2 weeks)", gender: "girl" },
-      { name: null, age: "Newborn (0–2 weeks)", gender: null },
+      { name: "Ava", age: "Newborn (1–2 weeks)", gender: "girl" },
+      { name: null, age: "Newborn (1–2 weeks)", gender: null },
     ]);
     expect(f.backdrops.map((b) => b.id)).toEqual(["burgundy"]);
     expect(f.siblings).toBe(true);
     expect(f.people).toBe("Baby + parents + siblings");
     expect(bundleLine(f)).toBe("Our Family Story · 3 h 30 min · 3 backdrops");
-    expect(whoLineOf(f)).toBe("Ava, newborn (0–2 weeks) and Baby 2, newborn (0–2 weeks), with parents and siblings");
+    expect(whoLineOf(f)).toBe("Ava, newborn (1–2 weeks) and Baby 2, newborn (1–2 weeks), with parents and siblings");
     expect(inspoTitleOf(f)).toBe("Inspo for the babies");
   });
 

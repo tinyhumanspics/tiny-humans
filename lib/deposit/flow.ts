@@ -180,7 +180,7 @@ async function linkBabiesOf(bookingId: string): Promise<LinkBaby[]> {
   return ((await babiesFor([bookingId])).get(bookingId) ?? []).map((b) => ({ name: b.name ?? "", gender: b.gender ?? "", age: b.age ?? "" }));
 }
 
-/** One of the booking form's ages ("Newborn (0–2 weeks)" … "Not born yet"). */
+/** One of the booking form's ages ("Newborn (1–2 weeks)" … "Not born yet"). */
 const isBabyAge = (age: string | undefined): age is string => (babyAgeOptions as readonly string[]).includes(age ?? "");
 
 /** A family's link takes their home, ages and backdrops (a booking the owner made) while it stands, until the session starts. */

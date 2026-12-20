@@ -110,7 +110,7 @@ describe("photo waiver: the portfolio, place by place (owner, Dec 16)", () => {
 });
 
 describe("photo waiver: the words", () => {
-  const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (0–2 weeks)" }], sessionDate: "2026-11-16" };
+  const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (1–2 weeks)" }], sessionDate: "2026-11-16" };
 
   test("the top line, in each language", () => {
     expect(waiverSnapshot("en", waiverFacts(ctx, "en")).facts).toBe("Your little one: Sofia · The Morales family · Mon, Nov 16");

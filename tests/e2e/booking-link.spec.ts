@@ -87,8 +87,8 @@ test("Quotes / Booking → Send a booking link: only the session; the link and a
   await form.getByLabel("How did they reach you?").selectOption({ label: "Instagram DM" });
   await form.getByRole("button", { name: "Make their link" }).click();
   await expect(form.getByRole("heading", { name: "✓ Their link is ready" })).toBeVisible();
-  expect(sent).toMatchObject({ bundleId: "our-little-story", babies: [{ age: "Newborn (0–2 weeks)", name: "Mia", gender: "girl" }], zip: "33139", start: "13:00", locale: "en", source: "instagram_dm" });
-  await expect(form).toContainText("Mia, Girl, Newborn (0–2 weeks)");
+  expect(sent).toMatchObject({ bundleId: "our-little-story", babies: [{ age: "Newborn (1–2 weeks)", name: "Mia", gender: "girl" }], zip: "33139", start: "13:00", locale: "en", source: "instagram_dm" });
+  await expect(form).toContainText("Mia, Girl, Newborn (1–2 weeks)");
   expect(String(sent!.date)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(form.getByLabel("Their link")).toHaveValue(URL_);
   await form.getByRole("button", { name: "Copy their link" }).click();
@@ -113,9 +113,9 @@ test("the family's link: their bundle, baby, day and time are filled in; they ad
     body = route.request().postDataJSON() as Record<string, unknown>;
     return route.fulfill({ status: 201, json: { request: { reference: "TH-R-1", firstName: "Ana", mobile: "(305) 555-0133", type: "date", slot: { date, start: "13:00" } }, lead: false } });
   });
-  await openLink(page, { bundleId: "our-little-story", babies: [{ age: "Newborn (0–2 weeks)", name: "Mia", gender: "girl" }], zip: "33139", date, start: "13:00", locale: "en" });
+  await openLink(page, { bundleId: "our-little-story", babies: [{ age: "Newborn (1–2 weeks)", name: "Mia", gender: "girl" }], zip: "33139", date, start: "13:00", locale: "en" });
   await expect(page.getByText("Your session details")).toBeVisible();
-  await expect(page.getByText("For Mia · Girl · Newborn (0–2 weeks)")).toBeVisible();
+  await expect(page.getByText("For Mia · Girl · Newborn (1–2 weeks)")).toBeVisible();
   // their bundle with Change, no "Not born yet", no twins box
   await expect(page.getByRole("button", { name: "Not born yet" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Change" })).toBeVisible();
@@ -169,11 +169,11 @@ test("Requests: a request from your link says so, with the baby and how they rea
     textConsent: true,
     made: null,
     hello: "Hi Ana!",
-    link: { source: "Instagram DM", babies: [{ age: "Newborn (0–2 weeks)", name: "Mia", gender: "girl" }] },
+    link: { source: "Instagram DM", babies: [{ age: "Newborn (1–2 weeks)", name: "Mia", gender: "girl" }] },
   };
   await page.route("**/api/admin/requests", (route) => route.fulfill({ json: { requests: [item] } }));
   await page.goto("/admin/requests");
   const card = page.locator(`#request-${item.reference}`);
   await expect(card.getByText("From your link")).toBeVisible();
-  await expect(card).toContainText("Mia, Girl, Newborn (0–2 weeks) · came by Instagram DM");
+  await expect(card).toContainText("Mia, Girl, Newborn (1–2 weeks) · came by Instagram DM");
 });

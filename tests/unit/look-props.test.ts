@@ -46,8 +46,8 @@ describe("one prop per look after Cozy Wrap", () => {
       const bundle = devBundles.find((b) => b.id === id)!;
       return {
         reference: "TH-20261215-0101", bundle, date: "2026-12-28", start: "10:00", end: "12:00",
-        contact: { parentName: "Ana Rivera", email: "ana@example.com", phone: "+13055550142", babyAge: "Newborn (0–2 weeks)" },
-        babies: [{ name: "Mia", age: "Newborn (0–2 weeks)" }], family: [],
+        contact: { parentName: "Ana Rivera", email: "ana@example.com", phone: "+13055550142", babyAge: "Newborn (1–2 weeks)" },
+        babies: [{ name: "Mia", age: "Newborn (1–2 weeks)" }], family: [],
         address: { street: "1500 Bay Rd", city: "Miami Beach", zip: "33139" }, pricing: computeQuote(bundle, "2026-12-15"), props,
       } as unknown as BookingDetails;
     };

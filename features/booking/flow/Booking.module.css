@@ -233,6 +233,65 @@ select.input {
 }
 select.input option { background: var(--chalkboard-dark); color: var(--chalk-white); }
 
+/* ChalkSelect: the baby's age opens as a chalk list under the field, not the phone's picker (owner, Dec 19) */
+.pick { position: relative; }
+.pickButton { position: relative; display: flex; align-items: center; padding-right: 44px; text-align: left; cursor: pointer; }
+.pickButton::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--chalk-white);
+  border-bottom: 2px solid var(--chalk-white);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.2s var(--ease-chalk);
+}
+.pickButton[aria-expanded="true"] { border-color: var(--sun-yellow); }
+.pickButton[aria-expanded="true"]::after { border-color: var(--sun-yellow); transform: translateY(-25%) rotate(-135deg); }
+.pickPlaceholder { color: color-mix(in srgb, var(--chalk-white) 70%, transparent); }
+.pickList {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(60vh, 26rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 2px solid color-mix(in srgb, var(--chalk-white) 55%, transparent);
+  border-radius: 8px 12px 9px 11px;
+  background: var(--chalkboard-dark);
+  box-shadow: 0 12px 28px color-mix(in srgb, black 45%, transparent);
+  animation: pickIn 0.18s var(--ease-chalk);
+}
+.pickList[hidden] { display: none; }
+.pickOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 6px 9px 7px 8px;
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--chalk-white);
+  cursor: pointer;
+}
+.pickOption + .pickOption { border-top: 1px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); }
+.pickActive { background: color-mix(in srgb, var(--chalk-white) 12%, transparent); }
+.pickOption[aria-selected="true"] { color: var(--sun-yellow); }
+.pickOption[aria-selected="true"]::after { content: "✓"; font-family: var(--font-chalk); }
+@keyframes pickIn { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pickList { animation: none; }
+  .pickButton::after { transition: none; }
+}
+
 .textarea { min-height: 96px; resize: vertical; }
 
 .fieldError, .error {

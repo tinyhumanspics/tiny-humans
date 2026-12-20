@@ -55,7 +55,7 @@ const MORALES: ShootDetail = {
     backdropsAllowed: 2,
     people: "Baby only",
     siblings: false,
-    babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)", gender: null }],
+    babies: [{ name: "Sofia", age: "Newborn (1–2 weeks)", gender: null }],
     family: [],
     backdrops: [{ id: "cream", name: "Cream", color: "#efe3cc" }, { id: "wooden", name: "Wooden", color: "#9a6a42" }],
     props: [],
@@ -68,7 +68,7 @@ const MORALES: ShootDetail = {
     deposit: null,
   },
   inspoTitle: "Inspo for Sofia",
-  whoLine: "Sofia, newborn (0–2 weeks)",
+  whoLine: "Sofia, newborn (1–2 weeks)",
   said: "Sofia sleeps best right after her 9:00 feed.",
   saidFromBooking: true,
   confirm: [],
@@ -132,7 +132,7 @@ test("a booking's folder: header facts, their pick, inspo cards", async ({ page 
   const facts = page.getByRole("list", { name: "About this shoot" }).getByRole("listitem");
   await expect(facts).toHaveText([
     "Our Little Story · 2 h · 2 backdrops",
-    "Sofia · Newborn (0–2 weeks)",
+    "Sofia · Newborn (1–2 weeks)",
     "Baby only",
     "Cream",
     "Wooden",

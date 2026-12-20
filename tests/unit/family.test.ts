@@ -75,8 +75,8 @@ describe("extra family members are charged like an extra baby", () => {
 });
 
 const babies: ShootBaby[] = [
-  { name: "Ava", age: "Newborn (0–2 weeks)", gender: "girl" },
-  { name: null, age: "Newborn (0–2 weeks)", gender: null },
+  { name: "Ava", age: "Newborn (1–2 weeks)", gender: "girl" },
+  { name: null, age: "Newborn (1–2 weeks)", gender: null },
 ];
 const family = cleanFamily([{ role: "mom" }, { role: "dad" }, { role: "brother", name: "Leo" }, { role: "mom" }]);
 const item = (id: string, who: string[]): InspoItem => ({ id, group: "inspo", type: "note", mediaUrl: null, contentType: null, width: null, height: null, linkUrl: null, platform: null, caption: id, who, sectionId: null, sort: 0 });
@@ -86,8 +86,8 @@ describe("shoots: who's in each shot", () => {
 
   test("everyone the booking lists, babies first, repeated labels numbered", () => {
     expect(people.map((p) => [p.key, p.label, p.detail])).toEqual([
-      ["baby:0", "Ava", "Girl · Newborn (0–2 weeks)"],
-      ["baby:1", "Baby 2", "Newborn (0–2 weeks)"],
+      ["baby:0", "Ava", "Girl · Newborn (1–2 weeks)"],
+      ["baby:1", "Baby 2", "Newborn (1–2 weeks)"],
       ["fam:0", "Mom", null],
       ["fam:1", "Dad", null],
       ["fam:2", "Brother (Leo)", null],
@@ -95,8 +95,8 @@ describe("shoots: who's in each shot", () => {
     ]);
     expect(picksWho(peopleOf({ babies: [babies[0]], family: [] }))).toBe(false);
     expect(picksWho(people)).toBe(true);
-    expect(whoLineOf({ babies, siblings: true, family: family.slice(0, 3) })).toBe("Ava, newborn (0–2 weeks) and Baby 2, newborn (0–2 weeks), with Mom, Dad, Brother (Leo)");
-    expect(whoLineOf({ babies: [babies[0]], siblings: true, family: [] })).toBe("Ava, newborn (0–2 weeks), with parents and siblings");
+    expect(whoLineOf({ babies, siblings: true, family: family.slice(0, 3) })).toBe("Ava, newborn (1–2 weeks) and Baby 2, newborn (1–2 weeks), with Mom, Dad, Brother (Leo)");
+    expect(whoLineOf({ babies: [babies[0]], siblings: true, family: [] })).toBe("Ava, newborn (1–2 weeks), with parents and siblings");
   });
 
   test("tapping chips: Everyone stands alone; people keep the booking's order; unknown keys dropped", () => {
@@ -124,7 +124,7 @@ describe("shoots: who's in each shot", () => {
       ["Baby 2", ["solo-2"]],
       ["Not picked yet", ["loose"]],
     ]);
-    expect(groups.find((g) => g.label === "Ava")?.detail).toBe("Girl · Newborn (0–2 weeks)");
+    expect(groups.find((g) => g.label === "Ava")?.detail).toBe("Girl · Newborn (1–2 weeks)");
   });
 
   test("the save route only takes this booking's kind of keys", () => {

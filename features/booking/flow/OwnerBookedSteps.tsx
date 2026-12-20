@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent, type RefObject } from "react";
 import { site } from "@/config/site";
-import { babyAgeOptions } from "@/config/booking";
+import { babyAgeOptions, currentAge } from "@/config/booking";
+import { ageText } from "@/lib/booking/customer-page-format";
 import { formatMoney } from "@/lib/pricing/engine";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
+import ChalkSelect from "./ChalkSelect";
 import BackdropPicker from "@/features/booking/backdrops/BackdropPicker";
 import PropPicker from "@/features/booking/backdrops/PropPicker";
 import { propNames } from "@/lib/booking/backdrop-names";
@@ -40,11 +42,11 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
   // saved once it has a street and every baby's age (an address saved before the age was asked opens again)
   const [homeSaved, setHomeSaved] = useState<LinkHome | null>(link.home.street && link.babies.every((b) => b.age) ? link.home : null);
   // their babies: the age (required), the name and boy or girl (optional); asked with the home, saved with it
-  const [babies, setBabies] = useState<LinkBaby[]>(link.babies);
+  // an age from before the new ranges (owner, Dec 19) isn't on the list any more: they choose again if they change it
+  const [babies, setBabies] = useState<LinkBaby[]>(link.babies.map((b) => ({ ...b, age: (babyAgeOptions as readonly string[]).includes(currentAge(b.age)) ? currentAge(b.age) : "" })));
   const [ageMissing, setAgeMissing] = useState(false);
   const genders = messages.details.baby.genders;
-  const ageLabels = messages.details.baby.ageOptions;
-  const ageLabel = (age: string) => ageLabels[(babyAgeOptions as readonly string[]).indexOf(age)] ?? age;
+  const ageLabel = (age: string) => ageText(age, messages.details.baby);
   // a session with a tiny movie (owner, Nov 28): the family name for the movie, how many people (baby counted) and,
   // optional, who's joining; no names (less to fill: we ask them at the session)
   const film = link.film ?? null;
@@ -93,7 +95,7 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
     }
   };
   const homeLine = (h: LinkHome) => [h.street, h.city, h.zip ? `FL ${h.zip}` : ""].filter(Boolean).join(", ");
-  // "Mia · Girl · Newborn (0–2 weeks)", "Baby 2 · 2–6 weeks": what they told us
+  // "Mia · Girl · Newborn (1–2 weeks)", "Baby 2 · 2–6 weeks": what they told us
   const babyLine = babies
     .map((b, i) => [b.name.trim() || (babies.length > 1 ? fill(t.babyN, { n: String(i + 1) }) : ""), b.gender ? genders[b.gender] : "", b.age ? ageLabel(b.age) : ""].filter(Boolean).join(" · "))
     .filter(Boolean)
@@ -144,20 +146,16 @@ export default function OwnerBookedSteps({ link, reference, signature, messages,
                     {field(
                       `link-age-${i}`,
                       babies.length > 1 ? fill(t.ageN, { n: String(i + 1) }) : t.age,
-                      <select
+                      <ChalkSelect
                         id={`link-age-${i}`}
-                        className={styles.input}
-                        required
-                        aria-invalid={ageMissing && !b.age}
-                        aria-describedby={ageMissing && !b.age ? `link-age-${i}-error` : undefined}
+                        label={babies.length > 1 ? fill(t.ageN, { n: String(i + 1) }) : t.age}
+                        placeholder={t.chooseAge}
+                        options={babyAgeOptions.map((age) => ({ value: age, label: ageLabel(age) }))}
                         value={b.age}
-                        onChange={(e) => (setBabies((l) => l.map((x, j) => (j === i ? { ...x, age: e.target.value } : x))), setError(null))}
-                      >
-                        <option value="">{t.chooseAge}</option>
-                        {babyAgeOptions.map((age, k) => (
-                          <option key={age} value={age}>{ageLabels[k] ?? age}</option>
-                        ))}
-                      </select>,
+                        invalid={ageMissing && !b.age}
+                        describedBy={ageMissing && !b.age ? `link-age-${i}-error` : undefined}
+                        onChange={(age) => (setBabies((l) => l.map((x, j) => (j === i ? { ...x, age } : x))), setError(null))}
+                      />,
                     )}
                     {ageMissing && !b.age && (
                       <p id={`link-age-${i}-error`} className={cn(styles.error, "chalk-soft")} role={i === babies.findIndex((x) => !x.age) ? "alert" : undefined}>

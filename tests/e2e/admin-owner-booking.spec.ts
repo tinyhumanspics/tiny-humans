@@ -69,14 +69,32 @@ test("the mom's link after paying: her home address (owner, Nov 16), her baby's 
   await page.getByLabel("Boy or girl (optional)").selectOption({ label: "Girl" });
   await page.getByRole("button", { name: "Save and continue" }).first().click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Choose your baby's age, so we bring the right outfits and props.");
-  await expect(page.getByLabel("How old is your baby?")).toBeFocused();
+  // the age opens as a chalk list under the field, not the phone's picker (owner, Dec 19)
+  const age = page.getByRole("combobox", { name: "How old is your baby?" });
+  const ages = page.getByRole("listbox", { name: "How old is your baby?" });
+  await expect(age).toBeFocused();
+  await expect(age).toHaveText("Choose…");
+  await expect(age).toHaveAttribute("aria-invalid", "true");
   expect(homes).toEqual([]);
-  await expect(page.getByLabel("How old is your baby?").locator("option")).toHaveText(["Choose…", "Newborn (0–2 weeks)", "2–6 weeks", "6 weeks – 3 months", "3–6 months", "6–12 months", "Not born yet"]);
-  await page.getByLabel("How old is your baby?").selectOption({ label: "Newborn (0–2 weeks)" });
+  await age.press("ArrowDown");
+  await expect(ages.getByRole("option")).toHaveText(["Newborn (1–2 weeks)", "2–4 weeks", "4–6 weeks", "6–8 weeks", "2–3 months", "3–6 months", "6–12 months", "Not born yet"]);
+  await age.press("Escape");
+  await expect(ages).toBeHidden();
+  await expect(age).toHaveText("Choose…");
+  await age.click();
+  await ages.getByRole("option", { name: "Newborn (1–2 weeks)" }).click();
+  await expect(ages).toBeHidden();
+  await expect(age).toHaveText("Newborn (1–2 weeks)");
+  // a tap outside closes it without changing the age
+  await age.click();
+  await expect(ages.getByRole("option", { name: "Newborn (1–2 weeks)" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("heading", { name: "1. Your home and baby" }).click();
+  await expect(ages).toBeHidden();
+  await expect(age).toHaveText("Newborn (1–2 weeks)");
   // a real form: Enter in a box saves it
   await page.getByLabel("City").press("Enter");
-  await expect(page.getByText("We'll come to 1500 Bay Rd, Apt 1204, Miami Beach, FL 33139. For Mia · Girl · Newborn (0–2 weeks).")).toBeVisible();
-  expect(homes).toEqual([{ b: "TH-20261112-4459", k: "sig", home: { street: "1500 Bay Rd, Apt 1204", city: "Miami Beach", accessNotes: "Gate 4321" }, babies: [{ name: "Mia", gender: "girl", age: "Newborn (0–2 weeks)" }] }]);
+  await expect(page.getByText("We'll come to 1500 Bay Rd, Apt 1204, Miami Beach, FL 33139. For Mia · Girl · Newborn (1–2 weeks).")).toBeVisible();
+  expect(homes).toEqual([{ b: "TH-20261112-4459", k: "sig", home: { street: "1500 Bay Rd, Apt 1204", city: "Miami Beach", accessNotes: "Gate 4321" }, babies: [{ name: "Mia", gender: "girl", age: "Newborn (1–2 weeks)" }] }]);
   // 2. her second look (owner, Dec 15: Cozy Wrap first, then one prop) and her backdrops
   await expect(page.getByRole("heading", { name: "2. Your looks and backdrops" })).toBeVisible();
   await page.getByRole("group", { name: "Your second look" }).getByRole("button", { name: /Dreamland/ }).click();

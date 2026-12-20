@@ -22,12 +22,12 @@ const RIVERAS: ShootDetail = {
     bookingId: "1c6f5a3e-1111-4222-8333-944455556666", reference: "TH-20261104-5150", status: "confirmed", date: DATE, start: "10:00", end: "13:30",
     durationMinutes: 210, parentName: "Ana Rivera", defaultTitle: "The Rivera family", defaultTabLabel: "Rivera", bundleName: "Our Family Story",
     backdropsAllowed: 3, people: "Baby + parents + siblings", siblings: true,
-    babies: [{ name: "David", age: "Newborn (0–2 weeks)", gender: "boy" }, { name: "Mia", age: "Newborn (0–2 weeks)", gender: "girl" }],
+    babies: [{ name: "David", age: "Newborn (1–2 weeks)", gender: "boy" }, { name: "Mia", age: "Newborn (1–2 weeks)", gender: "girl" }],
     family: [{ role: "mom", name: "Ana" }, { role: "dad" }, { role: "brother", name: "Leo" }],
     backdrops: [], props: [], addons: [{ name: "Extra baby", quantity: 1, extraMinutes: 30 }], pick: null, notes: null,
     address: "200 Alhambra Cir, Coral Gables, FL 33134", city: "Coral Gables", mapUrl: "https://maps.apple.com/?daddr=200%20Alhambra", deposit: null,
   },
-  inspoTitle: "Inspo for David and Mia", whoLine: "David, newborn (0–2 weeks) and Mia, newborn (0–2 weeks), with Mom (Ana), Dad, Brother (Leo)",
+  inspoTitle: "Inspo for David and Mia", whoLine: "David, newborn (1–2 weeks) and Mia, newborn (1–2 weeks), with Mom (Ana), Dad, Brother (Leo)",
   said: "", saidFromBooking: false, confirm: [], autoConfirm: [], bringExtra: [],
   sections: [],
   inspo: [
@@ -62,7 +62,7 @@ test("folder: each baby and family member listed; each shot idea says who's in i
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Rivera family");
 
   const facts = page.getByRole("list", { name: "About this shoot" });
-  for (const text of ["David · Boy · Newborn (0–2 weeks)", "Mia · Girl · Newborn (0–2 weeks)", "Mom (Ana)", "Dad", "Brother (Leo)"]) {
+  for (const text of ["David · Boy · Newborn (1–2 weeks)", "Mia · Girl · Newborn (1–2 weeks)", "Mom (Ana)", "Dad", "Brother (Leo)"]) {
     await expect(facts.getByText(text, { exact: true })).toBeVisible();
   }
 
@@ -94,7 +94,7 @@ test("day sheet: who's in the photos, then the shots in sections by who's in the
   await page.goto(`/admin/shoots/${DATE}`);
 
   const people = page.getByRole("list", { name: "Who's in the photos" });
-  await expect(people.getByRole("listitem")).toHaveText(["David · Boy · Newborn (0–2 weeks)", "Mia · Girl · Newborn (0–2 weeks)", "Mom (Ana)", "Dad", "Brother (Leo)"]);
+  await expect(people.getByRole("listitem")).toHaveText(["David · Boy · Newborn (1–2 weeks)", "Mia · Girl · Newborn (1–2 weeks)", "Mom (Ana)", "Dad", "Brother (Leo)"]);
 
   await expect(page.getByRole("heading", { level: 4 })).toHaveText([
     "Everyone together 0/1",
@@ -103,7 +103,7 @@ test("day sheet: who's in the photos, then the shots in sections by who's in the
     "David 0/1",
     "Not picked yet 0/1",
   ]);
-  await expect(page.getByText("Boy · Newborn (0–2 weeks)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Boy · Newborn (1–2 weeks)", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Done: David close-up" }).click();
   await expect(page.getByRole("heading", { level: 4, name: /^David 1\/1/ })).toBeVisible();
 

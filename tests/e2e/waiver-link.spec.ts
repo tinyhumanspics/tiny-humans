@@ -16,7 +16,7 @@ const CONTEXT: WaiverContext = {
   reference: REF,
   status: "confirmed",
   parentName: "Lucia Prueba",
-  children: [{ name: "Mateo", age: "Newborn (0–2 weeks)" }],
+  children: [{ name: "Mateo", age: "Newborn (1–2 weeks)" }],
   sessionDate: "2026-11-28",
   locale: "es",
   signed: null,

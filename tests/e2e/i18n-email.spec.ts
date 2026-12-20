@@ -214,7 +214,7 @@ test("Spanish customer-email formatting covers dates, babies, prices, backdrops 
 
   expect(formatLongDate("2026-12-05", "es")).toBe("sábado, 5 de diciembre de 2026");
   expect(formatTimeLabel("14:30", "es")).toBe("2:30 p. m.");
-  expect(customerBabiesLabel([{ name: "Luna", age: "Newborn (0–2 weeks)" }, { age: "Not born yet" }], "es")).toBe("Luna (Recién nacido (0–2 semanas)), Bebé 2 (Aún no ha nacido)");
+  expect(customerBabiesLabel([{ name: "Luna", age: "Newborn (1–2 weeks)" }, { age: "Not born yet" }], "es")).toBe("Luna (Recién nacido (1–2 semanas)), Bebé 2 (Aún no ha nacido)");
   expect(customerBackdropNames(["burgundy", "wooden"], "es")).toBe("Borgoña y Madera");
   expect(customerBackdropNames(["pink"], "en")).toBe("Pink");
   expect(customerBackdropNames(["pink"], "es")).toBe("Rosa");
@@ -222,8 +222,8 @@ test("Spanish customer-email formatting covers dates, babies, prices, backdrops 
   expect(noticeLabel(48, es.bookingFlow.review.deposit.notice)).toBe("48 horas");
   expect(unitLine("1204", es.bookingFlow.review.unit)).toBe("Unidad 1204");
   expect(formatAddress({ street: "1500 Bay Rd", unit: "1204", city: "Miami Beach", zip: "33139" }, es.bookingFlow.review.unit)).toBe("1500 Bay Rd, Unidad 1204, Miami Beach, FL 33139");
-  expect(babyNames([{ name: "Luna", age: "Newborn (0–2 weeks)" }, { name: "Mia", age: "Newborn (0–2 weeks)" }], es.bookingFlow.review.and)).toBe("Luna y Mia");
-  expect(bookingBabiesLabel([{ name: "Luna", age: "Newborn (0–2 weeks)" }, { age: "Not born yet" }], es.bookingFlow.details)).toBe("Luna (Recién nacido (0–2 semanas)), Bebé 2 (Aún no ha nacido)");
+  expect(babyNames([{ name: "Luna", age: "Newborn (1–2 weeks)" }, { name: "Mia", age: "Newborn (1–2 weeks)" }], es.bookingFlow.review.and)).toBe("Luna y Mia");
+  expect(bookingBabiesLabel([{ name: "Luna", age: "Newborn (1–2 weeks)" }, { age: "Not born yet" }], es.bookingFlow.details)).toBe("Luna (Recién nacido (1–2 semanas)), Bebé 2 (Aún no ha nacido)");
   expect(changePolicyText(48, es.bookingFlow.confirmation.policy)).toContain("48 horas");
   expect(cancelClosedText(48, es.policy)).toContain("ya no se puede cancelar en línea");
   expect(rescheduleClosedText(48, es.policy)).toContain("ya no se puede cambiar en línea");

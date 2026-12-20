@@ -115,11 +115,11 @@ const shoot: ShootDetail = {
   booking: {
     bookingId: "0b6f5a3e-1111-4222-8333-944455556666", reference: "TH-20261103-4821", status: "confirmed", date: DATE, start: "09:00", end: "11:00",
     durationMinutes: 120, parentName: "Maria Morales", defaultTitle: "The Morales family", defaultTabLabel: "Morales", bundleName: "Our Little Story",
-    backdropsAllowed: 2, people: "Baby only", siblings: false, babies: [{ name: "Sofia", age: "Newborn (0–2 weeks)", gender: null }], family: [],
+    backdropsAllowed: 2, people: "Baby only", siblings: false, babies: [{ name: "Sofia", age: "Newborn (1–2 weeks)", gender: null }], family: [],
     backdrops: [], props: [], addons: [], pick: null, notes: null,
     address: "1500 Bay Rd, Miami Beach, FL 33139", city: "Miami Beach", mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd", deposit: null,
   },
-  inspoTitle: "Inspo for Sofia", whoLine: "Sofia, newborn (0–2 weeks)", said: "", saidFromBooking: false,
+  inspoTitle: "Inspo for Sofia", whoLine: "Sofia, newborn (1–2 weeks)", said: "", saidFromBooking: false,
   confirm: [], autoConfirm: [], bringExtra: [], inspo: [], sections: [],
 };
 

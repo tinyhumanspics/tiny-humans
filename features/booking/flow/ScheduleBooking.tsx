@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import { findPhoto, useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import RequestFlow, { type RequestFlowMessages } from "@/features/booking/request/RequestFlow";
-import { babyAgeOptions } from "@/config/booking";
+import { ageText } from "@/lib/booking/customer-page-format";
 import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
@@ -89,10 +89,9 @@ export default function ScheduleBooking({ locale = "en", messages, request, insp
   if (linkToken) {
     if (link?.token !== linkToken) return null; // checking the link
     if (!link.summary) return notValid(request.request.link.used);
-    // "For Mia · Girl · Newborn (0–2 weeks)", in the page's language
-    const ages = messages.details.baby.ageOptions;
+    // "For Mia · Girl · Newborn (1–2 weeks)", in the page's language
     const babyLines = link.summary.babies.map((b) => {
-      const age = [b.gender ? messages.details.baby.genders[b.gender] : "", ages[babyAgeOptions.indexOf(b.age as (typeof babyAgeOptions)[number])] ?? b.age].filter(Boolean).join(" · ");
+      const age = [b.gender ? messages.details.baby.genders[b.gender] : "", ageText(b.age, messages.details.baby)].filter(Boolean).join(" · ");
       return b.name ? fill(request.request.link.baby, { name: b.name, age }) : fill(request.request.link.babyNoName, { age });
     });
     return flow(undefined, { token: link.token, summary: link.summary, babyLines });

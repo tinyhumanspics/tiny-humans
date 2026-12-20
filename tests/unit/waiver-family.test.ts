@@ -5,7 +5,7 @@ import { FAMILY_WAIVER_VERSION, LIFESTYLE_WAIVER_VERSION, usesSummary, waiverKin
 import { signSchema } from "@/lib/waiver/validation";
 
 /** Our Family Story's family photo release (owner, Nov 11). */
-const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (0–2 weeks)" }], sessionDate: "2026-11-16", kind: "family" as const, family: [{ role: "dad" as const, name: "Carlos" }, { role: "brother" as const, name: "Leo" }, { role: "grandma" as const }] };
+const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (1–2 weeks)" }], sessionDate: "2026-11-16", kind: "family" as const, family: [{ role: "dad" as const, name: "Carlos" }, { role: "brother" as const, name: "Leo" }, { role: "grandma" as const }] };
 
 describe("family photo release", () => {
   test("its own title, version and fine print; the same choices and promises as the baby release", () => {

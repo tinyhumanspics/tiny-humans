@@ -18,8 +18,8 @@ export const noDepositLead: Lead = {
   email: "family@example.com",
   phone: "3055550100",
   babyName: null,
-  babyAge: "Newborn (0–2 weeks)",
-  babies: [{ age: "Newborn (0–2 weeks)" }],
+  babyAge: "Newborn (1–2 weeks)",
+  babies: [{ age: "Newborn (1–2 weeks)" }],
   bundleId: "little-moments",
   bundleName: "Little Moments",
   pricing: {
