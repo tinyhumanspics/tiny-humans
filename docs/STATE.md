@@ -13,7 +13,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
 - Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), "New" till badge_ends_on; film + photos in 5 days;
   own release; people +$75 over 5. Add-on `film` +$199, +45 min, +10 photos (+Leads, Due dates).
-- Small cents; 1.5/2.5/3.5/4 h (0075). Helpers (0072): Settings → People;
+- Small cents; 1.5/2.5/3.5/3 h (0080). Helpers (0072): Settings → People;
   email + password; Families only (lib/admin/families-only.ts); Who edits → To edit.
 - Review asks (Dec 17): stars in emails; pay email + paid page; /gallery; 1 reminder (cron); "Text review link".
   Top review per language (0076): Settings → Reviews on the website.

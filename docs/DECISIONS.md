@@ -74,5 +74,5 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
   + RAW: per family; admin: no site header · owner
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step, all alike; 1 reminder; no gifts · owner
-- 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/4 h · owner
+- 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
 - 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send · owner

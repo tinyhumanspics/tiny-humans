@@ -63,7 +63,7 @@ describe("Tiny Life at Home emails: no backdrops, no newborn prep, the tiny movi
         const { ready, wear } = m.emails.lifestyle.ready;
         for (const line of [ready, ...wear.map((w) => `${w.name}: ${w.text}`), m.emails.deposit.payAfter]) expect(mail.text).toContain(line);
         expect(mail.html).toContain(`<b>${wear[0].name}:</b>`);
-        expect(mail.text).toContain("Tiny Life at Home\n- Up to 4 hours\n- Baby + parents + siblings\n- No backdrops, no posing\n- 30 candid photos\n- A 30–60 second tiny movie");
+        expect(mail.text).toContain("Tiny Life at Home\n- Up to 3 hours\n- Baby + parents + siblings\n- No backdrops, no posing\n- 30 candid photos\n- A 30–60 second tiny movie");
         for (const gone of newborn(m as typeof en)) {
           expect(mail.text).not.toContain(gone);
           expect(mail.html).not.toContain(gone);

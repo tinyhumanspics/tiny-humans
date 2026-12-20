@@ -561,6 +561,13 @@
       "when": 1797950000000,
       "tag": "0079_gallery_open_30_days",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797960000000,
+      "tag": "0080_tiny_life_3_hours",
+      "breakpoints": true
     }
   ]
 }
