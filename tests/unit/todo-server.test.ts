@@ -101,7 +101,7 @@ test("a closed gallery whose folder isn't cleaned up: Clean up their folder, tod
     },
     expect.objectContaining({ key: "cleanup:TH-20260901-0003", due: "2026-12-19", sub: "Gallery closed · keeps Finished pictures" }),
   ]);
-  // delivered and closed (marked, or day 90 passed), with a folder, not cleaned up, never a cancelled booking
+  // delivered and closed (marked, or day 30 passed), with a folder, not cleaned up, never a cancelled booking
   const q = h.asked.find((x) => x.includes('"cleaned_up_at" is null'))!;
   expect(q).toMatch(/"galleries"\."delivered_at" is not null/);
   expect(q).toMatch(/"galleries"\."client_folder_id" is not null/);

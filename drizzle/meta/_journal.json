@@ -554,6 +554,13 @@
       "when": 1797940000000,
       "tag": "0078_gallery_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797950000000,
+      "tag": "0079_gallery_open_30_days",
+      "breakpoints": true
     }
   ]
 }

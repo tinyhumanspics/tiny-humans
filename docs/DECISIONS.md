@@ -52,7 +52,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-10 · Shoot videos: links in our own player · owner
 - 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
-- 2026-11-30 · Reviews: 2 per slide, swipe/arrows + dots; page's language first, top picked per language (12-19) · owner
+- 2026-11-30 · Reviews: 2 per slide, swipe/arrows/dots; page's language first, top picked per language (12-19) · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
@@ -74,5 +74,5 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
   + RAW: per family; admin: no site header · owner
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step, same for all; 1 reminder; no gifts · owner
-- 2026-12-18 · Helpers: own login; Families only; owner assigns editing; late picks: New picks; cents back; 1.5/2.5/3.5/4 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 2-wk baby ages · owner
+- 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/4 h · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; open 30d; 2-wk ages · owner

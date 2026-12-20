@@ -25,7 +25,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked sneak peek (RAW ok),
   hearts up to the limit (+ extras), send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token>, "extras ready" email. 4: logo until paid,
-  review card, cron: "closes in 7 days" + day-90 close, Terms promise.
+  review card, cron: "closes in 7 days" + day-30 close, Terms promise.
   0055 test family, "Open 30 more days"; 40% mark; "Send … again".
 - Video (0059): Tiny Life (not add-on): "Finalized video"; /gallery Photos | Video once paid.
 - 0068: Full gallery switch; downloads on/off; RAW once ticked + email.

@@ -56,7 +56,7 @@ async function rowsFor(emailHash: string): Promise<{ g: GalleryRow; b: Booking }
     .orderBy(sql`${bookings.sessionDate} desc`);
 }
 
-/** The gallery as the family sees it now: "closed" once its 90 days are over, even before the daily check ran. */
+/** The gallery as the family sees it now: "closed" once its 30 days are over, even before the daily check ran. */
 const asNow = (g: GalleryRow): GalleryRow => (isClosed(g) ? { ...g, stage: "closed" } : g);
 
 async function owned(emailHash: string, galleryId: string): Promise<{ g: GalleryRow; b: Booking }> {

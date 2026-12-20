@@ -133,7 +133,7 @@ export interface FamilyGalleryItem {
 export interface FamilyGallery {
   id: string;
   stage: FamilyStage;
-  /** When it closed (day 90 after delivery); only for a closed gallery, which shows no photos. */
+  /** When it closed (day 30 after delivery); only for a closed gallery, which shows no photos. */
   closedOn: string | null;
   babyName: string | null;
   /** "Welcome, Mateo"; with `family`, "Welcome, Ana family" (see welcomeName). */

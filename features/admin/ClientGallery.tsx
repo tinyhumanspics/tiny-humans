@@ -670,7 +670,7 @@ export function FamilyGallery({
               {galleryEmail.busy ? "Delivering…" : "Deliver and email the family"}
             </button>
           </p>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>Open 90 days after you deliver, with a reminder email 7 days before it closes.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Open 30 days after you deliver, with a reminder email 7 days before it closes.</p>
           {finalOnly && (
             <p className={styles.contactActions}>
               <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("final-only", () => api.galleryAction(lead.reference, { action: "final-only", on: false }), "Back to Pixieset: its boxes are on their card in Leads.")}>

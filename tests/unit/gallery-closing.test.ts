@@ -9,17 +9,17 @@ describe("closing a delivered gallery (brief 09, session 4)", () => {
   const delivered = new Date("2026-12-04T18:00:00Z");
   const closesAt = closesAtFor(delivered);
 
-  test("open 90 days from the first delivery; the reminder is due from 7 days before", () => {
-    expect(OPEN_DAYS).toBe(90);
-    expect(closesAt.toISOString()).toBe("2027-03-04T18:00:00.000Z");
+  test("open 30 days from the first delivery (owner, Dec 19; was 90); the reminder is due from 7 days before", () => {
+    expect(OPEN_DAYS).toBe(30);
+    expect(closesAt.toISOString()).toBe("2027-01-03T18:00:00.000Z");
     // the daily check sends it when closes_at <= now + 7 days
-    expect(remindFrom(new Date("2027-02-25T18:00:00Z")).getTime()).toBe(closesAt.getTime());
-    expect(remindFrom(new Date("2027-02-25T17:59:00Z")).getTime()).toBeLessThan(closesAt.getTime());
+    expect(remindFrom(new Date("2026-12-27T18:00:00Z")).getTime()).toBe(closesAt.getTime());
+    expect(remindFrom(new Date("2026-12-27T17:59:00Z")).getTime()).toBeLessThan(closesAt.getTime());
   });
 
-  test("closed from day 90 even before the daily check marks it; never before delivery", () => {
-    expect(isClosed({ stage: "final", closesAt }, new Date("2027-03-04T17:59:59Z"))).toBe(false);
-    expect(isClosed({ stage: "final", closesAt }, new Date("2027-03-04T18:00:00Z"))).toBe(true);
+  test("closed from day 30 even before the daily check marks it; never before delivery", () => {
+    expect(isClosed({ stage: "final", closesAt }, new Date("2027-01-03T17:59:59Z"))).toBe(false);
+    expect(isClosed({ stage: "final", closesAt }, new Date("2027-01-03T18:00:00Z"))).toBe(true);
     expect(isClosed({ stage: "closed", closesAt }, delivered)).toBe(true);
     expect(isClosed({ stage: "editing", closesAt: null }, new Date("2030-01-01T00:00:00Z"))).toBe(false);
     expect(isClosed({ stage: "final", closesAt: null })).toBe(false);

@@ -452,7 +452,7 @@ test("a family link that was turned off (or never made) says so, and isn't index
   await expect(page.locator("#meta-pixel")).toHaveCount(0);
 });
 
-test("after day 90 the gallery is closed: no photos, the date and how to reach us", async ({ page }, testInfo) => {
+test("after day 30 the gallery is closed: no photos, the date and how to reach us", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "android-chrome", "Two browsers cover a message page");
   const photoRequests: string[] = [];
   await page.route("**/api/gallery/photo/**", (route) => (photoRequests.push(route.request().url()), route.fulfill({ status: 409, json: { error: "closed" } })));

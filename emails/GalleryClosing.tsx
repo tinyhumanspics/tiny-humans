@@ -10,7 +10,7 @@ import { ChalkLayout } from "./components/ChalkLayout";
 
 /**
  * "Your gallery closes in 7 days" (brief 09): sent once by the daily reminders, 7 days before the gallery closes
- * (90 days after delivery). The pay button only while they still owe (approved in the preview, Dec 3).
+ * (30 days after delivery). The pay button only while they still owe (approved in the preview, Dec 3).
  */
 export async function galleryClosingEmail(p: {
   parentName: string;

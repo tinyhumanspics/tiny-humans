@@ -683,7 +683,7 @@ test("Settings: once they've paid, the watermark switch shows off and can't be t
   await expect(page.getByText("They've paid, so their photos show no watermark.")).toBeVisible();
 });
 
-test("a closed gallery (day 90): Next says when it closed, with no buttons but Open 30 more days", async ({ page }, testInfo) => {
+test("a closed gallery (day 30): Next says when it closed, with no buttons but Open 30 more days", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const fin = (closesAt: string) => ({ count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt, extrasReadyAt: null, pending: 0 });
   const closed = gallery({ stage: "closed", final: fin("2027-03-04T18:00:00.000Z") });

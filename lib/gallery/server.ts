@@ -581,7 +581,7 @@ async function finalDetails(g: GalleryRow, cover: string | null, note: string) {
 
 /**
  * "Deliver" (owner, Dec 4: the owner exports the edited photos into Finished pictures, no links): the gallery shows
- * the finished photos, open 90 days from the first delivery. With `email`, the gallery email the owner sends today
+ * the finished photos, open 30 days from the first delivery. With `email`, the gallery email the owner sends today
  * (review, referral, pay button while unpaid, "Want more photos?") goes out, opening /gallery, with no PIN.
  */
 export async function deliverGallery(row: Booking, o: { email: boolean; cover: string | null; note: string }): Promise<void> {
@@ -692,7 +692,7 @@ const longDate = (d: Date, locale: string) => d.toLocaleDateString(locale === "e
 
 /**
  * The daily check (brief 09, from the reminders cron): "Your gallery closes in 7 days" to each delivered family, once
- * (closing_reminder_sent_at; a failed send is tried again the next day), then galleries past day 90 become "closed".
+ * (closing_reminder_sent_at; a failed send is tried again the next day), then galleries past day 30 become "closed".
  * Returns booking references only. Never throws.
  */
 export async function sweepGalleries(now = new Date(), dryRun = false): Promise<{ reminded: string[]; closed: string[]; failed: string[] }> {
