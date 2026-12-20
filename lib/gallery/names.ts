@@ -53,7 +53,7 @@ export function welcomeName(b: { babyName: string | null; familyName: string | n
 /** A camera RAW file (see raw.ts). */
 export const isRaw = (fileName: string) => /\.(arw|cr2|cr3|dng|nef|orf|raf|rw2)$/i.test(fileName);
 
-/** The number under each sneak peek photo (owner, Dec 18): its file name without the ending ("DSC01234.ARW" → "DSC01234"), so a family can tell us which one. */
+/** The number under each sneak peek and finished photo (owner, Dec 18 and 19): its file name without the ending ("DSC01234.ARW" → "DSC01234"), so a family can tell us which one. */
 export const photoRef = (fileName: string) => fileName.replace(/\.[a-z0-9]{1,5}$/i, "") || fileName;
 
 /** The folders inside a family's OneDrive folder (the owner area lists them too, so they live here, not in drive.ts). */

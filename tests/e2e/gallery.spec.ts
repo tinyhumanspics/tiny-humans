@@ -217,7 +217,7 @@ test("one email with two galleries picks one; Sign out goes back to the email bo
 // Session 3: the delivered gallery. The cover and note, open until, the promise; while unpaid "Pay my balance" and
 // downloads say they unlock; hearts (Favorites); Share with family; paid: download (computers) or the save sheet (phones).
 const final: NonNullable<FamilyGallery["final"]> = {
-  photos: [{ id: "E1", section: null }, { id: "E2", section: null }, { id: "E3", section: "Family" }],
+  photos: [{ id: "E1", section: null, name: "DSC02001" }, { id: "E2", section: null, name: "DSC02002" }, { id: "E3", section: "Family", name: "DSC02003" }],
   sections: ["Family"],
   videos: [],
   coverId: "E2",
@@ -281,6 +281,9 @@ test("delivered, not paid yet: the cover and note, Pay my balance, downloads wai
 
   const wall = page.getByRole("list", { name: "Your photos" });
   await expect(wall.getByRole("listitem")).toHaveCount(3);
+  // each finished photo's number under it, like the sneak peek (owner, Dec 19)
+  await expect(wall.getByRole("listitem").first()).toContainText("DSC02001");
+  await expect(wall.getByRole("listitem").last()).toContainText("DSC02003");
   // not paid yet: every photo asks for the copy with the logo (owner, Dec 4)
   await expect(wall.locator("img").first()).toHaveAttribute("src", /&w=1$/);
   // "Loved your session?" above the photos (the review form, signed link; a tapped star comes picked)
@@ -297,6 +300,8 @@ test("delivered, not paid yet: the cover and note, Pay my balance, downloads wai
   // full screen: back to all photos, the heart and Download under the photo
   await page.getByRole("button", { name: "Open photo 2", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Open photo 2" });
+  // its number right under the photo (owner, Dec 19)
+  await expect(viewer.getByText("DSC02002", { exact: true })).toBeVisible();
   await viewer.getByRole("button", { name: "Favorite" }).click();
   await expect(viewer.getByRole("button", { name: "Favorite" })).toHaveAttribute("aria-pressed", "true");
   await viewer.getByRole("button", { name: phone ? "Save to my phone" : "Download" }).click();

@@ -10,7 +10,7 @@ import styles from "./Gallery.module.css";
  * A photo full screen (gallery and family link): "← All photos" back to the wall (owner, Dec 4), the photo with
  * arrows (keys and swipe too), and the actions under it (the heart, Save). On <body>, above the site's header.
  * `canSave`: long-press "Save to Photos" only on a paid family's finished photos. `paused`: a box is open on top
- * (Save to your phone), so the keys are its own. `caption`: right under the photo (the sneak peek's photo number, owner, Dec 18).
+ * (Save to your phone), so the keys are its own. `caption`: right under the photo (its number, owner, Dec 18).
  */
 export default function Lightbox({
   label,

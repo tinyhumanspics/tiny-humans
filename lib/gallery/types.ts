@@ -173,8 +173,9 @@ export interface FamilyGallery {
 
 /** The delivered gallery (brief 09, session 3). */
 export interface FamilyFinal {
-  /** The owner's exported photos (OneDrive "Finished pictures"), A to Z, with their section (subfolder). */
-  photos: { id: string; section: string | null }[];
+  /** The owner's exported photos (OneDrive "Finished pictures"), A to Z, with their section (subfolder) and the number
+   * under each one (its file name without the ending, owner, Dec 19: like the sneak peek, so they can tell us which one). */
+  photos: { id: string; section: string | null; name: string }[];
   sections: string[];
   /** Their edited video (OneDrive "Finalized video"), with its size in bytes; it opens once `marked` is off. */
   videos: { id: string; size: number }[];

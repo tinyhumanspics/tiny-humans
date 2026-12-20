@@ -318,6 +318,8 @@ export default function Final({
                     )}
                   </div>
                 </ChalkBox>
+                {/* its number, so they can tell us which one (owner, Dec 19: like the sneak peek) */}
+                <p className={styles.ref}>{p.name}</p>
               </li>
             );
           })}
@@ -349,6 +351,7 @@ export default function Final({
           index={lightbox}
           count={shown.length}
           src={photoUrl(shown[lightbox].id, "view")}
+          caption={shown[lightbox].name}
           canSave={canSave}
           paused={saving !== null}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}

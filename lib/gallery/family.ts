@@ -197,7 +197,7 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
     getExtrasSettings(),
   ]);
   return {
-    photos: photos.map((p) => ({ id: p.id, section: p.section })),
+    photos: photos.map((p) => ({ id: p.id, section: p.section, name: photoRef(p.name) })),
     sections: [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))],
     videos: videos.map((v) => ({ id: v.id, size: v.size })),
     coverId: photos.some((p) => p.id === g.coverItemId) ? g.coverItemId : (photos[0]?.id ?? null),
