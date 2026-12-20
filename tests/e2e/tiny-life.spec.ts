@@ -21,7 +21,7 @@ async function pickLateTime(page: Page) {
   await expect(page.locator('input[id^="time-"]:checked')).toHaveCount(1);
 }
 
-test("Our Little Story + the add-on: longer times, +$199 on the price, sent with the request; never on Tiny Life", async ({ page }) => {
+test("Our Little Story + candid photos: longer times, +$130 on the price, no tiny movie, sent with the request; never on Tiny Life", async ({ page }) => {
   const asked: string[] = [];
   const posted: Record<string, unknown>[] = [];
   page.on("request", (r) => {
@@ -34,15 +34,16 @@ test("Our Little Story + the add-on: longer times, +$199 on the price, sent with
   await hydrated(page, "#request-title");
   // the box right under the bundle (owner, Dec 14): what it adds, one button; no picture until the owner adds one
   await expect(main.getByText("Want candid photos too?")).toBeVisible();
-  for (const perk of ["+10 candid photos", "A 20–30 second tiny movie of your day", "+45 minutes with us"]) await expect(main.getByText(perk, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Yes, add it · +$199" }).click();
+  for (const perk of ["+10 candid photos", "+45 minutes with us"]) await expect(main.getByText(perk, { exact: true })).toBeVisible();
+  await expect(main.getByText(/tiny movie/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Yes, add it · +$130" }).click();
   await expect(main.getByText("✓ Candid photos added")).toBeVisible();
   await page.getByRole("button", { name: "Remove" }).click();
-  await page.getByRole("button", { name: "Yes, add it · +$199" }).click();
+  await page.getByRole("button", { name: "Yes, add it · +$130" }).click();
   await expect.poll(() => asked.some((u) => u.includes("film=1"))).toBe(true);
   await pickLateTime(page);
   await page.getByRole("button", { name: "Next: your details" }).click();
-  await expect(page.getByText(/Our Little Story \+ candid photos · \$448/)).toBeVisible();
+  await expect(page.getByText(/Our Little Story \+ candid photos · \$379/)).toBeVisible();
   await hydrated(page, "#request-firstName");
   for (const [k, v] of Object.entries({ firstName: "Ana", mobile: "305-555-0188", email: "ana.addon@example.com", zip: "33139" })) await page.fill(`#request-${k}`, v);
   await page.waitForTimeout(3200);
@@ -57,7 +58,7 @@ test("Our Little Story + the add-on: longer times, +$199 on the price, sent with
   // not born yet: there's no day to check, so only the note that it can be added later
   await page.goto("/book?bundle=our-little-story&when=due");
   await hydrated(page, "#request-title");
-  await expect(main.getByText("Want candid photos and a tiny movie too? You can add them when we set your day.")).toBeVisible();
+  await expect(main.getByText("Want candid photos too? You can add them when we set your day.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Yes, add it/ })).toHaveCount(0);
 });
 

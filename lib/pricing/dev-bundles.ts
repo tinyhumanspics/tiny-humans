@@ -4,7 +4,7 @@ import type { Bundle } from "./types";
  * LOCAL DEVELOPMENT / TESTS ONLY. The live bundles are managed in /admin/pricing and stored in Neon (tables `bundles`,
  * `bundle_inclusions`, `bundle_addons`). This copy mirrors them (as of 2026-10-06) so local previews and the CI tests
  * (no database) look like production; it is never used when a database is configured (`getCatalog()`). The looks
- * (descriptions) are the owner's, Nov 24 (drizzle/0048_bundle_looks.sql), with the props to pick from Dec 15 (0062).
+ * (descriptions) are the owner's, Nov 24 (drizzle/0048_bundle_looks.sql), with the props to pick from Dec 15 (0062); Dec 20 (0081): no tiny movie, Tiny Life at Home at Our Family Story's price and the other way round.
  */
 export const devBundles: Bundle[] = [
   {
@@ -20,7 +20,7 @@ export const devBundles: Bundle[] = [
     description: "1 look\nCozy Wrap: our signature pose, baby swaddled and sleeping on your choice of backdrop.",
     locationNote: "We bring the studio to your home",
     extraBaby: { active: true, price: 125, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 },
-    film: { active: true, price: 199, extraMinutes: 45, extraPhotos: 10 },
+    film: { active: true, price: 130, extraMinutes: 45, extraPhotos: 10 },
   },
   {
     id: "our-little-story",
@@ -36,13 +36,13 @@ export const devBundles: Bundle[] = [
     locationNote: "We bring the studio to your home",
     badge: "Most loved",
     extraBaby: { active: true, price: 125, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 },
-    film: { active: true, price: 199, extraMinutes: 45, extraPhotos: 10 },
+    film: { active: true, price: 130, extraMinutes: 45, extraPhotos: 10 },
     extraLook: { active: true, price: 75, extraPhotos: 5 },
   },
   {
     id: "forever-little",
     name: "Our Family Story",
-    price: 399,
+    price: 449,
     duration: "Up to 3.5 hours",
     durationMinutes: 210,
     people: "Baby + parents + siblings",
@@ -52,22 +52,21 @@ export const devBundles: Bundle[] = [
     description: "3 looks plus the whole family\nCozy Wrap: our signature pose, swaddled and sleeping on your first backdrop.\nLooks 2 and 3, pick two props: Little Nest (basket), Swing Time (swing), Dreamland (tiny bed).\nFamily Hug: baby with mom or dad, with siblings, and all together.",
     locationNote: "We bring the studio to your home",
     extraBaby: { active: true, price: 125, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 },
-    film: { active: true, price: 199, extraMinutes: 45, extraPhotos: 10 },
+    film: { active: true, price: 130, extraMinutes: 45, extraPhotos: 10 },
     extraPerson: { active: true, price: 75, maxExtra: 5 },
     extraLook: { active: true, price: 75, extraPhotos: 5 },
   },
   {
     id: "tiny-life-at-home",
     name: "Tiny Life at Home",
-    price: 449,
+    price: 399,
     duration: "Up to 3 hours",
     durationMinutes: 180,
     people: "Baby + parents + siblings",
     setups: "",
     photos: "25",
-    features: ["Up to 3 hours", "Baby + parents + siblings", "No backdrops, no posing", "25 candid photos", "A 30–60 second tiny movie"],
+    features: ["Up to 3 hours", "Baby + parents + siblings", "No backdrops, no posing", "25 candid photos"],
     description: "Candid at home: baby, parents and siblings, just as you are, in your own home.",
-    badge: "New",
     locationNote: "We bring the studio to your home",
     extraBaby: { active: true, price: 125, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 },
     extraPerson: { active: true, price: 75, maxExtra: 5 },

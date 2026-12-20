@@ -23,10 +23,11 @@ describe("Tiny Life at Home (owner, Nov 28): a candid session without backdrops"
     expect(catalog().filter((b) => isLifestyle(b.features)).map((b) => b.id)).toEqual(["tiny-life-at-home"]);
   });
 
-  test("it is listed after the newborn bundles, even when it costs less; the middle (default) pick stays Our Little Story", () => {
+  test("bundles go cheapest first, Tiny Life at Home too (owner, Dec 20); the middle (default) pick stays Our Little Story", () => {
     const today = "2026-11-28";
+    expect([...catalog()].sort(bundleOrder(today)).map((b) => b.id)).toEqual(["little-moments", "our-little-story", "tiny-life-at-home", "forever-little"]);
     const cheap = catalog().map((b) => (b.id === "tiny-life-at-home" ? { ...b, price: 99 } : b));
-    expect([...cheap].sort(bundleOrder(today)).map((b) => b.id)).toEqual(["little-moments", "our-little-story", "forever-little", "tiny-life-at-home"]);
+    expect([...cheap].sort(bundleOrder(today)).map((b) => b.id)).toEqual(["tiny-life-at-home", "little-moments", "our-little-story", "forever-little"]);
     const shown = shownBundles(catalog(), today);
     expect(shown[Math.floor((shown.length - 1) / 2)].id).toBe("our-little-story");
   });
@@ -39,7 +40,7 @@ describe("Tiny Life at Home (owner, Nov 28): a candid session without backdrops"
   });
 });
 
-describe("Tiny Life at Home emails: no backdrops, no newborn prep, the tiny movie within 5 days", () => {
+describe("Tiny Life at Home emails: no backdrops, no newborn prep, the candid photos within 5 days, no tiny movie (owner, Dec 20)", () => {
   const reminder = {
     reference: "TH-20261205-4821",
     parentName: "Sofia Martinez",
@@ -63,7 +64,9 @@ describe("Tiny Life at Home emails: no backdrops, no newborn prep, the tiny movi
         const { ready, wear } = m.emails.lifestyle.ready;
         for (const line of [ready, ...wear.map((w) => `${w.name}: ${w.text}`), m.emails.deposit.payAfter]) expect(mail.text).toContain(line);
         expect(mail.html).toContain(`<b>${wear[0].name}:</b>`);
-        expect(mail.text).toContain("Tiny Life at Home\n- Up to 3 hours\n- Baby + parents + siblings\n- No backdrops, no posing\n- 30 candid photos\n- A 30–60 second tiny movie");
+        expect(mail.text).toContain("Tiny Life at Home\n- Up to 3 hours\n- Baby + parents + siblings\n- No backdrops, no posing\n- 30 candid photos");
+        // only the release line still names the movie: the release's wording waits for the owner (legal)
+        expect(mail.text.split("\n").filter((l) => /tiny movie|película/.test(l)).every((l) => l.endsWith(m.emails.lifestyle.arrive[3]))).toBe(true);
         for (const gone of newborn(m as typeof en)) {
           expect(mail.text).not.toContain(gone);
           expect(mail.html).not.toContain(gone);
@@ -89,7 +92,7 @@ describe("Tiny Life at Home emails: no backdrops, no newborn prep, the tiny movi
     expect(late.text).toContain(`${en.emails.reminder24.before.arriveTitle}:\n1. ${en.emails.lifestyle.arrive[0]}\n2. ${en.emails.lifestyle.arrive[1]}`);
   });
 
-  test("confirmation: photos and the tiny movie within 5 days by download link; no prep guide, no backdrop block", async () => {
+  test("confirmation: the candid photos within 5 days by download link, no tiny movie; no prep guide, no backdrop block", async () => {
     const bundle = tinyLife();
     const d = {
       reference: "TH-20261205-4821",
@@ -106,17 +109,18 @@ describe("Tiny Life at Home emails: no backdrops, no newborn prep, the tiny movi
       deposit: { amountCents: 5000, status: "paid" },
     } as unknown as BookingDetails;
     const mail = await bookingConfirmationEmail(d, { themeId: "default", images: "inline" });
-    expect(mail.text).toContain("Within 5 days of your session, you get your 25 candid photos and your tiny movie in a download link we email you.");
+    expect(mail.text).toContain("Within 5 days of your session, you get your 25 candid photos in a download link we email you.");
+    expect(mail.text).not.toContain("tiny movie");
     expect(mail.text).toContain(en.emails.lifestyle.arrival);
     expect(mail.text).toContain(`- ${en.emails.lifestyle.nextPaidLast}`);
     for (const gone of [en.emails.prepGuide.title, en.emails.common.arrival, en.emails.confirmation.next[0], en.emails.deposit.nextLast]) expect(mail.text).not.toContain(gone);
   });
 });
 
-describe("the Tiny Life add-on on a newborn bundle (owner, Nov 28)", () => {
+describe("the candid photos add-on on a newborn bundle (owner, Nov 28; Dec 20: $130, no tiny movie)", () => {
   const today = "2026-11-28";
   const ols = () => catalog().find((b) => b.id === "our-little-story")!;
-  test("+45 minutes, +10 photos, +$199 never discounted; never on Tiny Life at Home itself", async () => {
+  test("+45 minutes, +10 photos, +$130 never discounted; never on Tiny Life at Home itself", async () => {
     const { filmLine, hasFilm, offersFilm, sessionMinutes, withAddons } = await import("@/lib/booking/extra-babies");
     const b = { ...ols(), offer: { enabled: true, price: 224.1, label: "Christmas Offer", endsOn: "2026-12-21" } };
     expect(offersFilm(b)).toBe(true);
@@ -126,8 +130,8 @@ describe("the Tiny Life add-on on a newborn bundle (owner, Nov 28)", () => {
     const q = withAddons(computeQuote(b, today), b, 1, 0, true);
     expect(q.finalCents).toBe(22410);
     expect(q.addons).toEqual([filmLine(b, true)]);
-    expect(q.addons[0]).toMatchObject({ kind: "film", name: "Tiny Life at Home moments", totalCents: 19900, extraMinutes: 45, extraPhotos: 10 });
-    expect(q.totalCents).toBe(22410 + 19900);
+    expect(q.addons[0]).toMatchObject({ kind: "film", name: "Candid photos", totalCents: 13000, extraMinutes: 45, extraPhotos: 10 });
+    expect(q.totalCents).toBe(22410 + 13000);
     expect(hasFilm(q.addons)).toBe(true);
     expect(withAddons(computeQuote(tinyLife(), today), tinyLife(), 1, 0, true).addons).toEqual([]);
   });
@@ -152,7 +156,7 @@ describe("the Tiny Life add-on on a newborn bundle (owner, Nov 28)", () => {
     expect(extraPersonLine(tinyLife(), 1, 4)).toBeNull();
   });
 
-  test("the confirmation says the tiny movie arrives within 5 days, before the paying line", async () => {
+  test("the confirmation lists the candid photos and never promises a tiny movie", async () => {
     const b = ols();
     const { withAddons } = await import("@/lib/booking/extra-babies");
     const d = {
@@ -162,10 +166,8 @@ describe("the Tiny Life add-on on a newborn bundle (owner, Nov 28)", () => {
       location: "1500 Bay Rd, Miami Beach, FL 33139", pricing: withAddons(computeQuote(b, today), b, 1, 0, true), deposit: { amountCents: 5000, status: "paid" },
     } as unknown as BookingDetails;
     const mail = await bookingConfirmationEmail(d, { themeId: "default", images: "inline" });
-    const lines = mail.text.split("\n");
-    const film = lines.findIndex((l) => l === `- ${en.emails.confirmation.filmNext}`);
-    expect(film).toBeGreaterThan(0);
-    expect(lines[film + 1]).toBe(`- ${en.emails.deposit.nextLast}`);
-    expect(mail.text).toContain("Tiny Life at Home moments: 1 × $199 = $199");
+    expect(mail.text).toContain(`- ${en.emails.deposit.nextLast}`);
+    expect(mail.text).toContain("Candid photos: 1 × $130 = $130");
+    expect(mail.text).not.toContain("tiny movie");
   });
 });

@@ -244,7 +244,7 @@ function BookSession({ api, row, today, onBooked }: { api: AdminApi; row: DueRes
             <span className="chalk-soft">Candid photos too</span>
           </label>
           <p className={cn(styles.hintSmall, "chalk-soft")}>
-            {formatMoney(row.candid.priceCents)} for {row.candid.photos} candid photos and a tiny movie. The session is {row.candid.minutes} min longer, in your calendar too, so the open times change.
+            {formatMoney(row.candid.priceCents)} for {row.candid.photos} candid photos. The session is {row.candid.minutes} min longer, in your calendar too, so the open times change.
           </p>
         </>
       )}

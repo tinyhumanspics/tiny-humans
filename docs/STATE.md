@@ -11,8 +11,8 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
-- Tiny Life at Home: 4th bundle, no backdrops (setupsOf 0), "New" till badge_ends_on; film + photos in 5 days;
-  own release; people +$75 over 5. Add-on `film` +$199, +45 min, +10 photos (+Leads, Due dates).
+- Tiny Life at Home: no backdrops (setupsOf 0), "New" till badge_ends_on; photos in 5 days; own release;
+  +$75 over 5. 0081: no movie (booked ones keep it); cheapest first; add-on `film` = candid photos.
 - Small cents; 1.5/2.5/3.5/3 h (0080). Helpers (0072): Settings → People;
   email + password; Families only (lib/admin/families-only.ts); Who edits → To edit.
 - Review asks (Dec 17): stars in emails; pay email + paid page; /gallery; 1 reminder (cron); "Text review link".
@@ -27,7 +27,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   final page: hearts, downloads once paid, /g/<token>, "extras ready" email. 4: logo until paid,
   review card, cron: "closes in 7 days" + day-30 close, Terms promise.
   0055 test family, "Open 30 more days"; 40% mark; "Send … again".
-- Video (0059): Tiny Life (not add-on): "Finalized video"; /gallery Photos | Video once paid.
+- Video (0059): booked with a movie line: "Finalized video"; /gallery Photos | Video once paid.
 - 0068: Full gallery; downloads. Dec 20: steps list + 1 Send (RAW, extras).
 - Dec 18: file no. under peek photos; "Reopen sneak peek" (delivered: +N → New picks, 0074); downloads.
 - Dec 19: Families → Galleries + /admin/galleries/<ref>; rounds (0077), one Reopen + text;

@@ -179,7 +179,7 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
             </button>
           </div>
           <p className={cn(styles.hintSmall, "chalk-soft")}>
-            {formatMoney(candid.priceCents)} for {candid.photos} candid photos and a tiny movie, {candid.minutes} min longer.{" "}
+            {formatMoney(candid.priceCents)} for {candid.photos} candid photos, {candid.minutes} min longer.{" "}
             {candid.on ? `On their booking: ${span(lead.end)}.` : "Your calendar event gets longer too."}
           </p>
         </>

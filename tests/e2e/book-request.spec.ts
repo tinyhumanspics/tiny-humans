@@ -156,17 +156,20 @@ test("the menu's /book: the bundles side by side with the middle one checked and
   const cards = page.locator('main fieldset label:has(input[type="radio"])');
   await expect(cards).toHaveCount(4);
   await expect(cards.first()).toContainText("Little Moments");
-  // Tiny Life at Home last, with its "New" label (owner, Nov 28)
-  await expect(cards.last()).toContainText("Tiny Life at Home");
-  await expect(cards.last()).toContainText("New");
+  // Tiny Life at Home by its price, before Our Family Story, without its "New" label any more (owner, Dec 20)
+  const life = cards.nth(2);
+  await expect(life).toContainText("Tiny Life at Home");
+  await expect(life).not.toContainText("New");
+  await expect(cards.last()).toContainText("Our Family Story");
   // only the picked one is yellow, whatever its badge says; it moves with the tap (owner, Dec 12)
   const borders = () => cards.evaluateAll((all) => all.map((c) => getComputedStyle(c).borderTopStyle));
   expect(await borders()).toEqual(["dashed", "solid", "dashed", "dashed"]);
   await page.getByRole("radio", { name: /Tiny Life at Home/ }).check();
-  await expect.poll(borders).toEqual(["dashed", "dashed", "dashed", "solid"]);
-  // its row and box say candid photos and the movie, on phones too (owner, Dec 17)
-  await expect(cards.last()).toContainText("25 candid photos + a tiny movie");
-  await expect(page.locator("main fieldset [aria-live]")).toContainText("A 30–60 second tiny movie");
+  await expect.poll(borders).toEqual(["dashed", "dashed", "solid", "dashed"]);
+  // its row and box say its candid photos, on phones too (owner, Dec 17), and no tiny movie (owner, Dec 20)
+  await expect(life).toContainText("25 candid photos");
+  await expect(life).not.toContainText("movie");
+  await expect(page.locator("main fieldset [aria-live]")).not.toContainText("movie");
   await expect(page.locator("main fieldset [aria-live]")).toContainText("No backdrops, no posing");
   await expect(cards.first()).toContainText("edited digital photos");
   await page.getByRole("radio", { name: /Little Moments/ }).check();

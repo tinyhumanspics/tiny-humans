@@ -67,12 +67,12 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
-- 2026-12-12 · /book: saved copy if Outlook slow; live check · owner
+- 2026-12-12 · /book: saved copy if Outlook slow · owner
 - 2026-12-13 · Tiny Life: final video once paid; greeting, reminders; peek RAW, final JPG · owner
 - 2026-12-14 · /book: candid box; chose again → "Their picks updated" · owner
 - 2026-12-15 · 1 prop/look after Cozy Wrap; extra look $75 + 5 photos; twins $125; Full gallery
   + RAW: per family; admin: no site header · owner
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
-- 2026-12-17 · Review asks in every after-session step, all alike; 1 reminder; no gifts · owner
+- 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081) · owner

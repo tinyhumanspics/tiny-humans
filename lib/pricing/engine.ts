@@ -1,5 +1,4 @@
 import type { Bundle } from "@/lib/pricing/types";
-import { isLifestyle } from "@/config/backdrops";
 import type { AddonLine } from "@/lib/booking/extra-babies";
 
 /**
@@ -84,9 +83,8 @@ export function activeOffer(b: Bundle, today: string) {
 /** What a family pays at least today: a bundle at its running offer if any. */
 export const todayPriceCents = (b: Bundle, today: string) => activeOffer(b, today)?.cents ?? toCents(b.price);
 
-/** Newborn bundles cheapest first, then the candid at-home ones (owner, Nov 28: Tiny Life at Home goes last). */
-export const bundleOrder = (today: string) => (a: Bundle, b: Bundle) =>
-  Number(isLifestyle(a.features)) - Number(isLifestyle(b.features)) || todayPriceCents(a, today) - todayPriceCents(b, today);
+/** Cheapest first, Tiny Life at Home too (owner, Dec 20: "it goes from cheaper to pricier"). */
+export const bundleOrder = (today: string) => (a: Bundle, b: Bundle) => todayPriceCents(a, today) - todayPriceCents(b, today);
 
 /**
  * The bundles switched on for the home page, the ad page and the bundles page (/admin → "Show on the home page, the ad

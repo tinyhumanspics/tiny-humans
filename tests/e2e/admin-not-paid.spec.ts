@@ -180,7 +180,7 @@ test("Due dates: a Not born yet family missing the deposit gets the reminder, or
 
 test("Due dates: the owner books with candid photos; the open times are the longer session's (owner, Dec 16)", async ({ page }) => {
   await signedInAdmin(page);
-  const RESERVED: DueReservationRow = { ...DUE, status: "reserved", depositStatus: "paid", depositMissing: null, candid: { priceCents: 19900, photos: 10, minutes: 45 } };
+  const RESERVED: DueReservationRow = { ...DUE, status: "reserved", depositStatus: "paid", depositMissing: null, candid: { priceCents: 13000, photos: 10, minutes: 45 } };
   const posted: unknown[] = [];
   await page.route("**/api/admin/due-dates", (route) => {
     if (route.request().method() === "POST") {
@@ -203,7 +203,7 @@ test("Due dates: the owner books with candid photos; the open times are the long
   await camila.getByLabel("Day").fill("2027-01-25");
   await expect(camila.getByRole("button", { name: "1:00 pm" })).toBeVisible();
   await camila.getByLabel("Candid photos too").check();
-  await expect(camila.getByText("$199 for 10 candid photos and a tiny movie. The session is 45 min longer, in your calendar too, so the open times change.")).toBeVisible();
+  await expect(camila.getByText("$130 for 10 candid photos. The session is 45 min longer, in your calendar too, so the open times change.")).toBeVisible();
   await expect(camila.getByRole("button", { name: "1:00 pm" })).toHaveCount(0);
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   expect(scan.violations).toEqual([]);

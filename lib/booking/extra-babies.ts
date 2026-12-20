@@ -56,14 +56,14 @@ export function extraBabyLine(bundle: Bundle, count: number): AddonLine | null {
   };
 }
 
-/** The bundle offers the Tiny Life add-on (never Tiny Life at Home itself, which already is the candid session). */
+/** The bundle offers the candid photos add-on (never Tiny Life at Home itself, which already is the candid session). */
 export const offersFilm = (bundle: Pick<Bundle, "film" | "features">) => Boolean(bundle.film?.active && !isLifestyle(bundle.features));
 
 /** The add-on line when the family picked it and the bundle offers it; never discounted (it comes after the bundle). */
 export function filmLine(bundle: Bundle, film: boolean | undefined): AddonLine | null {
   if (!film || !offersFilm(bundle)) return null;
   const unitPriceCents = Math.round(bundle.film!.price * 100);
-  return { kind: FILM_KIND, name: "Tiny Life at Home moments", quantity: 1, unitPriceCents, totalCents: unitPriceCents, extraMinutes: bundle.film!.extraMinutes, extraPhotos: bundle.film!.extraPhotos };
+  return { kind: FILM_KIND, name: "Candid photos", quantity: 1, unitPriceCents, totalCents: unitPriceCents, extraMinutes: bundle.film!.extraMinutes, extraPhotos: bundle.film!.extraPhotos };
 }
 
 /** A saved price (a request's snapshot, a booking's lines) includes the add-on. */

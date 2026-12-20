@@ -45,9 +45,7 @@ const nextSteps = (d: BookingDetails, locale: EmailLocale) => {
     ? paid ? [...m.lifestyle.next.slice(0, -1), m.lifestyle.nextPaidLast] : m.lifestyle.next
     : paid ? [...m.confirmation.next.slice(0, -1), m.deposit.nextLast] : m.confirmation.next;
   const extraPhotos = d.pricing.addons.reduce((sum, addon) => sum + addon.extraPhotos, 0);
-  // the Tiny Life add-on (owner, Nov 28): its tiny movie within 5 days, said before the paying line
-  const withFilm = !lifestyleOf(d) && d.pricing.addons.some((a) => a.kind === "film") ? [...items.slice(0, -1), m.confirmation.filmNext, ...items.slice(-1)] : items;
-  return withFilm.map((i) => fill(i, { count: addPhotos(d.bundle.photos, extraPhotos) }).replace(/\s+/g, " "));
+  return items.map((i) => fill(i, { count: addPhotos(d.bundle.photos, extraPhotos) }).replace(/\s+/g, " "));
 };
 
 function content(d: BookingDetails, locale: EmailLocale) {

@@ -71,7 +71,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
                       {b.offer?.enabled && !offer ? " · offer ended (regular price shown)" : ""}
                     </p>
                     {b.extraPerson?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Extra family members: +{formatMoney(toCents(b.extraPerson.price))} per person over {FAMILY_INCLUDED_PEOPLE} (babies count) · up to {b.extraPerson.maxExtra} extra</p>}
-                    {b.film?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Tiny Life add-on: +{formatMoney(toCents(b.film.price))}, +{b.film.extraMinutes} min and +{b.film.extraPhotos} candid photos, plus a tiny movie</p>}
+                    {b.film?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Candid photos add-on: +{formatMoney(toCents(b.film.price))}, +{b.film.extraMinutes} min and +{b.film.extraPhotos} candid photos</p>}
                     {b.extraLook?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Extra look: +{formatMoney(toCents(b.extraLook.price))} with +{b.extraLook.extraPhotos} photos per extra look</p>}
                     {b.extraBaby?.active && <p className={cn(styles.hintSmall, "chalk-soft")}>Twins/triplets: +{formatMoney(toCents(b.extraBaby.price))}, +{b.extraBaby.extraMinutes} min and +{b.extraBaby.extraPhotos} photos per extra baby · max {b.extraBaby.maxBabies} babies</p>}
                     <p className={cn(styles.hintSmall, "chalk-soft")}>Spanish website copy: {b.spanish ? "ready for review" : "not added yet"}</p>
@@ -547,7 +547,7 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
       </div>
       {offersAddon && (
         <div className={styles.offerBox}>
-          <label className={styles.toggle}><input type="checkbox" checked={filmOn} onChange={(e) => setFilmOn(e.target.checked)} /><span className="chalk-soft">Offer the Tiny Life at Home add-on with this bundle</span></label>
+          <label className={styles.toggle}><input type="checkbox" checked={filmOn} onChange={(e) => setFilmOn(e.target.checked)} /><span className="chalk-soft">Offer candid photos as an add-on with this bundle</span></label>
           {filmOn && (
             <div className={styles.editorGrid}>
               <label className={cn(styles.label, "chalk-soft")}>Add-on price ($)<input className={styles.input} type="number" min={0} step="0.01" value={filmPrice} onChange={(e) => setFilmPrice(e.target.value)} /></label>
@@ -555,7 +555,7 @@ function BundleEditor({ bundle, sortOrder, onSave, onCancel, onDelete }: { bundl
               <label className={cn(styles.label, "chalk-soft")}>Extra candid photos<input className={styles.input} type="number" min={0} max={100} step={1} value={filmPhotos} onChange={(e) => setFilmPhotos(e.target.value)} /></label>
             </div>
           )}
-          <p className={cn(styles.hintSmall, "chalk-soft")}>Same visit, plus a 20–30 second tiny movie. The add-on stays full price even with a special offer or discount code, and the extra minutes are blocked on your calendar. Changes apply to new bookings only.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Same visit. The add-on stays full price even with a special offer or discount code, and the extra minutes are blocked on your calendar. Changes apply to new bookings only.</p>
         </div>
       )}
       {offersLooks && (

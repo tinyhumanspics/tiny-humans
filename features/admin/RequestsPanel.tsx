@@ -187,7 +187,7 @@ function RequestCard({ r, api, now, onChanged }: { r: RequestListItem; api: Admi
         <b>{whenOf(r)}</b>
       </p>
       <p className={cn(styles.leadLine, "chalk-soft")}>
-        {`${r.bundleName}${r.film ? " + Tiny Life (+45 min)" : ""}${r.babyCount === 2 ? " · twins" : r.babyCount === 3 ? " · triplets" : ""} · ${formatMoney(total)} · ZIP ${r.zip}, ${travelOf(r)}`}
+        {`${r.bundleName}${r.film ? " + candid photos (+45 min)" : ""}${r.babyCount === 2 ? " · twins" : r.babyCount === 3 ? " · triplets" : ""} · ${formatMoney(total)} · ZIP ${r.zip}, ${travelOf(r)}`}
       </p>
       {r.propIdeas && (
         <p className={cn(styles.leadLine, "chalk-soft")}>

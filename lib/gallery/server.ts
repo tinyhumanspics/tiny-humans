@@ -6,7 +6,7 @@ import { bookingBabies, bookings, galleries, gallerySettings, reviews, type Book
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
-import { isLifestyle } from "@/config/backdrops";
+import { hasMovie } from "@/lib/pricing/looks";
 import { bookingRules } from "@/config/booking";
 import { balanceDueCents, isPaid, resendGalleryEmail, reviewAskUrl, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
 import type { AppLocale } from "@/i18n/config";
@@ -73,8 +73,11 @@ async function folderNameFor(row: Booking): Promise<string> {
   return clientFolderName({ babyNames: babies.length ? babies.map((b) => b.name) : [row.babyName], parentName: row.parentName });
 }
 
-/** Who gets a video folder (owner, Dec 12: "only the one who books that one"): the Tiny Life at Home bundle, not its add-on. */
-const getsVideo = (row: Booking) => isLifestyle(row.packageInclusions ?? []);
+/**
+ * Who gets a video folder (owner, Dec 12: "only the one who books that one"): a Tiny Life at Home booking whose bundle
+ * still had the tiny movie when they booked (owner, Dec 20: no more movies; families who booked one keep it).
+ */
+const getsVideo = (row: Booking) => hasMovie(row.packageInclusions ?? []);
 
 /**
  * The family's "Finalized video" folder, where the owner drags their edited video (owner, Dec 12). Made here when they

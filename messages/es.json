@@ -103,7 +103,7 @@
       "dueDeposit": "Si la sesión no puede hacerse, tú eliges: te devolvemos los {deposit} o los usas para una sesión cuando el bebé sea más grande.",
       "twins": "Gemelos: +{price} por bebé adicional.",
       "twinsPerks": "Gemelos: +{price} por bebé adicional, con {minutes} minutos más y {photos} fotos editadas más.",
-      "lifestyle": "{bundle}: sin fondos y sin poses. Tus {photos} fotos espontáneas y tu película corta llegan dentro de 5 días, en un enlace de descarga.",
+      "lifestyle": "{bundle}: sin fondos y sin poses. Tus {photos} fotos espontáneas llegan dentro de 5 días, en un enlace de descarga.",
       "travel": "Traslado: sin costo a menos de {miles} millas de Miami Beach; después, {perMile} por milla. Lo ves antes de pagar."
     },
     "how": {
@@ -311,20 +311,18 @@
       "includes": "{bundle} incluye: {features}",
       "rowHours": "{hours} h",
       "rowPhotos": "{photos} fotos",
-      "rowMovie": "{photos} + una película corta",
       "offerPrice": "antes {regular}, ahora {price}",
       "twins": "¿Gemelos? +{price} por bebé adicional",
       "twinsPerks": "¿Gemelos? +{price} por bebé adicional: +{minutes} min y +{photos} fotos editadas",
       "offer": {
         "title": "¿Quieres también fotos espontáneas?",
         "photos": "+{photos} fotos espontáneas",
-        "movie": "Una película corta de 20 a 30 segundos de tu día",
         "time": "+{minutes} minutos con nosotros",
         "yes": "Sí, las quiero · +{price}",
-        "line": "+{photos} fotos espontáneas, una película corta de tu día, +{minutes} min · +{price}",
+        "line": "+{photos} fotos espontáneas, +{minutes} min · +{price}",
         "added": "✓ Fotos espontáneas agregadas",
         "remove": "Quitar",
-        "later": "¿Quieres también fotos espontáneas y una película corta? Puedes agregarlas cuando elijamos tu día."
+        "later": "¿Quieres también fotos espontáneas? Puedes agregarlas cuando elijamos tu día."
       },
       "filmName": "fotos espontáneas",
       "travel": "Sin costo a menos de {miles} millas de Miami Beach",
@@ -632,9 +630,9 @@
       "paidTitle": "¡Tu sesión está reservada!",
       "paidText": "Dos cosas rápidas para llegar listos: tu dirección y la edad de tu bebé (así sabemos qué ropita llevar). Los fondos pueden esperar.",
       "paidTextLifestyle": "Unas cositas para llegar preparados: la dirección de tu casa, la edad de tu bebé, el nombre de tu familia y quiénes nos acompañan.",
-      "familyName": "El nombre de tu familia para la película",
+      "familyName": "El apellido de tu familia",
       "familyNameHint": "Por ejemplo: La Familia Morales",
-      "howMany": "¿Cuántas personas en las fotos y la película, contando a tu bebé?",
+      "howMany": "¿Cuántas personas en las fotos, contando a tu bebé?",
       "fewer": "Una menos",
       "more": "Una más",
       "whoJoining": "¿Quiénes los acompañan? (opcional)",
@@ -965,7 +963,7 @@
       "addedPhoto": "Foto extra",
       "addedPhotos": "Fotos extra",
       "extraPeople": "Familiares adicionales",
-      "filmAddon": "Momentos Tiny Life at Home",
+      "filmAddon": "Fotos espontáneas",
       "babyNumber": "Bebé {number}",
       "genders": { "boy": "Niño", "girl": "Niña" },
       "family": "Familia en las fotos",
@@ -1004,7 +1002,6 @@
       "rescheduleText": "¿Necesitas otro horario? {url}",
       "cancelText": "¿Necesitas cancelar? {url}",
       "nextTitle": "Qué sigue ahora",
-      "filmNext": "Tu película corta de 20 a 30 segundos llega dentro de los 5 días después de tu sesión, en un enlace de descarga que te enviamos por correo.",
       "next": [
         "Ese día llevaremos las luces, los fondos, los accesorios y la ropa para el bebé. Ustedes solo tienen que estar cómodos.",
         "Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso.",
@@ -1067,13 +1064,13 @@
       "next": [
         "Ese día acompañamos a tu familia en casa, sin fondos y sin poses. Ustedes solo disfrutan su tiempo juntos.",
         "Al final de tu sesión, eliges qué podemos compartir, si es que quieres. No publicamos nada sin tu permiso.",
-        "Dentro de los 5 días después de tu sesión recibes tus {count} fotos espontáneas y tu película corta en un enlace de descarga que te enviamos por correo.",
+        "Dentro de los 5 días después de tu sesión recibes tus {count} fotos espontáneas en un enlace de descarga que te enviamos por correo.",
         "Pagas después de tu sesión con tarjeta, con un enlace seguro que te enviamos por correo."
       ],
       "nextPaidLast": "El resto se paga después de tu sesión, con tarjeta, con un enlace seguro que te enviamos por correo.",
       "reminder72Preheader": "Qué ponerse, qué llevamos nosotros y una forma sencilla de cambiar el horario si lo necesitas.",
-      "reminder72Intro": "Tu sesión ya casi está aquí. Vamos a tu casa a hacer las fotos y el video de tu familia, tal como son. Así pueden prepararse.",
-      "reminderIntro": "Tu sesión empieza {day} a las {time}. Llevamos las luces y las cámaras, y nos tomamos nuestro tiempo con tus fotos y tu película corta.",
+      "reminder72Intro": "Tu sesión ya casi está aquí. Vamos a tu casa a hacer las fotos de tu familia, tal como son. Así pueden prepararse.",
+      "reminderIntro": "Tu sesión empieza {day} a las {time}. Llevamos las luces y las cámaras, y nos tomamos nuestro tiempo con tus fotos.",
       "ready": {
         "title": "Cómo prepararse",
         "wearTitle": "Qué ponerse",
@@ -1082,9 +1079,9 @@
           { "name": "El bebé", "text": "llevamos una selección de ropita que puedes usar si quieres, o ponle algo suyo." }
         ],
         "readyTitle": "Todos listos cuando lleguemos",
-        "ready": "Por favor, que todos estén vestidos, con el pelo y el maquillaje listos, cuando lleguemos. Así empezamos enseguida y tenemos tiempo de sobra para tus fotos y tu película corta.",
+        "ready": "Por favor, que todos estén vestidos, con el pelo y el maquillaje listos, cuando lleguemos. Así empezamos enseguida y tenemos tiempo de sobra para tus fotos.",
         "bringTitle": "Lo que llevamos nosotros",
-        "bring": "Las luces, las cámaras y todo lo que hace falta para tus fotos y tu película corta. No tienes que montar nada."
+        "bring": "Las luces, las cámaras y todo lo que hace falta para tus fotos. No tienes que montar nada."
       },
       "arrive": [
         "Llegamos unos minutos antes para preparar las luces y las cámaras, y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia.",
@@ -1889,7 +1886,7 @@
       "balanceDescription": "Sesión {reference} del {date}.",
       "extraBabies": "Cargo por gemelos o trillizos",
       "extraPeople": "Familiares adicionales",
-      "filmAddon": "Momentos Tiny Life at Home",
+      "filmAddon": "Fotos espontáneas",
       "extraLooks": "Estilos extra × {count}",
       "extraPhotos": "Fotos extra × {count}",
       "topupProduct": "Agregado a tu sesión · {bundle}"

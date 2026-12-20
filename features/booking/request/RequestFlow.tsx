@@ -12,7 +12,7 @@ import type { AppLocale } from "@/i18n/config";
 import { addDays, formatLongDate, formatTimeLabel, fromDateKey, startOfDay, toDateKey, type DateKey, type TimeSlot } from "@/lib/booking";
 import { HttpBookingClient } from "@/lib/booking/http-client";
 import { cn } from "@/lib/cn";
-import { featuresWithLooks, featuresWithPhotos, hasMovie, lifestyleLooks, looksOf, photosLine } from "@/lib/pricing/looks";
+import { featuresWithLooks, featuresWithPhotos, lifestyleLooks, looksOf, photosLine } from "@/lib/pricing/looks";
 import { isLifestyle, setupsOf } from "@/config/backdrops";
 import BundleLooks from "@/features/booking/BundleLooks";
 import { dueWindow, type DueSummary } from "@/lib/due-date/types";
@@ -46,17 +46,15 @@ const whoOf = (b: Bundle) => b.people.trim() || b.features.find((f) => /(^|[^a-z
 const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /**
- * "{hours} h · {who} · {photos} photos" from the bundle's /admin fields. Tiny Life at Home says its own photo line and
- * its movie ("25 candid photos + a tiny movie", owner Dec 17).
+ * "{hours} h · {who} · {photos} photos" from the bundle's /admin fields. Tiny Life at Home says its own photo line
+ * ("30 candid photos", owner Dec 17; no tiny movie since Dec 20).
  */
-function rowHint(b: Bundle, locale: AppLocale, w: { rowHours: string; rowPhotos: string; rowMovie: string }) {
+function rowHint(b: Bundle, locale: AppLocale, w: { rowHours: string; rowPhotos: string }) {
   const hours = b.durationMinutes > 0 ? new Intl.NumberFormat(locale === "es" ? "es-US" : "en-US", { maximumFractionDigits: 1 }).format(b.durationMinutes / 60) : "";
   const who = whoOf(b);
-  const lifestyle = isLifestyle(b.features);
-  const own = lifestyle ? photosLine(b.features, b.photos.trim()) : null;
+  const own = isLifestyle(b.features) ? photosLine(b.features, b.photos.trim()) : null;
   const photos = own ? lowerFirst(own) : b.photos.trim() && fill(w.rowPhotos, { photos: b.photos.trim() });
-  const withMovie = photos && lifestyle && hasMovie(b.features) ? fill(w.rowMovie, { photos }) : photos;
-  return [hours && fill(w.rowHours, { hours }), who && lowerFirst(who), withMovie].filter(Boolean).join(" · ");
+  return [hours && fill(w.rowHours, { hours }), who && lowerFirst(who), photos].filter(Boolean).join(" · ");
 }
 
 type Step = "when" | "details" | "sent";

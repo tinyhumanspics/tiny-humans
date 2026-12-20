@@ -81,13 +81,13 @@ test("the owner adds an extra look and photos for a family, each after a confirm
 
 test("candid photos (owner, Dec 16): added and taken off after a confirm; the session gets 45 min longer, in the calendar too", async ({ page }) => {
   await signedInAdmin(page);
-  let lead: Lead = { ...base, lookExtras: { ...base.lookExtras!, candid: { on: false, priceCents: 19900, photos: 10, minutes: 45 } } };
+  let lead: Lead = { ...base, lookExtras: { ...base.lookExtras!, candid: { on: false, priceCents: 13000, photos: 10, minutes: 45 } } };
   const sent: unknown[] = [];
   await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: listOf(lead) }));
   await page.route("**/api/admin/leads/candid", async (route) => {
     const body = route.request().postDataJSON() as { reference: string; on: boolean };
     sent.push(body);
-    const amount = 45000 + (body.on ? 19900 : 0);
+    const amount = 45000 + (body.on ? 13000 : 0);
     lead = {
       ...lead,
       end: body.on ? "11:45" : "11:00",
@@ -100,10 +100,10 @@ test("candid photos (owner, Dec 16): added and taken off after a confirm; the se
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
   await page.getByRole("tab", { name: /^Extras/ }).click();
-  await expect(page.getByText("$199 for 10 candid photos and a tiny movie, 45 min longer. Your calendar event gets longer too.")).toBeVisible();
+  await expect(page.getByText("$130 for 10 candid photos, 45 min longer. Your calendar event gets longer too.")).toBeVisible();
   await page.getByRole("button", { name: "Add candid photos" }).click();
   const ask = page.getByRole("alertdialog", { name: "Add candid photos?" });
-  await expect(ask).toContainText("Their pay link goes from $450 to $649. Their photos: +10. Their session: 10:00 am to 11:00 am → 10:00 am to 11:45 am, in your calendar too. No email goes to them, so text them the new time.");
+  await expect(ask).toContainText("Their pay link goes from $450 to $580. Their photos: +10. Their session: 10:00 am to 11:00 am → 10:00 am to 11:45 am, in your calendar too. No email goes to them, so text them the new time.");
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   expect(scan.violations).toEqual([]);
   await ask.getByRole("button", { name: "Yes, I'm sure" }).click();
@@ -113,7 +113,7 @@ test("candid photos (owner, Dec 16): added and taken off after a confirm; the se
 
   await page.getByRole("button", { name: "Take off candid photos" }).click();
   const off = page.getByRole("alertdialog", { name: "Take off candid photos?" });
-  await expect(off).toContainText("Their pay link goes from $649 to $450. Their photos: −10. Their session: 10:00 am to 11:45 am → 10:00 am to 11:00 am, in your calendar too.");
+  await expect(off).toContainText("Their pay link goes from $580 to $450. Their photos: −10. Their session: 10:00 am to 11:45 am → 10:00 am to 11:00 am, in your calendar too.");
   await off.getByRole("button", { name: "Yes, I'm sure" }).click();
   await expect(page.getByRole("button", { name: "Add candid photos" })).toBeVisible();
   expect(sent).toEqual([

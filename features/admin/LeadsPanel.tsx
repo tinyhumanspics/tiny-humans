@@ -503,7 +503,7 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
     ...(count ? [["Photos", count.detail] as [string, string]] : []),
     [lead.babies && lead.babies.length > 1 ? "Babies" : "Baby", babiesLabel(lead.babies ?? [{ name: lead.babyName ?? undefined, age: lead.babyAge }])],
     ...(lead.family?.length ? [["Family in the photos", familyLabel(lead.family)] as [string, string]] : []),
-    ...(lead.party ? [["Tiny movie", lead.party] as [string, string]] : []),
+    ...(lead.party ? [["Who's joining", lead.party] as [string, string]] : []),
     ["Full address", lead.address],
     [ACCESS_LABEL, lead.access || "None"],
     ...(lead.backdrops !== undefined

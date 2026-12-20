@@ -143,20 +143,18 @@
       "includes": "{bundle} includes: {features}",
       "rowHours": "{hours} h",
       "rowPhotos": "{photos} photos",
-      "rowMovie": "{photos} + a tiny movie",
       "offerPrice": "was {regular}, now {price}",
       "twins": "Twins? +{price} per extra baby",
       "twinsPerks": "Twins? +{price} per extra baby: +{minutes} min and +{photos} edited photos",
       "offer": {
         "title": "Want candid photos too?",
         "photos": "+{photos} candid photos",
-        "movie": "A 20–30 second tiny movie of your day",
         "time": "+{minutes} minutes with us",
         "yes": "Yes, add it · +{price}",
-        "line": "+{photos} candid photos, a tiny movie of your day, +{minutes} min · +{price}",
+        "line": "+{photos} candid photos, +{minutes} min · +{price}",
         "added": "✓ Candid photos added",
         "remove": "Remove",
-        "later": "Want candid photos and a tiny movie too? You can add them when we set your day."
+        "later": "Want candid photos too? You can add them when we set your day."
       },
       "filmName": "candid photos",
       "travel": "Free within {miles} miles of Miami Beach",
@@ -464,9 +462,9 @@
       "paidTitle": "You're booked!",
       "paidText": "Two quick things so we come ready: your home address and your baby's age (it tells us which outfits to bring). Backdrops can wait.",
       "paidTextLifestyle": "A few quick things so we come ready: your home address, your baby's age, your family name and who's joining.",
-      "familyName": "Your family name for the tiny movie",
+      "familyName": "Your family name",
       "familyNameHint": "For example: The Morales Family",
-      "howMany": "How many people in the photos and the tiny movie, counting baby?",
+      "howMany": "How many people in the photos, counting baby?",
       "fewer": "One less",
       "more": "One more",
       "whoJoining": "Who's joining? (optional)",
@@ -735,7 +733,7 @@
       "dueDeposit": "If your session can't happen, you choose: get your {deposit} back or put it toward a session when baby is older.",
       "twins": "Twins: +{price} per extra baby.",
       "twinsPerks": "Twins: +{price} per extra baby, with {minutes} more minutes and {photos} more edited photos.",
-      "lifestyle": "{bundle}: no backdrops, no posing. Your {photos} candid photos and your tiny movie arrive within 5 days, in a download link.",
+      "lifestyle": "{bundle}: no backdrops, no posing. Your {photos} candid photos arrive within 5 days, in a download link.",
       "travel": "Travel: free within {miles} miles of Miami Beach, then {perMile} a mile. You see it before you pay."
     },
     "how": {
@@ -965,7 +963,7 @@
       "addedPhoto": "Extra photo",
       "addedPhotos": "Extra photos",
       "extraPeople": "Extra family members",
-      "filmAddon": "Tiny Life at Home moments",
+      "filmAddon": "Candid photos",
       "babyNumber": "Baby {number}",
       "genders": { "boy": "Boy", "girl": "Girl" },
       "family": "Family in the photos",
@@ -1004,7 +1002,6 @@
       "rescheduleText": "Need a different time? {url}",
       "cancelText": "Need to cancel? {url}",
       "nextTitle": "What happens next",
-      "filmNext": "Your 20–30 second tiny movie arrives within 5 days of your session, in a download link we email you.",
       "next": [
         "On the day, we bring the lights, backdrops, props and outfits for baby. You just stay comfy.",
         "At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK.",
@@ -1067,13 +1064,13 @@
       "next": [
         "On the day, we follow your family at home, with no backdrops and no posing. You just enjoy your time together.",
         "At the end of your session, you choose what we may share, if anything. Nothing is posted without your OK.",
-        "Within 5 days of your session, you get your {count} candid photos and your tiny movie in a download link we email you.",
+        "Within 5 days of your session, you get your {count} candid photos in a download link we email you.",
         "You pay after your session by card, with a secure link we email you."
       ],
       "nextPaidLast": "The rest is paid after your session, by card, with a secure link we email you.",
       "reminder72Preheader": "What to wear, what we bring, and an easy way to change the time if you need to.",
-      "reminder72Intro": "Your session is almost here. We come to your home to photograph and film your family, just as you are. Here's how to get ready.",
-      "reminderIntro": "Your session starts {day} at {time}. We bring the lights and cameras, and we take our time with your photos and your tiny movie.",
+      "reminder72Intro": "Your session is almost here. We come to your home to photograph your family, just as you are. Here's how to get ready.",
+      "reminderIntro": "Your session starts {day} at {time}. We bring the lights and cameras, and we take our time with your photos.",
       "ready": {
         "title": "How to get ready",
         "wearTitle": "What to wear",
@@ -1082,9 +1079,9 @@
           { "name": "Baby", "text": "we bring a selection of outfits you can use if you'd like, or dress baby in something of your own." }
         ],
         "readyTitle": "Be ready when we get there",
-        "ready": "Please have everyone dressed, with hair and makeup done, by the time we arrive. That way we start right away and have plenty of time for your photos and your tiny movie.",
+        "ready": "Please have everyone dressed, with hair and makeup done, by the time we arrive. That way we start right away and have plenty of time for your photos.",
         "bringTitle": "What we bring",
-        "bring": "The lights, the cameras and everything else we need for your photos and your tiny movie. You don't have to set anything up."
+        "bring": "The lights, the cameras and everything else we need for your photos. You don't have to set anything up."
       },
       "arrive": [
         "We arrive a few minutes early to set up our lights and cameras, and we wash our hands before we start. Your session time stays the same.",
@@ -1889,7 +1886,7 @@
       "balanceDescription": "Session {reference} on {date}.",
       "extraBabies": "Twins/triplets add-on",
       "extraPeople": "Extra family members",
-      "filmAddon": "Tiny Life at Home moments",
+      "filmAddon": "Candid photos",
       "extraLooks": "Extra looks × {count}",
       "extraPhotos": "Extra photos × {count}",
       "topupProduct": "Added to your session · {bundle}"

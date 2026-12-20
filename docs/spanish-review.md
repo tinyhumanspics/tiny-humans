@@ -528,3 +528,4 @@ Dec 19: emails.galleryLink.reopenChange, reopenMore, reopenMoreOne, reopenPay (t
 Dec 19: bookingFlow.details.baby.ageOptions and emails ages (new baby ages: Recién nacido (1–2 semanas), 2–4 semanas, 4–6 semanas, 6–8 semanas, 2–3 meses).
 Dec 19: emails.galleryLink.withReview ("Text gallery and review": the gallery text and the review ask in one message).
 Dec 20: emails.galleryLink.rawReady, extrasReady (the texts after Send → RAW files or extra photos, with "Text too").
+Dec 20: bookingFlow.depositReturn.familyName ("El apellido de tu familia"), howMany; bookingRequest.when.offer.line, later; emails.common.filmAddon, deposit.stripe.filmAddon ("Fotos espontáneas"); landing.offer.lifestyle; emails.lifestyle (no tiny movie).
