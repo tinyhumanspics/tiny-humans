@@ -19,6 +19,7 @@ import { secondAskFor } from "@/lib/waiver/server";
 import { bookingPayUrl, extrasUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
+import { markSentOrders } from "@/lib/photo-extras/server";
 import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
@@ -341,6 +342,9 @@ function linkFor(row: Booking, review?: string): AdminGalleryView["link"] {
     url,
     sms: fill(t.smsBody, { name, url }),
     withReview: review ? galleryAndReviewText(row, review) : null,
+    // "Then text them" after a Send (owner, Dec 20), in their language
+    raw: fill(t.rawReady, { name, url }),
+    extras: fill(t.extrasReady, { name, url }),
     // "Reopen sneak peek" (owner, Dec 19): the text that goes with each choice; {count} is filled in on the card
     reopen: { change: fill(t.reopenChange, { name, url }), more: fill(t.reopenMore, { name, url }), moreOne: fill(t.reopenMoreOne, { name, url }), pay: extras ? fill(t.reopenPay, { name, url: extras }) : null },
   };
@@ -596,7 +600,20 @@ export async function deliverGallery(row: Booking, o: { email: boolean; cover: s
     .set({ ...details, stage: g.stage === "closed" ? "closed" : "final", deliveredAt, closesAt, updatedAt: now })
     .where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
+  await tickOrders(row);
   if (o.email) await emailGallery(row, true);
+}
+
+/** What they bought that this send covered gets Delivered ticked on their card in Leads (owner, Dec 20). Never throws. */
+async function tickOrders(row: Booking): Promise<void> {
+  try {
+    const g = await galleryOf(row.id);
+    if (g) await markSentOrders(row.id, { rawAt: g.rawReadyAt, deliveredAt: g.deliveredAt, extrasAt: g.extrasReadyAt });
+  } catch (err) {
+    if (isMissingTable(err)) return;
+    log.error("gallery.orders", "Could not tick the photo extras as delivered", { error: err as Error });
+    await reportFailure("booking", "Photo extras weren't marked delivered after a send: tick them on their card in Leads.", { severity: "error", ref: row.bookingReference });
+  }
 }
 
 /** The gallery email (again, if it failed): the email the owner sends today, now opening their gallery. */
@@ -659,32 +676,42 @@ export async function cleanUpFolder(row: Booking): Promise<void> {
   forgetPhotos(g.id);
 }
 
-/** "Email them: your extra photos are ready" (owner, Dec 4): after adding extra photos to Finished pictures. */
-export async function emailExtrasReady(row: Booking): Promise<void> {
+/**
+ * Send → their extra photos (owner, Dec 4; one Send, Dec 20): after adding them to Finished pictures. Emails "your
+ * extra photos are ready" (or not, when the owner only texts them), closes the round and ticks what they bought.
+ */
+export async function emailExtrasReady(row: Booking, email = true): Promise<void> {
   const g = await needGallery(row);
   if (g.stage !== "final") throw new GalleryInputError("Deliver their gallery first.");
-  const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
-  const mail = await extrasReadyEmail({ parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
   const now = new Date();
-  await sendEmail({ scope: "resend.gallery_extras", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-extras/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+  if (email) {
+    const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
+    const mail = await extrasReadyEmail({ parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
+    await sendEmail({ scope: "resend.gallery_extras", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-extras/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+  }
   await getDb().update(galleries).set({ extrasReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
+  await tickOrders(row);
 }
 
 /**
- * "Email them: your RAW files are ready" (owner, Dec 15): after turning on "Let them download the sneak peek". Their
- * gallery must be open (the sneak peek emailed, or delivered), so the button in the email signs them in.
+ * Send → RAW files (owner, Dec 15; one Send, Dec 20): turns on "Let them download the RAW files", emails "your RAW
+ * files are ready" (or not, when the owner only texts them) and ticks what they bought. Their gallery must be open
+ * (the sneak peek emailed, or delivered), so the button in the email signs them in.
  */
-export async function emailRawReady(row: Booking): Promise<void> {
+export async function sendRawFiles(row: Booking, email: boolean): Promise<void> {
   const g = await needGallery(row, { peek: true });
-  if (!g.peekDownloads) throw new GalleryInputError("Turn on \"Let them download the RAW files\" first.");
   if (g.stage === "new") throw new GalleryInputError("Their gallery isn't open yet: email the sneak peek (or deliver) first.");
   if (g.stage === "closed") throw new GalleryInputError("Their gallery is closed: open it 30 more days first.");
-  const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
-  const mail = await extrasReadyEmail({ kind: "raw", parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
   const now = new Date();
-  await sendEmail({ scope: "resend.gallery_raw", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-raw/${g.id}/${now.getTime()}`, reference: row.bookingReference });
-  await getDb().update(galleries).set({ rawReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
+  if (email) {
+    const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
+    const mail = await extrasReadyEmail({ kind: "raw", parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
+    await sendEmail({ scope: "resend.gallery_raw", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-raw/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+  }
+  await getDb().update(galleries).set({ peekDownloads: true, rawReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
+  if (!g.peekDownloads) forgetPhotos(g.id);
+  await tickOrders(row);
 }
 
 /** "January 2, 2027" / "2 de enero de 2027" (Miami time). */

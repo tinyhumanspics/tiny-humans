@@ -1,4 +1,4 @@
-import type { Deliveries, ExtraLine, ExtrasBought, ExtrasChoice, ExtrasLeft, ExtrasSettings } from "./types";
+import type { Deliveries, ExtraKind, ExtraLine, ExtrasBought, ExtrasChoice, ExtrasLeft, ExtrasSettings } from "./types";
 
 /**
  * The extras' price math, the same on the page (live total) and the server (which never trusts the page's numbers).
@@ -59,4 +59,16 @@ export function priceOrder(s: Prices & Promises, bought: ExtrasBought, choice: E
   const creditCents = choice.full ? left.fullCreditCents : 0;
   const totalCents = lines.reduce((sum, l) => sum + l.totalCents, 0) - creditCents;
   return totalCents > 0 ? { lines, creditCents, totalCents } : { error: "nothing" };
+}
+
+/** When the gallery last sent each thing (owner, Dec 20: one Send marks what they bought as delivered). */
+export type GallerySends = { rawAt: Date | null; deliveredAt: Date | null; extrasAt: Date | null };
+
+/**
+ * When a line they bought went out, or null: the RAW files with "your RAW files are ready"; extra photos and the full
+ * gallery with the delivery when bought before it, else with "your extra photos are ready" after they paid.
+ */
+export function lineSentAt(kind: ExtraKind, paidAt: Date, s: GallerySends): Date | null {
+  const after = (d: Date | null) => (d && d.getTime() >= paidAt.getTime() ? d : null);
+  return kind === "unedited_files" ? after(s.rawAt) : (after(s.deliveredAt) ?? after(s.extrasAt));
 }

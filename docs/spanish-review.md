@@ -527,3 +527,4 @@ Dec 18: gallery.subMore ("Elige tus fotos nuevas de tu adelanto…", when they c
 Dec 19: emails.galleryLink.reopenChange, reopenMore, reopenMoreOne, reopenPay (the texts from Reopen sneak peek).
 Dec 19: bookingFlow.details.baby.ageOptions and emails ages (new baby ages: Recién nacido (1–2 semanas), 2–4 semanas, 4–6 semanas, 6–8 semanas, 2–3 meses).
 Dec 19: emails.galleryLink.withReview ("Text gallery and review": the gallery text and the review ask in one message).
+Dec 20: emails.galleryLink.rawReady, extrasReady (the texts after Send → RAW files or extra photos, with "Text too").

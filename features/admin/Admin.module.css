@@ -596,20 +596,46 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 .familyGallery { display: grid; gap: 14px; margin-top: 14px; }
 .familyGallery > .adminReschedule { margin: 0; }
 .galleryMeta { margin: 4px 0 0; }
-.progress { list-style: none; margin: 0; padding: 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; border-radius: 14px; background: color-mix(in srgb, var(--chalkboard-dark) 75%, transparent); }
-.progressStep {
-  min-height: 54px; padding: 4px 2px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  font-family: var(--font-chalk); font-size: 1.02rem; line-height: 1.1; color: var(--chalk-muted); text-align: center;
+/* their gallery as one list with one Send button (owner, Dec 20) */
+.sendButton {
+  width: 100%; min-height: 52px; padding: 8px 16px; border-radius: 14px; border: 2.5px solid var(--sun-yellow); background: transparent;
+  font-family: var(--font-chalk); font-size: 1.35rem; line-height: 1.15; color: var(--sun-yellow); cursor: pointer;
 }
-.progressStep[data-state="done"] { color: var(--chalk-white); }
-.progressStep[data-state="now"] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
-.progressLabel { overflow-wrap: anywhere; }
-.stepState { min-height: 1.1em; font-family: var(--font-hand); font-size: 0.85rem; opacity: 0.85; }
-/* a step that's done opens what happened in it (owner, Dec 19) */
-.progressButton { width: 100%; height: 100%; min-height: 46px; padding: 0; border: 0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
-.progressStep[data-state="done"] .progressLabel { text-decoration: underline dotted; text-underline-offset: 3px; }
-.progressStep[data-look="on"] { box-shadow: inset 0 0 0 2px var(--sun-yellow); color: var(--sun-yellow); }
-.progressButton:focus-visible { outline: 2px solid var(--sun-yellow); outline-offset: 2px; }
+.sendButton[data-ready] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
+.sendButton:disabled { opacity: 0.6; cursor: progress; }
+.sendButton:focus-visible { outline: 2px dashed var(--chalk-white); outline-offset: 3px; }
+.sendCount { font-family: var(--font-hand); font-size: 1.05rem; }
+.sendIdle { margin: 0; padding: 12px 16px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 35%, transparent); border-radius: 14px; text-align: center; color: var(--chalk-muted); }
+.sendOption { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-height: 52px; padding: 6px 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); cursor: pointer; }
+.sendOption input { width: 20px; height: 20px; margin: 0; accent-color: var(--sun-yellow); }
+.sendOption[data-off] { opacity: 0.55; cursor: default; }
+.sendOptionText { display: grid; gap: 0; min-width: 0; font-size: 1.1rem; }
+.sendOptionText .hintSmall { margin: 0; }
+.sendChip { padding: 0 9px; border-radius: 10px; background: var(--sun-yellow); color: var(--chalkboard-dark); font-size: 0.9rem; white-space: nowrap; }
+.sendHow { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.sendWill { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; }
+.sendWill li { position: relative; padding-left: 24px; }
+.sendWill li::before { content: "✓"; position: absolute; left: 2px; color: var(--sun-yellow); }
+.flowList { list-style: none; margin: 0; padding: 0; display: grid; }
+.flowStep { position: relative; padding-left: 34px; border-bottom: 1.5px dashed color-mix(in srgb, var(--chalk-white) 15%, transparent); }
+.flowStep::before {
+  content: ""; position: absolute; left: 2px; top: 13px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.85rem; border: 2px dashed color-mix(in srgb, var(--chalk-white) 40%, transparent);
+}
+.flowStep[data-state="done"]::before { content: "✓"; border: 0; background: color-mix(in srgb, var(--chalk-white) 18%, transparent); color: var(--chalk-white); }
+.flowStep[data-state="now"] { padding: 8px 0; border-bottom: 0; }
+.flowStep[data-state="now"]::before { content: none; }
+.flowStep[data-ready]::before { border-color: var(--sun-yellow); }
+.flowLine { width: 100%; min-height: 48px; margin: 0; padding: 8px 0; border: 0; background: none; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font: inherit; color: inherit; text-align: left; }
+button.flowLine { cursor: pointer; }
+button.flowLine .flowLabel { text-decoration: underline dotted; text-underline-offset: 3px; }
+button.flowLine:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 2px; }
+.flowLabel { font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-white); }
+.flowStep[data-state="later"] .flowLabel { color: var(--chalk-muted); }
+.flowState { font-size: 0.98rem; color: var(--chalk-muted); }
+.flowStep[data-ready] .flowState { color: var(--sun-yellow); }
+.flowStep .lookBox { margin: 0 0 10px; }
+.moreHead { margin: 10px 0 -4px; font-family: var(--font-chalk); font-weight: 400; font-size: 1.3rem; color: var(--chalk-muted); }
 .lookBox { padding: 14px 16px 16px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 55%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--chalkboard-dark) 40%, transparent); }
 .todoTag { padding: 0 10px; min-height: 26px; display: inline-flex; align-items: center; border-radius: 13px; border: 1.5px solid currentColor; font-size: 0.92rem; color: var(--cloud-blue); white-space: nowrap; }
 .nextBox { padding: 14px 16px 16px; border: 2.5px solid var(--sun-yellow); border-radius: 16px; background: color-mix(in srgb, var(--sun-yellow) 7%, transparent); }

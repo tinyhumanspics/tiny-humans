@@ -1305,7 +1305,9 @@
       "reopenMore": "¡Hola, {name}! Puedes elegir {count} fotos más de tu adelanto: {url} Tiny Humans",
       "reopenMoreOne": "¡Hola, {name}! Puedes elegir 1 foto más de tu adelanto: {url} Tiny Humans",
       "reopenPay": "¡Hola, {name}! ¿Quieres más fotos de tu sesión? Agrégalas aquí: {url} Justo después, tu galería te deja elegirlas de tu adelanto. Tiny Humans",
-      "withReview": "¡Hola, {name}! Tus fotos finales ya están listas: {url} Entra con el correo con el que reservaste y te enviamos un código. Nos encantó fotografiar a {baby}. Si tienes un minuto, ¿nos dejarías una reseña cortita? Nos ayudaría a llegar a más familias como la tuya. {review} ¡Gracias! Tiny Humans"
+      "withReview": "¡Hola, {name}! Tus fotos finales ya están listas: {url} Entra con el correo con el que reservaste y te enviamos un código. Nos encantó fotografiar a {baby}. Si tienes un minuto, ¿nos dejarías una reseña cortita? Nos ayudaría a llegar a más familias como la tuya. {review} ¡Gracias! Tiny Humans",
+      "rawReady": "¡Hola, {name}! Tus archivos RAW ya están listos para descargar en tu galería: {url} Entra con el correo con el que reservaste y te enviamos un código. Tiny Humans",
+      "extrasReady": "¡Hola, {name}! Tus fotos extra ya están listas en tu galería: {url} Entra con el correo con el que reservaste y te enviamos un código. Tiny Humans"
     },
     "reviewAsk": {
       "stars": "Califica tu sesión",

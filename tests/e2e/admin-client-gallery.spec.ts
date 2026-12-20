@@ -27,6 +27,8 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
     url: "https://www.tinyhumans.photography/gallery",
     sms: "Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans",
     withReview: null,
+    raw: "Hi No! Your RAW files are ready to download in your gallery: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans",
+    extras: "Hi No! Your extra photos are ready in your gallery: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans",
     reopen: {
       change: "Hi No! Your sneak peek is open again, so you can change your picks: https://www.tinyhumans.photography/gallery Tiny Humans",
       more: "Hi No! You can choose {count} more photos from your sneak peek: https://www.tinyhumans.photography/gallery Tiny Humans",
@@ -74,8 +76,18 @@ async function openGallery(page: Page, view: ClientGalleryView, who: Lead = lead
   await fakeServer(page, view, who);
   await page.goto(`/admin/galleries/${who.reference}`);
 }
-/** Next: the one thing to do now. */
+/** Next: the step to do now, opened up in the list. */
 const next = (page: Page) => page.getByRole("region", { name: /^Next: / });
+/** Every step of their gallery, one per line (owner, Dec 20). */
+const steps = (page: Page) => page.getByRole("list", { name: "Their gallery, step by step" });
+/** The one Send button on top, and the sheet it opens: what, how, and one button that does it all (owner, Dec 20). */
+const sendButton = (page: Page) => page.getByRole("button", { name: /^Send to No/ });
+async function openSend(page: Page, what?: RegExp) {
+  await sendButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Send to No" });
+  if (what) await sheet.getByRole("radio", { name: what }).check();
+  return sheet;
+}
 /** A folded part of the screen: Their picks, Cover, note and email, Settings. */
 const fold = (page: Page, name: string) => page.locator("details").filter({ has: page.locator("summary").filter({ hasText: name }) });
 const unfold = (page: Page, name: string) => page.locator("summary").filter({ hasText: name }).click();
@@ -127,7 +139,9 @@ test("switch on: Next is Send the sneak peek with its photo count, and Change fo
   await expect(next(page)).toHaveAccessibleName("Next: Send the sneak peek");
   await expect(next(page)).toContainText("36 photos in Sneak peek. They choose 20.");
   await expect(page.getByRole("link", { name: "Open Sneak peek" })).toHaveAttribute("href", "https://onedrive.example/Baby%20Mateo/Sneak%20peek");
-  await expect(page.getByRole("list", { name: "Where their gallery is" }).locator('[aria-current="step"]')).toContainText("Sneak peekNow");
+  await expect(sendButton(page)).toHaveText("Send to No · 1 ready");
+  await expect(steps(page).getByRole("listitem")).toHaveCount(3);
+  await unfold(page, "Folders");
   await page.getByRole("button", { name: "Change folder" }).click();
   const picker = page.getByRole("radiogroup", { name: "Their folder in Tiny Humans/Clients" });
   await expect(picker.getByRole("radio")).toHaveCount(2);
@@ -198,14 +212,21 @@ test("switch on: the number they can choose (Settings), then Email the sneak pee
   await unfold(page, "Settings");
   await expect(page.getByText("Their bundle's 20.", { exact: false })).toBeVisible();
   await page.getByLabel("Photos they can choose").fill("25");
-  await expect(page.getByRole("button", { name: "Email the sneak peek" })).toBeDisabled();
+  // a number typed but not saved: the sneak peek waits for it
+  let sheet = await openSend(page);
+  await expect(sheet.getByRole("radio", { name: /^Sneak peek/ })).toBeDisabled();
+  await expect(sheet).toContainText("Save the number in Settings first.");
+  await sheet.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Save the number" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved: they can choose 25.");
-  await expect(page.getByText("choose your 25 favorites", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Email the sneak peek" }).click();
+  sheet = await openSend(page);
+  await expect(sheet.getByRole("radio", { name: /^Sneak peek/ })).toBeChecked();
+  await expect(sheet.getByRole("checkbox", { name: "Email" })).toBeDisabled();
+  await expect(sheet.getByRole("listitem")).toHaveText(['Email them the sneak peek: "choose your 25 favorites"', "In English, with a button to their gallery"]);
+  await sheet.getByRole("button", { name: "Email the sneak peek" }).click();
   await expect(next(page)).toHaveAccessibleName("Next: Waiting for their picks");
   await expect(next(page)).toContainText("None of 25 chosen yet. Sneak peek emailed Dec 3, 2026.");
-  await expect(page.getByRole("list", { name: "Where their gallery is" })).toContainText("Sneak peek✓ Sent");
+  await expect(steps(page)).toContainText("Sneak peekSent Dec 3, 2026");
   expect(sent).toEqual([{ reference: lead.reference, action: "limit", value: 25 }, { reference: lead.reference, action: "sneak-peek" }]);
 });
 
@@ -225,11 +246,12 @@ test("their picks: Next while editing, the thumbnails, copied into Their picks, 
   // picks in: Next is editing them, with the delivery day and Add to calendar
   await expect(next(page)).toHaveAccessibleName("Next: Edit their 3 picks");
   await expect(next(page)).toContainText("Deliver by Dec 9.");
-  await expect(page.getByRole("list", { name: "Where their gallery is" }).locator('[aria-current="step"]')).toContainText("EditingNow");
+  await expect(steps(page)).toContainText("Their picks3 in, Dec 4, 2026");
   await expect(page.getByRole("link", { name: "Add the delivery to your calendar" })).toHaveAttribute("href", `/api/admin/todos/calendar?reference=${lead.reference}`);
   await expect(next(page).getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
   // picked the wrong ones (owner, Dec 18; one box Dec 19): Reopen sneak peek while editing, Change their picks first
-  const box = page.getByRole("region", { name: "Reopen sneak peek" });
+  await unfold(page, "Reopen sneak peek");
+  const box = fold(page, "Reopen sneak peek");
   await expect(box.getByRole("radio", { name: "Change their picks" })).toBeChecked();
   await expect(box.getByText("They start over and send them again. The new ones go into “Their picks updated”.")).toBeVisible();
   await expect(box.getByRole("button", { name: "Reopen sneak peek" })).toBeEnabled();
@@ -246,7 +268,7 @@ test("their picks: Next while editing, the thumbnails, copied into Their picks, 
   await box.getByRole("button", { name: "Done" }).click();
   // choosing again: nothing to reopen until they send
   await expect(next(page)).toHaveAccessibleName("Next: Waiting for their picks");
-  await expect(page.getByRole("button", { name: "Reopen sneak peek" })).toHaveCount(0);
+  await expect(fold(page, "Reopen sneak peek")).toHaveCount(0);
   expect(sent).toEqual(["copy", "unlock"]);
 
   // they chose again (owner, Dec 14): the screen names the new folder and says the older one can go
@@ -306,10 +328,13 @@ test("Reopen sneak peek after delivery: their finished photos stay, and the owne
     return route.fulfill({ json: { view: made(true, 36, gallery({ ...done, limit: { ...limit, owner: 4, total: 4 } })), lead } });
   });
   await openGallery(page, made(true, 36, done));
-  await expect(next(page)).toHaveAccessibleName("Next: Delivered Dec 4, 2026");
-  await expect(next(page)).toContainText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027.");
+  // delivered, nothing left to do: no step is open
+  await expect(next(page)).toHaveCount(0);
+  await expect(steps(page)).toContainText("DeliveredDec 4, 2026");
+  await expect(steps(page)).toContainText("Open untilMar 4, 2027, then Clean up");
   // delivered: more photos only, never Change their picks (it would hide their finished photos)
-  const box = page.getByRole("region", { name: "Reopen sneak peek" });
+  await unfold(page, "Reopen sneak peek");
+  const box = fold(page, "Reopen sneak peek");
   await expect(box.getByRole("radio", { name: "Change their picks" })).toHaveCount(0);
   await expect(box.getByText("For more photos: their finished photos stay, and what they choose is a new round, the ones to edit.")).toBeVisible();
   // they pay on the site: just the text with their extras page, nothing changes yet
@@ -328,8 +353,9 @@ test("Reopen sneak peek after delivery: their finished photos stay, and the owne
   await expect(page.getByRole("status")).toHaveText("Sneak peek reopened: their gallery lets them choose 2 more photos.");
   expect(sent).toEqual([{ action: "reopen-more", count: 2 }]);
   expect(await smsBody(box.getByRole("link", { name: "Text them" }))).toBe("Hi No! You can choose 2 more photos from your sneak peek: https://www.tinyhumans.photography/gallery Tiny Humans");
-  // still delivered: nothing hid
-  await expect(next(page)).toContainText("✓ Delivered Dec 4, 2026.");
+  // still delivered: nothing hid; their 2 more are a step now
+  await expect(steps(page)).toContainText("DeliveredDec 4, 2026");
+  await expect(next(page)).toHaveAccessibleName("Next: Waiting for them to choose 2 more");
 });
 
 test("numbered folders and rounds: 1 Sneak peek, 2 Their picks › Round 1 and Round 2, 3 Finished pictures; each round to edit or done (owner, Dec 19)", async ({ page }, testInfo) => {
@@ -350,11 +376,13 @@ test("numbered folders and rounds: 1 Sneak peek, 2 Their picks › Round 1 and R
       rounds,
     }),
   );
+  await unfold(page, "Folders");
   await expect(page.getByRole("list", { name: "Folders inside Baby Mateo" }).getByRole("listitem")).toHaveText([/^1 Sneak peek/, /^2 Their picks › Round 12 photos/, /^2 Their picks › Round 21 photo/, /^3 Finished pictures2 photos/]);
   await expect(next(page).getByRole("link", { name: "Open Round 2" })).toHaveAttribute("href", "https://onedrive.example/r2");
+  await unfold(page, "Their picks");
+  await expect(fold(page, "Their picks").locator("summary")).toContainText("3 of 3 chosen, sent Dec 2, 2026 · 2 rounds");
   const list = page.getByRole("region", { name: "Rounds" }).getByRole("listitem");
   await expect(list).toHaveText(["Round 1✓ Delivered2 photos · sent Dec 3, 2026 · they changed their picks", "Round 2To edit1 photo · sent Dec 6, 2026 · more photos after delivery"]);
-  await unfold(page, "Their picks");
   await expect(page.getByText("They chose again on Dec 3, 2026. These are the new ones: the old ones are in Round 1 (replaced), so nobody edits them.")).toBeVisible();
 });
 
@@ -370,9 +398,11 @@ test("what they choose after delivery: in New picks, with its own button; Copy a
   await openGallery(page, at(2));
   await expect(next(page)).toHaveAccessibleName("Next: Edit their 2 new picks");
   await expect(next(page)).toContainText("✓ 2 new picks since delivery, in New picks: those are the ones to edit.");
-  await expect(next(page)).toContainText("They sent 2 extra photos to edit.");
+  await expect(next(page)).toContainText("Export the edited ones into Finished pictures, then tap Send to No on top.");
+  await expect(sendButton(page)).toHaveText("Send to No · 1 ready");
   await expect(page.getByRole("link", { name: "Open New picks" })).toHaveAttribute("href", "https://onedrive.example/new");
   // both folders are listed, in order
+  await unfold(page, "Folders");
   await expect(page.getByRole("list", { name: "Folders inside Baby Mateo" }).getByRole("listitem")).toHaveText([/^Sneak peek/, /^Their picks2 photos/, /^New picks2 photos/, /^Finished pictures2 photos/]);
   // Their picks has the first 2: nothing missing
   await unfold(page, "Their picks");
@@ -383,7 +413,8 @@ test("what they choose after delivery: in New picks, with its own button; Copy a
   await expect(page.getByRole("button", { name: "Copy again" })).toBeVisible();
   // after "your extra photos are ready"
   await openGallery(page, at(2, 0));
-  await expect(next(page)).toHaveAccessibleName("Next: Delivered Dec 4, 2026");
+  await expect(next(page)).toHaveCount(0);
+  await expect(steps(page)).toContainText("DeliveredDec 4, 2026");
   await unfold(page, "Their picks");
   await expect(page.getByText("Their last new picks are in New picks.")).toBeVisible();
 });
@@ -474,14 +505,23 @@ test("Deliver from Next: Finished pictures, fewer than their picks warns, cover 
   await page.getByRole("button", { name: "Put the written note back" }).click();
   await expect(noteBox).toHaveValue(preset);
   await noteBox.fill("Enjoy!");
-  await page.getByRole("button", { name: "Deliver and email the family" }).click();
+  // Send: their finished photos, by email; it says what it will do first
+  let sheet = await openSend(page);
+  await expect(sheet.getByRole("radio", { name: /^Their finished photos/ })).toBeChecked();
+  await expect(sheet).toContainText("2 of 3 in Finished pictures");
+  await expect(sheet.getByRole("checkbox", { name: "Email" })).toBeChecked();
+  await expect(sheet.getByRole("checkbox", { name: "Text too" })).not.toBeChecked();
+  await expect(sheet.getByRole("listitem")).toHaveText(["Open their gallery with the 2 finished photos", "Email them their gallery, in English", "Keep it open 30 days, with a reminder email 7 days before it closes"]);
+  await sheet.getByRole("button", { name: "Deliver to No" }).click();
   await expect(next(page)).toHaveAccessibleName("Next: Edit their 1 new pick");
-  await expect(next(page)).toContainText("✓ Delivered Dec 4, 2026. Open until Mar 4, 2027.");
-  await expect(page.getByText("They sent 1 extra photo to edit.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Email them: your extra photos are ready" }).click();
+  await expect(steps(page)).toContainText("DeliveredDec 4, 2026, emailed");
+  // the extra photo they sent: edit it, then Send
+  sheet = await openSend(page);
+  await expect(sheet.getByRole("radio", { name: /^1 extra photo/ })).toBeChecked();
+  await sheet.getByRole("button", { name: "Send the extra photos" }).click();
   await expect(page.getByRole("status")).toHaveText("Sent: their extra photos are ready.");
-  await expect(page.getByText("Last sent Dec 6, 2026.", { exact: false })).toBeVisible();
-  expect(sent).toEqual([{ reference: lead.reference, action: "deliver", email: true, cover: "F2", note: "Enjoy!" }, { reference: lead.reference, action: "extras-ready" }]);
+  await expect(next(page)).toHaveCount(0);
+  expect(sent).toEqual([{ reference: lead.reference, action: "deliver", email: true, cover: "F2", note: "Enjoy!" }, { reference: lead.reference, action: "extras-ready", email: true }]);
 });
 
 test("Delivered: after the gallery email went out, Send the gallery email again in the language picked", async ({ page }, testInfo) => {
@@ -496,13 +536,19 @@ test("Delivered: after the gallery email went out, Send the gallery email again 
     return route.fulfill({ json: { view: done, lead: emailed("2026-12-11T16:00:00.000Z") } });
   });
   await openGallery(page, done, emailed("2026-12-09T02:07:00.000Z"));
-  await unfold(page, "Cover, note and email");
-  await expect(page.getByText("Gallery email sent Dec 8, 2026. If they can't find it, send it again, in English or Spanish.")).toBeVisible();
-  await expect(page.getByLabel("Language", { exact: true })).toHaveValue("en");
-  await page.getByLabel("Language", { exact: true }).selectOption("es");
-  await page.getByRole("button", { name: "Send the gallery email again" }).click();
+  let sheet = await openSend(page, /^Their gallery link/);
+  await expect(sheet).toContainText("Gallery email sent Dec 8, 2026");
+  // a text to start with; Email sends the gallery email again, in English or Spanish
+  await expect(sheet.getByRole("checkbox", { name: "Text" })).toBeChecked();
+  await sheet.getByRole("checkbox", { name: "Email" }).check();
+  await sheet.getByRole("checkbox", { name: "Text" }).uncheck();
+  await expect(sheet.getByRole("radio", { name: "English" })).toBeChecked();
+  await sheet.getByRole("radio", { name: "Spanish" }).check();
+  await expect(sheet.getByRole("listitem")).toHaveText(["Send the gallery email again, to family@example.com"]);
+  await sheet.getByRole("button", { name: "Send the email again" }).click();
   await expect(page.getByRole("status")).toHaveText("Sent again to family@example.com, in Spanish. Ask them to check Spam and Promotions too.");
-  await expect(page.getByText("Gallery email sent Dec 11, 2026. If they can't find it", { exact: false })).toBeVisible();
+  sheet = await openSend(page, /^Their gallery link/);
+  await expect(sheet).toContainText("Gallery email sent Dec 11, 2026");
   expect(sent).toEqual([{ reference: lead.reference, action: "email-gallery-again", locale: "es" }]);
 });
 
@@ -518,39 +564,35 @@ test("Delivered: tap a step that's done to see what happened in it, back to Next
   const delivered: Lead = { ...lead, after: { ...lead.after!, gallery: { status: "sent", at: fin.deliveredAt, error: null }, reviewAsk: { url, sms: `Hi No! It would help us reach more families: ${url} Tiny Humans`, withGallery: null } }, gallery: { stage: "final", picksAt: "2026-12-03T15:00:00.000Z" } };
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await openGallery(page, done, delivered);
-  const steps = page.getByRole("list", { name: "Where their gallery is" });
-  await expect(next(page)).toBeVisible();
-  // Sneak peek is done: it opens what happened in it, in place of Next
-  await steps.getByRole("button", { name: /Sneak peek/ }).click();
-  const back = page.getByRole("region", { name: "Sneak peek, sent Dec 1, 2026" });
-  await expect(back).toContainText("36 photos in Sneak peek. They could choose 2.");
-  await expect(back.getByRole("link", { name: "Open Sneak peek" })).toHaveAttribute("href", "https://onedrive.example/Baby%20Mateo/Sneak%20peek");
-  await expect(next(page)).toHaveCount(0);
-  await expect(steps.getByRole("button", { name: /Sneak peek/ })).toHaveAttribute("aria-pressed", "true");
-  // Picks: their photos, the download and their folder
-  await steps.getByRole("button", { name: /Picks/ }).click();
-  const picked = page.getByRole("region", { name: "Their picks, sent Dec 3, 2026" });
+  // delivered, nothing to edit: the review is the step now
+  await expect(next(page)).toHaveAccessibleName("Next: Ask for a review");
+  await expect(next(page)).toContainText("For one text with their gallery and review link, tap Send to No on top.");
+  // Sneak peek is done: it opens what happened in it, right under it
+  await steps(page).getByRole("button", { name: /^Sneak peek/ }).click();
+  const peeked = page.getByRole("region", { name: "Sneak peek: Sent Dec 1, 2026" });
+  await expect(peeked).toContainText("36 photos in Sneak peek. They could choose 2.");
+  await expect(peeked.getByRole("link", { name: "Open Sneak peek" })).toHaveAttribute("href", "https://onedrive.example/Baby%20Mateo/Sneak%20peek");
+  await expect(steps(page).getByRole("button", { name: /^Sneak peek/ })).toHaveAttribute("aria-expanded", "true");
+  // Their picks: their photos, the download and their folder (one open at a time)
+  await steps(page).getByRole("button", { name: /^Their picks/ }).click();
+  await expect(peeked).toHaveCount(0);
+  const picked = page.getByRole("region", { name: "Their picks: 2 in, Dec 3, 2026" });
   await expect(picked).toContainText("2 photos sent.");
   await expect(picked.getByRole("img")).toHaveCount(2);
   await expect(picked.getByRole("button", { name: /Download their picks/ })).toBeVisible();
   await expect(picked.getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
-  // Editing: when it was delivered and the finished photos
-  await steps.getByRole("button", { name: /Editing/ }).click();
-  await expect(page.getByRole("region", { name: "Editing, delivered Dec 5, 2026" })).toContainText("Their picks came in Dec 3, 2026. 2 photos in Finished pictures.");
-  // back to Next, by its button or by the step they're on
-  await page.getByRole("button", { name: /^Back to Next: / }).click();
+  // Delivered: when, and the finished photos
+  await steps(page).getByRole("button", { name: /^Delivered/ }).click();
+  const shown = page.getByRole("region", { name: "Delivered: Dec 5, 2026, emailed" });
+  await expect(shown).toContainText("Their picks came in Dec 3, 2026. 2 photos in Finished pictures.");
+  await shown.getByRole("button", { name: "Close" }).click();
+  await expect(shown).toHaveCount(0);
   await expect(next(page)).toBeVisible();
-  await steps.getByRole("button", { name: /Picks/ }).click();
-  await steps.getByRole("button", { name: /Delivered/ }).click();
-  await expect(next(page)).toBeVisible();
-  // one text with both links, next to Text gallery link (owner, Dec 19)
-  expect(await smsBody(next(page).getByRole("link", { name: "Text gallery and review" }))).toBe(both);
-  await expect(next(page).getByRole("link", { name: "Text gallery link", exact: true })).toBeVisible();
-  // the review ask from their card, here too once delivered
-  const review = page.getByRole("region", { name: "Ask for a review" });
-  expect(await smsBody(review.getByRole("link", { name: "Text review link" }))).toBe(`Hi No! It would help us reach more families: ${url} Tiny Humans`);
-  await review.getByRole("button", { name: "Copy link" }).click();
-  await expect(review.getByRole("status")).toHaveText("Link copied.");
+  // one text with both links (owner, Dec 19), from Send
+  const sheet = await openSend(page, /^Gallery and review link/);
+  expect(await smsBody(sheet.getByRole("link", { name: "Text No" }))).toBe(both);
+  await sheet.getByRole("button", { name: "Copy review link" }).click();
+  await expect(page.getByRole("status")).toHaveText("Review link copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 });
 
@@ -574,11 +616,13 @@ test("before delivery, no review ask on their gallery screen; steps not reached 
   const url = "https://www.tinyhumans.photography/review?b=TH&s=x";
   const asked: Lead = { ...lead, after: { ...lead.after!, reviewAsk: { url, sms: `Hi! ${url}`, withGallery: null } } };
   await openGallery(page, made(true, 36, gallery({ stage: "peek", sneakPeekSentAt: "2026-12-01T15:00:00.000Z" })), asked);
-  const steps = page.getByRole("list", { name: "Where their gallery is" });
-  await expect(next(page)).toBeVisible();
-  await expect(steps.getByRole("button")).toHaveCount(2);
-  await expect(steps.getByRole("button", { name: /Editing/ })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Ask for a review" })).toHaveCount(0);
+  await expect(next(page)).toHaveAccessibleName("Next: Waiting for their picks");
+  // only the sneak peek (done) opens; the steps after it aren't there yet
+  await expect(steps(page).locator("button[aria-expanded]")).toHaveCount(1);
+  await expect(steps(page)).not.toContainText("Review");
+  // nothing to send while they choose
+  await expect(sendButton(page)).toHaveCount(0);
+  await expect(page.getByText("Nothing to send: waiting for their picks.")).toBeVisible();
 });
 
 test("Deliver: drag a photo to change their order, See what they see, and their gallery link to copy or text (owner, Dec 17)", async ({ page, context }, testInfo) => {
@@ -641,9 +685,10 @@ test("Deliver: drag a photo to change their order, See what they see, and their 
   await page.unroute("**/api/admin/client-gallery?*");
   await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: delivered } }));
   await page.reload();
-  const text = page.getByRole("link", { name: "Text gallery link" });
+  const sheet = await openSend(page, /^Their gallery link/);
+  const text = sheet.getByRole("link", { name: "Text No" });
   await expect(text).toHaveAttribute("href", /^sms:\+1\d{10}\?&body=Hi%20No!%20Your%20finished%20photos%20are%20ready%3A%20https%3A%2F%2Fwww\.tinyhumans\.photography%2Fgallery%20/);
-  await page.getByRole("button", { name: "Copy gallery link" }).click();
+  await sheet.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByRole("status")).toHaveText("Link copied. Paste it in a text or email: they sign in with the email they booked with and get a code.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://www.tinyhumans.photography/gallery");
 });
@@ -686,25 +731,32 @@ test("Settings: once they've paid, the watermark switch shows off and can't be t
 test("a closed gallery (day 30): Next says when it closed, with no buttons but Open 30 more days", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const fin = (closesAt: string) => ({ count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt, extrasReadyAt: null, pending: 0 });
-  const closed = gallery({ stage: "closed", final: fin("2027-03-04T18:00:00.000Z") });
+  // they chose all 20
+  const chose = { picks: Array.from({ length: 20 }, (_, i) => ({ id: `P${i + 1}`, name: `DSC0${1000 + i}.ARW`, sent: true, extra: false })), picksSentAt: "2026-12-02T15:00:00.000Z" };
+  const closed = gallery({ ...chose, stage: "closed", final: fin("2027-03-04T18:00:00.000Z") });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await page.route("**/api/admin/client-gallery", (route) => {
     sent.push(route.request().postDataJSON());
-    return route.fulfill({ json: { view: made(true, 36, gallery({ stage: "final", final: fin("2027-04-10T18:00:00.000Z") })), lead } });
+    return route.fulfill({ json: { view: made(true, 36, gallery({ ...chose, stage: "final", final: fin("2027-04-10T18:00:00.000Z") })), lead } });
   });
   await openGallery(page, made(true, 36, closed));
   await expect(next(page)).toHaveAccessibleName("Next: Gallery closed");
   await expect(page.getByText("Closed Mar 4, 2027. They see “This gallery is closed” and how to reach you.")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Where their gallery is" })).toContainText("DeliveredClosed");
+  // closed: nobody can choose more
+  await expect(steps(page)).not.toContainText("More photos");
   await expect(page.getByRole("checkbox", { name: "Watermark on the finished photos until they pay" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Email them: your extra photos are ready" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toHaveCount(0);
+  // nothing to send to a closed gallery
+  await expect(sendButton(page)).toHaveCount(0);
+  await expect(page.getByText("Their gallery is closed.")).toBeVisible();
   await page.getByRole("button", { name: "Open 30 more days" }).click();
-  await expect(page.getByRole("status")).toHaveText("Open again for 30 days: they can sign in again. Let them know, or press Email the family.");
-  await expect(next(page)).toContainText("✓ Delivered Dec 4, 2026. Open until Apr 10, 2027.");
-  await unfold(page, "Settings");
-  await expect(page.getByRole("button", { name: "Add 30 more days" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Open again for 30 days: they can sign in again. Let them know with Send.");
+  await expect(next(page)).toHaveCount(0);
+  // one place for more days: the Open until step
+  await steps(page).getByRole("button", { name: /^Open until/ }).click();
+  const until = page.getByRole("region", { name: "Open until: Apr 10, 2027, then Clean up" });
+  await expect(until).toContainText("Open until Apr 10, 2027. The reminder email goes out 7 days before.");
+  await expect(until.getByRole("button", { name: "Add 30 days" })).toBeVisible();
   expect(sent).toEqual([{ reference: lead.reference, action: "more-days" }]);
 });
 
@@ -721,6 +773,7 @@ test("a closed gallery: Clean up the folder asks first, then their folder keeps 
   await openGallery(page, made(true, 36, closed({ at: null, can: true })));
   await expect(next(page)).toHaveAccessibleName("Next: Clean up their folder");
   await expect(next(page)).toContainText("Their sneak peek and picks aren't needed any more. Clean up the folder to keep only 3 Finished pictures.");
+  await unfold(page, "Folders");
   const folders = page.getByRole("list", { name: "Folders inside Baby Mateo" });
   await expect(folders).toContainText("1 Sneak peek");
   // it asks first; Cancel changes nothing
@@ -740,7 +793,7 @@ test("a closed gallery: Clean up the folder asks first, then their folder keeps 
   await expect(page.getByRole("button", { name: "Clean up the folder" })).toHaveCount(0);
   await expect(folders).not.toContainText("1 Sneak peek");
   await expect(folders).toContainText("3 Finished pictures");
-  await expect(page.getByRole("region", { name: "Reopen sneak peek" })).toHaveCount(0);
+  await expect(fold(page, "Reopen sneak peek")).toHaveCount(0);
 });
 
 test("Settings: Try it with a test family makes one with the owner's email, then shows it", async ({ page }, testInfo) => {
@@ -826,16 +879,21 @@ test("a family whose sneak peek went out on Pixieset: their card keeps Pixieset;
   await expect(next(page)).toHaveAccessibleName("Next: Ready to deliver");
   await expect(page.getByText("Their sneak peek and picks were on Pixieset, so their gallery shows only the finished photos.")).toBeVisible();
   await expect(next(page)).toContainText("Finished pictures: 2 photos");
-  await expect(page.getByRole("list", { name: "Where their gallery is" })).toContainText("Sneak peekPixiesetPicksPixieset");
-  await expect(page.getByText("Their picks", { exact: true })).toHaveCount(0);
+  await expect(steps(page)).toContainText("Sneak peekOn PixiesetTheir picksOn Pixieset");
+  await expect(fold(page, "Their picks")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Back to Pixieset" }).click();
   await expect(page.getByRole("status")).toHaveText("Back to Pixieset: its boxes are on their card in Leads.");
   await expect(page.getByRole("heading", { name: "Finishing on Pixieset" })).toBeVisible();
 
   await page.getByRole("button", { name: "Deliver on the new site instead" }).click();
-  await page.getByRole("button", { name: "Save without emailing" }).click();
-  await expect(next(page)).toContainText("✓ Delivered Dec 5, 2026. Open until Mar 5, 2027.");
+  // deliver without telling them: Email off, no text
+  const sheet = await openSend(page);
+  await sheet.getByRole("checkbox", { name: "Email" }).uncheck();
+  await expect(sheet.getByRole("listitem")).toHaveText(["Open their gallery with the 2 finished photos", "Nothing goes to them: you tell them yourself", "Keep it open 30 days, with a reminder email 7 days before it closes"]);
+  await sheet.getByRole("button", { name: "Deliver to No" }).click();
+  await expect(page.getByRole("status")).toHaveText("Delivered without an email: their gallery shows the finished photos.");
+  await expect(steps(page)).toContainText("DeliveredDec 5, 2026");
   await expect(page.getByRole("button", { name: "Back to Pixieset" })).toHaveCount(0);
   expect(sent).toEqual([
     { reference: lead.reference, action: "final-only", on: true },
@@ -853,12 +911,13 @@ test("a family with a video: the folder is listed, and Next says if the video is
   let video: AdminGalleryView["video"] = { webUrl, files: [] };
   await openGallery(page, made(true, 36, gallery({ stage: "editing", final, video })));
   await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 36, gallery({ stage: "editing", final, video })) } }));
+  await unfold(page, "Folders");
   const folders = page.getByRole("list", { name: "Folders inside Baby Mateo" });
   await expect(folders.getByRole("listitem").filter({ hasText: "Finalized video" })).toContainText("0 videos");
   await expect(folders.getByRole("listitem").filter({ hasText: "Finalized video" }).getByRole("link", { name: "Open" })).toHaveAttribute("href", webUrl);
   await expect(next(page)).toContainText("Video: no video yet");
   await expect(page.getByText("Their video isn't in yet. You can still deliver.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toBeEnabled();
+  await expect(sendButton(page)).toHaveText("Send to No · 1 ready");
 
   video = { webUrl, files: [{ name: "Mateo.mov", mp4: false }] };
   await page.reload();
@@ -868,6 +927,7 @@ test("a family with a video: the folder is listed, and Next says if the video is
   // every other bundle: nothing about a video
   video = null;
   await page.reload();
+  await unfold(page, "Folders");
   await expect(folders).toContainText("Finished pictures");
   await expect(page.getByText("Finalized video", { exact: false })).toHaveCount(0);
 });
@@ -885,15 +945,15 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
     if (body.action === "final-downloads") now = { ...now, finalDownloads: body.on! };
     if (body.action === "peek-downloads") now = { ...now, peekDownloads: body.on! };
     if (body.action === "sneak-peek") now = { ...now, stage: "peek", sneakPeekSentAt: "2026-12-15T19:00:00.000Z" };
-    if (body.action === "raw-ready") now = { ...now, raw: { ...now.raw, readyAt: "2026-12-15T20:00:00.000Z" } };
+    if (body.action === "send-raw") now = { ...now, peekDownloads: true, raw: { ...now.raw, readyAt: "2026-12-15T20:00:00.000Z" } };
     return route.fulfill({ json: { view: made(true, 36, now), lead } });
   });
   await openGallery(page, made(true, 36, now));
   // the screen loads again after a send: it gets the state now
   await page.route("**/api/admin/client-gallery?*", (route) => route.fulfill({ json: { view: made(true, 36, now) } }));
 
-  // nothing to deliver before the sneak peek, until it's a full edited gallery: then Deliver shows right away
-  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toHaveCount(0);
+  // nothing to deliver before the sneak peek, until it's a full edited gallery: then Deliver is ready right away
+  await expect(next(page)).toHaveAccessibleName("Next: Send the sneak peek");
   await unfold(page, "Settings");
   const settings = fold(page, "Settings");
   const full = page.getByRole("checkbox", { name: "Full edited gallery (every photo, they don't choose)" });
@@ -903,8 +963,8 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
   await expect(full).toBeChecked();
   await expect(page.getByText("You can skip the sneak peek", { exact: false })).toBeVisible();
   await expect(next(page)).toHaveAccessibleName("Next: Ready to deliver");
-  await expect(page.getByRole("button", { name: "Deliver and email the family" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Where their gallery is" })).toContainText("PicksNot needed");
+  await expect(sendButton(page)).toHaveText("Send to No · 1 ready");
+  await expect(steps(page)).toContainText("Their picksNot needed");
 
   const finalDl = page.getByRole("checkbox", { name: "Let them download the finished photos" });
   await expect(finalDl).toBeChecked();
@@ -913,26 +973,31 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
   await expect(finalDl).not.toBeChecked();
   await expect(settings.getByText(/^Balance: not paid yet \(.+\)\. They can look now\. The email adds/)).toBeVisible();
 
-  // RAW files: off by default; on, then "your RAW files are ready" once their gallery is open
+  // RAW files: off by default; on (given free), then Send tells them once their gallery is open
   const raw = page.getByRole("checkbox", { name: "Let them download the RAW files" });
   await expect(raw).not.toBeChecked();
-  await expect(page.getByRole("button", { name: "Email them: your RAW files are ready" })).toHaveCount(0);
+  await expect(steps(page)).not.toContainText("RAW files");
   await raw.click();
   await expect(raw).toBeChecked();
   await expect(page.getByText("On: they can download every file in Sneak peek (36 files) from their gallery, paid or not.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Email them: your RAW files are ready" })).toBeDisabled();
-  await expect(page.getByText("Their gallery opens when you email the sneak peek (or deliver).", { exact: false })).toBeVisible();
-  // a full gallery can still get a sneak peek first, from Next
-  await page.getByRole("button", { name: "Email the sneak peek first" }).click();
-  await page.getByRole("button", { name: "Email them: your RAW files are ready" }).click();
+  await expect(steps(page)).toContainText("RAW filesDownloads on · Their gallery opens with the sneak peek.");
+  let sheet = await openSend(page);
+  await expect(sheet.getByRole("radio", { name: /^RAW files/ })).toBeDisabled();
+  // a full gallery can still get a sneak peek first, from Send
+  await sheet.getByRole("radio", { name: /^Sneak peek first/ }).check();
+  await sheet.getByRole("button", { name: "Email the sneak peek" }).click();
+  await expect(sendButton(page)).toHaveText("Send to No · 2 ready");
+  sheet = await openSend(page, /^RAW files/);
+  await expect(sheet.getByRole("listitem")).toHaveText(['Email them "your RAW files are ready", in English']);
+  await sheet.getByRole("button", { name: "Send RAW files" }).click();
   await expect(page.getByRole("status")).toHaveText("Sent: their RAW files are ready to download.");
-  await expect(page.getByText("Last sent Dec 15, 2026.")).toBeVisible();
+  await expect(steps(page)).toContainText("RAW filesDownloads on · sent Dec 15, 2026");
   expect(sent).toEqual([
     { reference: lead.reference, action: "full-gallery", on: true },
     { reference: lead.reference, action: "final-downloads", on: false },
     { reference: lead.reference, action: "peek-downloads", on: true },
     { reference: lead.reference, action: "sneak-peek" },
-    { reference: lead.reference, action: "raw-ready" },
+    { reference: lead.reference, action: "send-raw", email: true },
   ]);
 });
 
@@ -942,12 +1007,79 @@ test("bought on the extras page: Full edited gallery stays on, and Settings says
   await openGallery(page, made(true, 36, bought));
   await expect(next(page)).toHaveAccessibleName("Next: Edit every photo");
   await expect(next(page)).toContainText("They bought the full gallery: export every edited photo (JPG) into Finished pictures, then deliver.");
-  await expect(page.getByRole("list", { name: "Where their gallery is" })).toContainText("PicksNot needed");
+  await expect(steps(page)).toContainText("Their picksNot needed");
+  // the RAW files they bought are a step, ready to send
+  await expect(steps(page)).toContainText("RAW filesBought · ready to send");
+  await expect(sendButton(page)).toHaveText("Send to No · 1 ready");
   await unfold(page, "Settings");
   const full = page.getByRole("checkbox", { name: "Full edited gallery (every photo, they don't choose)" });
   await expect(full).toBeChecked();
   await expect(full).toBeDisabled();
   await expect(page.getByText("They bought it on the extras page.")).toBeVisible();
-  await expect(page.getByText("✓ They bought the RAW files on the extras page.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Let them download the RAW files" })).not.toBeChecked();
+});
+
+// One list with one Send button (owner, Dec 20): what they bought is its own step, and Send does the whole send.
+const bought = (id: string, kind: "unedited_files" | "extra_photos" | "full_gallery", quantity: number, paidAt: string) => ({
+  id,
+  lines: [{ kind, quantity, unitCents: 1000, totalCents: 1000 * quantity, delivery: { amount: 2, unit: "days" as const } }],
+  creditCents: 0,
+  totalCents: 1000 * quantity,
+  note: null,
+  status: "paid" as const,
+  createdAt: paidAt,
+  paidAt,
+  deliveredAt: null,
+});
+const extrasOf = (...orders: ReturnType<typeof bought>[]): Lead["extras"] => ({ link: "https://www.tinyhumans.photography/extras?b=TH&s=x", orders, paidCents: 0, sessionTotalCents: 14900, sessionPaidCents: 14900 });
+
+test("bought after delivery: the RAW files and 5 extra photos are steps; Send turns RAW downloads on, emails, and opens the text (owner, Dec 20)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = Array.from({ length: 25 }, (_, i) => ({ id: `P${i + 1}`, name: `DSC0${1000 + i}.ARW`, sent: true, extra: i >= 20, late: i >= 20 }));
+  const limit = { owner: null, bundle: 20, extras: 5, total: 25, full: false, fullBought: false };
+  const fin = { count: 25, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "DSC01000.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-04T18:00:00.000Z", closesAt: "2027-01-03T18:00:00.000Z", extrasReadyAt: null, pending: 5 };
+  let now = gallery({ stage: "final", sneakPeekSentAt: "2026-12-01T15:00:00.000Z", picksSentAt: "2026-12-02T15:00:00.000Z", picks, limit, final: fin, raw: { bought: true, readyAt: null }, newPicksFolder: { name: "Round 2", webUrl: "https://onedrive.example/r2", count: 5 } });
+  const who: Lead = { ...lead, extras: extrasOf(bought("O1", "unedited_files", 1, "2026-12-06T15:00:00.000Z"), bought("O2", "extra_photos", 5, "2026-12-06T15:00:00.000Z")) };
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { action: string };
+    sent.push(body);
+    if (body.action === "send-raw") now = { ...now, peekDownloads: true, raw: { bought: true, readyAt: "2026-12-07T15:00:00.000Z" } };
+    return route.fulfill({ json: { view: made(true, 36, now), lead: who } });
+  });
+  await openGallery(page, made(true, 36, now), who);
+  // the quick one first: their RAW files, then the 5 new picks to edit
+  await expect(next(page)).toHaveAccessibleName("Next: Send their RAW files");
+  await expect(next(page)).toContainText("They bought the RAW files Dec 6, 2026.");
+  await expect(steps(page)).toContainText("5 extra photos5 new picks to edit");
+  await expect(sendButton(page)).toHaveText("Send to No · 2 ready");
+  // RAW: one button turns their downloads on, emails them, and marks it delivered in Leads
+  const sheet = await openSend(page, /^RAW files/);
+  await sheet.getByRole("checkbox", { name: "Text too" }).check();
+  await expect(sheet.getByRole("listitem")).toHaveText(["Turn on RAW downloads in their gallery", 'Email them "your RAW files are ready", in English', "Then you text them", "Mark the RAW files delivered on their card in Leads"]);
+  await sheet.getByRole("button", { name: "Send RAW files" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Sent: their RAW files are ready to download." })).toBeVisible();
+  const after = page.getByRole("status").filter({ hasText: "✓ RAW files sent. Now text No" });
+  expect(await smsBody(after.getByRole("link", { name: "Text No" }))).toBe(now.link.raw);
+  await after.getByRole("button", { name: "Done" }).click();
+  await expect(after).toHaveCount(0);
+  await expect(steps(page)).toContainText("RAW filesBought Dec 6, 2026 · sent Dec 7, 2026");
+  await expect(next(page)).toHaveAccessibleName("Next: Edit their 5 new picks");
+  await expect(sendButton(page)).toHaveText("Send to No · 1 ready");
+  expect(sent).toEqual([{ reference: lead.reference, action: "send-raw", email: true }]);
+});
+
+test("bought before delivery: the extra photos come with their gallery, as their own line", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = Array.from({ length: 25 }, (_, i) => ({ id: `P${i + 1}`, name: `DSC0${1000 + i}.ARW`, sent: true, extra: i >= 20 }));
+  const limit = { owner: null, bundle: 20, extras: 5, total: 25, full: false, fullBought: false };
+  const who: Lead = { ...lead, extras: extrasOf(bought("O1", "extra_photos", 5, "2026-12-02T12:00:00.000Z")) };
+  await openGallery(page, made(true, 36, gallery({ stage: "editing", sneakPeekSentAt: "2026-12-01T15:00:00.000Z", picksSentAt: "2026-12-03T15:00:00.000Z", picks, limit })), who);
+  await expect(steps(page)).toContainText("5 extra photosBought Dec 2, 2026 · comes with their gallery");
+  await expect(next(page)).toHaveAccessibleName("Next: Edit their 25 picks");
+  // no finished photos yet: Send says why it can't deliver
+  const sheet = await openSend(page);
+  await expect(sheet.getByRole("radio", { name: /^Their finished photos/ })).toBeDisabled();
+  await expect(sheet).toContainText("Export the edited photos into Finished pictures first.");
 });

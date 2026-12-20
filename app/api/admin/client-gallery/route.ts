@@ -4,7 +4,7 @@ import { isAdmin, signedIn } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, sendRawFiles, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
@@ -24,7 +24,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("full-gallery"), on: z.boolean() }),
   z.object({ reference, action: z.literal("peek-downloads"), on: z.boolean() }),
   z.object({ reference, action: z.literal("final-downloads"), on: z.boolean() }),
-  z.object({ reference, action: z.literal("raw-ready") }),
+  z.object({ reference, action: z.literal("send-raw"), email: z.boolean() }),
   z.object({ reference, action: z.literal("sneak-peek") }),
   z.object({ reference, action: z.literal("unlock") }),
   z.object({ reference, action: z.literal("reopen-more"), count: z.number().int().min(1, "At least 1 photo.").max(100, "100 photos at most.") }),
@@ -33,7 +33,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("save-final"), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
   z.object({ reference, action: z.literal("email-gallery") }),
   z.object({ reference, action: z.literal("email-gallery-again"), locale: z.enum(locales) }),
-  z.object({ reference, action: z.literal("extras-ready") }),
+  z.object({ reference, action: z.literal("extras-ready"), email: z.boolean().default(true) }),
   z.object({ reference, action: z.literal("more-days") }),
   z.object({ reference, action: z.literal("clean-up") }),
   z.object({ reference, action: z.literal("final-order"), ids: z.array(z.string().trim().min(1).max(200)).max(1000) }),
@@ -80,10 +80,10 @@ export async function GET(req: Request) {
 
 /**
  * Owner only: "Make it now" (make the folders), "Change folder" (use an existing Clients/* folder), "Photos they can
- * choose", "Full edited gallery", the download switches (sneak peek RAW files, finished photos) and "your RAW files are
- * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Reopen sneak peek" (after delivery: N more to choose), "Copy again" (into Their picks), and delivery:
+ * choose", "Full edited gallery", the download switches (sneak peek RAW files, finished photos), Send → RAW files (downloads on, the
+ * email, Delivered ticked), the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Reopen sneak peek" (after delivery: N more to choose), "Copy again" (into Their picks), and delivery:
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
- * email again" (a sent one, in English or Spanish), "your extra photos are ready",
+ * email again" (a sent one, in English or Spanish), Send → extra photos (with or without the email),
  * "Open 30 more days", "Clean up the folder" once it closed (the owner only), the finished photos' order (dragged on the card), and a test family's "Pretend they paid".
  */
 export async function POST(req: Request) {
@@ -104,7 +104,7 @@ export async function POST(req: Request) {
     else if (a.action === "full-gallery") await setFullGallery(row, a.on);
     else if (a.action === "peek-downloads") await setPeekDownloads(row, a.on);
     else if (a.action === "final-downloads") await setFinalDownloads(row, a.on);
-    else if (a.action === "raw-ready") await emailRawReady(row);
+    else if (a.action === "send-raw") await sendRawFiles(row, a.email);
     else if (a.action === "sneak-peek") await emailSneakPeek(row);
     else if (a.action === "unlock") await unlockPicks(row);
     else if (a.action === "reopen-more") await reopenForMore(row, a.count);
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
     else if (a.action === "save-final") await saveFinal(row, a);
     else if (a.action === "email-gallery") await emailGallery(row);
     else if (a.action === "email-gallery-again") await emailGalleryAgain(row, a.locale);
-    else if (a.action === "extras-ready") await emailExtrasReady(row);
+    else if (a.action === "extras-ready") await emailExtrasReady(row, a.email);
     else if (a.action === "more-days") await openMoreDays(row);
     else if (a.action === "clean-up") {
       if (await helper()) return NextResponse.json({ error: "Only the owner can clean up a folder." }, { status: 403 });

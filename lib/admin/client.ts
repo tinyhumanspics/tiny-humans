@@ -171,7 +171,8 @@ export interface AdminApi {
       | { action: "watermark" | "final-watermark" | "final-only" | "full-gallery" | "peek-downloads" | "final-downloads" | "test-paid"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
-      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "raw-ready" | "more-days" | "clean-up" }
+      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "more-days" | "clean-up" }
+      | { action: "send-raw" | "extras-ready"; email: boolean }
       | { action: "email-gallery-again"; locale: AppLocale }
       | { action: "final-order"; ids: string[] }
       | { action: "reopen-more"; count: number },

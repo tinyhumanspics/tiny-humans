@@ -16,7 +16,7 @@ import { BookingError } from "@/lib/booking/errors";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { getSiteSettings } from "@/lib/settings/server";
 import { lineName } from "./format";
-import { boughtFrom, deliveries, NO_PURCHASES, priceOrder, whatsLeft, type PriceError } from "./math";
+import { boughtFrom, deliveries, lineSentAt, NO_PURCHASES, priceOrder, whatsLeft, type GallerySends, type PriceError } from "./math";
 import type { EmailExtras } from "@/emails/components/ExtrasOffer";
 import type { ExtraLine, ExtrasChoice, ExtrasSettings, ExtrasView, LeadExtrasOrder } from "./types";
 
@@ -84,6 +84,20 @@ export async function setExtrasDelivered(bookingId: string, orderId: string, del
     .where(and(eq(photoExtraOrders.id, orderId), eq(photoExtraOrders.bookingId, bookingId), eq(photoExtraOrders.status, "paid")))
     .returning({ id: photoExtraOrders.id });
   return rows.length > 0;
+}
+
+/**
+ * After a send from their gallery screen (owner, Dec 20): ticks Delivered on each paid order whose every line has
+ * gone out (lineSentAt). An order the owner ticked or unticked by hand is left as it is once delivered.
+ */
+export async function markSentOrders(bookingId: string, sends: GallerySends): Promise<void> {
+  const done = (await ordersOf(bookingId)).filter((o) => o.status === "paid" && !o.deliveredAt && o.paidAt && linesOf(o).every((l) => lineSentAt(l.kind, o.paidAt!, sends)));
+  if (!done.length) return;
+  const now = new Date();
+  await getDb()
+    .update(photoExtraOrders)
+    .set({ deliveredAt: now, updatedAt: now })
+    .where(inArray(photoExtraOrders.id, done.map((o) => o.id)));
 }
 
 // ---------- the page ----------

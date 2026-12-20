@@ -28,7 +28,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   review card, cron: "closes in 7 days" + day-30 close, Terms promise.
   0055 test family, "Open 30 more days"; 40% mark; "Send … again".
 - Video (0059): Tiny Life (not add-on): "Finalized video"; /gallery Photos | Video once paid.
-- 0068: Full gallery switch; downloads on/off; RAW once ticked + email.
+- 0068: Full gallery; downloads. Dec 20: steps list + 1 Send (RAW, extras).
 - Dec 18: file no. under peek photos; "Reopen sneak peek" (delivered: +N → New picks, 0074); downloads.
 - Dec 19: Families → Galleries + /admin/galleries/<ref>; rounds (0077), one Reopen + text;
   new folders numbered (2 Their picks › Round N). Closed: Clean up (0078) + To do.

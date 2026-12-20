@@ -88,8 +88,11 @@ export interface AdminGalleryView {
    * (owner, Dec 19): the text for each "Reopen sneak peek" choice, in their language; `more` has "{count}" to fill in,
    * `pay` links their extras page (null without the signing secret).
    */
-  /** `withReview` (owner, Dec 19): the gallery text with their review link too, once delivered, until they leave one. */
-  link: { url: string; sms: string; withReview: string | null; reopen: { change: string; more: string; moreOne: string; pay: string | null } };
+  /**
+   * `withReview` (owner, Dec 19): the gallery text with their review link too, once delivered, until they leave one.
+   * `raw` and `extras` (owner, Dec 20): "Then text them" after Send → RAW files or their extra photos.
+   */
+  link: { url: string; sms: string; withReview: string | null; raw: string; extras: string; reopen: { change: string; more: string; moreOne: string; pay: string | null } };
   /** Folders made from Dec 19: 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
   numbered: boolean;
   /**
