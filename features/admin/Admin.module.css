@@ -605,6 +605,12 @@ a.smallButton { text-decoration: none; display: inline-flex; align-items: center
 .progressStep[data-state="now"] { background: var(--sun-yellow); color: var(--chalkboard-dark); }
 .progressLabel { overflow-wrap: anywhere; }
 .stepState { min-height: 1.1em; font-family: var(--font-hand); font-size: 0.85rem; opacity: 0.85; }
+/* a step that's done opens what happened in it (owner, Dec 19) */
+.progressButton { width: 100%; height: 100%; min-height: 46px; padding: 0; border: 0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
+.progressStep[data-state="done"] .progressLabel { text-decoration: underline dotted; text-underline-offset: 3px; }
+.progressStep[data-look="on"] { box-shadow: inset 0 0 0 2px var(--sun-yellow); color: var(--sun-yellow); }
+.progressButton:focus-visible { outline: 2px solid var(--sun-yellow); outline-offset: 2px; }
+.lookBox { padding: 14px 16px 16px; border: 2px dashed color-mix(in srgb, var(--chalk-white) 55%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--chalkboard-dark) 40%, transparent); }
 .todoTag { padding: 0 10px; min-height: 26px; display: inline-flex; align-items: center; border-radius: 13px; border: 1.5px solid currentColor; font-size: 0.92rem; color: var(--cloud-blue); white-space: nowrap; }
 .nextBox { padding: 14px 16px 16px; border: 2.5px solid var(--sun-yellow); border-radius: 16px; background: color-mix(in srgb, var(--sun-yellow) 7%, transparent); }
 .nextHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }

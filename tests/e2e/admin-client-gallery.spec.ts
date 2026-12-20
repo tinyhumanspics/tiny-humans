@@ -505,6 +505,62 @@ test("Delivered: after the gallery email went out, Send the gallery email again 
   expect(sent).toEqual([{ reference: lead.reference, action: "email-gallery-again", locale: "es" }]);
 });
 
+test("Delivered: tap a step that's done to see what happened in it, back to Next; and Ask for a review (owner, Dec 19)", async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const picks = [1, 2].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false }));
+  const limit = { owner: null, bundle: 2, extras: 0, total: 2, full: false, fullBought: false };
+  const fin = { count: 2, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "DSC00001.jpg" }, { id: "F2", name: "DSC00002.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-05T18:00:00.000Z", closesAt: "2027-03-05T18:00:00.000Z", extrasReadyAt: null, pending: 0 };
+  const done = made(true, 36, gallery({ stage: "final", limit, picks, sneakPeekSentAt: "2026-12-01T15:00:00.000Z", picksSentAt: "2026-12-03T15:00:00.000Z", picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null }, final: fin, rounds: [{ n: 1, photos: 2, sentAt: "2026-12-03T15:00:00.000Z", done: true, changed: false }] }));
+  const url = "https://www.tinyhumans.photography/review?b=TH&s=x";
+  const delivered: Lead = { ...lead, after: { ...lead.after!, gallery: { status: "sent", at: fin.deliveredAt, error: null }, reviewAsk: { url, sms: `Hi No! It would help us reach more families: ${url} Tiny Humans` } }, gallery: { stage: "final", picksAt: "2026-12-03T15:00:00.000Z" } };
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await openGallery(page, done, delivered);
+  const steps = page.getByRole("list", { name: "Where their gallery is" });
+  await expect(next(page)).toBeVisible();
+  // Sneak peek is done: it opens what happened in it, in place of Next
+  await steps.getByRole("button", { name: /Sneak peek/ }).click();
+  const back = page.getByRole("region", { name: "Sneak peek, sent Dec 1, 2026" });
+  await expect(back).toContainText("36 photos in Sneak peek. They could choose 2.");
+  await expect(back.getByRole("link", { name: "Open Sneak peek" })).toHaveAttribute("href", "https://onedrive.example/Baby%20Mateo/Sneak%20peek");
+  await expect(next(page)).toHaveCount(0);
+  await expect(steps.getByRole("button", { name: /Sneak peek/ })).toHaveAttribute("aria-pressed", "true");
+  // Picks: their photos, the download and their folder
+  await steps.getByRole("button", { name: /Picks/ }).click();
+  const picked = page.getByRole("region", { name: "Their picks, sent Dec 3, 2026" });
+  await expect(picked).toContainText("2 photos sent.");
+  await expect(picked.getByRole("img")).toHaveCount(2);
+  await expect(picked.getByRole("button", { name: /Download their picks/ })).toBeVisible();
+  await expect(picked.getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
+  // Editing: when it was delivered and the finished photos
+  await steps.getByRole("button", { name: /Editing/ }).click();
+  await expect(page.getByRole("region", { name: "Editing, delivered Dec 5, 2026" })).toContainText("Their picks came in Dec 3, 2026. 2 photos in Finished pictures.");
+  // back to Next, by its button or by the step they're on
+  await page.getByRole("button", { name: /^Back to Next: / }).click();
+  await expect(next(page)).toBeVisible();
+  await steps.getByRole("button", { name: /Picks/ }).click();
+  await steps.getByRole("button", { name: /Delivered/ }).click();
+  await expect(next(page)).toBeVisible();
+  // the review ask from their card, here too once delivered
+  const review = page.getByRole("region", { name: "Ask for a review" });
+  expect(await smsBody(review.getByRole("link", { name: "Text review link" }))).toBe(`Hi No! It would help us reach more families: ${url} Tiny Humans`);
+  await review.getByRole("button", { name: "Copy link" }).click();
+  await expect(review.getByRole("status")).toHaveText("Link copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+});
+
+test("before delivery, no review ask on their gallery screen; steps not reached yet can't be tapped", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const url = "https://www.tinyhumans.photography/review?b=TH&s=x";
+  const asked: Lead = { ...lead, after: { ...lead.after!, reviewAsk: { url, sms: `Hi! ${url}` } } };
+  await openGallery(page, made(true, 36, gallery({ stage: "peek", sneakPeekSentAt: "2026-12-01T15:00:00.000Z" })), asked);
+  const steps = page.getByRole("list", { name: "Where their gallery is" });
+  await expect(next(page)).toBeVisible();
+  await expect(steps.getByRole("button")).toHaveCount(2);
+  await expect(steps.getByRole("button", { name: /Editing/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ask for a review" })).toHaveCount(0);
+});
+
 test("Deliver: drag a photo to change their order, See what they see, and their gallery link to copy or text (owner, Dec 17)", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);

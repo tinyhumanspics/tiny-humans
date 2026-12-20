@@ -350,6 +350,9 @@ export function FamilyGallery({
   const [payBy, setPayBy] = useState<"site" | "free">("free");
   const [textNow, setTextNow] = useState<string | null>(null);
   const [cleaning, setCleaning] = useState(false);
+  // a step that's done, opened again to see what happened in it (owner, Dec 19: "go back to the picks")
+  const [look, setLook] = useState<Phase | null>(null);
+  const [reviewNote, setReviewNote] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
   // the saved note, or before delivery the one written for them (owner, Dec 17): the box only takes it when it changes,
@@ -761,6 +764,67 @@ export function FamilyGallery({
     };
   }
   const now = g ? phaseNow(g) : null;
+
+  // Looking back (owner, Dec 19): what happened in a step that's done, without leaving their gallery screen
+  const roundLine = (r: AdminGalleryView["rounds"][number]) =>
+    `Round ${r.n}: ${count(r.photos, "photo")}, sent ${day(r.sentAt)} · ${r.done ? (r.n === 1 ? "delivered" : "ready email sent") : "to edit"}`;
+  const back: { title: string; body: ReactNode } | null =
+    !g || !look || look === now
+      ? null
+      : look === "peek"
+        ? {
+            title: g.sneakPeekSentAt ? `Sneak peek, sent ${day(g.sneakPeekSentAt)}` : "Sneak peek",
+            body: (
+              <>
+                <p className={cn(styles.leadLine, "chalk-soft")}>
+                  {g.cleanup.at ? "Their sneak peek was cleaned up: it's in OneDrive's Recycle bin." : f?.peek?.count != null ? `${count(f.peek.count, "photo")} in Sneak peek.` : "Couldn't count the photos in Sneak peek right now."}
+                  {!finalOnly && !g.limit.full ? ` They could choose ${g.limit.total}.` : ""}
+                </p>
+                {!g.cleanup.at && <p className={styles.contactActions}>{openLink(f?.peek?.webUrl, "Open Sneak peek")}</p>}
+              </>
+            ),
+          }
+        : look === "picks"
+          ? {
+              title: g.picksSentAt ? `Their picks, sent ${day(g.picksSentAt)}` : "Their picks",
+              body: (
+                <>
+                  <p className={cn(styles.leadLine, "chalk-soft")}>{count(sent.length, "photo")} sent.</p>
+                  {sent.length > 0 && <Thumbs picks={sent.slice(0, 24)} more={sent.length - 24} />}
+                  {g.rounds.length > 1 && g.rounds.map((r) => <p key={r.n} className={cn(styles.hintSmall, "chalk-soft")}>{roundLine(r)}</p>)}
+                  <p className={styles.contactActions}>
+                    {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f?.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
+                    {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? names.picks}`)}
+                  </p>
+                </>
+              ),
+            }
+          : look === "edit" && fin
+            ? {
+                title: fin.deliveredAt ? `Editing, delivered ${day(fin.deliveredAt)}` : "Editing",
+                body: (
+                  <>
+                    <p className={cn(styles.leadLine, "chalk-soft")}>
+                      {g.picksSentAt ? `Their picks came in ${day(g.picksSentAt)}. ` : ""}
+                      {fin.count != null ? `${count(fin.count, "photo")} in Finished pictures.` : ""}
+                    </p>
+                    <p className={styles.contactActions}>
+                      {openLink(fin.webUrl, "Open Finished pictures")}
+                      {seeLink}
+                    </p>
+                  </>
+                ),
+              }
+            : null;
+  const copyReview = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setReviewNote("Link copied.");
+    } catch {
+      setReviewNote("Couldn't copy. Press and hold the link to copy it.");
+    }
+  };
+  const reviewAsk = delivered ? lead.after?.reviewAsk : null;
   const settingsLine = g
     ? [
         !finalOnly && (g.limit.full ? "Full gallery" : `They choose ${g.limit.total}`),
@@ -778,16 +842,40 @@ export function FamilyGallery({
         <ol className={styles.progress} aria-label="Where their gallery is">
           {PHASES.map((p) => {
             const state = phaseState(p.id, g, now);
-            return (
-              <li key={p.id} className={styles.progressStep} data-state={state.startsWith("✓") ? "done" : p.id === now ? "now" : undefined} aria-current={p.id === now ? "step" : undefined}>
+            const done = state.startsWith("✓");
+            const label = (
+              <>
                 <span className={styles.progressLabel}>{p.label}</span>
                 <span className={styles.stepState}>{state}</span>
+              </>
+            );
+            return (
+              <li key={p.id} className={styles.progressStep} data-state={done ? "done" : p.id === now ? "now" : undefined} data-look={look === p.id && p.id !== now ? "on" : undefined} aria-current={p.id === now ? "step" : undefined}>
+                {/* a step that's done opens what happened in it; the step they're on goes back to Next (owner, Dec 19) */}
+                {done || p.id === now ? (
+                  <button type="button" className={styles.progressButton} aria-pressed={p.id === now ? !look || look === now : look === p.id} onClick={() => setLook(p.id === now || look === p.id ? null : p.id)}>
+                    {label}
+                  </button>
+                ) : (
+                  label
+                )}
               </li>
             );
           })}
         </ol>
       )}
-      {next && (
+      {back && (
+        <section className={styles.lookBox} aria-labelledby={`${id}-back`}>
+          <h2 id={`${id}-back`} className={cn(styles.nextTitle, "chalk")}>{back.title}</h2>
+          {back.body}
+          <p className={styles.contactActions}>
+            <button type="button" className={cn(styles.smallButton, styles.primarySmall)} onClick={() => setLook(null)}>
+              {next ? `Back to Next: ${next.title}` : "Back"}
+            </button>
+          </p>
+        </section>
+      )}
+      {next && !back && (
         <section className={styles.nextBox} aria-labelledby={`${id}-next`}>
           <div className={styles.nextHead}>
             <h2 id={`${id}-next`} className={cn(styles.nextTitle, "chalk")}>
@@ -798,6 +886,24 @@ export function FamilyGallery({
           </div>
           {next.body}
         </section>
+      )}
+      {/* the review ask from their card in Leads, here too once delivered (owner, Dec 19), until they leave one */}
+      {reviewAsk && (
+        <section className={styles.adminReschedule} aria-labelledby={`${id}-review`}>
+          <h2 id={`${id}-review`} className={cn(styles.h3, "chalk-soft")}>Ask for a review</h2>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>Opens Messages with a short note and their review link, in their language. You press send.</p>
+          <p className={styles.contactActions}>
+            <a className={cn(styles.smallButton, styles.primarySmall)} href={smsHref(lead.phone, reviewAsk.sms)}>Text review link</a>
+            <button type="button" className={styles.smallButton} onClick={() => void copyReview(reviewAsk.url)}>Copy link</button>
+          </p>
+          {reviewNote && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{reviewNote}</p>}
+        </section>
+      )}
+      {delivered && lead.after?.review && (
+        <p className={cn(styles.leadLine, "chalk-soft")}>
+          ✓ They left a review: {"★".repeat(lead.after.review.rating)}
+          {"☆".repeat(5 - lead.after.review.rating)}
+        </p>
       )}
       {view?.enabled && pixieset && (
         <div className={styles.adminReschedule}>
