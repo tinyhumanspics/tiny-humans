@@ -23,6 +23,7 @@ test("Gallery delivered sends the download PIN with the gallery link", async ({ 
 
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Gallery & review/ }).click();
   await page.getByLabel("Final gallery link (optional)").fill("https://tinyhumans.pixieset.com/family/");
   await page.getByLabel("Download PIN (optional)").fill(" 4821 ");
   await expect(page.getByText("and the download PIN 4821", { exact: false })).toBeVisible();
@@ -44,6 +45,7 @@ test("without a PIN the request stays as before", async ({ page }, testInfo) => 
 
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Gallery & review/ }).click();
   await expect(page.getByText("Sends a thank-you with a link to leave a review, plus a $149 payment button (still unpaid).")).toBeVisible();
   await page.getByRole("button", { name: "Gallery delivered: send review request" }).click();
   await expect.poll(() => sent.length).toBe(1);

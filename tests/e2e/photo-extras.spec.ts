@@ -112,6 +112,7 @@ test("a lead shows its extras, the totals, and the Delivered tick", async ({ pag
   // the card says it before opening the lead (owner, Nov 20)
   await expect(page.getByText("Extras $167 · to deliver")).toBeVisible();
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Extras/ }).click();
   await expect(page.getByText("$149 ($149 paid)")).toBeVisible();
   await expect(page.getByText("$167", { exact: true })).toBeVisible();
   await expect(page.getByText("$316")).toBeVisible();
@@ -141,6 +142,7 @@ test("Email the extras link (owner, Nov 28): a closed page says so; emailing ope
   });
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Extras/ }).click();
   await expect(page.getByText("The page closed on Monday, January 5, 2026. Emailing the link opens it again.")).toBeVisible();
   await page.getByRole("button", { name: "Email the extras link" }).click();
   await expect(page.getByText(`Emailed to ${noDepositLead.email}.`)).toBeVisible();

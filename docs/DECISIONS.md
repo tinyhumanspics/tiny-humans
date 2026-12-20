@@ -12,7 +12,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-21 · Same bundles everywhere (on in /admin), cheapest first · brief 05
 - 2026-11-16 · Trip days: 70+ mi takes the day (same trip ≤30 mi; next day from 12 PM), no /admin · owner
 - 2026-11-28 · Best at 2–4 weeks old; ages up to 1 year · owner
-- 2026-11-22 · Pay link: the $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
+- 2026-11-22 · Pay link: $50 first; home, ages, backdrops after (#22); both reminders ask till saved · Carlos
 - 2026-11-14 · Requests may share a minute, bookings never · brief 02
 - 2026-11-14 · "Questions? Text us" (sms:) fires Contact · Carlos
 - 2026-11-21 · /book: bundle radio rows; screen 2 a form · Carlos
@@ -52,7 +52,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-10 · Shoot videos: links in our own player · owner
 - 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
-- 2026-11-30 · Reviews: 2 per slide, swipe/arrows/dots; page's language first, top picked per language (12-19) · owner
+- 2026-11-30 · Reviews: 2 per slide, swipe/arrows/dots; page's language first, top per language (12-19) · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
@@ -75,4 +75,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step, all alike; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs · owner

@@ -20,8 +20,19 @@ const WHAT = en.bookingFlow.details.props.what;
 
 type Change = { props?: string[]; photos?: number; candid?: boolean; title: string };
 
+/** The drawings: a bundle with props, or Tiny Life at Home (no posed looks) while looks are on or some were added. */
+function looksShown(lead: Lead): boolean {
+  const x = lead.lookExtras;
+  return (x?.choices.length ?? 0) > 0 && ((lead.propsAllowed ?? 0) > 0 || Boolean(x?.offer) || (lead.backdrops?.props.length ?? 0) > 0);
+}
+/** Something to add here: looks, extra photos or candid photos (the lead's Extras tab shows only then). */
+export function hasLookExtras(lead: Lead): boolean {
+  const x = lead.lookExtras;
+  return Boolean(x && lead.after?.payment && (looksShown(lead) || x.photoCents !== null || x.photos || x.candid));
+}
+
 /**
- * Looks & extras under the pay link (owner, Dec 15): the family's props as the same drawings they see (yellow =
+ * Looks & extras in the lead's Extras tab (owner, Dec 15; its own tab Dec 20): the family's props as the same drawings they see (yellow =
  * chosen; past the included ones = extra looks, $75 with 5 photos each; on Tiny Life at Home all four looks, Cozy Wrap
  * too, each one an extra look) and edited photos to add one at a time, at the
  * gallery's price per extra photo. Candid photos (owner, Dec 16): the Tiny Life add-on on or off, which makes the
@@ -38,10 +49,9 @@ export default function LookExtras({ lead, api, onUpdated }: { lead: Lead; api: 
   const [note, setNote] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const choices = x?.choices ?? [];
-  // the drawings: a bundle with props, or Tiny Life at Home (no posed looks) while looks are on or some were added
-  const showLooks = choices.length > 0 && (included > 0 || Boolean(x?.offer) || saved.length > 0);
+  const showLooks = looksShown(lead);
   const candid = x?.candid ?? null;
-  if (!x || !pay || (!showLooks && x.photoCents === null && !x.photos && !candid)) return null;
+  if (!x || !pay || !hasLookExtras(lead)) return null;
 
   const offer = x.offer;
   const most = offer ? choices.length : Math.max(included, saved.length);

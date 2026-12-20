@@ -308,6 +308,7 @@ test("Leads: Waiver signature until signed, then ✓ Signed waiver + Sign a new 
   await expect(fam.getByText("Family photo waiver signed ✓", { exact: false })).toBeVisible();
 
   await signed.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Waiver/ }).click();
   await expect(signed.getByText(/Waiver signed .*: Website, BTS videos · first name OK/)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const scan = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();

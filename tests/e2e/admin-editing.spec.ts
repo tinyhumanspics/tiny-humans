@@ -34,6 +34,7 @@ test("the owner gives a family's photos to someone he added: they get an email; 
   });
 
   await page.goto(`/admin/leads?lead=${noDepositLead.reference}&tab=confirmed`);
+  await page.getByRole("tab", { name: /^Booking/ }).click();
   const who = page.getByLabel("Who edits their photos");
   await expect(who).toHaveValue("");
   await expect(who.locator("option")).toHaveText(["You", "Sam Editor"]);
@@ -57,6 +58,7 @@ test("with nobody added yet, the card points to Settings → People", async ({ p
   await page.route("**/api/admin/leads?*", (route) => route.fulfill({ json: listOf([lead()]) }));
   await page.route("**/api/admin/people", (route) => route.fulfill({ json: { ready: true, people: [] } }));
   await page.goto(`/admin/leads?lead=${noDepositLead.reference}&tab=confirmed`);
+  await page.getByRole("tab", { name: /^Booking/ }).click();
   await expect(page.getByText("Who edits their photos: you. To give them to someone, add them in Settings → People.")).toBeVisible();
   await expect(page.getByLabel("Who edits their photos")).toHaveCount(0);
 });
@@ -81,6 +83,8 @@ test("someone the owner added opens on To edit: their families, marked theirs, w
   await expect(page.getByText("Yours to edit", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "View details" }).click();
   await expect(page.getByText("Yours to edit", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: /^Booking/ }).click();
+  await expect(page.getByRole("tabpanel", { name: "Booking" })).toBeVisible();
   await expect(page.getByLabel("Who edits their photos")).toHaveCount(0);
   expect(people).toEqual([]);
 });

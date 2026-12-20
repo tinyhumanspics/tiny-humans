@@ -134,6 +134,7 @@ test("each lead lists every email the family got and whether it reached them (ow
   );
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Emails/ }).click();
   await expect(page.getByText("Emails sent to No (4)")).toBeVisible();
   const list = page.getByRole("list", { name: "Emails sent to the family" }).getByRole("listitem");
   await expect(list).toHaveCount(4);
@@ -195,19 +196,22 @@ test("View details opens the family's folder: only that lead; Back or ← All le
   const family = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await expect(family("Family F")).toBeVisible();
 
-  // open Family E: only its card, everything shown; no tabs, no other families
+  // open Family E: only its card; no filters, no other families
   await family("Family E").getByRole("button", { name: "View details" }).scrollIntoViewIfNeeded();
   const listY = await page.evaluate(() => window.scrollY);
   await family("Family E").getByRole("button", { name: "View details" }).click();
   await expect(page).toHaveURL(/\/admin\/leads\?lead=TH-20261204-FLDR&tab=confirmed$/);
   await expect(page.getByRole("region", { name: "Family E: lead folder" })).toBeVisible();
-  await expect(page.getByText("Emails sent to Family", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete Lead" })).toBeVisible();
   await expect(page.getByText("Family D")).toHaveCount(0);
   await expect(page.getByText("Family F")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Filter leads" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "View details" })).toHaveCount(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // its details in tabs (owner, Dec 20)
+  await page.getByRole("tab", { name: /^Emails/ }).click();
+  await expect(page.getByText("Emails sent to Family", { exact: false })).toBeVisible();
+  await page.getByRole("tab", { name: "Booking" }).click();
+  await expect(page.getByRole("button", { name: "Delete Lead" })).toBeVisible();
 
   // the phone's Back closes it
   await page.goBack();
@@ -228,4 +232,33 @@ test("View details opens the family's folder: only that lead; Back or ← All le
   await expect(page).toHaveURL(/\/admin\/leads$/);
   await expect(family("Family A")).toBeVisible();
   await expect(page.getByRole("button", { name: "Past (6)" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("View details in tabs (owner, Dec 20): Info first, one tab open at a time, hints on the tabs, arrow keys move", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const { noDepositLead, signedInAdmin } = await import("./fixtures/admin");
+  await signedInAdmin(page);
+  const lead: Lead = { ...noDepositLead, sentEmails: [{ name: "confirmation email", subject: null, to: noDepositLead.email, status: "sent", error: null, at: "2026-11-18T20:05:00.000Z", deliveredAt: null, problem: null, tracked: true }] };
+  await page.route("**/api/admin/leads?*", (route) =>
+    route.fulfill({ json: { leads: [lead], counts: { all: 1, pending: 0, confirmed: 1, rescheduled: 0, cancelled: 0, completed: 0, past: 0, not_paid: 0 }, total: 1, money: { unpaidCount: 0 } } satisfies LeadList }),
+  );
+  await page.goto("/admin/leads");
+  await page.getByRole("button", { name: "View details" }).click();
+  const tabs = page.getByRole("tablist", { name: `${lead.parentName}'s booking` });
+  await expect(tabs.getByRole("tab", { name: "Info" })).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.getByRole("tab", { name: "Emails 1" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Info" }).getByText("Full address")).toBeVisible();
+  // the rest waits behind its tab
+  await expect(page.getByRole("button", { name: "Delete Lead" })).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Booking" }).click();
+  await expect(page.getByRole("button", { name: "Delete Lead" })).toBeVisible();
+  await expect(page.getByText("Full address")).toBeHidden();
+  // the contact buttons stay on top whatever tab is open
+  await expect(page.getByRole("link", { name: `Call ${lead.parentName}` })).toBeVisible();
+  await tabs.getByRole("tab", { name: "Booking" }).press("ArrowRight");
+  await expect(tabs.getByRole("tab", { name: "Info" })).toBeFocused();
+  await expect(tabs.getByRole("tab", { name: "Info" })).toHaveAttribute("aria-selected", "true");
+  await tabs.getByRole("tab", { name: "Info" }).press("ArrowRight");
+  await expect(tabs.getByRole("tab", { name: /^Payment/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: /^Payment/ }).getByText("Final bundle price")).toBeVisible();
 });

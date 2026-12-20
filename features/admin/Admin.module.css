@@ -280,6 +280,10 @@
 .deliveryList { display: grid; gap: 10px; justify-items: start; width: 100%; }
 .deliveryList .historyList { width: 100%; border-left-color: color-mix(in srgb, var(--chalk-error) 60%, transparent); }
 .leadDetails { margin-top: 8px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); display: grid; gap: 12px; justify-items: start; }
+.leadTabs { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.leadTabHint { font-size: 0.85rem; color: var(--chalk-muted); }
+.leadPanel { width: 100%; display: grid; gap: 12px; justify-items: start; }
+.leadPanel[hidden] { display: none; }
 .leadDetails dl { margin: 0; width: 100%; display: grid; }
 .leadDetails dl > div { display: grid; grid-template-columns: 180px 1fr; gap: 4px 12px; padding: 5px 0; }
 .leadDetails dt { color: var(--chalk-muted); font-size: 1rem; }

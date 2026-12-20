@@ -69,6 +69,7 @@ async function openCard(page: Page, view: ClientGalleryView, who: Lead = lead) {
   await fakeServer(page, view, who);
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: "Gallery & review" }).click();
 }
 
 /** The family's gallery screen (owner, Dec 19): /admin/galleries/<reference>, from Galleries, To do or their card. */

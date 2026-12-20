@@ -43,6 +43,7 @@ test("the owner adds an extra look and photos for a family, each after a confirm
 
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Extras/ }).click();
   await expect(page.getByText("Looks & extras")).toBeVisible();
   const props = page.getByRole("group", { name: "Their props" });
   await expect(props.getByRole("button", { name: /Little Nest/ })).toHaveAttribute("aria-pressed", "true");
@@ -98,6 +99,7 @@ test("candid photos (owner, Dec 16): added and taken off after a confirm; the se
 
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Extras/ }).click();
   await expect(page.getByText("$199 for 10 candid photos and a tiny movie, 45 min longer. Your calendar event gets longer too.")).toBeVisible();
   await page.getByRole("button", { name: "Add candid photos" }).click();
   const ask = page.getByRole("alertdialog", { name: "Add candid photos?" });
@@ -132,6 +134,7 @@ test("paid in full, then an extra look: the same link charges just the extra", a
   await page.goto("/admin/leads");
   await expect(page.getByText("Extras $75 not paid")).toBeVisible();
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Payment/ }).click();
   await expect(page.getByText(/Paid \$450 on .*\. \$75 for extras added after is not paid yet\./)).toBeVisible();
   await expect(page.getByText("They paid in full before the extras were added. The same link now charges just the $75 for the extras.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Email the link" })).toBeVisible();
@@ -163,6 +166,7 @@ test("Tiny Life at Home: the four looks, Cozy Wrap too, each one an extra look",
   });
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Extras/ }).click();
   await expect(page.getByText("No posed looks included. Add any of these as a look. Each extra look is $75 with 5 more photos. Tap a drawing to change it.")).toBeVisible();
   const looks = page.getByRole("group", { name: "Their looks" });
   await expect(looks.getByRole("button")).toHaveCount(4);

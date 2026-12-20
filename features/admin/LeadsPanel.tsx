@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import AdminDialog from "./AdminDialog";
-import LookExtras from "./LookExtras";
+import LookExtras, { hasLookExtras } from "./LookExtras";
 import type { AdminApi } from "@/lib/admin/client";
 import type { EmailStatus, Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, SentEmail } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
@@ -486,7 +486,7 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
   };
 
   const pr = lead.pricing;
-  const rows: [string, string][] = [
+  const payRows: [string, string][] = [
     ["Pricing type", pr.pricingType === "offer" ? "Special Offer" : pr.pricingType === "discount" ? "Discount Code" : "Regular"],
     ["Regular price", formatMoney(pr.regularCents)],
     ...(pr.pricingType === "offer" ? [["Offer", `${pr.offerLabel ?? "Special offer"}: ${formatMoney(pr.offerCents ?? pr.finalCents)}`] as [string, string]] : []),
@@ -496,6 +496,8 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
     ...(lead.travel ? [["Travel", travelOwnerLine(lead.travel)] as [string, string]] : []),
     ...((pr.addonsCents > 0 || lead.travel?.feeCents) ? [["Total due", formatMoney(pr.totalCents + (lead.travel?.feeCents ?? 0))] as [string, string]] : []),
     ...depositRows(lead),
+  ];
+  const rows: [string, string][] = [
     [lead.babies && lead.babies.length > 1 ? "Babies" : "Baby", babiesLabel(lead.babies ?? [{ name: lead.babyName ?? undefined, age: lead.babyAge }])],
     ...(lead.family?.length ? [["Family in the photos", familyLabel(lead.family)] as [string, string]] : []),
     ...(lead.party ? [["Tiny movie", lead.party] as [string, string]] : []),
@@ -508,7 +510,6 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
     ...(lead.backdrops?.props.length ? [["Props", propNames(lead.backdrops.props)] as [string, string]] : lead.propsAllowed ? [["Props", "Not chosen yet"] as [string, string]] : []),
     ["Notes", lead.notes || "None"],
     ["Inspiration", inspiration || "None"],
-    ...consentRows(lead),
     ["Outlook calendar", lead.calendarLinked ? "On the calendar" : lead.status === "cancelled" ? "Removed (cancelled)" : lead.deposit?.status === "pending" ? "Not yet (added once the deposit is paid)" : "Not on the calendar"],
     ["Internal notification", emailLine(lead.internalNotification)],
     ...(duplicate ? [["Possible duplicate", duplicate] as [string, string]] : []),
@@ -563,8 +564,6 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
         {babyCard(lead)}
         {lead.family?.length ? ` · +${lead.family.length} family` : ""} · At home in {city}
       </p>
-      {/* the owner gives the editing to someone he added (owner, Dec 18); onCancelled shows the saved lead and refreshes */}
-      {open && !helper && lead.status !== "cancelled" && <EditorPicker lead={lead} api={api} onSaved={onCancelled} />}
       {onReminded && <DepositReminder lead={lead} api={api} onSent={onReminded} onDelete={() => setConfirmDelete(true)} />}
       {/* on the card under Cancelled, and first in the folder: the link is what gets sent next (owner, Dec 13) */}
       {(open || lead.status === "cancelled") && <DepositLinkPanel lead={lead} api={api} onUpdated={lead.status === "cancelled" ? onHeldAgain : onCancelled} />}
@@ -611,122 +610,166 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
         </button>
       )}
       {open && (
-        <div className={styles.leadDetails}>
-          <dl>
-            {rows.map(([k, v]) => (
-              <div key={k}>
-                <dt className="chalk-soft">{k}</dt>
-                <dd className="chalk-soft">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          {lead.history.length > 0 && (
-            <div className={styles.history}>
-              <p className={cn(styles.h3, "chalk-soft")}>Reschedule History</p>
-              <ol className={styles.historyList}>
-                <li>
-                  <b className="chalk-soft">Original Appointment</b>
-                  <span className="chalk-soft">{formatLongDate(lead.history[0].oldDate)}, {formatTimeLabel(lead.history[0].oldStart)}</span>
-                </li>
-                {lead.history.map((h, i) => (
-                  <li key={h.at}>
-                    <b className="chalk-soft">{i === 0 ? "Rescheduled" : "Rescheduled Again"}</b>
-                    <span className="chalk-soft">{formatLongDate(h.newDate)}, {formatTimeLabel(h.newStart)}</span>
-                    <span className={cn(styles.historyMeta, "chalk-soft")}>By {h.by === "admin" ? "Admin" : "Customer"} · {when(h.at)}</span>
-                  </li>
+        <LeadTabs lead={lead} label={`${lead.parentName}'s booking`}
+          panels={{
+            info: (
+              <dl>
+                {rows.map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="chalk-soft">{k}</dt>
+                    <dd className="chalk-soft">{v}</dd>
+                  </div>
                 ))}
-              </ol>
-            </div>
-          )}
-          {/* every email the family got, newest first, and whether it reached them (owner, Nov 20) */}
-          <div className={styles.history}>
-            <p className={cn(styles.h3, "chalk-soft")}>Emails sent to {lead.parentName.split(" ")[0]} ({lead.sentEmails.length})</p>
-            {lead.sentEmails.length ? (
-              <ol className={styles.historyList} aria-label="Emails sent to the family">
-                {lead.sentEmails.map((e, i) => (
-                  <li key={`${e.at}-${i}`}>
-                    <b className="chalk-soft">{capitalized(e.name)}</b>
-                    <span className="chalk-soft">{emailStatusLine(e)}</span>
-                    {(e.subject || e.to !== lead.email.trim().toLowerCase()) && (
-                      <span className={cn(styles.historyMeta, "chalk-soft")}>{[e.subject && `“${e.subject}”`, e.to !== lead.email.trim().toLowerCase() && `to ${e.to}`].filter(Boolean).join(" · ")}</span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className={cn(styles.hintSmall, "chalk-soft")}>None yet.</p>
-            )}
-          </div>
-          {lead.after && <PaymentPanel lead={lead} api={api} onUpdated={onCancelled} />}
-          {lead.extras && (lead.extras.link || lead.extras.orders.length > 0) && <ExtrasPanel lead={lead} api={api} onUpdated={onCancelled} />}
-          {lead.after && <AfterSessionPanel lead={lead} api={api} onUpdated={onCancelled} />}
-          {lead.consents && lead.status !== "cancelled" && <ConsentButtons lead={lead} api={api} onUpdated={onCancelled} />}
-          {/* signing again is the "Sign a new waiver" button up top; a release they took back stays readable here */}
-          {lead.waiver && lead.waiver.status !== "signed" && (
-            <p className={styles.contactActions}>
-              <Link className={cn(styles.linkButton, "chalk-soft")} href={`/admin/waiver/signed/${lead.waiver.id}`}>See the old waiver</Link>
-            </p>
-          )}
-          {lead.status !== "cancelled" && moving && (
-            <div className={styles.adminReschedule}>
-              <p className={cn(styles.h3, "chalk-soft")}>Reschedule Booking</p>
-              <RescheduleFlow
-                idPrefix={`adm-${lead.reference}`}
-                current={{ date: lead.sessionDate, start: lead.start, end: lead.end }}
-                loadDays={(from, to) => api.leadAvailability(lead.reference, from, to)}
-                submit={async (slot) => {
-                  try {
-                    const updated = await api.rescheduleLead(lead.reference, slot);
-                    setMoving(false);
-                    onCancelled(updated);
-                  } catch (e) {
-                    const msg = e instanceof Error ? e.message : "Couldn't reschedule.";
-                    throw Object.assign(new Error(msg), { code: /just booked/i.test(msg) ? "slot_unavailable" : undefined });
-                  }
-                }}
-                onKeep={() => setMoving(false)}
-                keepLabel="Keep current time"
-              />
-            </div>
-          )}
-          {lead.status !== "cancelled" && lead.status !== "pending" && !moving && !cancelling && (
-            <button type="button" className={styles.smallButton} onClick={() => setMoving(true)}>
-              Reschedule Booking
-            </button>
-          )}
-          {lead.status !== "cancelled" && lead.status !== "pending" && !moving &&
-            (cancelling ? (
-              <form onSubmit={cancel} className={styles.leadCancelForm} noValidate>
-                <label htmlFor={`reason-${lead.reference}`} className={cn(styles.label, "chalk-soft")}>Reason for cancellation (sent to the customer)</label>
-                <textarea id={`reason-${lead.reference}`} className={cn(styles.input, styles.reasonInput)} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={Boolean(err)} />
-                {depositPaid && (
-                  <>
-                    <label className={styles.toggle}>
-                      <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
-                      <span className="chalk-soft">Refund the {formatMoney(lead.deposit!.amountCents)} deposit to their card</span>
-                    </label>
-                    <p className={cn(styles.hintSmall, "chalk-soft")}>
-                      {lead.deposit!.late ? "The session is inside the cancel notice, so the deposit is normally kept (your Terms). Tick it to refund anyway." : "Outside the cancel notice the deposit is refunded (your Terms)."}
-                    </p>
-                  </>
-                )}
-                {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
-                <div className={styles.photoBar}>
-                  <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={() => { setCancelling(false); setErr(null); }}>Keep booking</button>
-                  <ChalkButton type="submit" variant="solid" disabled={busy} seed={890}>{busy ? "Cancelling…" : "Confirm cancellation"}</ChalkButton>
+              </dl>
+            ),
+            pay: (
+              <>
+                <dl>
+                  {payRows.map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="chalk-soft">{k}</dt>
+                      <dd className="chalk-soft">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {lead.after && <PaymentPanel lead={lead} api={api} onUpdated={onCancelled} />}
+              </>
+            ),
+            extras: (
+              <>
+                {paymentOpen(lead) && <LookExtras lead={lead} api={api} onUpdated={onCancelled} />}
+                {extrasLink(lead) && <ExtrasPanel lead={lead} api={api} onUpdated={onCancelled} />}
+              </>
+            ),
+            gallery: lead.after && <AfterSessionPanel lead={lead} api={api} onUpdated={onCancelled} />,
+            emails: (
+              <>
+                <div className={styles.history}>
+                  <p className={cn(styles.h3, "chalk-soft")}>Emails sent to {lead.parentName.split(" ")[0]} ({lead.sentEmails.length})</p>
+                  {lead.sentEmails.length ? (
+                    <ol className={styles.historyList} aria-label="Emails sent to the family">
+                      {lead.sentEmails.map((e, i) => (
+                        <li key={`${e.at}-${i}`}>
+                          <b className="chalk-soft">{capitalized(e.name)}</b>
+                          <span className="chalk-soft">{emailStatusLine(e)}</span>
+                          {(e.subject || e.to !== lead.email.trim().toLowerCase()) && (
+                            <span className={cn(styles.historyMeta, "chalk-soft")}>{[e.subject && `“${e.subject}”`, e.to !== lead.email.trim().toLowerCase() && `to ${e.to}`].filter(Boolean).join(" · ")}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className={cn(styles.hintSmall, "chalk-soft")}>None yet.</p>
+                  )}
                 </div>
-                <p className={cn(styles.hintSmall, "chalk-soft")}>This removes the Outlook event, frees the time and emails the customer.</p>
-              </form>
-            ) : (
-              <button type="button" className={cn(styles.smallButton, styles.danger)} onClick={() => setCancelling(true)}>
-                Cancel Booking
-              </button>
-            ))}
-          <div className={styles.dangerZone}>
-            <p className={cn(styles.hintSmall, "chalk-soft")}>Delete is permanent and meant for test bookings. To keep the history, use Cancel instead.</p>
-            <button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={() => setConfirmDelete(true)}>Delete Lead</button>
-          </div>
-        </div>
+              </>
+            ),
+            waiver: (
+              <>
+                {consentRows(lead).length > 0 && (
+                  <dl>
+                    {consentRows(lead).map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="chalk-soft">{k}</dt>
+                        <dd className="chalk-soft">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {lead.consents && lead.status !== "cancelled" && <ConsentButtons lead={lead} api={api} onUpdated={onCancelled} />}
+                {/* signing again is the "Sign a new waiver" button up top; a release they took back stays readable here */}
+                {lead.waiver && lead.waiver.status !== "signed" && (
+                  <p className={styles.contactActions}>
+                    <Link className={cn(styles.linkButton, "chalk-soft")} href={`/admin/waiver/signed/${lead.waiver.id}`}>See the old waiver</Link>
+                  </p>
+                )}
+              </>
+            ),
+            booking: (
+              <>
+                {/* the owner gives the editing to someone he added (owner, Dec 18); onCancelled shows the saved lead and refreshes */}
+                {!helper && lead.status !== "cancelled" && <EditorPicker lead={lead} api={api} onSaved={onCancelled} />}
+                {lead.history.length > 0 && (
+                  <div className={styles.history}>
+                    <p className={cn(styles.h3, "chalk-soft")}>Reschedule History</p>
+                    <ol className={styles.historyList}>
+                      <li>
+                        <b className="chalk-soft">Original Appointment</b>
+                        <span className="chalk-soft">{formatLongDate(lead.history[0].oldDate)}, {formatTimeLabel(lead.history[0].oldStart)}</span>
+                      </li>
+                      {lead.history.map((h, i) => (
+                        <li key={h.at}>
+                          <b className="chalk-soft">{i === 0 ? "Rescheduled" : "Rescheduled Again"}</b>
+                          <span className="chalk-soft">{formatLongDate(h.newDate)}, {formatTimeLabel(h.newStart)}</span>
+                          <span className={cn(styles.historyMeta, "chalk-soft")}>By {h.by === "admin" ? "Admin" : "Customer"} · {when(h.at)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+                {lead.status !== "cancelled" && moving && (
+                  <div className={styles.adminReschedule}>
+                    <p className={cn(styles.h3, "chalk-soft")}>Reschedule Booking</p>
+                    <RescheduleFlow
+                      idPrefix={`adm-${lead.reference}`}
+                      current={{ date: lead.sessionDate, start: lead.start, end: lead.end }}
+                      loadDays={(from, to) => api.leadAvailability(lead.reference, from, to)}
+                      submit={async (slot) => {
+                        try {
+                          const updated = await api.rescheduleLead(lead.reference, slot);
+                          setMoving(false);
+                          onCancelled(updated);
+                        } catch (e) {
+                          const msg = e instanceof Error ? e.message : "Couldn't reschedule.";
+                          throw Object.assign(new Error(msg), { code: /just booked/i.test(msg) ? "slot_unavailable" : undefined });
+                        }
+                      }}
+                      onKeep={() => setMoving(false)}
+                      keepLabel="Keep current time"
+                    />
+                  </div>
+                )}
+                {lead.status !== "cancelled" && lead.status !== "pending" && !moving && !cancelling && (
+                  <button type="button" className={styles.smallButton} onClick={() => setMoving(true)}>
+                    Reschedule Booking
+                  </button>
+                )}
+                {lead.status !== "cancelled" && lead.status !== "pending" && !moving &&
+                  (cancelling ? (
+                    <form onSubmit={cancel} className={styles.leadCancelForm} noValidate>
+                      <label htmlFor={`reason-${lead.reference}`} className={cn(styles.label, "chalk-soft")}>Reason for cancellation (sent to the customer)</label>
+                      <textarea id={`reason-${lead.reference}`} className={cn(styles.input, styles.reasonInput)} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={Boolean(err)} />
+                      {depositPaid && (
+                        <>
+                          <label className={styles.toggle}>
+                            <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
+                            <span className="chalk-soft">Refund the {formatMoney(lead.deposit!.amountCents)} deposit to their card</span>
+                          </label>
+                          <p className={cn(styles.hintSmall, "chalk-soft")}>
+                            {lead.deposit!.late ? "The session is inside the cancel notice, so the deposit is normally kept (your Terms). Tick it to refund anyway." : "Outside the cancel notice the deposit is refunded (your Terms)."}
+                          </p>
+                        </>
+                      )}
+                      {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
+                      <div className={styles.photoBar}>
+                        <button type="button" className={cn(styles.linkButton, "chalk-soft")} onClick={() => { setCancelling(false); setErr(null); }}>Keep booking</button>
+                        <ChalkButton type="submit" variant="solid" disabled={busy} seed={890}>{busy ? "Cancelling…" : "Confirm cancellation"}</ChalkButton>
+                      </div>
+                      <p className={cn(styles.hintSmall, "chalk-soft")}>This removes the Outlook event, frees the time and emails the customer.</p>
+                    </form>
+                  ) : (
+                    <button type="button" className={cn(styles.smallButton, styles.danger)} onClick={() => setCancelling(true)}>
+                      Cancel Booking
+                    </button>
+                  ))}
+                <div className={styles.dangerZone}>
+                  <p className={cn(styles.hintSmall, "chalk-soft")}>Delete is permanent and meant for test bookings. To keep the history, use Cancel instead.</p>
+                  <button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={() => setConfirmDelete(true)}>Delete Lead</button>
+                </div>
+              </>
+            ),
+          }}
+        />
       )}
       {confirmDelete && (
           <AdminDialog labelledBy={`del-t-${lead.reference}`} describedBy={`del-d-${lead.reference}`} onClose={() => setConfirmDelete(false)} busy={deleting}>
@@ -746,6 +789,65 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
           </AdminDialog>
       )}
     </li>
+  );
+}
+
+type LeadTab = "info" | "pay" | "extras" | "gallery" | "emails" | "waiver" | "booking";
+/** The pay link is open (not for a cancelled booking or one still waiting on its deposit). */
+const paymentOpen = (lead: Lead) => Boolean(lead.after) && lead.status !== "cancelled" && lead.status !== "pending";
+const extrasLink = (lead: Lead) => Boolean(lead.extras && (lead.extras.link || lead.extras.orders.length > 0));
+
+/**
+ * A family's folder in tabs (owner, Dec 20): Info, Payment, Extras, Gallery & review, Emails, Waiver, Booking, one open
+ * at a time, so nothing needs a long scroll. A tab with nothing in it isn't shown; a small hint says what needs you.
+ */
+function LeadTabs({ lead, label, panels }: { lead: Lead; label: string; panels: Record<LeadTab, ReactNode> }) {
+  const [tab, setTab] = useState<LeadTab>("info");
+  const pay = lead.after?.payment;
+  const owed = !pay ? 0 : pay.status === "paid" ? pay.extrasOwedCents : pay.amountCents;
+  const tabs: { id: LeadTab; label: string; hint?: string }[] = [
+    { id: "info", label: "Info" },
+    { id: "pay", label: "Payment", hint: owed > 0 && lead.status !== "cancelled" ? `${formatMoney(owed)} due` : undefined },
+    ...((paymentOpen(lead) && hasLookExtras(lead)) || extrasLink(lead)
+      ? [{ id: "extras" as const, label: "Extras", hint: lead.extras?.orders.some((o) => o.status === "paid" && !o.deliveredAt) ? "to deliver" : undefined }]
+      : []),
+    ...(lead.after ? [{ id: "gallery" as const, label: "Gallery & review" }] : []),
+    { id: "emails", label: "Emails", hint: String(lead.sentEmails.length) },
+    ...(lead.consents || (lead.waiver && lead.waiver.status !== "signed") ? [{ id: "waiver" as const, label: "Waiver" }] : []),
+    { id: "booking", label: "Booking" },
+  ];
+  const id = (t: LeadTab) => `lead-${lead.reference}-${t}`;
+  const move = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const at = tabs.findIndex((t) => t.id === tab);
+    const next = tabs[(at + step + tabs.length) % tabs.length].id;
+    setTab(next);
+    document.getElementById(`${id(next)}-tab`)?.focus();
+  };
+  return (
+    <div className={styles.leadDetails}>
+      <div className={styles.leadTabs} role="tablist" aria-label={label}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" id={`${id(t.id)}-tab`} aria-controls={id(t.id)} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1}
+            className={cn(styles.tab, tab === t.id ? styles.tabActive : "")} onClick={() => setTab(t.id)} onKeyDown={move}>
+            {t.label}
+            {t.hint && (
+              <>
+                {" "}
+                <small className={styles.leadTabHint}>{t.hint}</small>
+              </>
+            )}
+          </button>
+        ))}
+      </div>
+      {tabs.map((t) => (
+        <div key={t.id} role="tabpanel" id={id(t.id)} aria-labelledby={`${id(t.id)}-tab`} hidden={tab !== t.id} className={styles.leadPanel}>
+          {panels[t.id]}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -1350,7 +1452,6 @@ function PaymentPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi; onU
       )}
       {note && <p className={cn(styles.hintSmall, "chalk-soft")} role="status">{note}</p>}
       {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
-      <LookExtras lead={lead} api={api} onUpdated={onUpdated} />
     </div>
   );
 }

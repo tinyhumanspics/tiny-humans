@@ -48,10 +48,12 @@ test("a deposits-off lead is confirmed and keeps its permanent payment and email
   await expect(page.getByText("Waiting for deposit", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "View details" }).click();
 
+  await page.getByRole("tab", { name: /^Payment/ }).click();
   await expect(page.getByText("Not required for this booking ($0 paid today)")).toBeVisible();
   await expect(page.getByText(/Created automatically when the booking was confirmed.*never expires/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send sneak peek" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Email the link" })).toBeVisible();
+  await page.getByRole("tab", { name: /^Gallery & review/ }).click();
+  await expect(page.getByRole("button", { name: "Send sneak peek" })).toBeVisible();
   await expect(page.getByText(/held until/)).toHaveCount(0);
   if (process.env.CAPTURE_APPROVAL === "1") await page.screenshot({ path: testInfo.outputPath("lead-without-deposit.png"), fullPage: true });
 });

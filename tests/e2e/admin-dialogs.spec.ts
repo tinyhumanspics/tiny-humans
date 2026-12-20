@@ -24,6 +24,7 @@ test("confirmations close with Escape, Cancel or a click outside, and give focus
 
   await page.goto("/admin/leads");
   await page.getByRole("button", { name: "View details" }).click();
+  await page.getByRole("tab", { name: /^Booking/ }).click();
   const opener = page.getByRole("button", { name: "Delete Lead" });
   const dialog = page.getByRole("alertdialog", { name: "Delete this lead permanently?" });
 
