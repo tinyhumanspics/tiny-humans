@@ -6,6 +6,7 @@ import { paymentLinkEmail } from "@/emails/PaymentLink";
 import { reviewReminderEmail } from "@/emails/ReviewReminder";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
+import { galleryAndReviewText } from "@/lib/gallery/link-text";
 
 vi.mock("server-only", () => ({}));
 
@@ -72,6 +73,17 @@ describe("review asks in the emails", () => {
     for (const text of [en.emails.reviewAsk.smsBody, en.emails.reviewAsk.peekText, en.emails.reviewAsk.galleryText, en.emails.reviewAsk.payText, en.gallery.rvP, en.gallery.rvEditP, en.pay.review.text]) expect(text).toContain("reach more families");
     for (const text of [es.emails.reviewAsk.smsBody, es.emails.reviewAsk.peekText, es.emails.reviewAsk.galleryText, es.emails.reviewAsk.payText, es.gallery.rvP, es.gallery.rvEditP, es.pay.review.text]) expect(text).toContain("llegar a más familias");
     for (const text of [en.emails.reviewAsk.smsBody, es.emails.reviewAsk.smsBody]) expect(text).toContain("{url}");
+  });
+
+  test("Text gallery and review: one text with their gallery and their review link (owner, Dec 19), in their language", () => {
+    const sentEn = galleryAndReviewText({ parentName: "Ana Lopez", babyName: "Mia", locale: "en" }, review);
+    expect(sentEn).toBe(`Hi Ana! Your finished photos are ready: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. It was such a joy photographing Mia. If you have a minute, would you leave us a short review? It would help us reach more families like yours. ${review} Thank you! Tiny Humans`);
+    const sentEs = galleryAndReviewText({ parentName: "Ana Lopez", babyName: null, locale: "es" }, review);
+    expect(sentEs).toContain("Tus fotos finales ya están listas: https://www.tinyhumans.photography/es/gallery ");
+    expect(sentEs).toContain(`Nos encantó fotografiar a ${es.emails.confirmation.babyFallback}.`);
+    expect(sentEs).toContain(`llegar a más familias como la tuya. ${review} ¡Gracias!`);
+    // no em dashes in what families read, and nothing left unfilled
+    for (const text of [sentEn, sentEs]) expect(text).not.toMatch(/—|\{/);
   });
 });
 

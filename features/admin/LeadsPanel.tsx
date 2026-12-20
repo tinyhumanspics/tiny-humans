@@ -878,8 +878,17 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
       {a.reviewAsk && (
         <div className={styles.adminReschedule}>
           <p className={cn(styles.label, "chalk-soft")}>Ask for a review</p>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>Opens Messages with a short note and their review link, in their language. You press send.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>
+            Opens Messages with a short note and their review link, in their language. You press send.
+            {a.reviewAsk.withGallery ? " Text gallery and review sends their gallery link in the same text." : ""}
+          </p>
           <div className={styles.photoBarRight}>
+            {/* one text with their gallery and their review link, once delivered (owner, Dec 19) */}
+            {a.reviewAsk.withGallery && (
+              <a className={cn(styles.smallButton, styles.primarySmall)} href={smsHref(lead.phone, a.reviewAsk.withGallery)}>
+                Text gallery and review
+              </a>
+            )}
             <a className={styles.smallButton} href={smsHref(lead.phone, a.reviewAsk.sms)}>
               Text review link
             </a>

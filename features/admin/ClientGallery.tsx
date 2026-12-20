@@ -745,6 +745,8 @@ export function FamilyGallery({
           )}
           <p className={styles.contactActions}>
             {newPicks > 0 && openLink(g.newPicksFolder?.webUrl, `Open ${g.newPicksFolder?.name ?? "New picks"}`)}
+            {/* one text with both links, until they leave a review (owner, Dec 19) */}
+            {g.link.withReview && <a className={cn(styles.smallButton, styles.primarySmall)} href={smsHref(lead.phone, g.link.withReview)}>Text gallery and review</a>}
             <a className={styles.smallButton} href={smsHref(lead.phone, g.link.sms)}>Text gallery link</a>
             <button type="button" className={styles.smallButton} onClick={() => void copyLink(g.link.url)}>Copy gallery link</button>
             {seeLink}

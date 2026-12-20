@@ -1304,7 +1304,8 @@
       "reopenChange": "Hi {name}! Your sneak peek is open again, so you can change your picks: {url} Tiny Humans",
       "reopenMore": "Hi {name}! You can choose {count} more photos from your sneak peek: {url} Tiny Humans",
       "reopenMoreOne": "Hi {name}! You can choose 1 more photo from your sneak peek: {url} Tiny Humans",
-      "reopenPay": "Hi {name}! Want more photos from your session? Add them here: {url} Right after, your gallery lets you choose them from your sneak peek. Tiny Humans"
+      "reopenPay": "Hi {name}! Want more photos from your session? Add them here: {url} Right after, your gallery lets you choose them from your sneak peek. Tiny Humans",
+      "withReview": "Hi {name}! Your finished photos are ready: {url} Sign in with the email you booked with and we'll send you a code. It was such a joy photographing {baby}. If you have a minute, would you leave us a short review? It would help us reach more families like yours. {review} Thank you! Tiny Humans"
     },
     "reviewAsk": {
       "stars": "Rate your session",

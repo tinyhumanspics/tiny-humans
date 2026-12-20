@@ -8,9 +8,7 @@ import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
 import { isLifestyle } from "@/config/backdrops";
 import { bookingRules } from "@/config/booking";
-import { site } from "@/config/site";
-import { localePath } from "@/i18n/path";
-import { balanceDueCents, isPaid, resendGalleryEmail, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
+import { balanceDueCents, isPaid, resendGalleryEmail, reviewAskUrl, sendGalleryEmail, sendSneakPeekEmail } from "@/lib/booking/after-session";
 import type { AppLocale } from "@/i18n/config";
 import { BookingError } from "@/lib/booking/errors";
 import { todayInZone } from "@/lib/booking/timezone";
@@ -25,6 +23,7 @@ import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
 import { emailMessages, fill } from "@/lib/email/messages";
+import { galleryAndReviewText, galleryUrlFor } from "@/lib/gallery/link-text";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listFolders, listPhotos, listVideos, newPicksFolderFor, picksFolderFor, recycle, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
@@ -319,8 +318,21 @@ async function adminVideo(row: Booking, g: GalleryRow): Promise<AdminGalleryView
   }
 }
 
-/** "Copy gallery link" / "Text gallery link" (owner, Dec 17): their gallery in their language and a short text to send. */
-function linkFor(row: Booking): AdminGalleryView["link"] {
+/** Their review link for the text, or none once they left a review; a failed check only leaves it out. */
+async function reviewLink(row: Booking): Promise<string | undefined> {
+  try {
+    return await reviewAskUrl(row);
+  } catch (err) {
+    log.error("gallery", "Couldn't check their review link", { error: err as Error, reference: row.bookingReference });
+    return undefined;
+  }
+}
+
+/**
+ * "Copy gallery link" / "Text gallery link" (owner, Dec 17): their gallery in their language and a short text to send;
+ * with `review` (their review link, once delivered), one text with both (owner, Dec 19).
+ */
+function linkFor(row: Booking, review?: string): AdminGalleryView["link"] {
   const url = galleryUrlFor(row);
   const t = emailMessages(row.locale).galleryLink;
   const name = row.parentName.split(" ")[0];
@@ -328,6 +340,7 @@ function linkFor(row: Booking): AdminGalleryView["link"] {
   return {
     url,
     sms: fill(t.smsBody, { name, url }),
+    withReview: review ? galleryAndReviewText(row, review) : null,
     // "Reopen sneak peek" (owner, Dec 19): the text that goes with each choice; {count} is filled in on the card
     reopen: { change: fill(t.reopenChange, { name, url }), more: fill(t.reopenMore, { name, url }), moreOne: fill(t.reopenMoreOne, { name, url }), pay: extras ? fill(t.reopenPay, { name, url: extras }) : null },
   };
@@ -384,7 +397,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
       pending: g.deliveredAt ? pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]) : 0,
     },
     video,
-    link: linkFor(row),
+    link: linkFor(row, g.deliveredAt ? await reviewLink(row) : undefined),
     numbered: g.numberedFolders,
     cleanup: { at: g.cleanedUpAt?.toISOString() ?? null, can: !g.cleanedUpAt && Boolean(g.deliveredAt && g.clientFolderId) && isClosed(g) && isMicrosoftConfigured() },
     rounds: roundsOf(picks, g),
@@ -474,7 +487,6 @@ export async function setFinalOnly(row: Booking, on: boolean): Promise<void> {
 }
 
 /** The family's gallery page, in their language (or the one the owner picked for "Send it again"). */
-export const galleryUrlFor = (row: Booking, locale: AppLocale = row.locale) => `${site.url.replace(/\/$/, "")}${localePath("/gallery", locale)}`;
 
 /**
  * "Email the sneak peek": the email the owner sends today (thank-you, "choose your N favorites", photo extras, the pay

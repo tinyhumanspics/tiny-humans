@@ -26,6 +26,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   link: {
     url: "https://www.tinyhumans.photography/gallery",
     sms: "Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery Sign in with the email you booked with and we'll send you a code. Tiny Humans",
+    withReview: null,
     reopen: {
       change: "Hi No! Your sneak peek is open again, so you can change your picks: https://www.tinyhumans.photography/gallery Tiny Humans",
       more: "Hi No! You can choose {count} more photos from your sneak peek: https://www.tinyhumans.photography/gallery Tiny Humans",
@@ -511,9 +512,10 @@ test("Delivered: tap a step that's done to see what happened in it, back to Next
   const picks = [1, 2].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false }));
   const limit = { owner: null, bundle: 2, extras: 0, total: 2, full: false, fullBought: false };
   const fin = { count: 2, webUrl: "https://onedrive.example/finished", photos: [{ id: "F1", name: "DSC00001.jpg" }, { id: "F2", name: "DSC00002.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-12-05T18:00:00.000Z", closesAt: "2027-03-05T18:00:00.000Z", extrasReadyAt: null, pending: 0 };
-  const done = made(true, 36, gallery({ stage: "final", limit, picks, sneakPeekSentAt: "2026-12-01T15:00:00.000Z", picksSentAt: "2026-12-03T15:00:00.000Z", picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null }, final: fin, rounds: [{ n: 1, photos: 2, sentAt: "2026-12-03T15:00:00.000Z", done: true, changed: false }] }));
+  const both = "Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery … https://www.tinyhumans.photography/review?b=TH&s=x Thank you! Tiny Humans";
+  const done = made(true, 36, gallery({ stage: "final", limit, picks, link: { ...gallery().link, withReview: both }, sneakPeekSentAt: "2026-12-01T15:00:00.000Z", picksSentAt: "2026-12-03T15:00:00.000Z", picksFolder: { name: "Their picks", webUrl: "https://onedrive.example/picks", count: 2, again: null }, final: fin, rounds: [{ n: 1, photos: 2, sentAt: "2026-12-03T15:00:00.000Z", done: true, changed: false }] }));
   const url = "https://www.tinyhumans.photography/review?b=TH&s=x";
-  const delivered: Lead = { ...lead, after: { ...lead.after!, gallery: { status: "sent", at: fin.deliveredAt, error: null }, reviewAsk: { url, sms: `Hi No! It would help us reach more families: ${url} Tiny Humans` } }, gallery: { stage: "final", picksAt: "2026-12-03T15:00:00.000Z" } };
+  const delivered: Lead = { ...lead, after: { ...lead.after!, gallery: { status: "sent", at: fin.deliveredAt, error: null }, reviewAsk: { url, sms: `Hi No! It would help us reach more families: ${url} Tiny Humans`, withGallery: null } }, gallery: { stage: "final", picksAt: "2026-12-03T15:00:00.000Z" } };
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await openGallery(page, done, delivered);
   const steps = page.getByRole("list", { name: "Where their gallery is" });
@@ -541,6 +543,9 @@ test("Delivered: tap a step that's done to see what happened in it, back to Next
   await steps.getByRole("button", { name: /Picks/ }).click();
   await steps.getByRole("button", { name: /Delivered/ }).click();
   await expect(next(page)).toBeVisible();
+  // one text with both links, next to Text gallery link (owner, Dec 19)
+  expect(await smsBody(next(page).getByRole("link", { name: "Text gallery and review" }))).toBe(both);
+  await expect(next(page).getByRole("link", { name: "Text gallery link", exact: true })).toBeVisible();
   // the review ask from their card, here too once delivered
   const review = page.getByRole("region", { name: "Ask for a review" });
   expect(await smsBody(review.getByRole("link", { name: "Text review link" }))).toBe(`Hi No! It would help us reach more families: ${url} Tiny Humans`);
@@ -549,10 +554,25 @@ test("Delivered: tap a step that's done to see what happened in it, back to Next
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 });
 
+test("their card in Leads: Text gallery and review once their gallery is delivered, next to Text review link (owner, Dec 19)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const url = "https://www.tinyhumans.photography/review?b=TH&s=x";
+  const both = `Hi No! Your finished photos are ready: https://www.tinyhumans.photography/gallery … ${url} Thank you! Tiny Humans`;
+  const asked = (withGallery: string | null): Lead => ({ ...lead, after: { ...lead.after!, reviewAsk: { url, sms: `Hi No! ${url}`, withGallery } } });
+  await openCard(page, made(true), asked(both));
+  expect(await smsBody(page.getByRole("link", { name: "Text gallery and review" }))).toBe(both);
+  expect(await smsBody(page.getByRole("link", { name: "Text review link" }))).toBe(`Hi No! ${url}`);
+  await expect(page.getByText("Text gallery and review sends their gallery link in the same text.", { exact: false })).toBeVisible();
+  // not delivered yet (or closed): only the review link
+  await openCard(page, made(true), asked(null));
+  await expect(page.getByRole("link", { name: "Text review link" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Text gallery and review" })).toHaveCount(0);
+});
+
 test("before delivery, no review ask on their gallery screen; steps not reached yet can't be tapped", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const url = "https://www.tinyhumans.photography/review?b=TH&s=x";
-  const asked: Lead = { ...lead, after: { ...lead.after!, reviewAsk: { url, sms: `Hi! ${url}` } } };
+  const asked: Lead = { ...lead, after: { ...lead.after!, reviewAsk: { url, sms: `Hi! ${url}`, withGallery: null } } };
   await openGallery(page, made(true, 36, gallery({ stage: "peek", sneakPeekSentAt: "2026-12-01T15:00:00.000Z" })), asked);
   const steps = page.getByRole("list", { name: "Where their gallery is" });
   await expect(next(page)).toBeVisible();

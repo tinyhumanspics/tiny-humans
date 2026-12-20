@@ -28,6 +28,7 @@ import { log } from "@/lib/log";
 import { bookingPayUrl, extrasUrl, reviewLinkPath, waiverResignUrl } from "@/lib/payments/link";
 import { site } from "@/config/site";
 import { emailMessages, fill } from "@/lib/email/messages";
+import { galleryAndReviewText } from "@/lib/gallery/link-text";
 import { REVIEW_REMINDER_KIND } from "@/lib/reviews/reminder";
 import { isOutdatedRelease } from "@/lib/waiver/text";
 import { BookingError } from "@/lib/booking/errors";
@@ -46,6 +47,9 @@ const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 type HistoryRow = Awaited<ReturnType<typeof historyFor>>[number];
 
+
+/** Their client gallery, for the card: its step and whether it's delivered and still open. */
+type GalleryFacts = { stage: string; picksSentAt: Date | null; deliveredAt: Date | null; closesAt: Date | null };
 
 interface Extras {
   emails: BookingEmail[];
@@ -78,7 +82,7 @@ interface Extras {
   /** Days the extras page stays open after an offer (null = extras off or not set up). */
   extrasOpenDays: number | null;
   /** Booking id → its client gallery step (brief 09; best effort: none before migration 0053). */
-  galleries: Map<string, { stage: string; picksSentAt: Date | null }>;
+  galleries: Map<string, GalleryFacts>;
   editors: Map<string, { id: string; name: string }>;
   /** Bundle id → its extra-look offer as set in Pricing (owner, Dec 15). */
   lookOffers: Map<string, Bundle["extraLook"]>;
@@ -174,14 +178,14 @@ async function extrasFor(rows: Booking[]): Promise<Extras> {
     sentEmailsByBooking(rows).catch((err) => (log.error("leads", "Could not load sent emails", { error: err as Error }), new Map<string, SentEmailRow[]>())),
     extrasForBookings(bookingIds),
     getExtrasSettings().catch(() => null),
-    safe("galleries", db.select({ bookingId: galleries.bookingId, stage: galleries.stage, picksSentAt: galleries.picksSentAt }).from(galleries).where(inArray(galleries.bookingId, bookingIds))),
+    safe("galleries", db.select({ bookingId: galleries.bookingId, stage: galleries.stage, picksSentAt: galleries.picksSentAt, deliveredAt: galleries.deliveredAt, closesAt: galleries.closesAt }).from(galleries).where(inArray(galleries.bookingId, bookingIds))),
     safe("extras payments", db.select({ bookingId: bookingTopups.bookingId, amountCents: bookingTopups.amountCents }).from(bookingTopups).where(and(inArray(bookingTopups.bookingId, bookingIds), eq(bookingTopups.status, "paid")))),
     safe("editors", db.select({ bookingId: bookingEditors.bookingId, id: adminPeople.id, name: adminPeople.name }).from(bookingEditors).innerJoin(adminPeople, eq(adminPeople.id, bookingEditors.personId)).where(inArray(bookingEditors.bookingId, bookingIds))),
   ]);
   const topups = new Map<string, number>();
   for (const t of topupRows) topups.set(t.bookingId, (topups.get(t.bookingId) ?? 0) + t.amountCents);
   const familyBundles = new Map(catalog.map((b) => [b.id, asksFamily(b)]));
-  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), candidOffers: new Map(catalog.map((b) => [b.id, filmLine(b, true)])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups, editors: new Map(editorRows.map((e) => [e.bookingId, { id: e.id, name: e.name }])) };
+  return { emails, payments, reviews: revs, consents, terms, access, backdrops, deposits, emailEvents, babies, family, addons, waivers, noticeHours, codeCategories, completions: done, familyBundles, sentEmails, extras, extrasOpenDays: extrasSettings?.enabled ? extrasSettings.openDays : null, galleries: new Map(galleryRows.map((g) => [g.bookingId, { stage: g.stage, picksSentAt: g.picksSentAt, deliveredAt: g.deliveredAt, closesAt: g.closesAt }])), lookOffers: new Map(catalog.map((b) => [b.id, b.extraLook])), candidOffers: new Map(catalog.map((b) => [b.id, filmLine(b, true)])), photoCents: extrasSettings?.extraPhotoCents ?? null, topups, editors: new Map(editorRows.map((e) => [e.bookingId, { id: e.id, name: e.name }])) };
 }
 
 /**
@@ -227,18 +231,26 @@ function afterOf(r: Booking, x: Extras): Lead["after"] {
       linkEmail: sent(linkEmail),
     },
     review: review ? { rating: review.rating, body: review.body, displayName: review.displayName, consentPublic: review.consentPublic, approved: review.approved, at: review.updatedAt.toISOString() } : null,
-    reviewAsk: open && !review && r.sessionStart.getTime() <= Date.now() ? reviewAskOf(r) : null,
+    reviewAsk: open && !review && r.sessionStart.getTime() <= Date.now() ? reviewAskOf(r, x.galleries.get(r.id)) : null,
     reviewReminder: sent(current(REVIEW_REMINDER_KIND)),
   };
 }
 
-/** "Text review link": their review form and a short text in their language (owner, Dec 17: "it would help us reach more families"). */
-function reviewAskOf(r: Booking): AfterSessionStatus["reviewAsk"] {
+/**
+ * "Text review link": their review form and a short text in their language (owner, Dec 17: "it would help us reach more
+ * families"); once their gallery is delivered on the site and still open, "Text gallery and review" too (owner, Dec 19).
+ */
+function reviewAskOf(r: Booking, g: GalleryFacts | undefined): AfterSessionStatus["reviewAsk"] {
   const path = reviewLinkPath(r.bookingReference, r.locale);
   if (!path) return null;
   const url = `${site.url.replace(/\/$/, "")}${path}`;
   const m = emailMessages(r.locale);
-  return { url, sms: fill(m.reviewAsk.smsBody, { name: r.parentName.split(" ")[0], baby: r.babyName?.trim() || m.confirmation.babyFallback, url }) };
+  const delivered = g?.stage === "final" && g.deliveredAt && !(g.closesAt && g.closesAt.getTime() <= Date.now());
+  return {
+    url,
+    sms: fill(m.reviewAsk.smsBody, { name: r.parentName.split(" ")[0], baby: r.babyName?.trim() || m.confirmation.babyFallback, url }),
+    withGallery: delivered ? galleryAndReviewText(r, url) : null,
+  };
 }
 
 function leadDepositOf(r: Booking, x: Extras): LeadDeposit | null {
