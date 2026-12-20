@@ -1463,6 +1463,8 @@ export const galleries = pgTable(
     videoFolderId: text("video_folder_id"),
     /** Numbered folders (owner, Dec 19; new bookings): 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
     numberedFolders: boolean("numbered_folders").notNull().default(false),
+    /** "Clean up the folder" (owner, Dec 19): when the sneak peek and picks folders went to OneDrive's Recycle bin. */
+    cleanedUpAt: timestamp("cleaned_up_at", { withTimezone: true }),
     folderName: text("folder_name"),
     folderSource: text("folder_source"),
     folderError: text("folder_error"),

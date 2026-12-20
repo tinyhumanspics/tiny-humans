@@ -6,6 +6,7 @@ const today = "2026-12-19";
 const facts = (over: Partial<BoardFacts> = {}): BoardFacts => ({
   stage: "new",
   closed: false,
+  cleanedUp: false,
   finalOnly: false,
   full: false,
   pixieset: false,
@@ -59,6 +60,7 @@ describe("the lane each gallery goes in", () => {
     expect(boardPlace(facts({ stage: "final", closesDay: "2027-03-18", paid: true }), today)).toMatchObject({ lane: "delivered", detail: "Open until Mar 18 · Paid" });
     expect(boardPlace(facts({ stage: "final", closesDay: "2027-03-18", paid: false }), today)?.detail).toBe("Open until Mar 18 · Balance not paid");
     expect(boardPlace(facts({ stage: "final", late: 3, round: 2 }), today)).toMatchObject({ lane: "edit", detail: "Round 2: 3 photos more to edit" });
-    expect(boardPlace(facts({ stage: "final", closed: true, closesDay: "2026-12-01" }), today)).toMatchObject({ lane: "closed", detail: "Closed Dec 1" });
+    expect(boardPlace(facts({ stage: "final", closed: true, closesDay: "2026-12-01" }), today)).toMatchObject({ lane: "closed", detail: "Closed Dec 1", tag: "Clean up" });
+    expect(boardPlace(facts({ stage: "final", closed: true, closesDay: "2026-12-01", cleanedUp: true }), today)).toMatchObject({ lane: "closed", tag: null });
   });
 });

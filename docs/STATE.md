@@ -31,7 +31,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - 0068: Full gallery switch; downloads on/off; RAW once ticked + email.
 - Dec 18: file no. under peek photos; "Reopen sneak peek" (delivered: +N → New picks, 0074); downloads.
 - Dec 19: Families → Galleries + /admin/galleries/<ref>; rounds (0077), one Reopen + text;
-  new folders numbered (2 Their picks › Round N). Part 3 Clean up: ask owner.
+  new folders numbered (2 Their picks › Round N). Closed: Clean up (0078) + To do.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.

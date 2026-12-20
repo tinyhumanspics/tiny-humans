@@ -79,6 +79,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
             full: Boolean(limit?.full),
             pixieset: peekSent.has(b.id) && !g.sneakPeekSentAt && !g.finalOnly,
             hasFolder: Boolean(g.clientFolderId),
+            cleanedUp: Boolean(g.cleanedUpAt),
             sessionDate: b.sessionDate,
             sessionEnded: b.sessionEnd < now,
             sneakPeekDay: day(g.sneakPeekSentAt),

@@ -91,6 +91,11 @@ export interface AdminGalleryView {
   link: { url: string; sms: string; reopen: { change: string; more: string; moreOne: string; pay: string | null } };
   /** Folders made from Dec 19: 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
   numbered: boolean;
+  /**
+   * "Clean up the folder" (owner, Dec 19): when the sneak peek and picks went to OneDrive's Recycle bin, and whether it
+   * can be done now (the gallery has closed). The route turns `can` off for helpers.
+   */
+  cleanup: { at: string | null; can: boolean };
   /** Every round of picks they sent, oldest first (owner, Dec 19). */
   rounds: PickRound[];
   balance: { dueCents: number; paid: boolean };

@@ -17,6 +17,7 @@ import styles from "./Admin.module.css";
 import { cn } from "@/lib/cn";
 import { localePath } from "@/i18n/path";
 import { saveDraft } from "@/lib/gallery/preview-draft";
+import AdminDialog from "./AdminDialog";
 import DownloadPicks from "./DownloadPicks";
 import PhotoOrder from "./PhotoOrder";
 import { smsHref } from "./contact-links";
@@ -348,6 +349,7 @@ export function FamilyGallery({
   const [reopenFor, setReopenFor] = useState<"change" | "more">("change");
   const [payBy, setPayBy] = useState<"site" | "free">("free");
   const [textNow, setTextNow] = useState<string | null>(null);
+  const [cleaning, setCleaning] = useState(false);
   const [cover, setCover] = useState<string | null>(null);
   const [famNote, setFamNote] = useState("");
   // the saved note, or before delivery the one written for them (owner, Dec 17): the box only takes it when it changes,
@@ -677,16 +679,51 @@ export function FamilyGallery({
       ),
     };
   } else if (g && fin && phase === "done" && closed) {
+    const kept = g.video ? `${names.final} and ${names.video}` : names.final;
     next = {
-      title: "Gallery closed",
+      title: g.cleanup.can ? "Clean up their folder" : "Gallery closed",
       body: (
         <>
           <p className={cn(styles.leadLine, "chalk-soft")}>{fin.closesAt ? `Closed ${day(fin.closesAt)}. ` : ""}They see &ldquo;This gallery is closed&rdquo; and how to reach you.</p>
+          {g.cleanup.at ? (
+            <p className={cn(styles.hintSmall, "chalk-soft")}>✓ Folder cleaned up {day(g.cleanup.at)}: it keeps only {kept}. The sneak peek and their picks are in OneDrive&apos;s Recycle bin.</p>
+          ) : (
+            g.cleanup.can && <p className={cn(styles.leadLine, "chalk-soft")}>Their sneak peek and picks aren&apos;t needed any more. Clean up the folder to keep only {kept}.</p>
+          )}
           <p className={styles.contactActions}>
+            {g.cleanup.can && (
+              <button type="button" className={cn(styles.smallButton, styles.primarySmall)} disabled={busy !== null} onClick={() => setCleaning(true)}>
+                Clean up the folder
+              </button>
+            )}
             <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("more", () => api.galleryAction(lead.reference, { action: "more-days" }), "Open again for 30 days: they can sign in again. Let them know, or press Email the family.")}>
               {busy === "more" ? "Saving…" : "Open 30 more days"}
             </button>
           </p>
+          {cleaning && (
+            <AdminDialog labelledBy={`${id}-clean-t`} describedBy={`${id}-clean-d`} busy={busy === "clean-up"} onClose={() => setCleaning(false)}>
+              <h3 id={`${id}-clean-t`} className={cn(styles.h3, "chalk")}>Clean up {f?.name ?? "their folder"}?</h3>
+              <p id={`${id}-clean-d`} className={cn(styles.muted, "chalk-soft")}>
+                This moves {names.peek} and {g.numbered ? `${names.picks} (every round)` : "every picks folder (Their picks, New picks…)"} to OneDrive&apos;s Recycle bin, and keeps only {kept}. You can restore them from the Recycle bin in OneDrive.
+              </p>
+              <div className={styles.photoBar}>
+                <button type="button" className={styles.smallButton} disabled={busy === "clean-up"} onClick={() => setCleaning(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={cn(styles.smallButton, styles.primarySmall)}
+                  disabled={busy !== null}
+                  onClick={async () => {
+                    await run("clean-up", () => api.galleryAction(lead.reference, { action: "clean-up" }), `Cleaned up: their folder keeps only ${kept}.`);
+                    setCleaning(false);
+                  }}
+                >
+                  {busy === "clean-up" ? "Moving…" : "Move to Recycle bin"}
+                </button>
+              </div>
+            </AdminDialog>
+          )}
         </>
       ),
     };
@@ -792,11 +829,13 @@ export function FamilyGallery({
             <>
               <p className={cn(styles.leadMeta, "chalk-soft")}>OneDrive › Tiny Humans/Clients/{f.name}</p>
               <ol className={styles.folderList} data-numbered={g?.numbered || undefined} aria-label={`Folders inside ${f.name}`}>
-                <li>
-                  <span className={styles.folderName}>{names.peek}</span>
-                  <span className={styles.folderCount}>{f.peek?.count == null ? "" : count(f.peek.count, "photo")}</span>
-                  {openLink(f.peek?.webUrl, "Open")}
-                </li>
+                {!g?.cleanup.at && (
+                  <li>
+                    <span className={styles.folderName}>{names.peek}</span>
+                    <span className={styles.folderCount}>{f.peek?.count == null ? "" : count(f.peek.count, "photo")}</span>
+                    {openLink(f.peek?.webUrl, "Open")}
+                  </li>
+                )}
                 {g?.picksFolder && (
                   <li>
                     <span className={styles.folderName}>{inPicks(g.picksFolder.name)}</span>
@@ -824,7 +863,7 @@ export function FamilyGallery({
                   </li>
                 )}
               </ol>
-              <p className={cn(styles.hintSmall, "chalk-soft")}>{f.state === "made" ? "✓ Made when the booking was confirmed." : "✓ Linked to a folder in OneDrive."} The site never deletes anything in OneDrive.</p>
+              <p className={cn(styles.hintSmall, "chalk-soft")}>{f.state === "made" ? "✓ Made when the booking was confirmed." : "✓ Linked to a folder in OneDrive."} The site deletes nothing in OneDrive, except Clean up after the gallery closes (to the Recycle bin).</p>
               <p className={styles.contactActions}>
                 {openLink(f.webUrl, "Open in OneDrive")}
                 {pickButton}
@@ -909,7 +948,7 @@ export function FamilyGallery({
         </section>
       )}
 
-      {g && hasFolder && !closed && !finalOnly && !g.limit.full && (textNow || delivered || (sent.length > 0 && g.stage === "editing")) && (
+      {g && hasFolder && !closed && !g.cleanup.at && !finalOnly && !g.limit.full && (textNow || delivered || (sent.length > 0 && g.stage === "editing")) && (
         <section className={styles.adminReschedule} aria-labelledby={`${id}-reopen`}>
           <h2 id={`${id}-reopen`} className={cn(styles.h3, "chalk-soft")}>Reopen sneak peek</h2>
           {textNow ? (

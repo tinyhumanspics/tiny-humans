@@ -34,6 +34,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
     },
   },
   numbered: false,
+  cleanup: { at: null, can: false },
   rounds: [],
   balance: { dueCents: 14900, paid: false },
   ...over,
@@ -629,6 +630,41 @@ test("a closed gallery (day 90): Next says when it closed, with no buttons but O
   await unfold(page, "Settings");
   await expect(page.getByRole("button", { name: "Add 30 more days" })).toBeVisible();
   expect(sent).toEqual([{ reference: lead.reference, action: "more-days" }]);
+});
+
+test("a closed gallery: Clean up the folder asks first, then their folder keeps only Finished pictures (owner, Dec 19)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const fin = { count: 30, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-09-01T18:00:00.000Z", closesAt: "2026-11-30T18:00:00.000Z", extrasReadyAt: null, pending: 0 };
+  const closed = (cleanup: AdminGalleryView["cleanup"]) => gallery({ stage: "closed", numbered: true, final: fin, cleanup });
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  await page.route("**/api/admin/client-gallery", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { view: made(true, 36, closed({ at: "2026-12-19T17:00:00.000Z", can: false })), lead } });
+  });
+  await openGallery(page, made(true, 36, closed({ at: null, can: true })));
+  await expect(next(page)).toHaveAccessibleName("Next: Clean up their folder");
+  await expect(next(page)).toContainText("Their sneak peek and picks aren't needed any more. Clean up the folder to keep only 3 Finished pictures.");
+  const folders = page.getByRole("list", { name: "Folders inside Baby Mateo" });
+  await expect(folders).toContainText("1 Sneak peek");
+  // it asks first; Cancel changes nothing
+  await page.getByRole("button", { name: "Clean up the folder" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Clean up Baby Mateo?" });
+  await expect(ask).toContainText("This moves 1 Sneak peek and 2 Their picks (every round) to OneDrive's Recycle bin, and keeps only 3 Finished pictures.");
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(ask).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await page.getByRole("button", { name: "Clean up the folder" }).click();
+  await page.getByRole("alertdialog", { name: "Clean up Baby Mateo?" }).getByRole("button", { name: "Move to Recycle bin" }).click();
+  await expect(page.getByRole("status")).toHaveText("Cleaned up: their folder keeps only 3 Finished pictures.");
+  expect(sent).toEqual([{ reference: lead.reference, action: "clean-up" }]);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(next(page)).toHaveAccessibleName("Next: Gallery closed");
+  await expect(next(page)).toContainText("✓ Folder cleaned up Dec 19, 2026: it keeps only 3 Finished pictures.");
+  await expect(page.getByRole("button", { name: "Clean up the folder" })).toHaveCount(0);
+  await expect(folders).not.toContainText("1 Sneak peek");
+  await expect(folders).toContainText("3 Finished pictures");
+  await expect(page.getByRole("region", { name: "Reopen sneak peek" })).toHaveCount(0);
 });
 
 test("Settings: Try it with a test family makes one with the owner's email, then shows it", async ({ page }, testInfo) => {

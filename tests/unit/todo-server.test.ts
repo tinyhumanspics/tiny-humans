@@ -7,11 +7,12 @@ import { beforeEach, expect, test, vi } from "vitest";
  * in, with a reminder the day before. A hand tick moves it to the Done tab (the last 7 days). Emails that didn't arrive
  * are one line per family with how many, never to-dos.
  */
-const h = vi.hoisted(() => ({ asked: [] as string[], ticks: [] as unknown[][], own: [] as unknown[][], problems: [] as unknown[] }));
+const h = vi.hoisted(() => ({ asked: [] as string[], ticks: [] as unknown[][], own: [] as unknown[][], problems: [] as unknown[], cleanups: [] as unknown[][] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", async (original) => {
   const db = drizzle(async (sql) => {
     h.asked.push(sql);
+    if (/"cleaned_up_at" is null/.test(sql)) return { rows: h.cleanups };
     // Wed Dec 9, 10:00 am in Miami: Camila Torres sent 25 picks
     if (/from "galleries" inner join "bookings"/.test(sql)) return { rows: [["TH-20261203-0001", "Camila Torres", "Our Little Story", "2026-12-09 15:00:00+00", 25]] };
     if (/from "todo_ticks"/.test(sql)) return { rows: h.ticks };
@@ -33,6 +34,7 @@ beforeEach(() => {
   h.ticks = [];
   h.own = [];
   h.problems = [];
+  h.cleanups = [];
 });
 
 test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to calendar", async () => {
@@ -54,7 +56,7 @@ test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to 
     },
   ]);
   // only galleries waiting for delivery (editing, picks sent), never a cancelled booking
-  const picks = h.asked.find((q) => q.includes('from "galleries" inner join "bookings"'))!;
+  const picks = h.asked.find((q) => q.includes('from "galleries" inner join "bookings"') && q.includes("picks_sent_at"))!;
   expect(picks).toMatch(/"galleries"\."stage" = \$\d+/);
   expect(picks).toMatch(/"galleries"\."picks_sent_at" is not null/);
   expect(picks).toMatch(/"bookings"\."status" <> \$\d+/);
@@ -75,6 +77,39 @@ test("the day the picks come in, it's in This week; a hand tick moves it to Done
     { key: "deliver:TH-20261203-0001:2026-12-09T15:00:00.000Z", title: "Deliver Camila Torres’s 25 photos", day: "2026-12-15" },
     { key: "request:R-1", title: "Answer Maria’s request", day: "2026-12-09" },
   ]);
+});
+
+test("a closed gallery whose folder isn't cleaned up: Clean up their folder, today until it's done (owner, Dec 19)", async () => {
+  h.cleanups = [
+    ["TH-20260801-0002", "Gabriela Ruiz", "2026-11-30 18:00:00+00"],
+    ["TH-20260901-0003", "Ana Diaz", null],
+  ];
+  const list = await getTodos(new Date("2026-12-19T17:00:00Z"));
+  const cleanups = list.items.filter((t) => t.kind === "cleanup");
+  expect(cleanups).toEqual([
+    {
+      key: "cleanup:TH-20260801-0002",
+      kind: "cleanup",
+      due: "2026-12-19",
+      title: "Clean up Gabriela Ruiz’s folder",
+      sub: "Gallery closed Nov 30 · keeps Finished pictures",
+      tag: "Gallery closed",
+      urgent: false,
+      href: "/admin/galleries/TH-20260801-0002",
+      go: "Open their gallery",
+      calendarHref: null,
+    },
+    expect.objectContaining({ key: "cleanup:TH-20260901-0003", due: "2026-12-19", sub: "Gallery closed · keeps Finished pictures" }),
+  ]);
+  // delivered and closed (marked, or day 90 passed), with a folder, not cleaned up, never a cancelled booking
+  const q = h.asked.find((x) => x.includes('"cleaned_up_at" is null'))!;
+  expect(q).toMatch(/"galleries"\."delivered_at" is not null/);
+  expect(q).toMatch(/"galleries"\."client_folder_id" is not null/);
+  expect(q).toMatch(/"galleries"\."closes_at" <= \$\d+/);
+  expect(q).toMatch(/"bookings"\."status" <> \$\d+/);
+  // a hand tick hides it, like the others
+  h.ticks = [["cleanup:TH-20260801-0002", "Clean up Gabriela Ruiz’s folder", "2026-12-19 16:00:00+00"]];
+  expect((await getTodos(new Date("2026-12-19T17:00:00Z"))).items.map((t) => t.key)).not.toContain("cleanup:TH-20260801-0002");
 });
 
 test("emails that didn't arrive: one line per family with how many, and no to-do for them", async () => {

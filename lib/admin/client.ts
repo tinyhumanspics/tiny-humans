@@ -161,7 +161,7 @@ export interface AdminApi {
   clientFolders(): Promise<ClientFolderChoice[]>;
   /**
    * A family's gallery: "Photos they can choose" (null = the bundle's), watermark, "Deliver on the new site instead",
-   * sneak peek email, unlock (after delivery: N more to choose), copy again, deliver, "Send the gallery email again", "Open 30 more days", and a test
+   * sneak peek email, unlock (after delivery: N more to choose), copy again, deliver, "Send the gallery email again", "Open 30 more days", "Clean up the folder", and a test
    * family's "Pretend they paid".
    */
   galleryAction(
@@ -171,7 +171,7 @@ export interface AdminApi {
       | { action: "watermark" | "final-watermark" | "final-only" | "full-gallery" | "peek-downloads" | "final-downloads" | "test-paid"; on: boolean }
       | { action: "deliver"; email: boolean; cover: string | null; note: string }
       | { action: "save-final"; cover: string | null; note: string }
-      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "raw-ready" | "more-days" }
+      | { action: "sneak-peek" | "unlock" | "copy" | "email-gallery" | "extras-ready" | "raw-ready" | "more-days" | "clean-up" }
       | { action: "email-gallery-again"; locale: AppLocale }
       | { action: "final-order"; ids: string[] }
       | { action: "reopen-more"; count: number },

@@ -81,3 +81,13 @@ export const roundFolder = (n: number) => `Round ${n}`;
 
 /** Their first picks once they changed them ("Reopen sneak peek"): kept, and nobody edits them. */
 export const replacedFolder = (n: number) => `Round ${n} (replaced)`;
+
+/**
+ * The folders "Clean up the folder" moves to OneDrive's Recycle bin once a gallery has closed (owner, Dec 19: "leave
+ * only the finalized pictures"): the sneak peek and every picks folder, by the names the site gives them. Finished
+ * pictures, the video and anything else in their folder stay.
+ */
+export const cleanableFolder = (name: string) => {
+  const base = name.trim().replace(/ \d+$/, "").toLowerCase();
+  return [PEEK_FOLDER, NUMBERED_FOLDERS.peek, PICKS_FOLDER, NUMBERED_FOLDERS.picks, UPDATED_PICKS_FOLDER, NEW_PICKS_FOLDER].some((n) => n.toLowerCase() === base);
+};

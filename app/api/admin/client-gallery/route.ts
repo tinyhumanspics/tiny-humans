@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdmin } from "@/lib/admin/auth";
+import { isAdmin, signedIn } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailRawReady, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
 import { locales } from "@/i18n/config";
+import type { ClientGalleryView } from "@/lib/gallery/types";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("email-gallery-again"), locale: z.enum(locales) }),
   z.object({ reference, action: z.literal("extras-ready") }),
   z.object({ reference, action: z.literal("more-days") }),
+  z.object({ reference, action: z.literal("clean-up") }),
   z.object({ reference, action: z.literal("final-order"), ids: z.array(z.string().trim().min(1).max(200)).max(1000) }),
   z.object({ reference, action: z.literal("test-paid"), on: z.boolean() }),
 ]);
@@ -42,6 +44,15 @@ async function guard() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   if (!isDatabaseConfigured()) return NextResponse.json({ error: "The database isn't connected yet." }, { status: 503 });
   return null;
+}
+
+/** Someone the owner added (a helper) signed in: they never clean up a folder (owner, Dec 19). */
+const helper = async () => Boolean((await signedIn())?.person);
+/** The family's gallery for whoever is signed in: no "Clean up the folder" for a helper. */
+async function viewFor(row: Parameters<typeof clientGalleryView>[0]): Promise<ClientGalleryView> {
+  const view = await clientGalleryView(row);
+  if (view.gallery && (await helper())) view.gallery.cleanup.can = false;
+  return view;
 }
 
 const failed = (err: unknown) => {
@@ -61,7 +72,7 @@ export async function GET(req: Request) {
   try {
     const row = await getLeadRow(ref.data);
     if (!row) return NextResponse.json({ error: "Lead not found." }, { status: 404 });
-    return NextResponse.json({ view: await clientGalleryView(row) });
+    return NextResponse.json({ view: await viewFor(row) });
   } catch (err) {
     return failed(err);
   }
@@ -73,7 +84,7 @@ export async function GET(req: Request) {
  * ready", the watermark switch, "Deliver on the new site instead" (a Pixieset family), "Email the sneak peek", "Reopen sneak peek" (after delivery: N more to choose), "Copy again" (into Their picks), and delivery:
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
  * email again" (a sent one, in English or Spanish), "your extra photos are ready",
- * "Open 30 more days", the finished photos' order (dragged on the card), and a test family's "Pretend they paid".
+ * "Open 30 more days", "Clean up the folder" once it closed (the owner only), the finished photos' order (dragged on the card), and a test family's "Pretend they paid".
  */
 export async function POST(req: Request) {
   const denied = await guard();
@@ -104,9 +115,13 @@ export async function POST(req: Request) {
     else if (a.action === "email-gallery-again") await emailGalleryAgain(row, a.locale);
     else if (a.action === "extras-ready") await emailExtrasReady(row);
     else if (a.action === "more-days") await openMoreDays(row);
+    else if (a.action === "clean-up") {
+      if (await helper()) return NextResponse.json({ error: "Only the owner can clean up a folder." }, { status: 403 });
+      await cleanUpFolder(row);
+    }
     else if (a.action === "final-order") await setFinalOrder(row, a.ids);
     else await setTestPaid(row, a.on);
-    return NextResponse.json({ view: await clientGalleryView(row), lead: await getLead(row.bookingReference) });
+    return NextResponse.json({ view: await viewFor(row), lead: await getLead(row.bookingReference) });
   } catch (err) {
     return failed(err);
   }

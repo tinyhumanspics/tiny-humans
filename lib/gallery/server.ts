@@ -25,11 +25,11 @@ import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
 import { emailMessages, fill } from "@/lib/email/messages";
-import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listPhotos, listVideos, newPicksFolderFor, picksFolderFor, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
+import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listFolders, listPhotos, listVideos, newPicksFolderFor, picksFolderFor, recycle, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
-import { clientFolderName, folderNames } from "./names";
+import { cleanableFolder, clientFolderName, folderNames } from "./names";
 import { roundOfPick, roundsOf } from "./rounds";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -295,7 +295,7 @@ export async function clientGalleryView(row: Booking): Promise<ClientGalleryView
     const [client, peek] = await Promise.all([getFolder(g.clientFolderId), g.peekFolderId ? getFolder(g.peekFolderId) : null]);
     if (!client) return { ...base, folder: { state: "gone", name: g.folderName, webUrl: null, peek: null, error: "OneDrive can't find this folder any more (deleted?). Make a new one or pick another." } };
     const count = peek ? await countImages(peek.id).catch(() => null) : null;
-    return { ...base, folder: { state, name: client.name, webUrl: client.webUrl, peek: peek ? { webUrl: peek.webUrl, count } : null, error: peek ? null : "The Sneak peek folder is missing. Pick the folder again to add it back." } };
+    return { ...base, folder: { state, name: client.name, webUrl: client.webUrl, peek: peek ? { webUrl: peek.webUrl, count } : null, error: peek || g.cleanedUpAt ? null : "The Sneak peek folder is missing. Pick the folder again to add it back." } };
   } catch (err) {
     log.error("gallery", "Couldn't read the client folder", { error: err as Error, reference: row.bookingReference });
     return { ...base, folder: { state, name: g.folderName, webUrl: null, peek: null, error: driveProblem(err) } };
@@ -386,6 +386,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     video,
     link: linkFor(row),
     numbered: g.numberedFolders,
+    cleanup: { at: g.cleanedUpAt?.toISOString() ?? null, can: !g.cleanedUpAt && Boolean(g.deliveredAt && g.clientFolderId) && isClosed(g) && isMicrosoftConfigured() },
     rounds: roundsOf(picks, g),
     balance: { dueCents, paid },
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
@@ -406,15 +407,17 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
   };
 }
 
-async function needGallery(row: Booking): Promise<GalleryRow> {
+/** Their gallery, with its folder. `peek`: it needs the sneak peek too, which is gone once the folder was cleaned up. */
+async function needGallery(row: Booking, need: { peek?: boolean } = {}): Promise<GalleryRow> {
   const g = await galleryOf(row.id);
-  if (!g?.clientFolderId || !g.peekFolderId) throw new GalleryInputError("Their folder isn't there yet: make it (or pick one) first.");
+  if (!g?.clientFolderId || (!g.peekFolderId && !g.cleanedUpAt)) throw new GalleryInputError("Their folder isn't there yet: make it (or pick one) first.");
+  if (need.peek && g.cleanedUpAt) throw new GalleryInputError("Their folder was cleaned up: the sneak peek is in OneDrive's Recycle bin.");
   return g;
 }
 
 /** "Photos they can choose": the owner's number (null = back to the bundle's). Extra photos bought go on top. */
 export async function setPickLimit(row: Booking, value: number | null): Promise<void> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   await getDb().update(galleries).set({ pickLimit: value, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
@@ -446,7 +449,7 @@ export async function setFullGallery(row: Booking, on: boolean): Promise<void> {
 
 /** "Let them download the sneak peek" (owner, Dec 15): the original (RAW) files, from their gallery, paid or not. */
 export async function setPeekDownloads(row: Booking, on: boolean): Promise<void> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   await getDb().update(galleries).set({ peekDownloads: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
 }
@@ -479,7 +482,7 @@ export const galleryUrlFor = (row: Booking, locale: AppLocale = row.locale) => `
  */
 export async function emailSneakPeek(row: Booking): Promise<void> {
   if (!(await galleryOnFor(row))) throw new GalleryInputError("Turn the client gallery on in Settings first.");
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   const limit = await limitFor(row, g);
   await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total));
   const now = new Date();
@@ -495,7 +498,7 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
  * email, copied into New picks (the ones to edit), then "Email them: your extra photos are ready".
  */
 export async function reopenForMore(row: Booking, count: number): Promise<void> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   // before delivery too (owner, Dec 19: one Reopen sneak peek): the extra ones go into Round 1 with the others
   if (g.stage !== "final" && g.stage !== "editing") throw new GalleryInputError("They haven't sent their picks yet: change how many they can choose in Settings.");
   if (g.finalOnly) throw new GalleryInputError("Their sneak peek was on Pixieset: there's nothing to choose here.");
@@ -509,7 +512,7 @@ export async function reopenForMore(row: Booking, count: number): Promise<void> 
 
 /** "Reopen sneak peek": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */
 export async function unlockPicks(row: Booking): Promise<void> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   // delivered (their gallery shows the finished photos): only more photos, so those stay (owner, Dec 19)
   if (g.stage === "final" || g.stage === "closed") throw new GalleryInputError("Their gallery is delivered: choose more photos instead, so their finished photos stay.");
   const db = getDb();
@@ -522,7 +525,7 @@ export async function unlockPicks(row: Booking): Promise<void> {
  * short-lived download addresses for the picks they sent, only those asked for. The browser fetches the files itself.
  */
 export async function pickDownloads(row: Booking, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   const sent = (await getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))).filter((p) => p.sentAt && itemIds.includes(p.itemId));
   if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
   return Promise.all(sent.map(async (p) => ({ id: p.itemId, ...(await downloadUrl(p.itemId)) })));
@@ -533,7 +536,7 @@ export async function pickDownloads(row: Booking, itemIds: string[]): Promise<{ 
  * "your extra photos are ready") into New picks. A file already there is replaced.
  */
 export async function copyPicksAgain(row: Booking): Promise<void> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   const db = getDb();
   const sent = (await db.select().from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))).filter((p) => p.sentAt);
   if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
@@ -625,6 +628,25 @@ export async function openMoreDays(row: Booking): Promise<void> {
   await getDb().update(galleries).set({ stage: "final", closesAt: closesAtAfterMore(g.closesAt, now), closingReminderSentAt: null, updatedAt: now }).where(eq(galleries.id, g.id));
 }
 
+/**
+ * "Clean up the folder" (owner, Dec 19: once the gallery has closed, "leave only the finalized pictures"): moves the
+ * sneak peek and their picks (every round) to OneDrive's Recycle bin, where they can be restored. Only folders right
+ * inside the family's folder, by id or by the names the site gives them; Finished pictures, the video and anything
+ * else stay. The owner only (checked by the route).
+ */
+export async function cleanUpFolder(row: Booking): Promise<void> {
+  if (!isMicrosoftConfigured()) throw new GalleryInputError("The website can't reach OneDrive here (no Microsoft settings).");
+  const g = await needGallery(row);
+  if (!g.deliveredAt || !isClosed(g)) throw new GalleryInputError("Their gallery is still open: clean up the folder once it closes.");
+  if (g.cleanedUpAt) return;
+  const drop = new Set([g.peekFolderId, g.picksFolderId, g.newPicksFolderId]);
+  const keep = new Set([g.finalFolderId, g.videoFolderId]);
+  for (const f of await listFolders(g.clientFolderId!)) if (!keep.has(f.id) && (drop.has(f.id) || cleanableFolder(f.name))) await recycle(f.id);
+  const now = new Date();
+  await getDb().update(galleries).set({ peekFolderId: null, picksFolderId: null, newPicksFolderId: null, cleanedUpAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
+  forgetPhotos(g.id);
+}
+
 /** "Email them: your extra photos are ready" (owner, Dec 4): after adding extra photos to Finished pictures. */
 export async function emailExtrasReady(row: Booking): Promise<void> {
   const g = await needGallery(row);
@@ -642,7 +664,7 @@ export async function emailExtrasReady(row: Booking): Promise<void> {
  * gallery must be open (the sneak peek emailed, or delivered), so the button in the email signs them in.
  */
 export async function emailRawReady(row: Booking): Promise<void> {
-  const g = await needGallery(row);
+  const g = await needGallery(row, { peek: true });
   if (!g.peekDownloads) throw new GalleryInputError("Turn on \"Let them download the RAW files\" first.");
   if (g.stage === "new") throw new GalleryInputError("Their gallery isn't open yet: email the sneak peek (or deliver) first.");
   if (g.stage === "closed") throw new GalleryInputError("Their gallery is closed: open it 30 more days first.");

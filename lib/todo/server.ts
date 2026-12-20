@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, notExists, or, sql } from "drizzle-orm";
 import { bookingRules } from "@/config/booking";
 import { site } from "@/config/site";
 import { DELIVERY_DAY, DONE_DAYS, EMAIL_PROBLEM_DAYS, OWN_TODO_EVENT, SNEAK_PEEK_LOOKBACK_DAYS } from "@/config/todo";
@@ -60,7 +60,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
   const db = getDb();
   const today = todayInZone(timeZone(), now);
   const doneSince = zonedTimeToUtc(addDaysKey(today, 1 - DONE_DAYS), "00:00", timeZone());
-  const [upcoming, picks, peeks, requests, unpaid, extras, emailProblems, own, ticks, [waiting]] = await Promise.all([
+  const [upcoming, picks, peeks, requests, unpaid, extras, cleanups, emailProblems, own, ticks, [waiting]] = await Promise.all([
     comingUp(today),
     picksIn().catch(orNone<Awaited<ReturnType<typeof picksIn>>[number]>("picks")),
     // shoot over, no sneak peek yet: no gallery opened on the site and no Pixieset sneak peek email
@@ -99,6 +99,22 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       .where(and(eq(photoExtraOrders.status, "paid"), isNull(photoExtraOrders.deliveredAt)))
       .orderBy(asc(photoExtraOrders.paidAt))
       .catch(orNone<{ id: string; reference: string; parentName: string; lines: unknown; paidAt: Date | null }>("photo extras")),
+    // closed galleries whose folder still has the sneak peek and picks (owner, Dec 19: "remind me to clean up the folder")
+    db
+      .select({ reference: bookings.bookingReference, parentName: bookings.parentName, closesAt: galleries.closesAt })
+      .from(galleries)
+      .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
+      .where(
+        and(
+          isNotNull(galleries.deliveredAt),
+          isNotNull(galleries.clientFolderId),
+          isNull(galleries.cleanedUpAt),
+          or(eq(galleries.stage, "closed"), and(eq(galleries.stage, "final"), lte(galleries.closesAt, now))),
+          ne(bookings.status, "cancelled"),
+        ),
+      )
+      .orderBy(asc(galleries.closesAt))
+      .catch(orNone<{ reference: string; parentName: string; closesAt: Date | null }>("folders to clean up")),
     emailProblemsIn(gte(emailEvents.occurredAt, new Date(now.getTime() - EMAIL_PROBLEM_DAYS * 86_400_000))).catch(orNone<Awaited<ReturnType<typeof emailProblemsIn>>[number]>("email problems")),
     db
       .select()
@@ -204,6 +220,20 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       urgent: due < today,
       href: leadHref(o.reference),
       go: "Open Photo extras",
+    });
+  }
+  for (const c of cleanups) {
+    const closed = c.closesAt ? todayInZone(timeZone(), c.closesAt) : null;
+    add({
+      key: `cleanup:${c.reference}`,
+      kind: "cleanup",
+      // it waits for a free moment, so never "late": today until it's done
+      due: closed && closed > today ? closed : today,
+      title: `Clean up ${possessive(c.parentName)} folder`,
+      sub: `${closed ? `Gallery closed ${monthDay(closed)}` : "Gallery closed"} · keeps Finished pictures`,
+      tag: "Gallery closed",
+      href: galleryHref(c.reference),
+      go: "Open their gallery",
     });
   }
   const ticked = new Map(ticks.map((t) => [t.key, t]));

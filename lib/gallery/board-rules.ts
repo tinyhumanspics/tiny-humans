@@ -8,6 +8,8 @@ export interface BoardFacts {
   stage: string;
   /** Day 90 after delivery has passed (or marked closed). */
   closed: boolean;
+  /** Its sneak peek and picks went to OneDrive's Recycle bin ("Clean up the folder", owner, Dec 19). */
+  cleanedUp: boolean;
   finalOnly: boolean;
   /** Full edited gallery (the owner's switch, or bought on /extras): nothing to choose. */
   full: boolean;
@@ -50,7 +52,7 @@ const photos = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
 export function boardPlace(f: BoardFacts, today: string): BoardPlace | null {
   if (f.pixieset) return null;
   const place = (lane: GalleryLane, detail: string, tag: string | null = null, urgent = false): BoardPlace => ({ lane, detail, tag, urgent });
-  if (f.closed) return place("closed", f.closesDay ? `Closed ${monthDay(f.closesDay)}` : "Closed");
+  if (f.closed) return place("closed", f.closesDay ? `Closed ${monthDay(f.closesDay)}` : "Closed", f.hasFolder && !f.cleanedUp ? "Clean up" : null);
   if (f.stage === "final") {
     if (f.late > 0) return place("edit", `Round ${f.round}: ${photos(f.late)} more to edit`);
     return place("delivered", [f.closesDay && `Open until ${monthDay(f.closesDay)}`, f.paid === null ? null : f.paid ? "Paid" : "Balance not paid"].filter(Boolean).join(" · "));

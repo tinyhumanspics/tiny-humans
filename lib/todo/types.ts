@@ -1,7 +1,7 @@
 import type { DashboardSession } from "@/lib/admin/dashboard-types";
 
-/** What made a to-do: one of the seven rules, or the owner's own. */
-export type TodoKind = "deliver" | "peek" | "request" | "unpaid" | "waiver" | "extras" | "own";
+/** What made a to-do: one of the rules, or the owner's own. */
+export type TodoKind = "deliver" | "peek" | "request" | "unpaid" | "waiver" | "extras" | "cleanup" | "own";
 
 export interface TodoItem {
   /** Stable: a hand tick is saved under it. Own to-dos: `own:<id>`. */

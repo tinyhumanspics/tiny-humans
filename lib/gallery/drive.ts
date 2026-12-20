@@ -203,6 +203,20 @@ async function children(folderId: string): Promise<RawItem[]> {
   return out;
 }
 
+/** The folders inside a folder, A to Z. */
+export async function listFolders(parentId: string): Promise<DriveFolder[]> {
+  return (await children(parentId)).filter((i) => i.folder).map(toFolder).sort(byName);
+}
+
+/** Moves a file or folder to OneDrive's Recycle bin, where it can be restored (gone already: nothing to do). */
+export async function recycle(id: string): Promise<void> {
+  try {
+    await graphFetch(`${drive()}/items/${encodeURIComponent(id)}`, { method: "DELETE", scope: SCOPE });
+  } catch (err) {
+    if (!isMissing(err)) throw err;
+  }
+}
+
 /** The family folders in `Tiny Humans/Clients`, A to Z (the owner's "Change folder" list). */
 export async function listClientFolders(): Promise<DriveFolder[]> {
   const items = await inClients(children);

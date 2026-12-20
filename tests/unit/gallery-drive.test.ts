@@ -30,6 +30,18 @@ vi.mock("@/lib/microsoft/graph", () => {
         if (!hit) throw new GraphError(404, "itemNotFound");
         return json(hit);
       }
+      const del = path.match(/^items\/([^/]+)$/);
+      if (del && init.method === "DELETE") {
+        // to the Recycle bin: it and what's in it are gone from the drive
+        const id = decodeURIComponent(del[1]);
+        if (!items.has(id)) throw new GraphError(404, "itemNotFound");
+        const drop = (x: string) => {
+          for (const k of kids(x)) drop(k.id);
+          items.delete(x);
+        };
+        drop(id);
+        return undefined;
+      }
       const copy = path.match(/^items\/([^/]+)\/copy$/);
       if (copy) return undefined;
       const patch = path.match(/^items\/([^/]+)$/);
@@ -270,5 +282,24 @@ describe("sneak peek photos and Their picks", () => {
     expect((await newPicksFolderFor({ clientFolderId: client, numberedFolders: false, newPicksFolderId: second.id }, false, 3)).id).not.toBe(second.id);
     expect([...items.values()].filter((i) => i.parentId === theirs.id)).toHaveLength(1);
     expect(calls.every((c) => !/^(DELETE|PATCH)/.test(c))).toBe(true);
+  });
+
+  test("Clean up (owner, Dec 19): the sneak peek and every picks folder go to the Recycle bin; Finished pictures, the video and the rest stay", async () => {
+    const { listFolders, recycle } = await import("@/lib/gallery/drive");
+    const { cleanableFolder } = await import("@/lib/gallery/names");
+    const numbered = add("Baby Ana", "root");
+    for (const name of ["1 Sneak peek", "2 Their picks", "3 Finished pictures", "4 Video", "Behind the scenes"]) add(name, numbered);
+    const round = add("Round 1", [...items.values()].find((i) => i.name === "2 Their picks")!.id);
+    add("DSC01.ARW", round, "image/x-sony-arw");
+    const old = add("Baby Leo", "root");
+    for (const name of ["Sneak peek", "Their picks", "Their picks updated", "New picks", "New picks 2", "Finished pictures", "Finalized video"]) add(name, old);
+    for (const folder of [numbered, old]) for (const f of await listFolders(folder)) if (cleanableFolder(f.name)) await recycle(f.id);
+    expect((await listFolders(numbered)).map((f) => f.name)).toEqual(["3 Finished pictures", "4 Video", "Behind the scenes"]);
+    expect((await listFolders(old)).map((f) => f.name)).toEqual(["Finalized video", "Finished pictures"]);
+    expect(items.has(round)).toBe(false);
+    // gone already (deleted by hand): nothing to do
+    await expect(recycle(round)).resolves.toBeUndefined();
+    expect(["Sneak peek 2", "their picks", "2 Their picks"].every(cleanableFolder)).toBe(true);
+    expect(["3 Finished pictures", "Finished pictures", "Finalized video", "4 Video", "Baby Ana", "Picks for print"].some(cleanableFolder)).toBe(false);
   });
 });
