@@ -28,8 +28,8 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   review card, cron: "closes in 7 days" + day-30 close, Terms promise.
   0055 test family, "Open 30 more days"; 40% mark; "Send … again".
 - Video (0059): booked with a movie line: "Finalized video"; /gallery Photos | Video once paid.
-- 0068: Full gallery; downloads. Dec 20: 1 Send; B&W 3 free, then $5 (0082; paid in full: pay right
-  after Send + Pay box); "Want more?" (photos, full, RAW) on sneak peek + final.
+- 0068: Full gallery; downloads. Dec 20: 1 Send; B&W 3 free, then $5, asked once (0082; paid in full:
+  "Send and pay"); "Want more photos?" button → /extras on sneak peek + final.
 - Dec 18: file no.; "Reopen sneak peek" (delivered: +N → New picks, 0074).
 - Dec 19: Families → Galleries; rounds (0077), one Reopen + text; numbered folders. Clean up (0078).
 

@@ -19,7 +19,7 @@ import { log } from "@/lib/log";
 import { reportFailure } from "@/lib/monitoring/report";
 import { bookingPayUrl, reviewLinkPath, waiverResignUrl } from "@/lib/payments/link";
 import { boughtFrom } from "@/lib/photo-extras/math";
-import { galleryExtrasFor, getExtrasSettings } from "@/lib/photo-extras/server";
+import { galleryExtrasUrl, getExtrasSettings } from "@/lib/photo-extras/server";
 import type { ExtraLine, ExtrasBought } from "@/lib/photo-extras/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { secondAskFor } from "@/lib/waiver/server";
@@ -192,16 +192,11 @@ async function chargeBw(b: Booking, galleryId: string): Promise<void> {
 }
 
 /**
- * Paid in full, and what they owe since (owner, Dec 20: families pay right after the session, so black and white photos
- * are paid right after they send). The pay link charges just what's owed.
+ * Paid in full (owner, Dec 20: families pay right after the session): their pay link, which opens right after they send
+ * black and white photos past the free ones and charges just those. Null = not paid in full (they go on the balance).
  */
-async function payStateOf(b: Booking, locale: AppLocale): Promise<{ paidInFull: boolean; due: FamilyGallery["due"] }> {
-  const owed = await extrasOwedAfterPaid(b, await balanceDueCents(b));
-  if (owed === null) return { paidInFull: false, due: null };
-  const url = owed > 0 ? bookingPayUrl(b.bookingReference, locale) : null;
-  if (!url) return { paidInFull: true, due: null };
-  const bw = (await addonsFor([b.id])).get(b.id)?.find((l) => l.kind === BW_PHOTO_KIND);
-  return { paidInFull: true, due: { cents: owed, url, bw: Boolean(bw && bw.totalCents >= owed) } };
+async function payNowUrl(b: Booking, locale: AppLocale): Promise<string | null> {
+  return (await extrasOwedAfterPaid(b, await balanceDueCents(b))) === null ? null : bookingPayUrl(b.bookingReference, locale);
 }
 
 /** The second ask (owner, Dec 13), right after they send their picks: the release to sign, until they answer. Best effort. */
@@ -276,17 +271,17 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
   const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
   const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
-    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extras: null, due: null, portfolioUrl: null, final: null, originals: null, review: null };
+    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
   }
-  const [limit, photos, picks, extras, portfolioUrl, review, terms, pay] = await Promise.all([
+  const [limit, photos, picks, extrasUrl, portfolioUrl, review, terms, payUrl] = await Promise.all([
     limitFor(b, g),
     peekPhotos(g),
     picksOf(g.id),
-    galleryExtrasFor(b, locale),
+    galleryExtrasUrl(b, locale),
     portfolioLinkFor(b, g, locale),
     reviewOf(b, locale),
     bwTerms(),
-    payStateOf(b, locale),
+    payNowUrl(b, locale),
   ]);
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
@@ -300,9 +295,8 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
     sections,
     picks: picks.map((p) => p.itemId),
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
-    bw: terms && !limit.full && !g.finalOnly ? { ids: bwIds(picks), ...terms, payNow: pay.paidInFull } : null,
-    extras,
-    due: pay.due,
+    bw: terms && !limit.full && !g.finalOnly ? { ids: bwIds(picks), ...terms, payUrl } : null,
+    extrasUrl,
     portfolioUrl,
     final: delivered(g) || preview ? await finalOf(g, b, picks, locale, preview) : null,
     originals: g.peekDownloads && photos.length ? { count: photos.length, raw: photos.some((p) => isRaw(p.name)) } : null,

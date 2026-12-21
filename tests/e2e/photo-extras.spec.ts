@@ -79,19 +79,6 @@ test("opening the link again shows only what's left, with the credit on the full
   await expect(page.getByText("−$52 already paid for extra photos")).toBeVisible();
 });
 
-test("from the gallery's Want more? (owner, Dec 20): the option they tapped comes picked, if it's still there", async ({ page }) => {
-  await fakeServer(page, { get: () => view() });
-  await page.goto(`${LINK}&pick=full`);
-  await expect(page.getByRole("checkbox", { name: /Full gallery/ })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Pay $250" })).toBeEnabled();
-  await page.goto(`${LINK}&pick=raw`);
-  await expect(page.getByRole("checkbox", { name: /Unedited files/ })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Pay $115" })).toBeEnabled();
-  await page.goto(`${LINK}&pick=photos`);
-  await expect(page.getByRole("button", { name: "Pay $13" })).toBeEnabled();
-  await expect(page.getByRole("checkbox", { name: /Full gallery/ })).not.toBeChecked();
-});
-
 test("closed, nothing left, and a link that doesn't work", async ({ page }) => {
   let answer: ExtrasView = { state: "closed" };
   await fakeServer(page, { get: () => answer });

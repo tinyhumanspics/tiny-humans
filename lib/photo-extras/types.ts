@@ -65,21 +65,6 @@ export interface ExtrasBought {
   raw: boolean;
 }
 
-/**
- * The gallery's "Want more?" box (owner, Dec 20: on the sneak peek and the finished gallery), while their extras page is
- * open: what they can still buy and its price. Each option opens the extras page with it picked (`pick`).
- */
-export interface GalleryExtras {
-  url: string;
-  /** Each extra edited photo, and how many more they can buy (0: none left). */
-  photoCents: number;
-  photosLeft: number;
-  /** The full gallery, less what they already paid for extra photos; null once it's theirs. */
-  fullCents: number | null;
-  /** The unedited RAW files; null once they're theirs. */
-  rawCents: number | null;
-}
-
 /** What's still on offer for a booking. */
 export interface ExtrasLeft {
   extrasLeft: number;

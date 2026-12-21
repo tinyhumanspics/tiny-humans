@@ -40,14 +40,7 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
     fetch(`/api/extras?${new URLSearchParams({ b, s, ...(afterPay ? { paid: "1" } : {}) })}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error();
-        const next = (await res.json()) as ExtrasView;
-        setView(next);
-        // from the gallery's "Want more?" (owner, Dec 20): the option they tapped comes picked, while it's still there
-        if (afterPay || next.state !== "open") return;
-        const pick = q.get("pick");
-        if (pick === "photos" && next.left.extrasLeft > 0) setExtras(1);
-        if (pick === "full" && next.left.canFull) setFull(true);
-        if (pick === "raw" && next.left.canRaw) setRaw(true);
+        setView((await res.json()) as ExtrasView);
       })
       .catch(() => setView({ state: "invalid" }));
 

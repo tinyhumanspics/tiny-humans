@@ -19,7 +19,7 @@ import { lineName } from "./format";
 import { boughtFrom, deliveries, lineSentAt, NO_PURCHASES, priceOrder, whatsLeft, type GallerySends, type PriceError } from "./math";
 import type { EmailExtras } from "@/emails/components/ExtrasOffer";
 import type { AppLocale } from "@/i18n/config";
-import type { ExtraLine, ExtrasChoice, ExtrasSettings, ExtrasView, GalleryExtras, LeadExtrasOrder } from "./types";
+import type { ExtraLine, ExtrasChoice, ExtrasSettings, ExtrasView, LeadExtrasOrder } from "./types";
 
 /**
  * Photo extras after the session (owner, Nov 20). The sneak-peek email links a signed page (/extras?b=…&s=…) where
@@ -182,21 +182,13 @@ export async function extrasView(reference: unknown, signature: unknown, paid: b
 
 export type CheckoutOutcome = { url: string } | { error: "invalid" | "closed" | "stripe" | PriceError };
 
-/** The gallery's "Want more?" box (owner, Dec 20): what's left to buy, while their extras page is open; null = nothing to offer. */
-export async function galleryExtrasFor(row: Booking, locale: AppLocale, now = new Date()): Promise<GalleryExtras | null> {
+/** The gallery's "Want more photos?" (owner, Dec 20): their extras page, while it's open and has something left to buy. */
+export async function galleryExtrasUrl(row: Booking, locale: AppLocale, now = new Date()): Promise<string | null> {
   const url = extrasUrl(row.bookingReference, locale);
   if (!url) return null;
   const [settings, sent] = await Promise.all([getExtrasSettings(), afterEmails(row)]);
   if (!settings || !isOpen(row, settings, sent, now)) return null;
-  const left = whatsLeft(settings, boughtOf(await ordersOf(row.id)));
-  if (left.nothingLeft) return null;
-  return {
-    url,
-    photoCents: settings.extraPhotoCents,
-    photosLeft: left.extrasLeft,
-    fullCents: left.canFull ? settings.fullGalleryCents - left.fullCreditCents : null,
-    rawCents: left.canRaw ? settings.rawFilesCents : null,
-  };
+  return whatsLeft(settings, boughtOf(await ordersOf(row.id))).nothingLeft ? null : url;
 }
 
 /**
