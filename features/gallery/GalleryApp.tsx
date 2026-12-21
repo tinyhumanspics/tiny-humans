@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { DueBox, ExtrasBox, pickUrl } from "./Extras";
 import Final from "./Final";
 import ReviewStars from "@/features/reviews/ReviewStars";
 import Lightbox from "./Lightbox";
@@ -299,9 +300,10 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
    * Over the limit (the owner lowered the number after they chose): how many to unpick. At the limit: they can't choose
    * more, with a button to buy extra photos while there are some to buy (owner, Dec 13).
    */
+  const moreUrl = !g.extras ? null : g.extras.photosLeft > 0 ? pickUrl(g.extras.url, "photos") : g.extras.fullCents !== null ? pickUrl(g.extras.url, "full") : null;
   const sayFull = (count: number, limit: number) => {
     if (count > limit) say(fill(m.over, { l: String(limit), n: String(count - limit) }));
-    else if (g.extrasUrl) setCapped(true);
+    else if (moreUrl) setCapped(true);
     else say(fill(m.full, { l: String(limit) }));
   };
   const toggle = (pid: string) => {
@@ -348,9 +350,13 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     : !bw.size
       ? fill(m.bwHint, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })
       : bwNow!.extra
-        ? fill(m.bwCountOver, { n: String(bw.size), x: String(bwNow!.extra), price: formatMoney(g.bw.priceCents), total: formatMoney(bwNow!.cents) })
+        ? fill(g.bw.payNow ? m.bwCountOverPay : m.bwCountOver, { n: String(bw.size), x: String(bwNow!.extra), price: formatMoney(g.bw.priceCents), total: formatMoney(bwNow!.cents) })
         : fill(m.bwCount, { n: String(bw.size), free: String(g.bw.free) });
   const fresh = g.picks.filter((x) => !sent.has(x)).length;
+  // what sending these adds for black and white (the ones sent before were added then); paid in full: they pay it next
+  const bwFresh = g.picks.filter((x) => !sent.has(x) && bw.has(x)).length;
+  const bwAdds = g.bw && bwFresh ? bwCharge(bw.size, g.bw).cents - bwCharge(bw.size - bwFresh, g.bw).cents : 0;
+  const payAfter = Boolean(g.bw?.payNow && bwAdds > 0);
   const askSend = () => (!fresh ? say(m.cfNone) : g.picks.length > g.limit ? sayFull(g.picks.length, g.limit) : setConfirm(true));
   const send = async () => {
     setBusy(true);
@@ -363,6 +369,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       setTab("all");
       setG(d.gallery);
       say(wasAdding ? m.tSentMore : m.tSent);
+      // black and white past the free ones, after they paid in full (owner, Dec 20): straight to the payment page
+      if (payAfter && d.gallery.due) {
+        window.location.assign(d.gallery.due.url);
+        return;
+      }
       scrollTo({ top: 0 });
     } catch (e) {
       if ((e as Error).message === "full") {
@@ -394,10 +405,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   });
   // fewer than they can choose: they can still send, and the question says how many are left (owner, Dec 18)
   const confirmBase = adding ? (fresh < more ? fill(m.cfLess, { n: String(fresh), l: String(more), m: String(more - fresh) }) : fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? fill(m.cfAll, { n: String(g.picks.length) }) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
-  // what sending these adds for black and white (the ones sent before were added then)
-  const bwFresh = g.picks.filter((x) => !sent.has(x) && bw.has(x)).length;
-  const bwAdds = g.bw && bwFresh ? bwCharge(bw.size, g.bw).cents - bwCharge(bw.size - bwFresh, g.bw).cents : 0;
-  const confirmText = bwAdds > 0 ? `${confirmBase} ${fill(m.cfBw, { n: String(bwFresh), total: formatMoney(bwAdds) })}` : confirmBase;
+  const confirmText = bwAdds > 0 ? `${confirmBase} ${fill(payAfter ? m.cfBwPay : m.cfBw, { n: String(bwFresh), total: formatMoney(bwAdds) })}` : confirmBase;
 
   return (
     <section className={cn("container", styles.page)}>
@@ -427,7 +435,6 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
               <p className={styles.counterText} aria-live="polite">{fill(m.counter, { n: String(g.picks.length), l: String(g.limit) })}</p>
               <div className={styles.meter}><i style={{ width: `${Math.min(100, (g.picks.length / Math.max(1, g.limit)) * 100)}%` }} /></div>
               {bwLine && <p className={styles.bwLine} aria-live="polite">{bwLine}</p>}
-              {!adding && g.extrasUrl && <a className={styles.textLink} href={g.extrasUrl}>{fill(m.addPhotos, { n: String(g.limit) })}</a>}
             </div>
             <ChalkButton variant="solid" seed={14} onClick={askSend} disabled={busy}>
               {adding ? (fresh <= 1 ? m.sendMoreOne : fill(m.sendMore, { n: String(fresh) })) : m.sendPicks}
@@ -436,6 +443,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         )}
       </div>
 
+      {g.due && <DueBox due={g.due} m={m} seed={64} />}
       {!picking && g.portfolioUrl && (
         <ChalkBox className={styles.msg} seed={60} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
           <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.askH}</h2>
@@ -475,6 +483,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         </ChalkBox>
       )}
 
+      {g.extras && <ExtrasBox x={g.extras} m={m} seed={66} />}
       <Originals g={g} m={m} call={call} say={say} />
 
       {(picking || g.stage === "peek") && tabs.length > 2 && (
@@ -585,19 +594,19 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       {confirm && (
         <Ask title={m.cfH} text={confirmText} onClose={() => setConfirm(false)}>
           <ChalkButton variant="outline" seed={32} onClick={() => setConfirm(false)}>{m.cfNo}</ChalkButton>
-          <ChalkButton variant="solid" seed={33} onClick={() => void send()} disabled={busy}>{m.cfYes}</ChalkButton>
+          <ChalkButton variant="solid" seed={33} onClick={() => void send()} disabled={busy}>{payAfter ? fill(m.cfYesPay, { total: formatMoney((g.due?.cents ?? 0) + bwAdds) }) : m.cfYes}</ChalkButton>
         </Ask>
       )}
       {bwAsk && g.bw && (
-        <Ask title={fill(m.bwAskH, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} text={fill(m.bwAskP, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents), n: String(bw.size + 1), total: formatMoney(bwCharge(bw.size + 1, g.bw).cents) })} onClose={() => setBwAsk(null)}>
+        <Ask title={fill(m.bwAskH, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} text={fill(g.bw.payNow ? m.bwAskPPay : m.bwAskP, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents), n: String(bw.size + 1), total: formatMoney(bwCharge(bw.size + 1, g.bw).cents) })} onClose={() => setBwAsk(null)}>
           <ChalkButton variant="outline" seed={36} onClick={() => setBwAsk(null)}>{m.bwAskNo}</ChalkButton>
           <ChalkButton variant="solid" seed={37} onClick={() => (saveBw(bwAsk, true), setBwAsk(null))}>{m.bwAskYes}</ChalkButton>
         </Ask>
       )}
-      {capped && g.extrasUrl && (
+      {capped && moreUrl && (
         <Ask title={fill(m.capH, { l: String(g.limit) })} text={fill(m.capP, { l: String(g.limit) })} onClose={() => setCapped(false)}>
           <ChalkButton variant="outline" seed={34} onClick={() => setCapped(false)}>{m.capNo}</ChalkButton>
-          <ChalkButton variant="solid" seed={35} href={g.extrasUrl}>{m.capBuy}</ChalkButton>
+          <ChalkButton variant="solid" seed={35} href={moreUrl}>{m.capBuy}</ChalkButton>
         </Ask>
       )}
       {createPortal(<p className={cn(styles.toast, toast && styles.toastOn, lightbox !== null && styles.toastHigh)} role="status" aria-live="polite">{toast}</p>, document.body)}

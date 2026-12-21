@@ -2,14 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 import type { FamilyGallery } from "@/lib/gallery/types";
 
 // Black and white picks (owner, Dec 20): on a photo they chose, the first 3 free, each one after that asked first
-// ($5, added to their balance), and said again when they send. The server is faked (no database in e2e).
+// ($5, added to their balance; paid right after they send when they paid in full), and said again when they send. The
+// server is faked (no database in e2e).
 const id = "22222222-2222-4222-8222-222222222222";
 const photos = Array.from({ length: 6 }, (_, i) => ({ id: `P${i + 1}`, section: null, name: `DSC0200${i + 1}` }));
-const peek: FamilyGallery = { id, stage: "peek", closedOn: null, babyName: "Luna", welcome: { name: "Luna", family: false }, parentName: "Ana", sessionDate: "2026-12-10", bundleName: "Our Little Story", limit: 5, full: false, choosing: true, photos, sections: [], picks: [], sent: [], bw: { ids: [], free: 3, priceCents: 500 }, extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
+const peek: FamilyGallery = { id, stage: "peek", closedOn: null, babyName: "Luna", welcome: { name: "Luna", family: false }, parentName: "Ana", sessionDate: "2026-12-10", bundleName: "Our Little Story", limit: 5, full: false, choosing: true, photos, sections: [], picks: [], sent: [], bw: { ids: [], free: 3, priceCents: 500, payNow: false }, extras: null, due: null, portfolioUrl: null, final: null, originals: null, review: null };
 
-async function fakeServer(page: Page) {
+const PAY = "/pay?b=TH-20261210-2222&s=abc";
+
+async function fakeServer(page: Page, payNow = false) {
   const state = { picks: [] as string[], bw: [] as string[], sent: false, bodies: [] as unknown[] };
-  const view = () => ({ ...peek, picks: state.picks, sent: state.sent ? state.picks : [], stage: state.sent ? "editing" : "peek", choosing: !state.sent, bw: { ...peek.bw!, ids: state.bw } });
+  // paid in full: once sent, the black and white past the free 3 are owed until they pay
+  const due = () => (payNow && state.sent && state.bw.length > 3 ? { cents: (state.bw.length - 3) * 500, url: PAY, bw: true } : null);
+  const view = () => ({ ...peek, picks: state.picks, sent: state.sent ? state.picks : [], stage: state.sent ? "editing" : "peek", choosing: !state.sent, bw: { ...peek.bw!, ids: state.bw, payNow }, due: due() });
+  await page.route("**/pay?*", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Card payment</h1>" }));
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ id, babyName: "Luna", sessionDate: "2026-12-10", stage: "peek" }] } }));
   await page.route(`**/api/gallery/${id}?*`, (route) => route.fulfill({ json: { gallery: view() } }));
@@ -84,4 +90,33 @@ test("black and white: on a photo they chose, 3 free, then $5 each, asked first 
   await expect(page.getByRole("button", { name: /^Black and white, photo/ })).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Black and white, photo 1" })).toHaveAttribute("aria-disabled", "true");
   expect(server.bodies.filter((b) => (b as { bw?: boolean }).bw !== undefined)).toHaveLength(6);
+});
+
+test("paid in full: black and white past the free ones are paid right after they send, and asked for until they pay (owner, Dec 20)", async ({ page }) => {
+  const server = await fakeServer(page, true);
+  await page.goto("/gallery");
+  for (const n of [1, 2, 3, 4]) await page.getByRole("button", { name: `Choose ${n}`, exact: true }).click();
+  for (const n of [1, 2, 3]) await page.getByRole("button", { name: `Black and white, photo ${n}` }).click();
+  await expect(page.getByText("Black and white: 3 of 3 free")).toBeVisible();
+  await page.getByRole("button", { name: "Black and white, photo 4" }).click();
+  const ask = page.getByRole("dialog", { name: "Black and white past 3: $5 each" });
+  await expect(ask).toContainText("Your first 3 black and white photos are free. Each one after that is $5. With this one you'll have 4 in black and white: $5, paid when you send your picks.");
+  await ask.getByRole("button", { name: "Yes, add it" }).click();
+  await expect(page.getByText("Black and white: 4. 1 × $5 = $5, paid when you send")).toBeVisible();
+  await expect.poll(() => server.bw.length).toBe(4);
+
+  await page.getByRole("button", { name: "Send my picks" }).click();
+  const confirm = page.getByRole("dialog", { name: "Send your picks?" });
+  await expect(confirm).toContainText("4 in black and white: $5. You pay it right after you send.");
+  await confirm.getByRole("button", { name: "Send and pay $5" }).click();
+  // straight to the payment page (the pay link charges just what's owed)
+  await expect(page).toHaveURL(/\/pay\?b=TH-20261210-2222/);
+  await expect(page.getByRole("heading", { name: "Card payment" })).toBeVisible();
+  expect(server.sent).toBe(true);
+
+  // back without paying: the gallery asks for it at the top
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Your black and white photos" })).toBeVisible();
+  await expect(page.getByText("$5 for the black and white photos past your free ones.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pay $5" })).toHaveAttribute("href", PAY);
 });

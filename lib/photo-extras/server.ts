@@ -18,7 +18,8 @@ import { getSiteSettings } from "@/lib/settings/server";
 import { lineName } from "./format";
 import { boughtFrom, deliveries, lineSentAt, NO_PURCHASES, priceOrder, whatsLeft, type GallerySends, type PriceError } from "./math";
 import type { EmailExtras } from "@/emails/components/ExtrasOffer";
-import type { ExtraLine, ExtrasChoice, ExtrasSettings, ExtrasView, LeadExtrasOrder } from "./types";
+import type { AppLocale } from "@/i18n/config";
+import type { ExtraLine, ExtrasChoice, ExtrasSettings, ExtrasView, GalleryExtras, LeadExtrasOrder } from "./types";
 
 /**
  * Photo extras after the session (owner, Nov 20). The sneak-peek email links a signed page (/extras?b=…&s=…) where
@@ -180,6 +181,23 @@ export async function extrasView(reference: unknown, signature: unknown, paid: b
 }
 
 export type CheckoutOutcome = { url: string } | { error: "invalid" | "closed" | "stripe" | PriceError };
+
+/** The gallery's "Want more?" box (owner, Dec 20): what's left to buy, while their extras page is open; null = nothing to offer. */
+export async function galleryExtrasFor(row: Booking, locale: AppLocale, now = new Date()): Promise<GalleryExtras | null> {
+  const url = extrasUrl(row.bookingReference, locale);
+  if (!url) return null;
+  const [settings, sent] = await Promise.all([getExtrasSettings(), afterEmails(row)]);
+  if (!settings || !isOpen(row, settings, sent, now)) return null;
+  const left = whatsLeft(settings, boughtOf(await ordersOf(row.id)));
+  if (left.nothingLeft) return null;
+  return {
+    url,
+    photoCents: settings.extraPhotoCents,
+    photosLeft: left.extrasLeft,
+    fullCents: left.canFull ? settings.fullGalleryCents - left.fullCreditCents : null,
+    rawCents: left.canRaw ? settings.rawFilesCents : null,
+  };
+}
 
 /**
  * POST /api/extras: prices the choice again on the server (prices, the cap, the credit, what's already bought), saves

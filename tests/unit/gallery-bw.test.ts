@@ -34,7 +34,7 @@ describe("black and white picks (owner, Dec 20): the first ones free, then a pri
   });
 
   test("English and Spanish say the same, with no dashes", () => {
-    const keys = ["bw", "bwLabel", "bwBig", "bwHint", "bwCount", "bwCountOver", "bwAskH", "bwAskP", "bwAskYes", "bwAskNo", "cfBw"] as const;
+    const keys = ["bw", "bwLabel", "bwBig", "bwHint", "bwCount", "bwCountOver", "bwCountOverPay", "bwAskH", "bwAskP", "bwAskPPay", "bwAskYes", "bwAskNo", "cfBw", "cfBwPay", "cfYesPay", "dueBwH", "dueBwP", "dueH", "dueP", "dueB", "xH", "xPhotos", "xPhotosP", "xFull", "xFullP", "xRaw", "xRawP"] as const;
     for (const k of keys) {
       for (const m of [en.gallery, es.gallery]) {
         expect(m[k]).toBeTruthy();

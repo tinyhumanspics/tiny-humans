@@ -5,10 +5,10 @@ import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
 // The server is faked (no database in e2e); the photo URLs answer with one of the site's own sample pictures.
 const item: FamilyGalleryItem = { id: "11111111-1111-4111-8111-111111111111", babyName: "Mateo", sessionDate: "2026-11-29", stage: "peek" };
 const photos = [...Array.from({ length: 4 }, (_, i) => ({ id: `P${i + 1}`, section: null, name: `DSC0100${i + 1}` })), { id: "F1", section: "Family", name: "DSC01005" }, { id: "F2", section: "Family", name: "DSC01006" }];
-const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: { url: "/review?b=TH-20261203-5925&s=signature", done: false } };
+const peek: FamilyGallery = { id: item.id, stage: "peek", closedOn: null, babyName: "Mateo", welcome: { name: "Mateo", family: false }, parentName: "Maria", sessionDate: "2026-11-29", bundleName: "Our Little Story", limit: 2, full: false, choosing: true, photos, sections: ["Family"], picks: [], sent: [], extras: null, due: null, portfolioUrl: null, final: null, originals: null, review: { url: "/review?b=TH-20261203-5925&s=signature", done: false } };
 
 async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
-  const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extrasUrl: null as string | null, portfolioUrl: null as string | null, sent: false, bodies: [] as unknown[] };
+  const state = { signedIn: false, picks: [] as string[], limit: peek.limit, extras: null as FamilyGallery["extras"], portfolioUrl: null as string | null, sent: false, bodies: [] as unknown[] };
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => (state.signedIn ? route.fulfill({ json: { galleries } }) : route.fulfill({ status: 401, json: { error: "signed_out" } })));
   await page.route("**/api/gallery/code", (route) => {
@@ -22,7 +22,7 @@ async function fakeServer(page: Page, galleries: FamilyGalleryItem[] = [item]) {
     return route.fulfill({ json: { galleries } });
   });
   await page.route("**/api/gallery/logout", (route) => ((state.signedIn = false), route.fulfill({ json: { ok: true } })));
-  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: { ...peek, limit: state.limit, picks: state.picks, extrasUrl: state.extrasUrl } } }));
+  await page.route(`**/api/gallery/${item.id}?*`, (route) => route.fulfill({ json: { gallery: { ...peek, limit: state.limit, picks: state.picks, extras: state.extras } } }));
   await page.route(`**/api/gallery/${item.id}/picks`, (route) => {
     const { itemId, chosen } = route.request().postDataJSON() as { itemId: string; chosen: boolean };
     if (chosen && state.picks.length >= state.limit) return route.fulfill({ status: 409, json: { error: "full", limit: state.limit } });
@@ -179,7 +179,7 @@ test("the second ask: after they send their picks, the form to sign or “No, th
 test("at the limit: they can't choose more, with a button to buy extra photos while there are some to buy (owner, Dec 13)", async ({ page }) => {
   const server = await fakeServer(page);
   server.signedIn = true;
-  server.extrasUrl = "/extras?b=TH-1&s=abc";
+  server.extras = { url: "/extras?b=TH-1&s=abc", photoCents: 1300, photosLeft: 6, fullCents: 25000, rawCents: 11500 };
   await page.goto("/gallery");
   const choose = (n: number) => page.getByRole("button", { name: `Choose ${n}`, exact: true });
   await choose(1).click();
@@ -187,12 +187,17 @@ test("at the limit: they can't choose more, with a button to buy extra photos wh
   await choose(3).click();
   const ask = page.getByRole("dialog", { name: "You've chosen all 2" });
   await expect(ask).toContainText("You can't choose more than 2. To swap one, unpick it first. Want more? Buy extra photos, then come back and choose them.");
-  await expect(ask.getByRole("link", { name: "Buy extra photos" })).toHaveAttribute("href", "/extras?b=TH-1&s=abc");
+  await expect(ask.getByRole("link", { name: "Buy extra photos" })).toHaveAttribute("href", "/extras?b=TH-1&s=abc&pick=photos");
   await ask.getByRole("button", { name: "Not now" }).click();
   await expect(ask).toHaveCount(0);
   await expect(page.getByText("2 of 2 chosen")).toBeVisible();
   await expect(choose(3)).toHaveAttribute("aria-pressed", "false");
   expect(server.picks).toEqual(["P1", "P2"]);
+  // "Want more?" (owner, Dec 20): each option with its price, opening the extras page with it picked
+  await expect(page.getByRole("heading", { name: "Want more?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Extra edited photos\s*\$13 each, up to 6 more/ })).toHaveAttribute("href", "/extras?b=TH-1&s=abc&pick=photos");
+  await expect(page.getByRole("link", { name: /Full edited gallery\s*Every usable photo from your session, edited: \$250/ })).toHaveAttribute("href", "/extras?b=TH-1&s=abc&pick=full");
+  await expect(page.getByRole("link", { name: /RAW files\s*Every photo as taken, unedited: \$115/ })).toHaveAttribute("href", "/extras?b=TH-1&s=abc&pick=raw");
   // the same on a full-screen photo, on top of it
   await page.getByRole("button", { name: "Open photo 3", exact: true }).click();
   await page.getByRole("dialog", { name: "Open photo 3" }).getByRole("button", { name: "Choose", exact: true }).click();
@@ -361,6 +366,24 @@ test("delivered and paid: computers download one photo or a zip of the selected;
 });
 
 // Tiny Life at Home (owner, Dec 12): the finished gallery has Photos, then a Video section.
+test("delivered and paid: black and white still owed asks to pay, and Want more? offers what's left (owner, Dec 20)", async ({ page }) => {
+  await deliveredServer(page, true);
+  const extras = { url: "/extras?b=TH-1&s=abc", photoCents: 1300, photosLeft: 0, fullCents: 25000, rawCents: 11500 };
+  const due = { cents: 1000, url: "/pay?b=TH-1&s=xyz", bw: true };
+  await page.route(`**/api/gallery/${item.id}?*`, (route) =>
+    route.fulfill({ json: { gallery: { ...peek, stage: "final", choosing: false, picks: ["P1", "P2"], sent: ["P1", "P2"], extras, due, final: { ...final, paid: true, marked: false, payUrl: null } } } }),
+  );
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Your black and white photos" })).toBeVisible();
+  await expect(page.getByText("$10 for the black and white photos past your free ones.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pay $10" })).toHaveAttribute("href", due.url);
+  await expect(page.getByRole("link", { name: "Pay my balance" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Want more?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Extra edited photos/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Full edited gallery/ })).toHaveAttribute("href", "/extras?b=TH-1&s=abc&pick=full");
+  await expect(page.getByRole("link", { name: /RAW files/ })).toHaveAttribute("href", "/extras?b=TH-1&s=abc&pick=raw");
+});
+
 test("a family with a video: Photos and Video; the tap plays it from its own address, and it can be saved", async ({ page }, testInfo) => {
   const phone = testInfo.project.name !== "desktop-chrome";
   const server = await deliveredServer(page, true, [{ id: "V1", size: 40_000_000 }]);

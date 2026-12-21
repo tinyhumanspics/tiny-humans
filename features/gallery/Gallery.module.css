@@ -120,6 +120,13 @@
 .from::before { content: "— "; }
 .finList { margin: 0; padding-left: 1.1em; color: var(--chalk-muted); }
 .finList li + li { margin-top: 6px; }
+/* "Want more?" (owner, Dec 20): each option a row that opens the extras page with it picked */
+.xList { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.xRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 44px; padding: 10px 14px; border: 2px solid var(--chalk-dim); border-radius: 12px 9px 11px 10px; color: var(--chalk-white); text-decoration: none; }
+.xRow:hover, .xRow:focus-visible { border-color: var(--cloud-blue); }
+.xName { grid-column: 1; font-family: var(--font-chalk); font-size: 1.25rem; line-height: 1.2; }
+.xText { grid-column: 1; font-size: 1.02rem; line-height: 1.3; color: var(--chalk-muted); }
+.xGo { grid-column: 2; grid-row: 1 / span 2; font-size: 1.5rem; color: var(--cloud-blue); }
 .payBar, .reviewCard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .msg.payBar p, .msg.reviewCard p { margin: 0; }
 /* "Loved your session?" under the photos */

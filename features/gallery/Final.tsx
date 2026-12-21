@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { fill } from "@/lib/email/messages";
 import type { FamilyFinal, FamilyGallery } from "@/lib/gallery/types";
 import en from "@/messages/en.json";
+import { DueBox, ExtrasBox } from "./Extras";
 import Lightbox from "./Lightbox";
 import Originals from "./Originals";
 import { GalleryVideo, PartSwitch, type GalleryPart } from "./VideoPart";
@@ -244,6 +245,9 @@ export default function Final({
           <ChalkButton variant="solid" seed={18} href={f.payUrl}>{m.payB}</ChalkButton>
         </ChalkBox>
       )}
+
+      {f.paid && g.due && <DueBox due={g.due} m={m} seed={64} />}
+      {g.extras && <ExtrasBox x={g.extras} m={m} seed={66} />}
 
       {/* "Loved your session?" above the photos until they leave a review (owner, Dec 17); after, a thank-you at the bottom */}
       {g.review && !g.review.done && (

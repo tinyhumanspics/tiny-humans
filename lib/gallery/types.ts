@@ -1,6 +1,7 @@
 /** Client gallery (brief 09): what the owner area shows. No server imports (used by /admin in the browser). */
 
 import type { AppLocale } from "@/i18n/config";
+import type { GalleryExtras } from "@/lib/photo-extras/types";
 import type { SecondAsk } from "@/lib/waiver/second-ask";
 import type { PickRound } from "./rounds";
 
@@ -161,11 +162,14 @@ export interface FamilyGallery {
   sent: string[];
   /**
    * Black and white (owner, Dec 20): their picks they want in black and white, how many come free and the price of each
-   * one after that (added to their balance when they send). Null = not offered.
+   * one after that. `payNow`: they paid in full, so they pay for those right after they send; else they go on their
+   * balance. Null = not offered.
    */
-  bw?: { ids: string[]; free: number; priceCents: number } | null;
-  /** "Want more than N? Add photos" (the photo extras page), while it offers something. */
-  extrasUrl: string | null;
+  bw?: { ids: string[]; free: number; priceCents: number; payNow: boolean } | null;
+  /** "Want more?" (owner, Dec 20): extra photos, the full gallery and the RAW files left to buy, while the extras page is open. */
+  extras: GalleryExtras | null;
+  /** Owed after they paid in full (owner, Dec 20): `bw` when it's all black and white photos. The pay link charges just this. */
+  due: { cents: number; url: string; bw: boolean } | null;
   /** The second ask (owner, Dec 13): the release to sign, while they haven't answered it; null = don't ask. */
   portfolioUrl: string | null;
   /** After the owner delivered: the finished photos and everything around them. */

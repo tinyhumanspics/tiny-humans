@@ -279,7 +279,6 @@ The family and Tiny Life releases say "pero sin mostrar nuestras caras". The Tin
 | `gallery.sendPicks` | Send my picks | Enviar mis fotos |
 | `gallery.sendMore` | Send my {n} extra picks | Enviar mis {n} fotos extra |
 | `gallery.sendMoreOne` | Send my extra pick | Enviar mi foto extra |
-| `gallery.addPhotos` | Want more than {n}? Add photos | ¿Quieres más de {n}? Agrega fotos |
 | `gallery.all` | All | Todas |
 | `gallery.mine` | My picks | Mis elegidas |
 | `gallery.choose` | Choose | Elegir |
@@ -531,3 +530,4 @@ Dec 20: emails.galleryLink.rawReady, extrasReady (the texts after Send → RAW f
 Dec 20: bookingFlow.depositReturn.familyName ("El apellido de tu familia"), howMany; bookingRequest.when.offer.line, later; emails.common.filmAddon, deposit.stripe.filmAddon ("Fotos espontáneas"); landing.offer.lifestyle; emails.lifestyle (no tiny movie).
 Dec 20: emails.lifestyle.arrive[3] (the release line, no tiny movie); the Tiny Life release v5 in lib/waiver/text.ts is the family release's Spanish with its own title and intro (no movie question).
 Dec 20: gallery.bw ("B/N"), bwLabel, bwBig, bwHint, bwCount, bwCountOver, bwAskH, bwAskP, bwAskYes, bwAskNo, cfBw (black and white picks: the first 3 free, then $5 each, added to the balance); bwPhoto, bwPhotos in bookingFlow.review.labels and emails.common; deposit.stripe.bwPhotos.
+Dec 20: gallery.bwCountOverPay, bwAskPPay, cfBwPay, cfYesPay ("Enviar y pagar {total}"), dueBwH, dueBwP, dueH, dueP, dueB (black and white paid right after they send, when they already paid in full); xH ("¿Quieres más?"), xPhotos, xPhotosP, xFull, xFullP, xRaw, xRawP (the gallery's box with extra photos, the full gallery and the RAW files).
