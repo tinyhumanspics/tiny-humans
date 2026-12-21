@@ -6,7 +6,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · /book: when (day + time or due date) → details → sent · Carlos
 - 2026-11-14 · Request first: nothing paid; owner confirms, sends the $50 pay link · Carlos
 - 2026-11-14 · A dated request holds its slot 12 h; confirmed = 48 h hold + pay link · Carlos
-- 2026-11-14 · Due-date $50: if the session can't happen, parent picks a refund or a later session · Carlos
+- 2026-11-14 · Due-date $50: if no session, parent picks a refund or a later session · Carlos
 - 2026-11-14 · /quick and /due-date retired, no redirects · Carlos
 - 2026-11-15 · Due-date deposits pay at /pay?d=; Not born yet → /book?when=due · brief 04
 - 2026-11-21 · Same bundles everywhere (on in /admin), cheapest first · brief 05
@@ -75,4 +75,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081) · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, Tiny Life release v5) · owner

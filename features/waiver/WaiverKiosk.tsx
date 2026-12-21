@@ -226,7 +226,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
         reference: ctx.reference,
         version: waiverVersionFor(ctx.kind),
         language: lang,
-        uses: { ...placeUses(places), ads: said("ads"), bts: said("bts"), btsPhotos: said("btsPhotos"), film: said("film") },
+        uses: { ...placeUses(places), ads: said("ads"), bts: said("bts"), btsPhotos: said("btsPhotos") },
         firstNameOk: asksName && firstNameOk === true,
         signerName: name.trim(),
         relationship: rel,

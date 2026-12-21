@@ -36,7 +36,7 @@ export const signSchema = z
     version: z.string().refine((v) => v === WAIVER_VERSION || v === FAMILY_WAIVER_VERSION || v === LIFESTYLE_WAIVER_VERSION, "This form was updated. Please close it and start again."),
     language: z.enum(["en", "es"]),
     uses: z
-      .object({ website: z.boolean(), websiteFaceless: z.boolean(), social: z.boolean(), socialFaceless: z.boolean(), ads: z.boolean(), bts: z.boolean(), btsPhotos: z.boolean(), film: z.boolean() })
+      .object({ website: z.boolean(), websiteFaceless: z.boolean(), social: z.boolean(), socialFaceless: z.boolean(), ads: z.boolean(), bts: z.boolean(), btsPhotos: z.boolean() })
       .strict()
       .refine((u) => !(u.website && u.websiteFaceless) && !(u.social && u.socialFaceless), "Please choose one answer for each place.")
       .refine((u) => !u.ads || u.website || u.websiteFaceless || u.social || u.socialFaceless, "Ads only use what they said Yes to for the portfolio."),

@@ -24,12 +24,14 @@ export const FAMILY_WAIVER_VERSION = "Family photo and video release v5 (draft, 
 const FAMILY_VERSIONS = new Set([FAMILY_WAIVER_VERSION, "Family photo and video release v4 (draft, Dec 2026)", "Family photo and video release v3 (draft, Nov 2026)", "Family photo and video release v2 (draft, Nov 2026)", "Family photo and video release v1 (draft, Nov 2026)"]);
 
 /**
- * Tiny Life at Home (owner, Nov 28): the family release plus the tiny movie, which we post on Instagram. Its own version
- * (same DRAFT note).
+ * Tiny Life at Home (owner, Nov 28): the family release with its own title and intro. Its own version (same DRAFT note).
  */
-export const LIFESTYLE_WAIVER_VERSION = "Tiny Life at Home photo and video release v4 (draft, Dec 2026)";
-/** Every Tiny Life version ever signed (v2, Nov 29: a Yes or No on each choice; v3, Dec 13: one portfolio question; v4, Dec 16: website and Instagram apart). */
-const LIFESTYLE_VERSIONS = new Set([LIFESTYLE_WAIVER_VERSION, "Tiny Life at Home photo and video release v3 (draft, Dec 2026)", "Tiny Life at Home photo and video release v2 (draft, Nov 2026)", "Tiny Life at Home photo and video release v1 (draft, Nov 2026)"]);
+export const LIFESTYLE_WAIVER_VERSION = "Tiny Life at Home photo and video release v5 (draft, Dec 2026)";
+/**
+ * Every Tiny Life version ever signed (v2, Nov 29: a Yes or No on each choice; v3, Dec 13: one portfolio question; v4,
+ * Dec 16: website and Instagram apart; v5, Dec 20: no tiny movie question, no more movies).
+ */
+const LIFESTYLE_VERSIONS = new Set([LIFESTYLE_WAIVER_VERSION, "Tiny Life at Home photo and video release v4 (draft, Dec 2026)", "Tiny Life at Home photo and video release v3 (draft, Dec 2026)", "Tiny Life at Home photo and video release v2 (draft, Nov 2026)", "Tiny Life at Home photo and video release v1 (draft, Nov 2026)"]);
 
 export type WaiverKind = "baby" | "family" | "lifestyle";
 export const waiverVersionFor = (kind: WaiverKind) => (kind === "lifestyle" ? LIFESTYLE_WAIVER_VERSION : kind === "family" ? FAMILY_WAIVER_VERSION : WAIVER_VERSION);
@@ -53,16 +55,13 @@ export const coversFamily = (kind: WaiverKind | undefined) => kind === "family" 
  * v5 (owner, Dec 16): some parents want the website but not Instagram, so the portfolio is asked place by place: our
  * website ("website" / "websiteFaceless") and Instagram, which is our portfolio too ("social" / "socialFaceless"), each
  * yes, yes without the baby's face, or no. "personal" is only on releases before v4.
- * "film" (the tiny movie) is asked only on the Tiny Life at Home release.
+ * "film" (the tiny movie) was asked on Tiny Life at Home releases up to v4 (Dec 20: no more movies); signed ones keep it.
  */
 export const WAIVER_USES = ["portfolio", "faceless", "website", "websiteFaceless", "social", "socialFaceless", "ads", "bts", "btsPhotos", "film", "personal"] as const;
 export type WaiverUse = (typeof WAIVER_USES)[number];
-/** What a release asks today: an answer for each portfolio place, then a Yes or No on each of ASKED_ALSO, in this order. */
-const ASKED_ALSO = ["btsPhotos", "bts", "film", "ads"] as const;
+/** What a release asks today: an answer for each portfolio place, then a Yes or No on each of these, in this order. */
+export const ASKED_ALSO = ["btsPhotos", "bts", "ads"] as const;
 export type AskedAlso = (typeof ASKED_ALSO)[number];
-type BaseUse = Exclude<AskedAlso, "film">;
-/** The Yes or No choices a release asks after the portfolio questions, in order. */
-export const usesFor = (kind: WaiverKind): AskedAlso[] => ASKED_ALSO.filter((k) => k !== "film" || kind === "lifestyle");
 /** v4's one portfolio question (kept for releases signed Dec 13 to 16): its three answers. */
 export type PortfolioAnswer = "portfolio" | "faceless" | "private";
 /** v4: the answer a signed release gave to its one portfolio question. */
@@ -136,7 +135,7 @@ const EN = {
     btsPhotos: "Behind-the-scenes photos (we don't show your faces, only the setup we create)",
     bts: "Behind-the-scenes videos from your session (these can show you and your home)",
     ads: "Ads for Tiny Humans on Instagram and Facebook, only with what you said Yes to above",
-  } satisfies Record<BaseUse, string>,
+  } satisfies Record<AskedAlso, string>,
   chosen: "Your answer",
   yesAll: "Yes to all",
   yes: "Yes",
@@ -176,7 +175,7 @@ const EN = {
   signedIn: "Signed in English",
 };
 
-export type WaiverWords = Omit<typeof EN, "uses" | "places"> & { uses: Record<BaseUse, string> & Partial<Record<"film", string>>; places: Record<Place, PlaceWords> };
+export type WaiverWords = Omit<typeof EN, "uses" | "places"> & { uses: Record<AskedAlso, string>; places: Record<Place, PlaceWords> };
 
 const ES: WaiverWords = {
   owner: "Para Adri y Alo",
@@ -275,28 +274,20 @@ const FAMILY_ES: typeof FAMILY_EN = {
     "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión familiar, de mi niño o mis niños, de mí y de mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar nuestras caras en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se vean, excepto los videos detrás de cámaras si dije que sí. Sobre las demás personas en las fotos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
 };
 
-/** Tiny Life at Home (owner, Nov 28): the family release's words, plus the tiny movie (DRAFT like the rest). */
+/**
+ * Tiny Life at Home (owner, Nov 28): the family release with its own title and intro (DRAFT like the rest). Until v4 it
+ * also asked about the tiny movie; v5 (owner, Dec 20: no more movies) asks what the family release asks.
+ */
 const LIFESTYLE_EN = {
   title: "Tiny Life at Home photo and video release",
   intro:
     "Thank you for having us in your home! Our portfolio is how other families get to know our work, and we're still growing it. Letting us add your photos would help us so much, and we'd truly appreciate it. It's your choice, and your gallery is the same either way. This covers the photos and videos of your baby and of everyone in your family.",
-  /** The tiny movie has its own Yes or No below, so the portfolio answers are about the photos. */
-  websiteDetail: "Photos from your session in the portfolio on our website, tinyhumans.photography.",
-  instagramDetail: "Instagram and Facebook posts, Stories and Reels, with photos from your session. Adri and Alo may also share them on their own Instagram. We ask about your tiny movie below.",
-  film: "Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels",
-  fine:
-    "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this session, including our tiny movie of the day, of my child or children, of me and of my family, only in the ways I said Yes to above, without payment, until I take this permission back. If I chose not to show our faces on the website or on Instagram and Facebook, Tiny Humans only uses photos and videos there where they can't be seen, except behind-the-scenes videos and our tiny movie if I said Yes to them. For the other people in the photos and videos, I confirm that each adult agreed to this release, and that each child's parent or legal guardian did too. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
 };
 
 const LIFESTYLE_ES: typeof LIFESTYLE_EN = {
   title: "Autorización de fotos y videos de Tiny Life at Home",
   intro:
     "¡Gracias por recibirnos en tu casa! Otras familias conocen nuestro trabajo por nuestro portafolio, y todavía lo estamos haciendo crecer. Si nos dejas agregar tus fotos, nos ayudas muchísimo y te lo agradecemos de corazón. Tú decides, y tu galería es la misma en cualquier caso. Esto incluye las fotos y los videos de tu bebé y de toda tu familia.",
-  websiteDetail: "Fotos de tu sesión en el portafolio de nuestro sitio web, tinyhumans.photography.",
-  instagramDetail: "Publicaciones, Stories y Reels de Instagram y Facebook, con fotos de tu sesión. Adri y Alo también pueden compartirlas en su Instagram personal. Más abajo te preguntamos por tu película corta.",
-  film: "Tu película corta, o clips cortos de ella, en Instagram y Facebook de Tiny Humans: publicaciones, Stories y Reels",
-  fine:
-    "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión, incluida nuestra película corta del día, de mi niño o mis niños, de mí y de mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar nuestras caras en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se vean, excepto los videos detrás de cámaras y nuestra película corta si dije que sí. Sobre las demás personas en las fotos y los videos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
 };
 
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
@@ -308,11 +299,7 @@ export function waiverWords(lang: WaiverLanguage, kind: WaiverKind = "baby"): Wa
   const famPlace = (p: Place): PlaceWords => ({ ...base.places[p], faceless: { label: fam.faceless[p], detail: fam.faceless.detail } });
   const family: WaiverWords = coversFamily(kind) ? { ...base, title: fam.title, intro: fam.intro, nameH: fam.nameH, firstName: fam.firstName, fine: fam.fine, places: { website: famPlace("website"), instagram: famPlace("instagram") } } : base;
   const life = lang === "es" ? LIFESTYLE_ES : LIFESTYLE_EN;
-  const lifePlace = (p: Place, detail: string): PlaceWords => ({ ...family.places[p], yes: { ...family.places[p].yes, detail } });
-  const w: WaiverWords =
-    kind === "lifestyle"
-      ? { ...family, title: life.title, intro: life.intro, fine: life.fine, uses: { ...family.uses, film: life.film }, places: { website: lifePlace("website", life.websiteDetail), instagram: lifePlace("instagram", life.instagramDetail) } }
-      : family;
+  const w: WaiverWords = kind === "lifestyle" ? { ...family, title: life.title, intro: life.intro } : family;
   const contact = { phone: site.contact.phone, email: site.contact.email ?? "" };
   return { ...w, promises: w.promises.map((p) => fill(p, contact)) };
 }
@@ -351,7 +338,7 @@ export function waiverSnapshot(lang: WaiverLanguage, facts: WaiverFacts, kind: W
     whereNote: w.whereNote,
     places: PLACES.map((key) => ({ key, heading: w.places[key].heading, options: PLACE_ANSWERS.map((a) => ({ key: a, ...w.places[key][a] })) })),
     moreHeading: w.moreH,
-    uses: usesFor(kind).map((key) => ({ key: key as WaiverUse, label: w.uses[key] ?? key })),
+    uses: ASKED_ALSO.map((key) => ({ key: key as WaiverUse, label: w.uses[key] })),
     firstName: names ? { heading: w.nameH, label: fill(w.firstName, { baby: names }) } : null,
     promisesHeading: w.promiseH,
     promises: w.promises,

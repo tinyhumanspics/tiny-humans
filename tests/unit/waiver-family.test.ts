@@ -78,26 +78,26 @@ describe("family photo release", () => {
   });
 });
 
-describe("the Tiny Life at Home release (owner, Nov 28): the family release plus the tiny movie", () => {
+describe("the Tiny Life at Home release (owner, Nov 28): the family release with its own title; no tiny movie from v5 (Dec 20)", () => {
   const facts = { familyName: "The Morales family", babyNames: "Sofia", dateLabel: "Mon, Nov 16", everyone: "Maria (Mom)", firstNames: "Sofia and Maria" };
-  test("its own title, version and fine print; it asks about the tiny movie, the baby and family releases never do", () => {
+  test("its own title and version; the family release's choices and fine print; no tiny movie anywhere (Dec 20)", () => {
+    for (const lang of ["en", "es"] as const) {
+      const life = waiverSnapshot(lang, facts, "lifestyle");
+      const fam = waiverSnapshot(lang, facts, "family");
+      expect(life.version).toBe(LIFESTYLE_WAIVER_VERSION);
+      expect(life.title).toBe(lang === "en" ? "Tiny Life at Home photo and video release" : "Autorización de fotos y videos de Tiny Life at Home");
+      expect({ ...life, version: "", title: "", intro: "" }).toEqual({ ...fam, version: "", title: "", intro: "" });
+      expect(JSON.stringify(life)).not.toMatch(/tiny movie|película/i);
+    }
     const life = waiverSnapshot("en", facts, "lifestyle");
-    expect(life.version).toBe(LIFESTYLE_WAIVER_VERSION);
-    expect(life.title).toBe("Tiny Life at Home photo and video release");
-    expect(life.fine).toContain("including our tiny movie of the day");
     expect(life.facts).toContain("Also in the photos: Maria (Mom)");
     expect(life.firstName?.label).toBe("OK to use first names in captions (Sofia and Maria)");
-    expect(life.uses.map((u) => u.key)).toEqual(["btsPhotos", "bts", "film", "ads"]);
-    // the movie has its own Yes or No, so the portfolio answers are about the photos
-    expect(life.places[0].options[0].detail).toBe("Photos from your session in the portfolio on our website, tinyhumans.photography.");
-    expect(life.places[1].options[0].detail).toContain("We ask about your tiny movie below.");
+    expect(life.uses.map((u) => u.key)).toEqual(["btsPhotos", "bts", "ads"]);
+    expect(life.places[1].options[0].detail).toContain("with photos and videos from your session");
     expect(life.places[1].options[1].label).toBe("Yes, on Instagram, but without our faces");
-    expect(life.uses.find((u) => u.key === "film")?.label).toBe("Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels");
-    for (const kind of ["baby", "family"] as const) expect(waiverSnapshot("en", facts, kind).uses.some((u) => u.key === "film")).toBe(false);
-    expect(waiverSnapshot("es", facts, "lifestyle").uses.find((u) => u.key === "film")?.label).toContain("Tu película corta");
   });
 
-  test("a stored Tiny Life version stays Tiny Life; Done accepts it; the owner summary says Tiny movie", () => {
+  test("a stored Tiny Life version stays Tiny Life; Done accepts it; an old release's movie answer still reads Tiny movie", () => {
     expect(waiverKindOf(LIFESTYLE_WAIVER_VERSION)).toBe("lifestyle");
     expect(waiverVersionFor("lifestyle")).toBe(LIFESTYLE_WAIVER_VERSION);
     expect(signSchema.shape.version.safeParse(LIFESTYLE_WAIVER_VERSION).success).toBe(true);
@@ -107,11 +107,12 @@ describe("the Tiny Life at Home release (owner, Nov 28): the family release plus
     expect(signSchema.shape.version.safeParse("Tiny Life at Home photo and video release v1 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v4's Tiny Life wording is pinned (website and Instagram apart): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
+  test("v5's Tiny Life wording is pinned (no tiny movie): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "lifestyle"), waiverWords("es", "lifestyle")]);
-    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v4 (draft, Dec 2026)");
+    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v5 (draft, Dec 2026)");
+    expect(waiverKindOf("Tiny Life at Home photo and video release v4 (draft, Dec 2026)")).toBe("lifestyle");
     expect(waiverKindOf("Tiny Life at Home photo and video release v3 (draft, Dec 2026)")).toBe("lifestyle");
     expect(waiverKindOf("Tiny Life at Home photo and video release v2 (draft, Nov 2026)")).toBe("lifestyle");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"2003dbc4ee7a97fa"`);
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"378fc528f8560230"`);
   });
 });

@@ -146,7 +146,7 @@ test("the parent reads, chooses, signs and taps Done; the owners tap Next back t
     reference: REF,
     version: WAIVER_VERSION,
     language: "en",
-    uses: { website: true, websiteFaceless: false, social: false, socialFaceless: false, ads: true, bts: false, btsPhotos: false, film: false },
+    uses: { website: true, websiteFaceless: false, social: false, socialFaceless: false, ads: true, bts: false, btsPhotos: false },
     firstNameOk: true,
     signerName: "Maria Morales",
     relationship: "parent",
@@ -173,7 +173,7 @@ test("Our Family Story gets the family release: everyone in the photos, their fi
   await sign(page);
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Thank you, Maria!" })).toBeFocused();
-  expect(posted[0]).toMatchObject({ version: FAMILY_WAIVER_VERSION, firstNameOk: true, uses: { website: false, websiteFaceless: true, social: false, socialFaceless: true, ads: false, bts: false, btsPhotos: false, film: false } });
+  expect(posted[0]).toMatchObject({ version: FAMILY_WAIVER_VERSION, firstNameOk: true, uses: { website: false, websiteFaceless: true, social: false, socialFaceless: true, ads: false, bts: false, btsPhotos: false } });
   // Spanish too
   await page.goto(`/admin/waiver/${REF}`);
   await page.getByRole("button", { name: "Español" }).click();
@@ -181,24 +181,24 @@ test("Our Family Story gets the family release: everyone in the photos, their fi
   await expect(page.getByText("Tu pequeño: Sofia · También en las fotos: Maria (Mamá), Leo (Hermano), Abuela · Familia Morales", { exact: false })).toBeVisible();
 });
 
-test("Tiny Life at Home gets its own release: the tiny movie on Instagram, behind-the-scenes photos, its own version (owner, Nov 28)", async ({ page }) => {
+test("Tiny Life at Home gets its own release: its own title and version, the family release's choices, no tiny movie (owner, Nov 28; Dec 20)", async ({ page }) => {
   await page.setViewportSize(IPAD);
   const posted = await fakeWaiver(page, { ...CONTEXT, kind: "lifestyle", family: [{ role: "mom", name: "Maria" }] });
   await page.goto(`/admin/waiver/${REF}`);
   await expect(page.getByRole("heading", { name: "Tiny Life at Home photo and video release", level: 1 })).toBeVisible();
-  await expect(page.getByText("including our tiny movie of the day", { exact: false })).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Your tiny movie, or short clips from it, on Tiny Humans Instagram and Facebook: posts, Stories and Reels" }).getByText("Yes", { exact: true }).click();
-  await answer(page, ["No, not on your website", "No, not on Instagram"], ["Your tiny movie", "Behind-the-scenes photos"]);
+  await expect(page.getByText("tiny movie", { exact: false })).toHaveCount(0);
+  await answer(page, ["No, not on your website", "No, not on Instagram"], ["Behind-the-scenes photos"]);
   await page.getByLabel("Your full name").fill("Maria Morales");
   await page.getByLabel("I've read this and I agree.").check();
   await sign(page);
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Thank you, Maria!" })).toBeFocused();
-  expect(posted[0]).toMatchObject({ version: LIFESTYLE_WAIVER_VERSION, uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsPhotos: true, film: true } });
+  expect(posted[0]).toMatchObject({ version: LIFESTYLE_WAIVER_VERSION, uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsPhotos: true } });
+  expect(posted[0].uses).not.toHaveProperty("film");
   await page.goto(`/admin/waiver/${REF}`);
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("heading", { name: "Autorización de fotos y videos de Tiny Life at Home", level: 1 })).toBeVisible();
-  await expect(page.getByText("Tu película corta, o clips cortos de ella, en Instagram y Facebook de Tiny Humans", { exact: false })).toBeVisible();
+  await expect(page.getByText("película", { exact: false })).toHaveCount(0);
 });
 
 test("Español: the whole form switches; No on every choice keeps photos private", async ({ page }) => {
@@ -220,7 +220,7 @@ test("Español: the whole form switches; No on every choice keeps photos private
   await page.getByRole("button", { name: "Listo: mantener nuestras fotos privadas" }).click();
   await expect(page.getByRole("heading", { name: "¡Gracias, María!" })).toBeVisible();
   await expect(page.getByText("Entendido: tus fotos se quedan privadas.", { exact: false })).toBeVisible();
-  expect(posted[0]).toMatchObject({ language: "es", relationship: "guardian", uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsPhotos: false, film: false }, firstNameOk: false });
+  expect(posted[0]).toMatchObject({ language: "es", relationship: "guardian", uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsPhotos: false }, firstNameOk: false });
 });
 
 test("Cancel takes two taps and goes back to Leads without saving", async ({ page }) => {
@@ -246,7 +246,7 @@ test("a Yes to ads or first names doesn't stay if they then say No in both place
   await sign(page);
   await page.getByRole("button", { name: "Done: keep our photos private" }).click();
   await expect(page.getByText("Got it: we'll keep your photos private.", { exact: false })).toBeVisible();
-  expect(posted[0]).toMatchObject({ uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsPhotos: false, film: false }, firstNameOk: false });
+  expect(posted[0]).toMatchObject({ uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsPhotos: false }, firstNameOk: false });
 });
 
 test("a copy signed before Dec 13 keeps its own words and order: a Yes or No on each place, no portfolio question", async ({ page }) => {

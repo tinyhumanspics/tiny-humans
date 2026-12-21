@@ -10,7 +10,7 @@ import { babiesLabel } from "@/lib/booking/extra-babies";
 import { familyLabel } from "@/lib/booking/family";
 import type { HealthReport } from "@/lib/monitoring/events";
 import type { BookingRequestRow } from "@/lib/db/schema";
-import { coversFamily, placeAnswerOf, usesFor, type AskedAlso, type PlaceAnswer, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
+import { ASKED_ALSO, coversFamily, placeAnswerOf, type AskedAlso, type PlaceAnswer, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
 import { formatUsMobile } from "@/lib/requests/types";
 import { requestWhen } from "./RequestReceived";
 
@@ -474,7 +474,7 @@ export async function internalPicksInEmail(p: { reference: string; parentName: s
 }
 
 /** The owner's words for the choices after the portfolio question, in the release's order. */
-const ALSO: Record<AskedAlso, string> = { btsPhotos: "Behind-the-scenes photos", bts: "Behind-the-scenes videos", film: "Their tiny movie", ads: "Ads" };
+const ALSO: Record<AskedAlso, string> = { btsPhotos: "Behind-the-scenes photos", bts: "Behind-the-scenes videos", ads: "Ads" };
 
 /**
  * A family said yes to the portfolio (owner, Dec 13: "receive the email if they said yes"), on the iPad or on their phone:
@@ -493,7 +493,7 @@ export async function internalPortfolioYesEmail(p: { reference: string; parentNa
     ["Baby", p.babyNames ?? "No name yet"],
     ["Website", said(website)],
     ["Instagram and Facebook", said(instagram)],
-    ...usesFor(p.kind).map((k): [string, string] => [ALSO[k], p.uses[k] ? "Yes" : "No"]),
+    ...ASKED_ALSO.map((k): [string, string] => [ALSO[k], p.uses[k] ? "Yes" : "No"]),
     ["First name in captions", p.firstNameOk ? "Yes" : "No"],
     ["Signed", eastern(p.signedAt)],
     ["Booking reference", p.reference],

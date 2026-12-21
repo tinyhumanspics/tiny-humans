@@ -29,9 +29,9 @@ describe("the owner's email when a family says yes", () => {
     expect(mail.text).toContain("Website: Yes\nInstagram and Facebook: Yes\n");
     expect(mail.text).toContain("Behind-the-scenes photos: Yes\nBehind-the-scenes videos: No\nAds: No\nFirst name in captions: Yes");
     expect(mail.text).toContain("See the signed release: https://example.com/admin/waiver/signed/w1");
-    // the tiny movie is asked only on the Tiny Life at Home release
+    // no release asks about a tiny movie any more (owner, Dec 20)
     expect(mail.text).not.toContain("tiny movie");
-    expect((await internalPortfolioYesEmail({ ...base, kind: "lifestyle", uses: uses("website", "film") })).text).toContain("Their tiny movie: Yes");
+    expect((await internalPortfolioYesEmail({ ...base, kind: "lifestyle", uses: uses("website", "film") })).text).not.toContain("tiny movie");
   });
 
   test("one place only (owner, Dec 16): the subject and the first line say which", async () => {

@@ -1087,7 +1087,7 @@
         "Llegamos unos minutos antes para preparar las luces y las cámaras, y nos lavamos las manos antes de empezar. La hora de tu sesión no cambia.",
         "Luego acompañamos a tu familia en casa, sin fondos y sin poses. Vamos sin prisa, así que solo disfruten su tiempo juntos.",
         "Si el bebé necesita comer, un cambio de pañal o un mimo, hacemos una pausa cuando haga falta.",
-        "Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos y tu película corta, si es que quieres. No publicamos nada sin tu permiso."
+        "Antes de irnos, te pediremos que firmes en nuestro iPad una breve autorización de fotos y video, donde eliges dónde podemos compartir tus fotos, si es que quieres. No publicamos nada sin tu permiso."
       ],
       "prepareText": "Agrega la dirección de tu casa y el nombre de tu bebé, así llegamos preparados.",
       "prepareTextLine": "Prepara tu sesión (dirección de tu casa, nombre de tu bebé): {url}"
