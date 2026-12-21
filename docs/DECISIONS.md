@@ -56,7 +56,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
-- 2026-11-20 · Day-before email; photo extras (RAW too); edits in 3–5 days (11-29) · owner
+- 2026-11-20 · Day-before email; photo extras (RAW too); edits 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
 - 2026-11-21 · Carlos builds the site; "ask the owner" means ask Carlos · Carlos
 - 2026-11-23 · Chalk intro at every home load · owner
@@ -64,7 +64,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-21 · Seasonal boxes cut (#26), /admin one 11-28 · Carlos
 - 2026-11-29 · Tiny Life: no backdrops, last, own release; add-on +45 min; >5 people +$75 · owner
 - 2026-11-29 · Maps: Apple Maps · owner
-- 2026-11-14 · Confirmed requests book with the ZIP; rest on /backdrop · brief 02
+- 2026-11-14 · Confirmed requests book by ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
 - 2026-12-12 · /book: saved copy if Outlook slow · owner
@@ -75,4 +75,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
 - 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, Tiny Life release v5) · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081; release v5); B&W picks (0082) · owner

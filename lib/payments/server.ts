@@ -142,6 +142,7 @@ function stripeLineName(a: AddonLine, messages: typeof en): string {
   if (a.kind === "extra_person") return m.extraPeople;
   if (a.kind === "extra_look") return fill(m.extraLooks, { count: String(a.quantity) });
   if (a.kind === "extra_photo") return fill(m.extraPhotos, { count: String(a.quantity) });
+  if (a.kind === "bw_photo") return fill(m.bwPhotos, { count: String(a.quantity) });
   return m.extraBabies;
 }
 

@@ -1,0 +1,87 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { FamilyGallery } from "@/lib/gallery/types";
+
+// Black and white picks (owner, Dec 20): on a photo they chose, the first 3 free, each one after that asked first
+// ($5, added to their balance), and said again when they send. The server is faked (no database in e2e).
+const id = "22222222-2222-4222-8222-222222222222";
+const photos = Array.from({ length: 6 }, (_, i) => ({ id: `P${i + 1}`, section: null, name: `DSC0200${i + 1}` }));
+const peek: FamilyGallery = { id, stage: "peek", closedOn: null, babyName: "Luna", welcome: { name: "Luna", family: false }, parentName: "Ana", sessionDate: "2026-12-10", bundleName: "Our Little Story", limit: 5, full: false, choosing: true, photos, sections: [], picks: [], sent: [], bw: { ids: [], free: 3, priceCents: 500 }, extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
+
+async function fakeServer(page: Page) {
+  const state = { picks: [] as string[], bw: [] as string[], sent: false, bodies: [] as unknown[] };
+  const view = () => ({ ...peek, picks: state.picks, sent: state.sent ? state.picks : [], stage: state.sent ? "editing" : "peek", choosing: !state.sent, bw: { ...peek.bw!, ids: state.bw } });
+  await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
+  await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ id, babyName: "Luna", sessionDate: "2026-12-10", stage: "peek" }] } }));
+  await page.route(`**/api/gallery/${id}?*`, (route) => route.fulfill({ json: { gallery: view() } }));
+  await page.route(`**/api/gallery/${id}/picks`, (route) => {
+    const body = route.request().postDataJSON() as { itemId: string; chosen?: boolean; bw?: boolean };
+    state.bodies.push(body);
+    if (body.bw !== undefined) state.bw = body.bw ? [...state.bw.filter((x) => x !== body.itemId), body.itemId] : state.bw.filter((x) => x !== body.itemId);
+    else if (body.chosen) state.picks = [...state.picks, body.itemId];
+    else {
+      state.picks = state.picks.filter((x) => x !== body.itemId);
+      state.bw = state.bw.filter((x) => x !== body.itemId);
+    }
+    return route.fulfill({ json: { picks: state.picks, limit: peek.limit, bw: state.bw } });
+  });
+  await page.route(`**/api/gallery/${id}/send?*`, (route) => ((state.sent = true), route.fulfill({ json: { gallery: view() } })));
+  return state;
+}
+
+const grey = (page: Page, n: number) => page.getByRole("list", { name: "Your photos" }).getByRole("listitem").nth(n - 1).locator("img").evaluate((img) => getComputedStyle(img).filter);
+
+test("black and white: on a photo they chose, 3 free, then $5 each, asked first and said again when they send", async ({ page }) => {
+  const server = await fakeServer(page);
+  await page.goto("/gallery");
+  await expect(page.getByRole("heading", { name: "Welcome, Luna" })).toBeVisible();
+  await expect(page.getByText("Want some in black and white? Tap B&W on a photo you chose. The first 3 are free, then $5 each.")).toBeVisible();
+  // only on a photo they chose
+  await expect(page.getByRole("button", { name: /^Black and white, photo/ })).toHaveCount(0);
+  for (const n of [1, 2, 3, 4, 5]) await page.getByRole("button", { name: `Choose ${n}`, exact: true }).click();
+  await expect(page.getByText("5 of 5 chosen")).toBeVisible();
+
+  await page.getByRole("button", { name: "Black and white, photo 1" }).click();
+  await page.getByRole("button", { name: "Black and white, photo 2" }).click();
+  await expect(page.getByRole("button", { name: "Black and white, photo 1" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => grey(page, 1)).toContain("grayscale");
+  await expect.poll(() => grey(page, 3)).toBe("none");
+  await expect(page.getByText("Black and white: 2 of 3 free")).toBeVisible();
+
+  // full screen too, and the photo shows in black and white
+  await page.getByRole("button", { name: "Open photo 3", exact: true }).click();
+  const full = page.getByRole("dialog");
+  await full.getByRole("button", { name: "Black and white", exact: true }).click();
+  await expect(full.getByRole("button", { name: "Black and white", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => full.locator("img").evaluate((img) => getComputedStyle(img).filter)).toContain("grayscale");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Black and white: 3 of 3 free")).toBeVisible();
+
+  // the 4th is asked first: "Keep it in color" changes nothing
+  await page.getByRole("button", { name: "Black and white, photo 4" }).click();
+  const ask = page.getByRole("dialog", { name: "Black and white past 3: $5 each" });
+  await expect(ask).toContainText("Your first 3 black and white photos are free. Each one after that is $5. With this one you'll have 4 in black and white, so we'll add $5 to your balance.");
+  await ask.getByRole("button", { name: "Keep it in color" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Black and white, photo 4" })).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => server.bw.length).toBe(3);
+
+  await page.getByRole("button", { name: "Black and white, photo 4" }).click();
+  await ask.getByRole("button", { name: "Yes, add it" }).click();
+  await expect(page.getByRole("button", { name: "Black and white, photo 4" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Black and white: 4. 1 × $5 = $5 added to your balance")).toBeVisible();
+  // back to color needs no question
+  await page.getByRole("button", { name: "Black and white, photo 1" }).click();
+  await expect(page.getByText("Black and white: 3 of 3 free")).toBeVisible();
+  await page.getByRole("button", { name: "Black and white, photo 1" }).click();
+  await page.getByRole("dialog", { name: "Black and white past 3: $5 each" }).getByRole("button", { name: "Yes, add it" }).click();
+  await expect.poll(() => [...server.bw].sort()).toEqual(["P1", "P2", "P3", "P4"]);
+
+  await page.getByRole("button", { name: "Send my picks" }).click();
+  await expect(page.getByRole("dialog", { name: "Send your picks?" })).toContainText("You chose 5 photos. Once you send them we start editing, and you can't change them after that. 4 in black and white: $5 added to your balance.");
+  await page.getByRole("button", { name: "Yes, send them" }).click();
+  await expect(page.getByRole("button", { name: "Send my picks" })).toHaveCount(0);
+  // sent: the black and white ones keep their tag, and can't change
+  await expect(page.getByRole("button", { name: /^Black and white, photo/ })).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Black and white, photo 1" })).toHaveAttribute("aria-disabled", "true");
+  expect(server.bodies.filter((b) => (b as { bw?: boolean }).bw !== undefined)).toHaveLength(6);
+});

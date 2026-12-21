@@ -40,6 +40,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   cleanup: { at: null, can: false },
   rounds: [],
   balance: { dueCents: 14900, paid: false },
+  bwTerms: { free: 3, priceCents: 500 },
   ...over,
 });
 const made = (enabled: boolean, count = 36, g: AdminGalleryView | null = gallery()): ClientGalleryView => ({
@@ -445,6 +446,29 @@ test("extra photos they bought: how many, which ones, and whether they're sent (
   await expect(box).toContainText("IMG_21.jpg, IMG_22.jpg, IMG_23.jpg, IMG_24.jpg, IMG_25.jpg");
   await expect(box).toContainText("✓ Sent, and copied into Their picks with the rest.");
   await expect(page.getByText("+8 more")).toBeVisible();
+});
+
+test("Their picks in black and white: which ones, and what the ones past the free ones added (owner, Dec 20)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  const picks = (bw: number, sent: boolean) => Array.from({ length: 10 }, (_, i) => ({ id: `P${i + 1}`, name: `IMG_${i + 1}.jpg`, sent, extra: false, bw: i < bw }));
+  const at = (bw: number, sent: boolean) => made(true, 36, gallery({ stage: sent ? "editing" : "peek", picksSentAt: sent ? "2026-12-04T15:00:00.000Z" : null, picks: picks(bw, sent) }));
+  const box = page.getByRole("group", { name: "In black and white" });
+
+  await openGallery(page, at(0, true));
+  await unfold(page, "Their picks");
+  await expect(box).toHaveCount(0);
+
+  await openGallery(page, at(2, false));
+  await unfold(page, "Their picks");
+  await expect(box).toContainText("In black and white: 2");
+  await expect(box).toContainText("IMG_1.jpg, IMG_2.jpg");
+  await expect(box).toContainText("All free (3 come free). They haven't pressed Send yet.");
+
+  await openGallery(page, at(5, true));
+  await unfold(page, "Their picks");
+  await expect(box.getByRole("img")).toHaveCount(5);
+  await expect(box).toContainText("2 past the 3 free: $10 added to their balance. Their copies in their picks folder say B&W in the name.");
 });
 
 test("Their picks: the portfolio question asked again in their gallery, and what they said (owner, Dec 13)", async ({ page }, testInfo) => {

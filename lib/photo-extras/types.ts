@@ -15,6 +15,9 @@ export interface ExtrasSettings {
   extrasDeliveryHours: number;
   fullDeliveryDays: number;
   rawDeliveryHours: number;
+  /** Black and white picks (owner, Dec 20): how many are free per family, and the price of each one after that. */
+  bwFree: number;
+  bwPhotoCents: number;
 }
 
 export type ExtraKind = "extra_photos" | "full_gallery" | "unedited_files";

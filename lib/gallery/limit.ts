@@ -64,6 +64,18 @@ export function canChoose(g: { stage: string; finalOnly: boolean }, limit: PickL
   return g.stage === "peek" || ((g.stage === "editing" || g.stage === "final") && stillToChoose(limit, picks.filter((p) => p.sentAt).length) > 0);
 }
 
+/** Black and white picks (owner, Dec 20): how many come free, and the price of each one after that. */
+export interface BwTerms {
+  free: number;
+  priceCents: number;
+}
+
+/** `count` black and white picks: how many are past the free ones, and what they add to the balance. */
+export function bwCharge(count: number, t: BwTerms): { extra: number; cents: number } {
+  const extra = Math.max(0, count - Math.max(0, t.free));
+  return { extra, cents: extra * t.priceCents };
+}
+
 /**
  * Did they choose again after "Reopen sneak peek" (owner, Dec 14)? Reopening clears when each pick was sent, so then every
  * sent pick is newer than the first time they sent them (`firstSentAt`). Extras sent later keep the older ones' dates.

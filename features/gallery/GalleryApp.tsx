@@ -14,7 +14,9 @@ import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
 import { fill } from "@/lib/email/messages";
+import { bwCharge } from "@/lib/gallery/limit";
 import type { FamilyGallery, FamilyGalleryItem } from "@/lib/gallery/types";
+import { formatMoney } from "@/lib/pricing/engine";
 import en from "@/messages/en.json";
 import styles from "./Gallery.module.css";
 
@@ -221,6 +223,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [capped, setCapped] = useState(false);
+  // a photo they want in black and white past the free ones: asked first (owner, Dec 20)
+  const [bwAsk, setBwAsk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -282,6 +286,9 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
 
   const sent = new Set(g.sent);
   const picks = new Set(g.picks);
+  const bw = new Set(g.bw?.ids ?? []);
+  /** The picks' black and white ones from the server's answer (unpicking one drops it). */
+  const withBw = (cur: FamilyGallery, ids: string[] | undefined) => (cur.bw && ids ? { ...cur.bw, ids } : cur.bw);
   const more = Math.max(0, g.limit - g.sent.length);
   const picking = g.choosing && (g.stage === "peek" || adding);
   const photoUrl = (pid: string, size: "web" | "view") => `/api/gallery/photo/${encodeURIComponent(pid)}?g=${g.id}&size=${size}&l=${locale}`;
@@ -302,11 +309,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     const chosen = !picks.has(pid);
     // at the limit the heart waits for the server: the owner may have raised the number while this page was open
     const now = !chosen || picks.size < g.limit;
-    if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? [...cur.picks.filter((x) => x !== pid), pid] : cur.picks.filter((x) => x !== pid) } : cur));
+    if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? [...cur.picks.filter((x) => x !== pid), pid] : cur.picks.filter((x) => x !== pid), bw: withBw(cur, chosen ? cur.bw?.ids : cur.bw?.ids.filter((x) => x !== pid)) } : cur));
     saving.current = saving.current.then(async () => {
       try {
-        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, chosen }) }))) as { picks: string[]; limit: number };
-        setG((cur) => (cur ? { ...cur, picks: d.picks, limit: d.limit } : cur));
+        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, chosen }) }))) as { picks: string[]; limit: number; bw?: string[] };
+        setG((cur) => (cur ? { ...cur, picks: d.picks, limit: d.limit, bw: withBw(cur, d.bw) } : cur));
       } catch (e) {
         // undo just this tap
         if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? cur.picks.filter((x) => x !== pid) : [...cur.picks, pid] } : cur));
@@ -315,6 +322,34 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       }
     });
   };
+  /** Black and white on a photo they chose, or back to color; saved like the hearts. */
+  const saveBw = (pid: string, on: boolean) => {
+    setG((cur) => (cur ? { ...cur, bw: withBw(cur, on ? [...(cur.bw?.ids ?? []).filter((x) => x !== pid), pid] : cur.bw?.ids.filter((x) => x !== pid)) } : cur));
+    saving.current = saving.current.then(async () => {
+      try {
+        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, bw: on }) }))) as { picks: string[]; limit: number; bw: string[] };
+        setG((cur) => (cur ? { ...cur, picks: d.picks, limit: d.limit, bw: withBw(cur, d.bw) } : cur));
+      } catch (e) {
+        setG((cur) => (cur ? { ...cur, bw: withBw(cur, on ? cur.bw?.ids.filter((x) => x !== pid) : [...(cur.bw?.ids ?? []), pid]) } : cur));
+        if ((e as Error).message !== "signed_out") say((e as Error).message === "sent" ? m.lockedPick : m.generic);
+      }
+    });
+  };
+  /** Past the free ones, they're asked first (owner, Dec 20: "so they know it's $5 more for every one"). */
+  const flipBw = (pid: string) => {
+    if (sent.has(pid)) return say(m.lockedPick);
+    if (bw.has(pid)) return saveBw(pid, false);
+    if (g.bw && bw.size >= g.bw.free) return setBwAsk(pid);
+    saveBw(pid, true);
+  };
+  const bwNow = g.bw ? bwCharge(bw.size, g.bw) : null;
+  const bwLine = !g.bw
+    ? null
+    : !bw.size
+      ? fill(m.bwHint, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })
+      : bwNow!.extra
+        ? fill(m.bwCountOver, { n: String(bw.size), x: String(bwNow!.extra), price: formatMoney(g.bw.priceCents), total: formatMoney(bwNow!.cents) })
+        : fill(m.bwCount, { n: String(bw.size), free: String(g.bw.free) });
   const fresh = g.picks.filter((x) => !sent.has(x)).length;
   const askSend = () => (!fresh ? say(m.cfNone) : g.picks.length > g.limit ? sayFull(g.picks.length, g.limit) : setConfirm(true));
   const send = async () => {
@@ -358,7 +393,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     return { s, state: i === at ? "on" : i < at ? "done" : "" };
   });
   // fewer than they can choose: they can still send, and the question says how many are left (owner, Dec 18)
-  const confirmText = adding ? (fresh < more ? fill(m.cfLess, { n: String(fresh), l: String(more), m: String(more - fresh) }) : fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? fill(m.cfAll, { n: String(g.picks.length) }) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
+  const confirmBase = adding ? (fresh < more ? fill(m.cfLess, { n: String(fresh), l: String(more), m: String(more - fresh) }) : fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? fill(m.cfAll, { n: String(g.picks.length) }) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
+  // what sending these adds for black and white (the ones sent before were added then)
+  const bwFresh = g.picks.filter((x) => !sent.has(x) && bw.has(x)).length;
+  const bwAdds = g.bw && bwFresh ? bwCharge(bw.size, g.bw).cents - bwCharge(bw.size - bwFresh, g.bw).cents : 0;
+  const confirmText = bwAdds > 0 ? `${confirmBase} ${fill(m.cfBw, { n: String(bwFresh), total: formatMoney(bwAdds) })}` : confirmBase;
 
   return (
     <section className={cn("container", styles.page)}>
@@ -387,6 +426,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
             <div className={styles.counter}>
               <p className={styles.counterText} aria-live="polite">{fill(m.counter, { n: String(g.picks.length), l: String(g.limit) })}</p>
               <div className={styles.meter}><i style={{ width: `${Math.min(100, (g.picks.length / Math.max(1, g.limit)) * 100)}%` }} /></div>
+              {bwLine && <p className={styles.bwLine} aria-live="polite">{bwLine}</p>}
               {!adding && g.extrasUrl && <a className={styles.textLink} href={g.extrasUrl}>{fill(m.addPhotos, { n: String(g.limit) })}</a>}
             </div>
             <ChalkButton variant="solid" seed={14} onClick={askSend} disabled={busy}>
@@ -457,13 +497,14 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
           {shown.map((p, i) => {
             const on = picks.has(p.id);
             const locked = sent.has(p.id);
+            const isBw = bw.has(p.id);
             return (
               <li key={p.id} className={cn(styles.tile, on && styles.chosen)}>
                 <ChalkBox className={styles.frame} seed={100 + i} wobble={2.4} strokeWidth={2.4}>
                   <span className={cn(styles.tape, styles[TAPES[i % 3]])} aria-hidden="true" />
                   <button type="button" className={styles.openPhoto} aria-label={fill(m.openPhoto, { n: String(i + 1) })} onClick={() => setLightbox(i)}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL (watermarked by the server) */}
-                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={styles.photo} onContextMenu={(e) => e.preventDefault()} draggable={false} />
+                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={cn(styles.photo, isBw && styles.bwPhoto)} onContextMenu={(e) => e.preventDefault()} draggable={false} />
                   </button>
                   {g.originals && (
                     <div className={styles.tools}>
@@ -471,6 +512,12 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
                         <ChalkDoodle name="download" size={24} strokeWidth={3} grain={false} />
                       </button>
                     </div>
+                  )}
+                  {/* black and white (owner, Dec 20): on a photo they chose; a sent one keeps its tag */}
+                  {g.bw && on && (picking || isBw) && (
+                    <button type="button" className={styles.bwBtn} aria-pressed={isBw} aria-disabled={locked || !picking || undefined} aria-label={fill(m.bwLabel, { n: String(i + 1) })} onClick={() => picking && flipBw(p.id)}>
+                      {m.bw}
+                    </button>
                   )}
                   {picking && (
                     <button
@@ -510,6 +557,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
           src={photoUrl(shown[lightbox].id, "view")}
           caption={shown[lightbox].name}
           foot={m.notEdited}
+          bw={bw.has(shown[lightbox].id)}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
           onClose={() => setLightbox(null)}
         >
@@ -517,6 +565,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
             <button type="button" className={cn(styles.lbLike, picks.has(shown[lightbox].id) && styles.lbLiked)} aria-pressed={picks.has(shown[lightbox].id)} onClick={() => toggle(shown[lightbox].id)}>
               <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
               <span>{picks.has(shown[lightbox].id) ? m.chosenTag : m.choose}</span>
+            </button>
+          )}
+          {picking && g.bw && picks.has(shown[lightbox].id) && (
+            <button type="button" className={cn(styles.lbLike, styles.lbBw, bw.has(shown[lightbox].id) && styles.lbBwOn)} aria-pressed={bw.has(shown[lightbox].id)} onClick={() => flipBw(shown[lightbox].id)}>
+              <span>{m.bwBig}</span>
             </button>
           )}
           {g.originals && (
@@ -533,6 +586,12 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         <Ask title={m.cfH} text={confirmText} onClose={() => setConfirm(false)}>
           <ChalkButton variant="outline" seed={32} onClick={() => setConfirm(false)}>{m.cfNo}</ChalkButton>
           <ChalkButton variant="solid" seed={33} onClick={() => void send()} disabled={busy}>{m.cfYes}</ChalkButton>
+        </Ask>
+      )}
+      {bwAsk && g.bw && (
+        <Ask title={fill(m.bwAskH, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} text={fill(m.bwAskP, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents), n: String(bw.size + 1), total: formatMoney(bwCharge(bw.size + 1, g.bw).cents) })} onClose={() => setBwAsk(null)}>
+          <ChalkButton variant="outline" seed={36} onClick={() => setBwAsk(null)}>{m.bwAskNo}</ChalkButton>
+          <ChalkButton variant="solid" seed={37} onClick={() => (saveBw(bwAsk, true), setBwAsk(null))}>{m.bwAskYes}</ChalkButton>
         </Ask>
       )}
       {capped && g.extrasUrl && (

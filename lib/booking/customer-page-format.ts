@@ -59,7 +59,9 @@ export function bookingPricingRows(p: PriceQuote, bundle: Pick<Bundle, "offer">,
           ? one ? labels.extraLook : labels.extraLooks
           : addon.kind === "extra_photo"
             ? one ? labels.addedPhoto : labels.addedPhotos
-            : one ? labels.extraBaby : labels.extraBabies;
+            : addon.kind === "bw_photo"
+              ? one ? labels.bwPhoto : labels.bwPhotos
+              : one ? labels.extraBaby : labels.extraBabies;
     rows.push([label, `${addon.quantity} × ${formatMoney(addon.unitPriceCents)} = ${formatMoney(addon.totalCents)}`]);
   });
   if (p.addonsCents > 0) rows.push([labels.sessionTotalBeforeTravel, formatMoney(p.totalCents)]);

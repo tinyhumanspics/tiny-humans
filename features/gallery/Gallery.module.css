@@ -102,6 +102,13 @@
 .chosen .choose span { display: none; }
 .chosen .choose svg { display: block; }
 .chosen .choose svg path { fill: currentColor; }
+/* black and white (owner, Dec 20): on a chosen photo, top left; the photo then shows in black and white */
+.bwBtn { position: absolute; top: 18px; left: 18px; z-index: 3; min-width: 44px; min-height: 44px; padding: 0 10px; border: 2.5px solid var(--chalk-white); border-radius: 12px 8px 11px 9px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); color: var(--chalk-white); font-family: var(--font-chalk); font-size: 1.1rem; cursor: pointer; }
+.bwBtn[aria-pressed="true"] { background: var(--chalk-white); color: var(--chalkboard-dark); }
+.bwBtn[aria-disabled="true"] { cursor: default; }
+@media (max-width: 560px) { .bwBtn { top: 10px; left: 10px; padding: 0 8px; font-size: 1rem; } }
+.bwPhoto { filter: grayscale(1); }
+.bwLine { margin: 8px 0 0; font-size: 1.05rem; line-height: 1.35; color: var(--chalk-muted); }
 .empty { padding: 48px 10px; text-align: center; color: var(--chalk-muted); }
 
 /* the delivered gallery (session 3) */
@@ -163,6 +170,9 @@
 /* phones, delivered photos: ← Favorite → on one row, "Save to my phone" full width under it */
 @media (max-width: 560px) { .lbBottom { flex-wrap: wrap; gap: 10px 14px; } .lbSave { order: 1; flex-basis: 100%; justify-content: center; } }
 .lbLiked { border-color: var(--heart); background: var(--heart); color: #fff; }
+/* black and white on the full-screen photo (owner, Dec 20): full width under the heart on phones, filled when on */
+.lbLike.lbBwOn { background: var(--chalk-white); color: var(--chalkboard-dark); }
+@media (max-width: 560px) { .lbBw { order: 1; flex-basis: 100%; justify-content: center; } }
 .lbLiked svg path { fill: currentColor; }
 .lbFoot { margin: 0; padding: 8px 16px max(12px, env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 1rem; color: var(--chalk-muted); }
 

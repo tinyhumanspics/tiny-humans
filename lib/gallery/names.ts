@@ -57,6 +57,9 @@ export const isRaw = (fileName: string) => /\.(arw|cr2|cr3|dng|nef|orf|raf|rw2)$
 export const photoRef = (fileName: string) => fileName.replace(/\.[a-z0-9]{1,5}$/i, "") || fileName;
 
 /** The folders inside a family's OneDrive folder (the owner area lists them too, so they live here, not in drive.ts). */
+/** A pick they want in black and white (owner, Dec 20), as its copy in Their picks is named: "DSC01234 B&W.ARW". */
+export const bwName = (fileName: string) => fileName.replace(/(\.[^./]+)?$/, " B&W$1");
+
 export const PEEK_FOLDER = "Sneak peek";
 export const FINAL_FOLDER = "Finished pictures";
 export const PICKS_FOLDER = "Their picks";

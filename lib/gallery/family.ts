@@ -5,7 +5,10 @@ import { isLifestyle } from "@/config/backdrops";
 import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
 import { localePath } from "@/i18n/path";
+import { addonsFor, setAddonLine } from "@/lib/booking/addons";
 import { balanceDueCents, isPaid } from "@/lib/booking/after-session";
+import { BW_PHOTO_KIND } from "@/lib/booking/extra-babies";
+import { bwPhotoLine } from "@/lib/booking/extras-lines";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { getDb } from "@/lib/db/client";
 import { bookings, galleries, galleryFavorites, galleryPicks, photoExtraOrders, reviews, type Booking, type GalleryRow } from "@/lib/db/schema";
@@ -24,9 +27,9 @@ import { copyInto, copyName, downloadUrl, driveProblem, listPhotos, listVideos, 
 import { closesAtFor, isClosed } from "./closing";
 import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
-import { canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type PickLimit } from "./limit";
+import { bwCharge, canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type BwTerms, type PickLimit } from "./limit";
 import { roundForSend } from "./rounds";
-import { isRaw, photoRef, welcomeName } from "./names";
+import { bwName, isRaw, photoRef, welcomeName } from "./names";
 import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
 
 /**
@@ -161,6 +164,32 @@ async function picksOf(galleryId: string) {
   return getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, galleryId)).orderBy(asc(galleryPicks.createdAt));
 }
 
+/** Black and white picks (owner, Dec 20): Pricing → Photo extras says how many are free and the price after (null = no settings yet). */
+async function bwTerms(): Promise<BwTerms | null> {
+  const s = await getExtrasSettings();
+  return s ? { free: s.bwFree, priceCents: s.bwPhotoCents } : null;
+}
+
+const bwIds = (picks: { itemId: string; bw: boolean }[]) => picks.filter((p) => p.bw).map((p) => p.itemId);
+
+/**
+ * After they send their picks: the black and white ones past the free ones go on their balance (a booking add-on line,
+ * so the pay link charges it). A line already there keeps its price; fewer of them (after "Reopen sneak peek") lowers it.
+ */
+async function chargeBw(b: Booking, galleryId: string): Promise<void> {
+  try {
+    const [terms, picks, lines] = await Promise.all([bwTerms(), picksOf(galleryId), addonsFor([b.id])]);
+    const now = (lines.get(b.id) ?? []).find((l) => l.kind === BW_PHOTO_KIND);
+    if (!terms && !now) return;
+    const { extra } = bwCharge(picks.filter((p) => p.bw).length, terms ?? { free: 0, priceCents: now!.unitPriceCents });
+    if (extra === (now?.quantity ?? 0)) return;
+    await setAddonLine(b.id, BW_PHOTO_KIND, bwPhotoLine(extra, now?.unitPriceCents ?? terms!.priceCents));
+  } catch (err) {
+    log.error("gallery", "Black and white charge not added", { error: err as Error, reference: b.bookingReference });
+    await reportFailure("booking", "Their black and white photos past the free ones weren't added to their balance. Check their card in Leads.", { severity: "error", ref: b.bookingReference });
+  }
+}
+
 /** Photo extras: "Want more than N? Add photos", while the page offers something. */
 async function extrasLinkFor(b: Booking, locale: AppLocale): Promise<string | null> {
   const settings = await getExtrasSettings();
@@ -244,7 +273,7 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
   if (g.stage === "closed") {
     return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
   }
-  const [limit, photos, picks, extrasLink, portfolioUrl, review] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale), portfolioLinkFor(b, g, locale), reviewOf(b, locale)]);
+  const [limit, photos, picks, extrasLink, portfolioUrl, review, terms] = await Promise.all([limitFor(b, g), peekPhotos(g), picksOf(g.id), extrasLinkFor(b, locale), portfolioLinkFor(b, g, locale), reviewOf(b, locale), bwTerms()]);
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
     ...who,
@@ -257,6 +286,7 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
     sections,
     picks: picks.map((p) => p.itemId),
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
+    bw: terms && !limit.full && !g.finalOnly ? { ids: bwIds(picks), ...terms } : null,
     extrasUrl: extrasLink,
     portfolioUrl,
     final: delivered(g) || preview ? await finalOf(g, b, picks, locale, preview) : null,
@@ -385,7 +415,7 @@ export async function downloadsFor(emailHash: string, galleryId: string, itemIds
 }
 
 /** Choose or unchoose one photo (a sent pick stays). Returns their picks and how many they can choose now. */
-export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<{ picks: string[]; limit: number }> {
+export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<{ picks: string[]; limit: number; bw: string[] }> {
   const { g, b } = await owned(emailHash, galleryId);
   if (g.stage === "closed") throw new GalleryError("closed");
   const db = getDb();
@@ -394,9 +424,10 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
   if (!chosen) {
     if (mine?.sentAt) throw new GalleryError("sent");
     await db.delete(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
-    return { picks: picks.filter((p) => p.itemId !== itemId).map((p) => p.itemId), limit: limit.total };
+    const left = picks.filter((p) => p.itemId !== itemId);
+    return { picks: left.map((p) => p.itemId), limit: limit.total, bw: bwIds(left) };
   }
-  if (mine) return { picks: picks.map((p) => p.itemId), limit: limit.total };
+  if (mine) return { picks: picks.map((p) => p.itemId), limit: limit.total, bw: bwIds(picks) };
   if (!canChoose(g, limit, picks)) throw new GalleryError("closed");
   if (picks.length >= limit.total) throw new GalleryError("full", limit.total);
   const photo = (await peekPhotos(g)).find((p) => p.id === itemId);
@@ -408,7 +439,20 @@ export async function setPick(emailHash: string, galleryId: string, itemId: stri
     await db.delete(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
     throw new GalleryError("full", limit.total);
   }
-  return { picks: now.map((p) => p.itemId), limit: limit.total };
+  return { picks: now.map((p) => p.itemId), limit: limit.total, bw: bwIds(now) };
+}
+
+/** Black and white on one of their picks, or back to color (owner, Dec 20). A sent pick stays as it was sent. */
+export async function setBw(emailHash: string, galleryId: string, itemId: string, on: boolean): Promise<{ picks: string[]; limit: number; bw: string[] }> {
+  const { g, b } = await owned(emailHash, galleryId);
+  if (g.stage === "closed" || g.finalOnly) throw new GalleryError("closed");
+  const [limit, picks] = await Promise.all([limitFor(b, g), picksOf(g.id)]);
+  const mine = picks.find((p) => p.itemId === itemId);
+  if (!mine) throw new GalleryError("photo");
+  if (mine.sentAt) throw new GalleryError("sent");
+  if (mine.bw !== on) await getDb().update(galleryPicks).set({ bw: on }).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
+  const now = picks.map((p) => (p.itemId === itemId ? { ...p, bw: on } : p));
+  return { picks: now.map((p) => p.itemId), limit: limit.total, bw: bwIds(now) };
 }
 
 /**
@@ -433,6 +477,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   // sent from two phones at once: the other one already copies them and emails the owner
   if (!marked.length) return familyGallery(emailHash, galleryId, locale);
   if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, picksFolderId: null, updatedAt: now }).where(eq(galleries.id, g.id));
+  await chargeBw(b, g.id);
   const run = () => afterPicks(g.id, b, picks, limit, now, round);
   try {
     after(run);
@@ -460,7 +505,9 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
         : await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
       if (target.id !== (late ? g.newPicksFolderId : g.picksFolderId)) await db.update(galleries).set({ ...(late ? { newPicksFolderId: target.id } : { picksFolderId: target.id }), updatedAt: new Date() }).where(eq(galleries.id, g.id));
       const photos = await peekPhotos(g);
-      await copyInto(target.id, fresh.map(({ itemId }) => photos.find((p) => p.id === itemId)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: copyName(p) })));
+      // a black and white one says so in its name (owner, Dec 20): "DSC01234 B&W.ARW"
+      const bw = new Set(bwIds(fresh));
+      await copyInto(target.id, fresh.map(({ itemId }) => photos.find((p) => p.id === itemId)).filter((p): p is DrivePhoto => Boolean(p)).map((p) => ({ id: p.id, name: bw.has(p.id) ? bwName(copyName(p)) : copyName(p) })));
       folder = `OneDrive › Tiny Humans/Clients/${g.folderName ?? "…"}/${target.name}`;
     }
   } catch (err) {
@@ -478,6 +525,7 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
       sentTotal: picks.length,
       limit: limit.total,
       bought: extraPicks(limit, picks).filter((p) => fresh.includes(p)).map((p) => p.fileName),
+      bw: await bwSummary(fresh, picks),
       folder,
       leadUrl: `${site.url.replace(/\/$/, "")}/admin/leads?lead=${encodeURIComponent(b.bookingReference)}`,
       at,
@@ -487,6 +535,15 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
   } catch (err) {
     log.error("gallery", "Picks email not sent", { error: err as Error, reference: b.bookingReference });
   }
+}
+
+/** "Picks in": the new picks they want in black and white, and what the ones past the free ones added (null = none). */
+async function bwSummary(fresh: { fileName: string; bw: boolean }[], picks: { bw: boolean }[]): Promise<{ names: string[]; total: number; extra: number; free: number; cents: number } | null> {
+  const names = fresh.filter((p) => p.bw).map((p) => p.fileName);
+  if (!names.length) return null;
+  const total = picks.filter((p) => p.bw).length;
+  const terms = (await bwTerms().catch(() => null)) ?? { free: total, priceCents: 0 };
+  return { names, total, free: terms.free, ...bwCharge(total, terms) };
 }
 
 /** A photo for the owner's preview (signed in to /admin): marked as the family would see it. */

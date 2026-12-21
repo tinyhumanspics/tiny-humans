@@ -12,7 +12,9 @@ export const FILM_KIND = "film" as const;
 export const EXTRA_LOOK_KIND = "extra_look" as const;
 /** Edited photos the owner adds for a family in Leads (owner, Dec 15), at the gallery's price per extra photo. */
 export const EXTRA_PHOTO_KIND = "extra_photo" as const;
-export const ADDON_KINDS = [EXTRA_BABY_KIND, EXTRA_PERSON_KIND, FILM_KIND, EXTRA_LOOK_KIND, EXTRA_PHOTO_KIND] as const;
+/** Black and white picks past the free ones (owner, Dec 20), added when the family sends their picks. */
+export const BW_PHOTO_KIND = "bw_photo" as const;
+export const ADDON_KINDS = [EXTRA_BABY_KIND, EXTRA_PERSON_KIND, FILM_KIND, EXTRA_LOOK_KIND, EXTRA_PHOTO_KIND, BW_PHOTO_KIND] as const;
 export type AddonKind = (typeof ADDON_KINDS)[number];
 export const DEFAULT_EXTRA_BABY: ExtraBabyAddon = { active: true, price: 75, extraMinutes: 30, extraPhotos: 5, maxBabies: 3 };
 export const DEFAULT_EXTRA_PERSON: ExtraPersonAddon = { active: true, price: 75, maxExtra: 5 };

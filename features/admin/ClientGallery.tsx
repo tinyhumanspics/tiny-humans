@@ -202,6 +202,26 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
   );
 }
 
+/**
+ * Their picks in black and white (owner, Dec 20): which ones, and what the ones past the free ones added to their
+ * balance once they sent them. In Their picks, each one's copy says B&W in its name.
+ */
+function BlackAndWhite({ g }: { g: AdminGalleryView }) {
+  const bw = g.picks.filter((p) => p.bw);
+  if (!bw.length) return null;
+  const extra = g.bwTerms ? Math.max(0, bw.length - g.bwTerms.free) : 0;
+  const sent = bw.every((p) => p.sent);
+  const cost = extra && g.bwTerms ? `${extra} past the ${g.bwTerms.free} free: ${formatMoney(extra * g.bwTerms.priceCents)} ${sent ? "added to their balance" : "once they send them"}.` : g.bwTerms ? `All free (${g.bwTerms.free} come free).` : "";
+  return (
+    <div className={cn(styles.offerBox, styles.boughtBox)} role="group" aria-label="In black and white">
+      <p className={styles.leadLine}><b>In black and white: {bw.length}</b></p>
+      <Thumbs picks={bw} />
+      <p className={cn(styles.leadMeta, "chalk-soft")}>{bw.map((p) => p.name).join(", ")}</p>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>{`${cost}${sent ? " Their copies in their picks folder say B&W in the name." : " They haven't pressed Send yet."}`.trim()}</p>
+    </div>
+  );
+}
+
 /** The second ask (owner, Dec 13): they kept their photos private, and their gallery asked once more after they sent their picks. */
 function secondAskLine({ secondAsk: ask, stage }: AdminGalleryView): string | null {
   if (!ask) return null;
@@ -1186,6 +1206,7 @@ export function FamilyGallery({
           <div className={styles.galleryFoldBody}>
             {included.length > 0 && <Thumbs picks={included.slice(0, 12)} more={included.length - 12} />}
             <BoughtExtras g={g} copied={Boolean(g.picksFolder) && !missingCopies} />
+            <BlackAndWhite g={g} />
             {askLine && <p className={cn(styles.leadLine, "chalk-soft")}>{askLine}</p>}
             {g.picksFolder && (
               <p className={cn(styles.hintSmall, "chalk-soft")}>{missingCopies ? `${g.picksFolder.count} of ${sent.length} copied into ${g.picksFolder.name} so far.` : `✓ Copied into ${g.picksFolder.name}.`}</p>

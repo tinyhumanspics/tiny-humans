@@ -8,7 +8,7 @@ import { galleryDeliveredEmail } from "@/emails/GalleryDelivered";
 vi.mock("server-only", () => ({}));
 
 // the owner's prices (Nov 20); tests only: the live ones come from /admin → Pricing
-const s: ExtrasSettings = { enabled: true, extraPhotoCents: 1300, maxExtras: 6, fullGalleryCents: 25000, rawFilesCents: 11500, openDays: 30, extrasDeliveryHours: 72, fullDeliveryDays: 5, rawDeliveryHours: 48 };
+const s: ExtrasSettings = { enabled: true, extraPhotoCents: 1300, maxExtras: 6, fullGalleryCents: 25000, rawFilesCents: 11500, openDays: 30, extrasDeliveryHours: 72, fullDeliveryDays: 5, rawDeliveryHours: 48, bwFree: 3, bwPhotoCents: 500 };
 
 describe("photo extras price math (owner, Nov 20)", () => {
   test("4 extras + unedited files, prices and delivery promises copied into the lines", () => {

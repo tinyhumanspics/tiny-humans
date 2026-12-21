@@ -439,7 +439,7 @@ export async function internalPhotoExtrasEmail(p: { reference: string; parentNam
  * A family sent their sneak peek picks (brief 09): how many, which ones are extra photos they bought (`bought`: file
  * names; owner, Dec 13), where they were copied, a link to their card.
  */
-export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; again: boolean; sentNow: number; sentTotal: number; limit: number; bought: string[]; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
+export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; again: boolean; sentNow: number; sentTotal: number; limit: number; bought: string[]; bw?: { names: string[]; total: number; extra: number; free: number; cents: number } | null; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
   const first = firstName(p.parentName);
   const baby = p.babyName?.trim() ? `Baby ${p.babyName.trim()}` : p.parentName;
   const extra = p.sentTotal > p.sentNow;
@@ -449,6 +449,8 @@ export async function internalPicksInEmail(p: { reference: string; parentName: s
     ["Bundle", p.bundleName],
     ["Picks", `${p.sentTotal} of ${p.limit}${extra ? ` (${p.sentNow} new extra ${p.sentNow === 1 ? "photo" : "photos"})` : ""}`],
     ...(p.bought.length ? [["Extra photos they bought", `${p.bought.length}: ${p.bought.join(", ")}`] as [string, string]] : []),
+    // owner, Dec 20: the ones to edit in black and white, and what the ones past the free ones added to their balance
+    ...(p.bw ? [["In black and white", `${p.bw.names.length}: ${p.bw.names.join(", ")}${p.bw.extra ? ` (${p.bw.total} in all, ${p.bw.extra} past the ${p.bw.free} free: ${formatMoney(p.bw.cents)} added to their balance)` : ""}`] as [string, string]] : []),
     ["Their picks folder", p.folder],
     ["Sent", eastern(p.at)],
     ["Booking reference", p.reference],

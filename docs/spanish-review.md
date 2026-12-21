@@ -530,3 +530,4 @@ Dec 19: emails.galleryLink.withReview ("Text gallery and review": the gallery te
 Dec 20: emails.galleryLink.rawReady, extrasReady (the texts after Send → RAW files or extra photos, with "Text too").
 Dec 20: bookingFlow.depositReturn.familyName ("El apellido de tu familia"), howMany; bookingRequest.when.offer.line, later; emails.common.filmAddon, deposit.stripe.filmAddon ("Fotos espontáneas"); landing.offer.lifestyle; emails.lifestyle (no tiny movie).
 Dec 20: emails.lifestyle.arrive[3] (the release line, no tiny movie); the Tiny Life release v5 in lib/waiver/text.ts is the family release's Spanish with its own title and intro (no movie question).
+Dec 20: gallery.bw ("B/N"), bwLabel, bwBig, bwHint, bwCount, bwCountOver, bwAskH, bwAskP, bwAskYes, bwAskNo, cfBw (black and white picks: the first 3 free, then $5 each, added to the balance); bwPhoto, bwPhotos in bookingFlow.review.labels and emails.common; deposit.stripe.bwPhotos.

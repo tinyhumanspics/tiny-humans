@@ -19,7 +19,7 @@ import { secondAskFor } from "@/lib/waiver/server";
 import { bookingPayUrl, extrasUrl } from "@/lib/payments/link";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { galleryPicks } from "@/lib/db/schema";
-import { markSentOrders } from "@/lib/photo-extras/server";
+import { getExtrasSettings, markSentOrders } from "@/lib/photo-extras/server";
 import { babiesFor } from "@/lib/booking/addons";
 import { finalNotePreset } from "./note-preset";
 import { cleanOrder, inOrder } from "./order";
@@ -29,7 +29,7 @@ import { clientsFolder, copyInto, copyName, countImages, createClientFolders, do
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
-import { cleanableFolder, clientFolderName, folderNames } from "./names";
+import { bwName, cleanableFolder, clientFolderName, folderNames } from "./names";
 import { roundOfPick, roundsOf } from "./rounds";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -363,7 +363,7 @@ async function notePresetFor(row: Booking): Promise<string> {
 }
 
 async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryView> {
-  const [limit, bought, terms, picks, finished, finalFolder, video, dueCents, paid, ask, notePreset] = await Promise.all([
+  const [limit, bought, terms, picks, finished, finalFolder, video, dueCents, paid, ask, notePreset, extrasSettings] = await Promise.all([
     limitFor(row, g),
     boughtFor(row.id),
     termsFor([row.id]),
@@ -375,6 +375,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     isPaid(row.id),
     secondAskFor(row.id, g),
     g.deliveredAt ? null : notePresetFor(row),
+    getExtrasSettings(),
   ]);
   let picksFolder: AdminGalleryView["picksFolder"] = null;
   if (g.picksFolderId && isMicrosoftConfigured()) {
@@ -409,6 +410,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     cleanup: { at: g.cleanedUpAt?.toISOString() ?? null, can: !g.cleanedUpAt && Boolean(g.deliveredAt && g.clientFolderId) && isClosed(g) && isMicrosoftConfigured() },
     rounds: roundsOf(picks, g),
     balance: { dueCents, paid },
+    bwTerms: extrasSettings ? { free: extrasSettings.bwFree, priceCents: extrasSettings.bwPhotoCents } : null,
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full, fullBought: bought.full },
     fullGallery: g.fullGallery,
@@ -421,7 +423,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
     secondAsk: ask && { answer: ask.answer, at: ask.at?.toISOString() ?? null, where: ask.where ?? null },
-    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p), late: Boolean(p.sentAt && g.deliveredAt && p.sentAt > g.deliveredAt) })),
+    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p), late: Boolean(p.sentAt && g.deliveredAt && p.sentAt > g.deliveredAt), bw: p.bw })),
     picksFolder,
     newPicksFolder,
   };
@@ -561,7 +563,7 @@ export async function copyPicksAgain(row: Booking): Promise<void> {
   if (!sent.length) throw new GalleryInputError("They haven't sent picks yet.");
   const photos = await peekPhotos(g);
   const copy = (folderId: string, list: typeof sent) =>
-    copyInto(folderId, list.map((p) => photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null }).map((p) => ({ id: p.id, name: copyName(p) })));
+    copyInto(folderId, list.map((p) => ({ bw: p.bw, photo: photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null } })).map(({ bw, photo }) => ({ id: photo.id, name: bw ? bwName(copyName(photo)) : copyName(photo) })));
   const place = { clientFolderId: g.clientFolderId!, numberedFolders: g.numberedFolders };
   const before = sent.filter((p) => !g.deliveredAt || p.sentAt! <= g.deliveredAt);
   if (before.length) {

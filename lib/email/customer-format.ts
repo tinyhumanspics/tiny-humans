@@ -27,7 +27,9 @@ export function customerPricingRows(p: PriceQuote, locale: EmailLocale): [string
               ? one ? m.extraLook : m.extraLooks
               : a.kind === "extra_photo"
                 ? one ? m.addedPhoto : m.addedPhotos
-                : one ? m.extraBaby : m.extraBabies;
+                : a.kind === "bw_photo"
+                  ? one ? m.bwPhoto : m.bwPhotos
+                  : one ? m.extraBaby : m.extraBabies;
     rows.push([name, `${a.quantity} × ${formatMoney(a.unitPriceCents)} = ${formatMoney(a.totalCents)}`]);
   });
   if (p.addonsCents > 0) rows.push([m.sessionTotalBeforeTravel, formatMoney(p.totalCents)]);

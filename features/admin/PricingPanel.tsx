@@ -191,6 +191,8 @@ const EXTRAS_FIELDS: { key: ExtrasField; label: string; dollars?: boolean }[] = 
   { key: "extrasDeliveryHours", label: "Extra photos ordered after the finished gallery: delivered within (hours)" },
   { key: "fullDeliveryDays", label: "Full gallery delivered within (days)" },
   { key: "rawDeliveryHours", label: "Unedited files delivered within (hours)" },
+  { key: "bwFree", label: "Black and white photos free per family" },
+  { key: "bwPhotoCents", label: "Each black and white photo after the free ones ($)", dollars: true },
 ];
 
 /** Photo extras after the session (owner, Nov 20): on/off, prices, the cap, how long the page stays open, delivery promises. */

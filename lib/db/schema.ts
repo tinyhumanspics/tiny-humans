@@ -471,6 +471,9 @@ export const photoExtrasSettings = pgTable(
     extrasDeliveryHours: integer("extras_delivery_hours").notNull(),
     fullDeliveryDays: integer("full_delivery_days").notNull(),
     rawDeliveryHours: integer("raw_delivery_hours").notNull(),
+    /** Black and white picks (owner, Dec 20): how many are free per family, and the price of each one after that. */
+    bwFree: integer("bw_free").notNull().default(3),
+    bwPhotoCents: integer("bw_photo_cents").notNull().default(500),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -478,6 +481,7 @@ export const photoExtrasSettings = pgTable(
     check("photo_extras_settings_prices_check", sql`${t.extraPhotoCents} between 100 and 100000 and ${t.fullGalleryCents} between 100 and 1000000 and ${t.rawFilesCents} between 100 and 1000000`),
     check("photo_extras_settings_limits_check", sql`${t.maxExtras} between 1 and 100 and ${t.openDays} between 1 and 365`),
     check("photo_extras_settings_delivery_check", sql`${t.extrasDeliveryHours} between 1 and 720 and ${t.fullDeliveryDays} between 1 and 90 and ${t.rawDeliveryHours} between 1 and 720`),
+    check("photo_extras_settings_bw_check", sql`${t.bwFree} between 0 and 100 and ${t.bwPhotoCents} between 100 and 100000`),
   ],
 );
 
@@ -1527,6 +1531,8 @@ export const galleryPicks = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     /** The round it was sent in (owner, Dec 19); null for picks sent before rounds (1 before delivery, 2 after). */
     roundNo: integer("round_no"),
+    /** They want this one in black and white (owner, Dec 20); it can't change once sent. */
+    bw: boolean("bw").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.galleryId, t.itemId] })],

@@ -19,6 +19,8 @@ const schema = z.object({
   extrasDeliveryHours: z.number().int().min(1, "Extra photos delivery: at least 1 hour.").max(720, "Extra photos delivery: 720 hours at most."),
   fullDeliveryDays: z.number().int().min(1, "Full gallery delivery: at least 1 day.").max(90, "Full gallery delivery: 90 days at most."),
   rawDeliveryHours: z.number().int().min(1, "Unedited files delivery: at least 1 hour.").max(720, "Unedited files delivery: 720 hours at most."),
+  bwFree: z.number().int().min(0, "Free black and white photos: 0 or more.").max(100, "Free black and white photos: 100 at most."),
+  bwPhotoCents: dollars("Black and white photo price", 100_000),
 });
 
 /** Owner only: the photo extras settings (/admin → Pricing). */

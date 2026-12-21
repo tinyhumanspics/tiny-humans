@@ -1,6 +1,6 @@
 import { lookChoices, maxProps, propsAllowed } from "@/config/props";
 import type { Bundle } from "@/lib/pricing/types";
-import { EXTRA_LOOK_KIND, EXTRA_PHOTO_KIND, type AddonLine } from "./extra-babies";
+import { BW_PHOTO_KIND, EXTRA_LOOK_KIND, EXTRA_PHOTO_KIND, type AddonLine } from "./extra-babies";
 
 /**
  * Extras added after booking (owner, Dec 15): extra looks (props past the included ones, $75 with 5 more photos on
@@ -40,6 +40,12 @@ export function extraPhotoLine(count: number, unitCents: number): AddonLine | nu
   return { kind: EXTRA_PHOTO_KIND, name: count === 1 ? "Extra photo" : "Extra photos", quantity: count, unitPriceCents: unitCents, totalCents: count * unitCents, extraMinutes: 0, extraPhotos: count };
 }
 
+/** Black and white picks past the free ones (owner, Dec 20): `count` of them at `unitCents` each. */
+export function bwPhotoLine(count: number, unitCents: number): AddonLine | null {
+  if (count <= 0) return null;
+  return { kind: BW_PHOTO_KIND, name: count === 1 ? "Black and white photo" : "Black and white photos", quantity: count, unitPriceCents: unitCents, totalCents: count * unitCents, extraMinutes: 0, extraPhotos: 0 };
+}
+
 /** A photos label moved by `delta` ("20 edited digital photos" + 3 = "23 edited digital photos"), never below 0. */
 export function shiftPhotos(label: string | null | undefined, delta: number): string {
   const text = label?.trim() ?? "";
@@ -57,8 +63,8 @@ export const addonCounts = (lines: AddonLine[]): Record<string, number> => Objec
  */
 export function topupLines(lines: AddonLine[], first: Record<string, number> | null, paidTopups: (Record<string, number> | null)[], owedCents: number): AddonLine[] | null {
   if (paidTopups.some((t) => t === null)) return null;
-  // a payment from before its add-ons were kept covered every add-on but the extras the owner adds in Leads
-  const covered: Record<string, number> = { ...(first ?? addonCounts(lines.filter((l) => l.kind !== EXTRA_LOOK_KIND && l.kind !== EXTRA_PHOTO_KIND))) };
+  // a payment from before its add-ons were kept covered every add-on but the ones added after booking
+  const covered: Record<string, number> = { ...(first ?? addonCounts(lines.filter((l) => l.kind !== EXTRA_LOOK_KIND && l.kind !== EXTRA_PHOTO_KIND && l.kind !== BW_PHOTO_KIND))) };
   for (const t of paidTopups) for (const [kind, n] of Object.entries(t ?? {})) covered[kind] = (covered[kind] ?? 0) + n;
   const owed = lines.flatMap((l) => {
     const n = l.quantity - (covered[l.kind] ?? 0);

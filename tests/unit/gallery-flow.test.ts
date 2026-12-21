@@ -29,6 +29,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}, final: Partial<AdminGalle
   cleanup: { at: null, can: false },
   rounds: [],
   balance: { dueCents: 0, paid: true },
+  bwTerms: null,
   ...over,
 });
 

@@ -50,9 +50,9 @@ export interface AdminGalleryView {
   secondAsk: { answer: SecondAsk["answer"]; at: string | null; where: string | null } | null;
   /**
    * Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought.
-   * `late`: sent after delivery (it went into New picks).
+   * `late`: sent after delivery (it went into New picks). `bw`: they want it in black and white (owner, Dec 20).
    */
-  picks: { id: string; name: string; sent: boolean; extra: boolean; late?: boolean }[];
+  picks: { id: string; name: string; sent: boolean; extra: boolean; late?: boolean; bw?: boolean }[];
   /**
    * OneDrive → <family>/Their picks ("Their picks updated" when they chose again): its name, link and how many photos
    * are in it (null until the first picks). `again`: when they sent the new ones, after "Reopen sneak peek".
@@ -103,6 +103,8 @@ export interface AdminGalleryView {
   /** Every round of picks they sent, oldest first (owner, Dec 19). */
   rounds: PickRound[];
   balance: { dueCents: number; paid: boolean };
+  /** Black and white picks (owner, Dec 20): how many are free and the price of each one after that (Pricing → Photo extras). */
+  bwTerms: { free: number; priceCents: number } | null;
 }
 
 export interface ClientGalleryView {
@@ -157,6 +159,11 @@ export interface FamilyGallery {
   /** Every chosen photo, and the ones already sent (they can't change). */
   picks: string[];
   sent: string[];
+  /**
+   * Black and white (owner, Dec 20): their picks they want in black and white, how many come free and the price of each
+   * one after that (added to their balance when they send). Null = not offered.
+   */
+  bw?: { ids: string[]; free: number; priceCents: number } | null;
   /** "Want more than N? Add photos" (the photo extras page), while it offers something. */
   extrasUrl: string | null;
   /** The second ask (owner, Dec 13): the release to sign, while they haven't answered it; null = don't ask. */
