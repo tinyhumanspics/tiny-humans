@@ -13,7 +13,7 @@ import TinyHumansLogo from "@/components/chalk/TinyHumansLogo/TinyHumansLogo";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import AvailabilityPanel from "./AvailabilityPanel";
-import { ChangesAndEmails, DashboardCharts, PeriodNumbers } from "./DashboardInsights";
+import { ChangesAndEmails, ComingUp, DashboardCharts, PeriodNumbers } from "./DashboardInsights";
 import LeadsPanel from "./LeadsPanel";
 import BringLists from "@/features/shoots/BringLists";
 import DaySheet from "@/features/shoots/DaySheet";
@@ -71,7 +71,7 @@ export default function AdminApp({
   const router = useRouter();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [spanishStatus, setSpanishStatus] = useState<SpanishPublicationStatus | null>(null);
-  // the To do list: its page, the dashboard's line and the menu's badges (owner, Dec 16)
+  // the To do list: its page, the dashboard's Coming up and To do line, and the menu's badges (owner, Dec 16)
   const [todos, setTodos] = useState<TodoList | null>(null);
   const [todoError, setTodoError] = useState<string | null>(null);
 
@@ -142,7 +142,7 @@ export default function AdminApp({
         )}
 
         {section === "todo" && <TodoPanel api={api} list={todos} error={todoError} onChange={setTodos} />}
-        {section === "dashboard" && <Dashboard api={api} settings={settings} todos={todos} />}
+        {section === "dashboard" && <Dashboard api={api} settings={settings} todos={todos} todoError={todoError} />}
         {section === "requests" && <RequestsPanel api={api} />}
         {section === "leads" && <LeadsPanel api={api} helper={Boolean(person)} />}
         {section === "galleries" && (reference ? <GalleryScreen api={api} reference={reference} /> : <GalleriesPanel api={api} helper={Boolean(person)} />)}
@@ -168,7 +168,7 @@ export default function AdminApp({
 
 /* ---------------- dashboard ---------------- */
 
-function Dashboard({ api, settings, todos }: { api: ReturnType<typeof getAdminApi>; settings: SiteSettings; todos: TodoList | null }) {
+function Dashboard({ api, settings, todos, todoError }: { api: ReturnType<typeof getAdminApi>; settings: SiteSettings; todos: TodoList | null; todoError: string | null }) {
   const [leads, setLeads] = useState<LeadList | null>(null);
   const [leadsError, setLeadsError] = useState(false);
   const [dash, setDash] = useState<DashboardData | null>(null);
@@ -212,8 +212,15 @@ function Dashboard({ api, settings, todos }: { api: ReturnType<typeof getAdminAp
   const unpaid = leads ? (leads.money ? String(leads.money.unpaidCount) : "–") : leadsError ? "–" : "…";
   return (
     <section className={styles.section} aria-label="Dashboard">
-      {/* what's to do today first; the coming shoots are on To do (owner, Dec 16) */}
-      {todos && <TodoLine list={todos} />}
+      {/* the coming shoots first (owner, Dec 24: back here from To do), then what's to do today */}
+      {todos ? (
+        <>
+          <ComingUp data={todos} />
+          <TodoLine list={todos} />
+        </>
+      ) : (
+        <p className={cn(styles.hintSmall, "chalk-soft")}>{todoError ? "Couldn't load your coming shoots. Reload the page to try again." : "Loading your coming shoots…"}</p>
+      )}
       {!dash && <p className={cn(styles.hintSmall, "chalk-soft")}>{dashError ? "Numbers appear once the database is connected." : "Loading numbers…"}</p>}
       {dash && (
         <>

@@ -1,11 +1,11 @@
-# State (Dec 20, 2026)
+# State (Dec 24, 2026)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
 ## Live now
 - Site EN + /es. Briefs 01–05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner (Nov 23–30): intro each load; Shoots: poses, Family photos; looks; dashboard For/During,
-  Slots (Coming up → To do). Aura navy; darkGreen = Sage.
+  Slots, Coming up on top. Aura navy; darkGreen = Sage.
   Release v5: web, IG apart.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.

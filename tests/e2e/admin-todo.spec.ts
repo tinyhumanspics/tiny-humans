@@ -3,7 +3,7 @@ import type { TodoItem, TodoList } from "@/lib/todo/types";
 import { signedInAdmin } from "./fixtures/admin";
 
 /**
- * To do (owner, Dec 16, Layout A): the coming shoots on top, then what to do by date (Late, then each day). The delivery to-do appears
+ * To do (owner, Dec 16, Layout A): what to do by date (Late, then each day); the coming shoots are on the dashboard (Dec 24). The delivery to-do appears
  * when the picks come in (due the 5th day), with "Add to calendar"; a tick moves one to the Done tab, which puts it back.
  * Emails that didn't arrive are one message, a line per family with how many, never to-dos.
  */
@@ -48,15 +48,11 @@ test.beforeEach(async ({ page }, testInfo) => {
   await signedInAdmin(page);
 });
 
-test("To do: the coming shoots first, then Late and Today, with Add to calendar on the delivery", async ({ page }) => {
+test("To do: Late and Today, with Add to calendar on the delivery; no coming shoots (owner, Dec 24)", async ({ page }) => {
   await page.route("**/api/admin/todos", (route) => route.fulfill({ json: list() }));
   await page.goto("/admin/todo");
   await expect(page.getByRole("heading", { name: "To do", level: 1 })).toBeVisible();
   await expect(page.getByText("2 to do · 1 late")).toBeVisible();
-
-  const comingUp = page.getByRole("region", { name: "Coming up" });
-  await expect(comingUp.getByRole("heading", { name: "Tomorrow" })).toBeVisible();
-  await expect(comingUp.getByRole("link", { name: "Daniela Ruiz: details in Leads" })).toBeVisible();
 
   await expect(page.getByRole("heading", { name: /^Late/, level: 3 })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Today/, level: 3 })).toBeVisible();
@@ -66,6 +62,10 @@ test("To do: the coming shoots first, then Late and Today, with Add to calendar 
   await expect(page.getByRole("link", { name: "Add to calendar: Deliver Camila Torres’s 25 photos" })).toHaveAttribute("href", deliver.calendarHref!);
   // only the delivery has a calendar button
   await expect(page.getByRole("link", { name: /^Add to calendar/ })).toHaveCount(1);
+
+  // the coming shoots are on the dashboard (owner, Dec 24)
+  await expect(page.getByRole("region", { name: "Coming up" })).toHaveCount(0);
+  await expect(page.getByText("Daniela Ruiz")).toHaveCount(0);
 
   // no email problems, no message
   await expect(page.getByRole("region", { name: "Emails that didn't arrive" })).toHaveCount(0);
@@ -108,7 +108,6 @@ test("To do: the tick hides one, Put back brings it back, and your own to-do is 
   await expect(page.getByRole("heading", { name: "Today 1", level: 3 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sun, Dec 13 1", level: 3 })).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Coming up" })).toHaveCount(0);
   await page.getByRole("button", { name: "Put back: Deliver Camila Torres’s 25 photos" }).click();
   await tabs.getByRole("button", { name: "To do 2" }).click();
   await expect(page.getByRole("checkbox", { name: "Mark done: Deliver Camila Torres’s 25 photos" })).toBeVisible();
@@ -181,7 +180,7 @@ test("by date, no This week; Look by date opens a calendar with a dot on each da
   await expect(titles).toHaveText(["Yesterday · late 1"]);
 });
 
-test("emails that didn't arrive: after Coming up, one line; tap for who and which, Delete hides a family (owner, Dec 16)", async ({ page }) => {
+test("emails that didn't arrive: above the list, one line; tap for who and which, Delete hides a family (owner, Dec 16)", async ({ page }) => {
   const sofia = { key: "email:TH-20261201-0005", who: "Sofia Martinez", count: 3, emails: ["Confirmation email", "3-day reminder"], href: "/admin/leads?lead=TH-20261201-0005&tab=all" };
   const who = { key: "email:who@example.com", who: "who@example.com", count: 1, emails: ["Gallery email"], href: null };
   const sent: unknown[] = [];
@@ -199,9 +198,8 @@ test("emails that didn't arrive: after Coming up, one line; tap for who and whic
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(mail.getByRole("listitem")).toHaveCount(0);
 
-  // the order: Coming up, then this, then the list
+  // the order: this, then the list
   const top = async (l: ReturnType<typeof page.getByRole>) => (await l.boundingBox())!.y;
-  expect(await top(page.getByRole("heading", { name: "Coming up" }))).toBeLessThan(await top(toggle));
   expect(await top(toggle)).toBeLessThan(await top(page.getByRole("heading", { name: "To do", level: 2 })));
 
   await toggle.click();

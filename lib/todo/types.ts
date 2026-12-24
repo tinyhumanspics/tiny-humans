@@ -47,7 +47,7 @@ export interface TodoEmailIssue {
 export interface TodoList {
   /** Studio date (Miami). */
   today: string;
-  /** Shoots today and the next 6 days, soonest first ("Coming up"). */
+  /** Shoots today and the next 6 days, soonest first ("Coming up" on the dashboard). */
   upcoming: DashboardSession[];
   items: TodoItem[];
   /** Done in the last few days (the Done tab), newest first: they can be put back. */

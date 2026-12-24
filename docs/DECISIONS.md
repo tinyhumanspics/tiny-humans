@@ -49,7 +49,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-10-15 · /admin: chalkboard design, no light/dark mode, no site footer (Nov 24) · owner
 - 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
 - 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
-- 2026-11-10 · Shoot videos: links in our own player · owner
+- 2026-11-10 · Shoot videos: links in our player · owner
 - 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
 - 2026-11-30 · Reviews: 2 per slide, swipe/arrows/dots; page's language first, top per language (12-19) · owner
@@ -59,11 +59,11 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-20 · Day-before email; photo extras (RAW too); edits 3–5 days (11-29) · owner
 - 2026-11-11 · Valentine's theme Feb 1 – Mar 1 yearly, switched by hand · owner
 - 2026-11-21 · Carlos builds the site; "ask the owner" means ask Carlos · Carlos
-- 2026-11-23 · Chalk intro at every home load · owner
+- 2026-11-23 · Chalk intro each home load · owner
 - 2026-11-24 · Signature poses; looks; Cream, Wooden out; 11-25 reminders: looks, backdrop · owner
 - 2026-11-21 · Seasonal boxes cut (#26), /admin one 11-28 · Carlos
 - 2026-11-29 · Tiny Life: no backdrops, last, own release; add-on +45 min; >5 people +$75 · owner
-- 2026-11-29 · Maps: Apple Maps · owner
+- 2026-11-29 · Apple Maps · owner
 - 2026-11-14 · Confirmed requests book by ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
@@ -72,7 +72,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-14 · /book: candid box; chose again → "Their picks updated" · owner
 - 2026-12-15 · 1 prop/look after Cozy Wrap; extra look $75 + 5 photos; twins $125; Full gallery
   + RAW: per family; admin: no site header · owner
-- 2026-12-16 · Admin Layout A; To do by date; deliver day 5 after picks · owner
+- 2026-12-16 · Admin Layout A; To do by date; day 5; 12-24 Coming up: Dashboard · owner
 - 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
 - 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); B&W at Send; Want more? · owner

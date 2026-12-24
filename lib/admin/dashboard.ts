@@ -27,7 +27,7 @@ const orNone = <T,>(what: string) => (err: unknown): T[] => {
 
 /**
  * Confirmed sessions today and the next six days, soonest first, with their signed waiver: "Coming up" at the top of
- * To do (owner, Dec 16; it was on the dashboard before).
+ * the dashboard (owner, Dec 24; it was on To do from Dec 16). It travels with the To do list, whose waiver to-dos need it.
  */
 export async function comingUp(today: string): Promise<DashboardSession[]> {
   const timeZone = bookingRules.timeZone;

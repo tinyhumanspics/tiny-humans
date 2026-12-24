@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 /**
  * Owner, Dec 13: Leads → Not paid lists only the families whose time is held, the ones the dashboard counts as "waiting
- * for the deposit"; Shoots and Coming up (on To do) show only confirmed or rescheduled sessions with the deposit
+ * for the deposit"; Shoots and Coming up (on the dashboard) show only confirmed or rescheduled sessions with the deposit
  * paid. The real queries run against a fake Postgres that keeps what it was asked.
  */
 const h = vi.hoisted(() => ({ asked: [] as { sql: string; params: unknown[] }[] }));
@@ -42,7 +42,7 @@ test("Shoots: only confirmed or rescheduled sessions, and not the ones missing t
   expect(h.asked[0].sql).toMatch(DEPOSIT_MISSING);
 });
 
-test("Coming up (top of To do) follows the same rule", async () => {
+test("Coming up (top of the dashboard) follows the same rule", async () => {
   await comingUp("2026-12-16");
   const upcoming = h.asked.find((q) => q.sql.includes('"location_address"'))!;
   expect(statusesIn(upcoming)).toEqual(["confirmed", "rescheduled"]);

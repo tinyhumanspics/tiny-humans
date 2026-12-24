@@ -10,7 +10,6 @@ import { addDaysKey } from "@/lib/booking/timezone";
 import { byDate, dueNow } from "@/lib/todo/rules";
 import type { TodoCalendar, TodoDone, TodoEmailIssue, TodoItem, TodoList } from "@/lib/todo/types";
 import AdminDialog from "./AdminDialog";
-import { ComingUp } from "./DashboardInsights";
 import admin from "./Admin.module.css";
 import styles from "./Todo.module.css";
 
@@ -37,8 +36,8 @@ const ADDED: Record<TodoCalendar | "none", string> = {
 };
 
 /**
- * To do (owner, Dec 16): the coming shoots on top, then everything to do, made from the bookings (Late, Today, This
- * week), plus the owner's own. A to-do leaves by itself once it's done in its place (the gallery delivered, the request
+ * To do (owner, Dec 16): everything to do, made from the bookings (Late, Today, then each day), plus the owner's own
+ * (the coming shoots are on the dashboard: owner, Dec 24). A to-do leaves by itself once it's done in its place (the gallery delivered, the request
  * answered); the tick moves it to the Done tab, which can put it back. "+" (a floating button on phones, at the top on
  * a computer) adds your own; one with a day also goes in the Outlook calendar, like a confirmed session. Emails that
  * didn't arrive are one message per family, not to-dos.
@@ -149,10 +148,9 @@ export default function TodoPanel({ api, list, error, onChange }: { api: AdminAp
             </p>
           ) : (
             <>
-              {/* the coming shoots first, then emails that didn't arrive (one line, tap for who), then the list (owner, Dec 16) */}
-              <ComingUp data={list} />
+              {/* emails that didn't arrive (one line, tap for who), then the list (owner, Dec 16) */}
               <EmailIssues issues={list.emailIssues} busy={busy} onDelete={(i) => void run(i.key, { action: "done", key: i.key, title: `${i.who}: emails didn't arrive`, done: true })} />
-              <h2 className={cn(admin.h3, styles.listTop, "chalk")}>To do</h2>
+              {list.emailIssues.length > 0 && <h2 className={cn(admin.h3, styles.listTop, "chalk")}>To do</h2>}
             </>
           )}
           {saveError && !adding && <p className={cn(admin.error, "chalk-soft")} role="alert">{saveError}</p>}

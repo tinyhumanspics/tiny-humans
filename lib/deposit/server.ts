@@ -111,7 +111,7 @@ export const heldForDeposit = (now = new Date()) => and(eq(bookings.status, "pen
 
 /**
  * Sessions that are on: confirmed or rescheduled, with the deposit paid (or booked without one). Shoots and the
- * "Coming up" on To do show only these; a family still missing the deposit is only in Leads (owner, Dec 13).
+ * dashboard's "Coming up" show only these; a family still missing the deposit is only in Leads (owner, Dec 13).
  */
 export const sessionIsOn = () =>
   and(
