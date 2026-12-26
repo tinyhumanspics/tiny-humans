@@ -666,7 +666,7 @@ function CodeEditor({ code, bundles, categories, onSave, onCancel }: { code: Dis
         </label>
         <label className={cn(styles.label, "chalk-soft")}>{type === "percent" ? "Percent off" : "Amount off ($)"}<input className={styles.input} type="number" min={0} step={type === "percent" ? 1 : 0.01} max={type === "percent" ? 100 : undefined} value={value} onChange={(e) => setValue(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Expiration date (last day, optional)<input className={cn(styles.input, styles.timeInput)} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
-        <label className={cn(styles.label, "chalk-soft")}>Only for the first… families (optional)<input className={styles.input} type="number" min={1} step={1} placeholder="5" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} /></label>
+        <label className={cn(styles.label, "chalk-soft")}>How many families can get it (optional)<input className={styles.input} type="number" min={1} step={1} placeholder="No limit" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Internal note (never shown to customers)<input className={styles.input} value={noteText} maxLength={200} placeholder="Friends and family only" onChange={(e) => setNoteText(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Category (optional, only you see it)
           <select className={styles.input} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -679,6 +679,7 @@ function CodeEditor({ code, bundles, categories, onSave, onCancel }: { code: Dis
           <label className={cn(styles.label, "chalk-soft")}>Type the category<input className={styles.input} value={otherCategory} maxLength={60} placeholder="Mother's Day offer" onChange={(e) => setOtherCategory(e.target.value)} /></label>
         )}
       </div>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>If you set how many families can get it, the discount turns off by itself after the last one, and your regular prices are back.</p>
       <p className={cn(styles.hintSmall, "chalk-soft")}>The category tells you which campaign a booking came from (for example a Thanksgiving code used while the site still shows the Original theme). It shows here and on each lead that used the code.</p>
       <p className={cn(styles.label, "chalk-soft")}>Applies to</p>
       <div className={styles.checkGrid}>

@@ -162,4 +162,16 @@ test("Pricing: Copy ad link and Copy booking link have the code already on", asy
   await page.getByRole("button", { name: "Copy ad link" }).click();
   await expect(page.getByText(/It opens the ad page with BABY20 already on/)).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/home-sweet-home\?code=BABY20$/);
+  // the owner sets the percent and how many families can get it; it turns off by itself after that
+  const saved: Record<string, unknown>[] = [];
+  await page.route("**/api/admin/pricing/codes", (r) => (saved.push(r.request().postDataJSON()), r.fulfill({ json: { codes } })));
+  await page.getByRole("button", { name: "Create Discount Code" }).click();
+  const form = page.getByRole("group", { name: "New discount code" });
+  await form.getByLabel("Code", { exact: true }).fill("newyear15");
+  await form.getByLabel("Percent off").fill("15");
+  await form.getByLabel("How many families can get it (optional)").fill("5");
+  await form.getByLabel("Our Little Story").check();
+  await form.getByRole("button", { name: "Save code" }).click();
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatchObject({ code: "NEWYEAR15", type: "percent", value: 15, maxUses: 5, bundleIds: ["our-little-story"], active: true });
 });
