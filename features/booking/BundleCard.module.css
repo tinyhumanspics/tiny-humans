@@ -102,6 +102,8 @@
   border-radius: 10px 14px 9px 13px / 12px 9px 14px 10px;
   font-family: var(--font-chalk); font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase;
 }
+/* a code they may type: in the chalk letters "15" reads like "IS" (Dec 25) */
+.codeSticker { font-family: var(--font-hand); letter-spacing: 0.03em; }
 /* chalk speckles: board-colored dots where the chalk texture is thin (the texture's holes, inverted) */
 .offerSticker::after {
   content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;

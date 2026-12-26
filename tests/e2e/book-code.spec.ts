@@ -135,6 +135,18 @@ test("an ad's link: the discount shows on the ad page and stays on all the way t
   await expect(page.locator("[data-code-line]")).toHaveCount(0);
 });
 
+test.describe("with motion on", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("each screen opens at its top, with the code in view, and so does Back", async ({ page }) => {
+    await answers(page, { code: BABY20 });
+    await toDetails(page, "&bundle=our-little-story&code=BABY20");
+    await expect(page.locator("#request-title")).toBeInViewport();
+    await expect(note(page)).toBeInViewport();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "When should we come?" })).toBeInViewport();
+  });
+});
+
 test("Pricing: Copy ad link and Copy booking link have the code already on", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "android-chrome", "One browser covers the owner area");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

@@ -61,7 +61,7 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
     <BoardDoodles area="card" only={index} />
     <article className={cn(styles.card, featured ? styles.featured : "", offer ? styles.hasOffer : "")} aria-labelledby={titleId} data-index={index}>
       {offer && (
-        <p className={styles.offerSticker} aria-hidden="true">
+        <p className={cn(styles.offerSticker, quote.pricingType === "discount" && styles.codeSticker)} aria-hidden="true">
           <span>{offer.label}</span>
         </p>
       )}

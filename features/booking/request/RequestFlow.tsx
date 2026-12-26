@@ -38,7 +38,6 @@ import Calendar from "../flow/Calendar";
 import TimeStep from "../flow/steps/TimeStep";
 import flowStyles from "../flow/Booking.module.css";
 import styles from "./RequestFlow.module.css";
-import { scrollBehavior } from "@/lib/scroll";
 
 const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
 /** How long the form has been open (the server refuses requests faster than a person). */
@@ -205,7 +204,8 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   );
   useEffect(() => count("when_viewed"), [count]);
 
-  // each new screen: its title gets the focus (screen readers, keyboard) and the panel comes into view
+  // each new screen: its title gets the focus (screen readers, keyboard) and the panel comes into view, at once: iPhones
+  // drop a smooth scroll while the screen changes, so the details opened at the bottom (Dec 25)
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
@@ -213,7 +213,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
       return;
     }
     headingRef.current?.focus({ preventScroll: true });
-    panelRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    panelRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
   }, [step]);
 
   // the travel line under the ZIP box, once it's 5 digits
