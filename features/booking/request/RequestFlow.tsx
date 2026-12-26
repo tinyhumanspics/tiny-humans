@@ -18,7 +18,7 @@ import BundleLooks from "@/features/booking/BundleLooks";
 import { dueWindow, type DueSummary } from "@/lib/due-date/types";
 import type { BookingLinkSummary } from "@/lib/booking-links/types";
 import type { BookingErrorReason } from "@/lib/booking/errors";
-import { activeBadge, bundleOrder, computeQuote, formatMoney, shownBundles } from "@/lib/pricing/engine";
+import { activeBadge, bundleOrder, codeForBundle, computeQuote, formatMoney, shownBundles } from "@/lib/pricing/engine";
 import type { Bundle } from "@/lib/pricing/types";
 import type { RequestSent, RequestType } from "@/lib/requests/types";
 import { looksLikeEmail, REQUEST_HOLD_HOURS, usMobile } from "@/lib/requests/types";
@@ -32,7 +32,8 @@ import { useBookingSelection } from "../flow/BookingSelectionContext";
 import FilmOffer from "./FilmOffer";
 import BundlePrice from "./BundlePrice";
 import CodeBox from "./CodeBox";
-import { useDiscountCode } from "./useDiscountCode";
+import CodeLine from "../code/CodeLine";
+import { useDiscountCode } from "../code/DiscountCodeProvider";
 import Calendar from "../flow/Calendar";
 import TimeStep from "../flow/steps/TimeStep";
 import flowStyles from "../flow/Booking.module.css";
@@ -69,6 +70,7 @@ export interface RequestFlowMessages {
   time: typeof en.bookingFlow.time;
   travel: typeof en.bookingFlow.details.travel;
   paused: typeof en.bundlesPage.paused;
+  firstFamilies: string;
   due: typeof en.bookingFlow.due;
 }
 
@@ -113,8 +115,8 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   const [step, setStep] = useState<Step>("when");
   // their discount code, asked with their details (owner, Dec 25): it takes its amount off the bundle, or a running offer that takes off more
   // does; never both, and never off extra babies, candid photos or travel. A due-date reservation has its own kept price.
-  const discount = useDiscountCode(due ? null : params.get("code"));
-  const codeFor = (b: Bundle) => (discount.code?.bundleIds.includes(b.id) ? discount.code : null);
+  const discount = useDiscountCode();
+  const codeFor = (b: Bundle) => (due ? null : codeForBundle(discount.code, b.id));
 
   // screen 1: open days and start times (other families' held requests are already left out by the server)
   const earliest = addDays(startOfDay(fromDateKey(today)), bookingSettings.minDaysAhead);
@@ -539,6 +541,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                         ))}
                         <p>{m.link.body}</p>
                       </div>
+                      <CodeLine code={discount.code} messages={{ on: m.code.on, limit: messages.firstFamilies }} />
                       {bundleRow}
                     </>
                   ) : due && bundle ? (
@@ -557,6 +560,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                         ))}
                       </div>
                       <p className={cn(flowStyles.stepIntro, styles.help, "chalk-soft")}>{type === "date" ? m.when.hereHelp : m.when.notBornHelp}</p>
+                      <CodeLine code={discount.code} messages={{ on: m.code.on, limit: messages.firstFamilies }} />
                       {bundleRow}
                     </>
                   )}

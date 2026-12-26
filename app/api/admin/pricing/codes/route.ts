@@ -3,7 +3,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { BookingError } from "@/lib/booking/errors";
 import { log } from "@/lib/log";
-import { deleteCode, listCodes, saveCode } from "@/lib/pricing/server";
+import { deleteCode, listCodes, refreshCodes, saveCode } from "@/lib/pricing/server";
 import { codeInputSchema } from "@/lib/pricing/validation";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ error: p.error.issues[0]?.message ?? "Check the code details." }, { status: 400 });
   try {
     await saveCode(p.data);
+    await refreshCodes();
     return NextResponse.json({ codes: await listCodes() });
   } catch (err) {
     if (err instanceof BookingError) return NextResponse.json({ error: err.message }, { status: err.status });
@@ -36,6 +37,7 @@ export async function DELETE(req: Request) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Missing code." }, { status: 400 });
   try {
     await deleteCode(id);
+    await refreshCodes();
     return NextResponse.json({ codes: await listCodes() });
   } catch (err) {
     log.error("admin.pricing", "Delete code failed", { error: err as Error });

@@ -22,7 +22,7 @@ export default async function BookPage() {
             inspiration={en.bundlesPage.inspiration}
             freeMiles={travel?.freeMiles ?? null}
             noticeHours={noticeHours}
-            request={{ request: en.bookingRequest, calendar: en.bookingFlow.calendar, time: en.bookingFlow.time, travel: en.bookingFlow.details.travel, paused: en.bundlesPage.paused, due: en.bookingFlow.due }}
+            request={{ request: en.bookingRequest, calendar: en.bookingFlow.calendar, time: en.bookingFlow.time, travel: en.bookingFlow.details.travel, paused: en.bundlesPage.paused, firstFamilies: en.bundlesPage.card.firstFamilies, due: en.bookingFlow.due }}
           />
         </Suspense>
       </main>

@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import type en from "@/messages/en.json";
 import flowStyles from "../flow/Booking.module.css";
 import styles from "./RequestFlow.module.css";
-import type { DiscountCodeState } from "./useDiscountCode";
+import type { DiscountCodeState } from "../code/DiscountCodeProvider";
 
 /**
  * "Have a code?" right under the day, bundle and price on the details screen (owner, Dec 25), so they see the price

@@ -8,6 +8,8 @@ import type en from "@/messages/en.json";
 import SectionHeading from "@/components/layout/SectionHeading/SectionHeading";
 import BundleCard from "@/features/booking/BundleCard";
 import OfferLine from "@/features/booking/OfferLine";
+import CodeLine from "@/features/booking/code/CodeLine";
+import { useDiscountCode } from "@/features/booking/code/DiscountCodeProvider";
 import { useBookingSelection } from "@/features/booking/flow/BookingSelectionContext";
 import BookingPaused from "@/features/booking/BookingPaused";
 import { bundleColumns } from "@/lib/pricing/columns";
@@ -21,6 +23,7 @@ import styles from "./Bundles.module.css";
 export default function Bundles({ messages, cta, locale }: { messages: typeof en.bundlesPage; cta: string; locale: AppLocale }) {
   const id = "bundles";
   const { inspirationId } = useBookingSelection();
+  const { code } = useDiscountCode();
   const { bundles: all, today, available } = useCatalog();
   const bundles = shownBundles(all, today);
   return (
@@ -29,6 +32,7 @@ export default function Bundles({ messages, cta, locale }: { messages: typeof en
         <SectionHeading id={`${id}-title`} title={messages.section.title} subtitle={messages.section.subtitle} slot="bundles" level={1} note={
             <>
               <OfferLine messages={messages.promo} locale={locale} />
+              <CodeLine code={code} messages={{ on: messages.codeOn, limit: messages.card.firstFamilies }} />
               <a href={`${localePath("/book", locale)}?when=due`} className={styles.dueLink}>
                 {messages.section.due} →
               </a>
@@ -39,7 +43,7 @@ export default function Bundles({ messages, cta, locale }: { messages: typeof en
           <>
             <div className={styles.grid} style={bundleColumns(bundles.length)}>
               {bundles.map((bundle, i) => (
-                <BundleCard key={bundle.id} bundle={bundle} index={i} messages={messages.card} locale={locale} cta={cta} href={scheduleHref(bundle.id, inspirationId, locale)} headingLevel={2} />
+                <BundleCard key={bundle.id} bundle={bundle} index={i} messages={messages.card} locale={locale} cta={cta} code={code} href={scheduleHref(bundle.id, inspirationId, locale)} headingLevel={2} />
               ))}
             </div>
           </>

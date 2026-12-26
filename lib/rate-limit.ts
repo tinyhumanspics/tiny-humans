@@ -21,7 +21,10 @@ export const RULES = {
   // "Send request" on the new /book (brief 02)
   request: { limit: 12, windowSec: 3600 },
   // a discount code typed on /book (owner, Dec 25): enough for typos, not for guessing codes
-  code: { limit: 15, windowSec: 600 },
+  // (families on one phone carrier can share an address)
+  code: { limit: 40, windowSec: 600 },
+  // the same check for an ad's link, one per visit to the ad page
+  codeLink: { limit: 120, windowSec: 600 },
   dueGet: { limit: 40, windowSec: 600 },
   // a family's booking link from /admin (owner, Nov 19)
   linkGet: { limit: 40, windowSec: 600 },
@@ -124,6 +127,6 @@ export async function allow(name: RuleName, id: string): Promise<boolean> {
 }
 
 /** Client IP as Vercel reports it (Vercel sets x-forwarded-for; clients can't spoof the first entry there). */
-export function clientIp(req: Request): string {
+export function clientIp(req: { headers: Pick<Headers, "get"> }): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 }

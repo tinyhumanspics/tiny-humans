@@ -1,0 +1,12 @@
+/* The code that came with their link: sun-yellow, like the prices it lowers. */
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0;
+  color: var(--sun-yellow);
+  font-size: 1.12rem;
+  line-height: 1.35;
+}
+.star { flex: none; margin-top: 2px; }
+.limit { display: block; color: var(--chalk-white); }

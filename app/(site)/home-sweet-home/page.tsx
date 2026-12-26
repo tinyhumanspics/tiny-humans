@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LandingPage from "@/features/landing/LandingPage";
+import { linkCode } from "@/features/landing/linkCode";
 import { landingParams } from "@/features/landing/params";
 import { LANDING_PATH } from "@/config/landing";
 import { getSpanishPublication } from "@/i18n/publication";
@@ -34,6 +35,7 @@ export default async function Page({
     searchParams,
   ]);
   const { concept, query } = landingParams(search);
+  const code = await linkCode(search);
   return (
     <LandingPage
       noticeHours={noticeHours}
@@ -42,6 +44,7 @@ export default async function Page({
       reviews={reviews}
       concept={concept}
       query={query}
+      linkCode={code}
       messages={en.landing}
       bundleMessages={en.bundlesPage}
       noticeMessages={en.policy}

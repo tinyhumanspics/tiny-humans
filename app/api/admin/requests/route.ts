@@ -7,6 +7,7 @@ import { isUndefinedTable } from "@/lib/db/client";
 import type { BookingRequestRow } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { errorCode, reportFailure } from "@/lib/monitoring/report";
+import { refreshCodes } from "@/lib/pricing/server";
 import { confirmRequest, declineRequest } from "@/lib/requests/confirm";
 import { deleteRequest, listRequests, madeFor } from "@/lib/requests/store";
 import { helloText, requestWhenText } from "@/lib/requests/texts";
@@ -91,8 +92,12 @@ export async function POST(req: Request) {
   const p = body.safeParse(input);
   if (!p.success) return NextResponse.json({ error: p.error.issues[0]?.message ?? "Check the request." }, { status: 400, headers: NO_STORE });
   try {
-    if (p.data.action === "delete") return NextResponse.json({ deleted: await deleteRequest(p.data.id) }, { headers: NO_STORE });
-    if (p.data.action === "decline") return NextResponse.json(await declineRequest(p.data.id, { email: p.data.email }), { headers: NO_STORE });
+    if (p.data.action !== "confirm") {
+      const done = p.data.action === "delete" ? { deleted: await deleteRequest(p.data.id) } : await declineRequest(p.data.id, { email: p.data.email });
+      // a limited code's spot is free again
+      await refreshCodes();
+      return NextResponse.json(done, { headers: NO_STORE });
+    }
     return NextResponse.json(await confirmRequest(p.data.id, p.data.slot), { status: 201, headers: NO_STORE });
   } catch (err) {
     if (err instanceof BookingError && err.status < 500) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status, headers: NO_STORE });

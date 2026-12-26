@@ -18,7 +18,7 @@ import { dueWindow } from "@/lib/due-date/types";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { fill } from "@/lib/email/messages";
 import { log } from "@/lib/log";
-import { getPublicCatalog, validateCode } from "@/lib/pricing/server";
+import { getPublicCatalog, refreshCodes, validateCode } from "@/lib/pricing/server";
 import { getSiteSettings } from "@/lib/settings/server";
 import { travelQuote } from "@/lib/travel/distance";
 import { getTravelSettings } from "@/lib/travel/server";
@@ -161,6 +161,8 @@ export async function createRequest(r: ValidRequest, source: RequestSource = {},
     throw err;
   }
   log.info("requests", "Request saved", { reference: row.reference, type: row.type });
+  // it holds one of the code's spots
+  if (pricing.discountCode) await refreshCodes();
   if (link) await markLinkUsed(link.id, row.id).catch((err) => log.error("requests", "Booking link not marked used", { reference: row.reference, error: err as Error }));
   const { lead } = await onRequestCreated(row, link ? "booking_link" : "website");
   return { sent: sentOf(row), row, created: true, lead };

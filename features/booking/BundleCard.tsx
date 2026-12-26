@@ -1,9 +1,9 @@
 "use client";
 
-import type { Bundle } from "@/lib/pricing/types";
+import type { AppliedCode, Bundle } from "@/lib/pricing/types";
 import type { AppLocale } from "@/i18n/config";
 import type en from "@/messages/en.json";
-import { activeBadge, activeOffer, formatMoney, toCents } from "@/lib/pricing/engine";
+import { activeBadge, codeFamilies, codeForBundle, computeQuote, formatMoney, toCents } from "@/lib/pricing/engine";
 import { formatLongDate } from "@/lib/booking/dates";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import ChalkBox from "@/components/ui/ChalkBox/ChalkBox";
@@ -27,6 +27,8 @@ interface Props {
   /** The button: "Check dates" (brief 05b), going to /book with this bundle picked. */
   cta: string;
   href: string;
+  /** The family's discount code (owner, Dec 25): its price shows like an offer's, whichever saves more. */
+  code: AppliedCode | null;
   /** 2 when the cards sit directly under the page's main heading (the /bundles page). */
   headingLevel?: 2 | 3;
 }
@@ -35,13 +37,19 @@ const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
 
 /** A package box drawn on the board. Every word inside is chalk. */
-export default function BundleCard({ bundle, index, messages, locale, cta, href, headingLevel = 3 }: Props) {
+export default function BundleCard({ bundle, index, messages, locale, cta, href, code, headingLevel = 3 }: Props) {
   const Name = headingLevel === 2 ? "h2" : "h3";
   const { theme } = useSiteSettings();
   const { today, depositFor } = useCatalog();
   const deposit = depositFor(bundle.id);
   // date-based only: the offer shows while enabled and today is on/before its end date
-  const offer = activeOffer(bundle, today);
+  const quote = computeQuote(bundle, today, codeForBundle(code, bundle.id));
+  const offer =
+    quote.pricingType === "discount" && code
+      ? { label: code.code, cents: quote.finalCents, endsOn: code.expiresOn, families: codeFamilies(code) }
+      : quote.pricingType === "offer"
+        ? { label: quote.offerLabel ?? "", cents: quote.finalCents, endsOn: quote.offerEndsOn, families: null }
+        : null;
   const doodle = theme.decorations.cards[index % 3];
   const badge = activeBadge(bundle, today);
   const featured = Boolean(badge);
@@ -77,6 +85,7 @@ export default function BundleCard({ bundle, index, messages, locale, cta, href,
                 <s className={styles.wasPrice} aria-hidden="true"><Money cents={toCents(bundle.price)} /></s>{" "}
                 <span className={styles.offerPrice} aria-hidden="true"><Money cents={offer.cents} /></span>
               </p>
+              {offer.families && <p className={styles.offerEnds}>{fill(messages.firstFamilies, { n: String(offer.families) })}</p>}
               {offer.endsOn && <p className={styles.offerEnds}>{fill(messages.offerEnds, { date: formatLongDate(offer.endsOn, locale).replace(/^[^,]+, /, "") })}</p>}
             </>
           ) : (

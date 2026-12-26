@@ -15,6 +15,7 @@ import type { BundleInput, CodeInput } from "@/lib/pricing/validation";
 import { formatLongDate } from "@/lib/booking/dates";
 import { todayInZone } from "@/lib/booking/timezone";
 import { bookingRules, FAMILY_INCLUDED_PEOPLE } from "@/config/booking";
+import { LANDING_PATH } from "@/config/landing";
 import { site } from "@/config/site";
 import { asksFamily } from "@/lib/booking/family";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
@@ -38,12 +39,12 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
   // codes list filter by campaign category ("" = all codes)
   const [codeFilter, setCodeFilter] = useState("");
   const [note, setNote] = useState<Note>(null);
-  /** The request page with this code already on, for texts, ads or Instagram (owner, Dec 25). */
-  const copyCodeLink = async (code: string) => {
-    const url = `${site.url.replace(/\/$/, "")}/book?code=${encodeURIComponent(code)}`;
+  /** A link with this code already on (owner, Dec 25): the ad page for ads, the request page for texts. */
+  const copyCodeLink = async (code: string, page: "ad" | "book") => {
+    const url = `${site.url.replace(/\/$/, "")}${page === "ad" ? LANDING_PATH : "/book"}?code=${encodeURIComponent(code)}`;
     try {
       await navigator.clipboard.writeText(url);
-      setNote({ kind: "ok", text: `Link copied. It opens the request page with ${code} already on: ${url}` });
+      setNote({ kind: "ok", text: `Link copied. It opens the ${page === "ad" ? "ad page" : "request page"} with ${code} already on: ${url}` });
     } catch {
       setNote({ kind: "error", text: `Couldn't copy it. Here's the link: ${url}` });
     }
@@ -119,7 +120,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
           <PhotoExtras api={api} />
 
           <h2 className={cn(styles.h2, "chalk")}>Discount Codes</h2>
-          <p className={cn(styles.muted, "chalk-soft")}>Families type it on the request page, where they leave their details, and the price changes right there. Copy link opens that page with the code already on. Only one saving ever applies: if a bundle has a special offer, the better of the two is used.</p>
+          <p className={cn(styles.muted, "chalk-soft")}>Families type it on the request page, where they leave their details, and the price changes right there. Or send a link with the code already on: Copy ad link for your ads (it opens the ad page), Copy booking link for texts (it opens the request page). Only one saving ever applies: if a bundle has a special offer, the better of the two is used.</p>
           {codes.some((c) => c.category) && (
             <label className={cn(styles.label, styles.codeFilter, "chalk-soft")}>Show
               <select className={styles.input} value={codeFilter} onChange={(e) => setCodeFilter(e.target.value)}>
@@ -138,19 +139,20 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
                 {codes.length === 0 && <tr><td colSpan={8} className="chalk-soft">No codes yet.</td></tr>}
                 {filterByCategory(codes, codeFilter).map((c) => {
                   const expired = Boolean(c.expiresOn && today > c.expiresOn);
-                  const full = c.maxUses != null && c.usesCount >= c.maxUses;
+                  const full = c.maxUses != null && c.usesCount + c.heldCount >= c.maxUses;
                   return (
                     <tr key={c.id}>
                       <td><b className={styles.codeName}>{c.code}</b>{c.category && <span className={styles.codeCategory}>{c.category}</span>}{c.internalNote && <span className={styles.codeNote}>{c.internalNote}</span>}</td>
                       <td>{c.type === "percent" ? "Percentage" : "Fixed amount"}</td>
                       <td>{c.type === "percent" ? `${c.value}%` : `${formatMoney(toCents(c.value))} off`}</td>
                       <td>{c.bundleIds.map(nameOf).join(", ")}</td>
-                      <td>{c.usesCount}{c.maxUses != null ? ` / ${c.maxUses}` : ""}{c.onePerEmail ? " · 1 per email" : ""}</td>
+                      <td>{c.usesCount}{c.maxUses != null ? ` / ${c.maxUses}` : ""}{c.heldCount ? ` · ${c.heldCount} waiting` : ""}{c.onePerEmail ? " · 1 per email" : ""}</td>
                       <td>{c.expiresOn ? shortDate(c.expiresOn) : "Never"}</td>
-                      <td><span className={cn(styles.statusPill, !c.active || expired || full ? styles.status_pending : styles.status_confirmed)}>{!c.active ? "Disabled" : expired ? "Expired" : full ? "Used up" : "Active"}</span></td>
+                      <td><span className={cn(styles.statusPill, !c.active || expired || full ? styles.status_pending : styles.status_confirmed)}>{!c.active ? "Disabled" : expired ? "Expired" : full ? "All taken" : "Active"}</span></td>
                       <td className={styles.codeActions}>
                         <button type="button" className={styles.smallButton} onClick={() => setEditingCode(c)}>Edit</button>
-                        <button type="button" className={styles.smallButton} onClick={() => copyCodeLink(c.code)}>Copy link</button>
+                        <button type="button" className={styles.smallButton} onClick={() => copyCodeLink(c.code, "ad")}>Copy ad link</button>
+                        <button type="button" className={styles.smallButton} onClick={() => copyCodeLink(c.code, "book")}>Copy booking link</button>
                         <button type="button" className={styles.smallButton} onClick={async () => { try { setCodes(await api.saveCode(toCodeInput({ ...c, active: !c.active }))); setNote({ kind: "ok", text: `${c.code} ${c.active ? "disabled" : "enabled"}.` }); } catch (e) { setNote({ kind: "error", text: errText(e, "Couldn't update the code.") }); } }}>{c.active ? "Disable" : "Enable"}</button>
                         <button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={() => setConfirm({ title: `Delete code ${c.code}?`, text: c.usesCount ? `It has been used ${c.usesCount} time${c.usesCount === 1 ? "" : "s"}. Those bookings keep their price and code; only the code itself is removed.` : "This removes the code.", action: async () => { setCodes(await api.deleteCode(c.id)); setNote({ kind: "ok", text: `${c.code} deleted.` }); } })}>Delete</button>
                       </td>
@@ -664,7 +666,7 @@ function CodeEditor({ code, bundles, categories, onSave, onCancel }: { code: Dis
         </label>
         <label className={cn(styles.label, "chalk-soft")}>{type === "percent" ? "Percent off" : "Amount off ($)"}<input className={styles.input} type="number" min={0} step={type === "percent" ? 1 : 0.01} max={type === "percent" ? 100 : undefined} value={value} onChange={(e) => setValue(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Expiration date (last day, optional)<input className={cn(styles.input, styles.timeInput)} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
-        <label className={cn(styles.label, "chalk-soft")}>Maximum total uses (optional)<input className={styles.input} type="number" min={1} step={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} /></label>
+        <label className={cn(styles.label, "chalk-soft")}>Only for the first… families (optional)<input className={styles.input} type="number" min={1} step={1} placeholder="5" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Internal note (never shown to customers)<input className={styles.input} value={noteText} maxLength={200} placeholder="Friends and family only" onChange={(e) => setNoteText(e.target.value)} /></label>
         <label className={cn(styles.label, "chalk-soft")}>Category (optional, only you see it)
           <select className={styles.input} value={category} onChange={(e) => setCategory(e.target.value)}>

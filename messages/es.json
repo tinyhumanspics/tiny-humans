@@ -225,6 +225,8 @@
       "subtitle": "Paquetes sencillos, todos en tu hogar. Nosotros llevamos el estudio.",
       "due": "¿Tu bebé aún no nace? Reserva con tu fecha de parto"
     },
+    "codeOn": "Ya tienes {off} de descuento: {code}",
+    "codeGone": "{code} era para las primeras {n} familias y ya no quedan cupos.",
     "promo": {
       "every": "{label} en todos los paquetes.",
       "everyPercent": "{label}: {percent}% de descuento en todos los paquetes.",
@@ -241,6 +243,7 @@
     "card": {
       "offerPrice": "{offer}: antes {regular}, ahora {price}",
       "offerEnds": "La oferta termina: {date}",
+      "firstFamilies": "Solo para las primeras {n} familias",
       "regularPrice": "Precio: {price}",
       "deposit": "Un depósito de {deposit} guarda tu fecha · el resto después de tu sesión"
     },
@@ -312,7 +315,7 @@
         "inactive": "Ese código no está activo en este momento.",
         "expired": "Ese código ya venció.",
         "notForBundle": "Ese código no funciona con este paquete.",
-        "maxed": "Ese código ya llegó a su límite de usos.",
+        "maxed": "Ese código ya no tiene cupos.",
         "usedByEmail": "Ese código ya se usó con este correo.",
         "rateLimited": "Fueron varios intentos seguidos. Espera unos minutos e inténtalo de nuevo.",
         "generic": "No pudimos revisar ese código ahora. Inténtalo de nuevo en un momento."

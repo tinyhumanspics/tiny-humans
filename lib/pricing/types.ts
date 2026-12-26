@@ -114,14 +114,26 @@ export interface DiscountCode {
   /** Campaign category ("Thanksgiving offer", the owner's own words…), owner-only. Null = none. */
   category: string | null;
   usesCount: number;
+  /** Families whose request with it is still open: each holds a spot of a limited code (owner, Dec 25). */
+  heldCount: number;
   createdAt: string;
 }
 
 export type CodeCheck = { ok: true; terms: CodeTerms; codeId: string } | { ok: false; reason: CodeProblem; message: string };
 
-/** A code a family typed on /book (owner, Dec 25): what it takes off, and the bundles it works on. */
+/** A limited code whose spots are all taken: the ad page says so (owner, Dec 25). */
+export interface GoneCode {
+  code: string;
+  maxUses: number;
+}
+
+/** A family's code, typed on /book or from a link (owner, Dec 25): what it takes off, and the bundles it works on. */
 export interface AppliedCode extends CodeTerms {
   bundleIds: string[];
+  /** Its last day (YYYY-MM-DD), shown with the prices; null = no end date. */
+  expiresOn: string | null;
+  /** Only for the first N families (owner, Dec 25: "first 5 families"), shown with the prices; null = no limit. */
+  maxUses: number | null;
 }
 
 /** Where providers get bundles + codes (Neon, or the built-in bundles without a database). */

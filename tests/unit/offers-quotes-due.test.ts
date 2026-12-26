@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { activeOffer, computeQuote, durationLabel, moneyParts, offerPercent, percentOffCents } from "@/lib/pricing/engine";
+import { activeOffer, codeFamilies, codeForBundle, computeQuote, durationLabel, moneyParts, offerPercent, percentOffCents } from "@/lib/pricing/engine";
 import { promoLine, promoSummary } from "@/lib/pricing/promo";
 import { offerForAllSchema } from "@/lib/pricing/validation";
 import { zipFromText, type QuoteLine } from "@/lib/quotes/types";
@@ -37,6 +37,16 @@ describe("percent-off offers (owner, Nov 10)", () => {
     expect(durationLabel(150)).toBe("Up to 2.5 hours");
     expect(durationLabel(210)).toBe("Up to 3.5 hours");
     expect(durationLabel(240)).toBe("Up to 4 hours");
+  });
+
+  test("a family's code: only on its bundles, and a running offer that saves more wins", () => {
+    const [b, other] = [{ ...three[0], offer: null }, { ...three[1], offer: null }];
+    const code = { code: "NEWYEAR15", type: "percent" as const, value: 15, bundleIds: [b.id], expiresOn: null, maxUses: 5 };
+    expect(computeQuote(b, "2026-11-10", codeForBundle(code, b.id))).toMatchObject({ pricingType: "discount", discountCode: "NEWYEAR15", finalCents: Math.round(b.price * 85) });
+    expect(computeQuote(other, "2026-11-10", codeForBundle(code, other.id))).toMatchObject({ pricingType: "regular" });
+    expect(computeQuote(pct(b, 20), "2026-11-10", codeForBundle(code, b.id)).pricingType).toBe("offer");
+    expect(codeForBundle(null, b.id)).toBeNull();
+    expect([5, 1, null].map((maxUses) => codeFamilies({ ...code, maxUses }))).toEqual([5, null, null]);
   });
 
   test("a price that is exactly a whole percent off reads as that percent; any other price doesn't", () => {

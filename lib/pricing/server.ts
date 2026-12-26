@@ -7,6 +7,7 @@ export { builtInCatalog };
 import { bookingRules } from "@/config/booking";
 import { getDb, isDatabaseConfigured, isUniqueViolation } from "@/lib/db/client";
 import {
+  bookingRequests,
   bookings,
   bundleAddons,
   bundleInclusionTranslations,
@@ -17,6 +18,7 @@ import {
   discountCodes,
   discountCodeCategories,
   discountCodeUsage,
+  dueDateReservations,
 } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { cleanCodeCategory } from "./code-categories";
@@ -25,10 +27,12 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { durationLabel, offerPercent, percentOffCents, toCents } from "./engine";
 import { IncompleteCatalogTranslationError, localizeCatalog } from "./localization";
 import { lastGoodCatalog, rememberCatalog } from "./snapshot";
-import { CODE_MESSAGES, type CodeCheck, type CodeProblem, type DiscountCode, type AppliedCode, type PricingAdapter } from "./types";
+import { CODE_MESSAGES, type CodeCheck, type CodeProblem, type DiscountCode, type AppliedCode, type GoneCode, type PricingAdapter } from "./types";
 import type { BundleInput, CodeInput, OfferForAllInput, QuickPricesInput } from "./validation";
 
 export const CATALOG_TAG = "catalog";
+/** Discount codes as families see them (codeForBook). */
+export const CODES_TAG = "discount-codes";
 const LOCATION = "We bring the studio to your home";
 
 const missingTable = (err: unknown) => JSON.stringify(err ?? "").includes("42P01") || String((err as Error)?.message ?? "").includes("does not exist");
@@ -455,7 +459,7 @@ export async function categoriesForCodes(codes: string[]): Promise<Map<string, s
 export async function listCodes(): Promise<DiscountCode[]> {
   if (!isDatabaseConfigured()) return [];
   const db = getDb();
-  const [rows, links, categories] = await Promise.all([db.select().from(discountCodes).orderBy(asc(discountCodes.createdAt)), db.select().from(discountCodeBundles), codeCategories()]);
+  const [rows, links, categories, held] = await Promise.all([db.select().from(discountCodes).orderBy(asc(discountCodes.createdAt)), db.select().from(discountCodeBundles), codeCategories(), heldSpots()]);
   return rows.map((r) => ({
     id: r.id,
     code: r.code,
@@ -469,6 +473,7 @@ export async function listCodes(): Promise<DiscountCode[]> {
     internalNote: r.internalNote,
     category: categories.get(r.id) ?? null,
     usesCount: r.usesCount,
+    heldCount: held.get(r.code) ?? 0,
     createdAt: r.createdAt.toISOString(),
   }));
 }
@@ -519,39 +524,93 @@ export async function deleteCode(id: string): Promise<void> {
 
 const refused = (reason: CodeProblem) => ({ ok: false as const, reason, message: CODE_MESSAGES[reason] });
 
-/** A code on its own (owner, Dec 25: typed on /book before anything else): on, not expired on `day` and not used up. */
-async function findCode(raw: string, day: string) {
-  const code = raw.trim().toUpperCase();
-  if (!isDatabaseConfigured() || !/^[A-Z0-9_-]{3,24}$/.test(code)) return refused("notFound");
+/** Families see a saved code, or a spot just taken, at once. */
+export async function refreshCodes(): Promise<void> {
+  const { revalidateTag } = await import("next/cache");
+  try {
+    revalidateTag(CODES_TAG, { expire: 0 });
+  } catch {
+    /* outside a request */
+  }
+}
+
+/**
+ * Families holding a spot of a code that isn't counted as used yet (owner, Dec 25: "only for the first 5 families"):
+ * their request waits for the owner, or their due-date deposit isn't paid yet. So a 6th family is never promised it;
+ * declining the request gives the spot back. `except`: a family asking again doesn't count against itself.
+ */
+async function heldSpots(except = ""): Promise<Map<string, number>> {
+  const code = sql<string>`${bookingRequests.pricing}->>'discountCode'`;
+  const rows = await getDb()
+    .select({ code, n: sql<number>`count(distinct lower(${bookingRequests.email}))::int` })
+    .from(bookingRequests)
+    .leftJoin(dueDateReservations, eq(dueDateReservations.id, bookingRequests.dueId))
+    .where(
+      and(
+        sql`${code} is not null`,
+        sql`lower(${bookingRequests.email}) <> ${except.trim().toLowerCase()}`,
+        or(
+          // (a day asked for from a reservation's own link: that family's code is already counted)
+          and(eq(bookingRequests.status, "new"), or(isNull(bookingRequests.dueId), eq(bookingRequests.type, "due_date"))),
+          and(eq(bookingRequests.status, "confirmed"), eq(bookingRequests.type, "due_date"), eq(dueDateReservations.status, "pending")),
+        ),
+      ),
+    )
+    .groupBy(code);
+  return new Map(rows.map((r) => [r.code, r.n]));
+}
+
+/**
+ * A code as saved, with the bundles it works on and the spots taken. `sender`: who asks for it ("" = not known yet);
+ * null when the owner confirms a request, which already holds its own spot.
+ */
+async function readCode(code: string, sender: string | null) {
   const db = getDb();
   const [row] = await db.select().from(discountCodes).where(eq(discountCodes.code, code)).limit(1);
+  if (!row) return null;
+  const links = await db.select({ bundleId: discountCodeBundles.bundleId }).from(discountCodeBundles).where(eq(discountCodeBundles.codeId, row.id));
+  const { id, active, expiresOn, maxUses, onePerEmail } = row;
+  const taken = row.usesCount + (maxUses != null && sender !== null ? ((await heldSpots(sender)).get(code) ?? 0) : 0);
+  return { id, active, expiresOn, maxUses, taken, onePerEmail, terms: { code: row.code, type: row.discountType as "percent" | "fixed", value: row.discountValue }, bundleIds: links.map((l) => l.bundleId) };
+}
+
+/** A code on its own (owner, Dec 25: before a bundle or an email is known): on, not expired on `day` and not used up. */
+async function findCode(raw: string, day: string, read: (code: string) => ReturnType<typeof readCode>) {
+  const code = raw.trim().toUpperCase();
+  if (!isDatabaseConfigured() || !/^[A-Z0-9_-]{3,24}$/.test(code)) return refused("notFound");
+  const row = await read(code);
   if (!row) return refused("notFound");
   if (!row.active) return refused("inactive");
   if (row.expiresOn && day > row.expiresOn) return refused("expired");
-  if (row.maxUses != null && row.usesCount >= row.maxUses) return refused("maxed");
-  const links = await db.select({ bundleId: discountCodeBundles.bundleId }).from(discountCodeBundles).where(eq(discountCodeBundles.codeId, row.id));
-  return { ok: true as const, row, terms: { code: row.code, type: row.discountType as "percent" | "fixed", value: row.discountValue }, bundleIds: links.map((l) => l.bundleId) };
+  if (row.maxUses != null && row.taken >= row.maxUses) return { ...refused("maxed"), gone: { code, maxUses: row.maxUses } };
+  return { ok: true as const, row };
 }
 
-/** What a family's code takes off, and on which bundles, for the prices on /book. Checked again when they send. */
-export async function codeForBook(raw: string): Promise<{ ok: true; code: AppliedCode } | { ok: false; reason: CodeProblem }> {
-  const found = await findCode(raw, todayInZone(bookingRules.timeZone));
-  return found.ok ? { ok: true, code: { ...found.terms, bundleIds: found.bundleIds } } : { ok: false, reason: found.reason };
+/**
+ * What a family's code takes off, and on which bundles, for the prices they see. Checked again when they send. Kept for
+ * 5 minutes like the bundles, so an ad's visitors don't each wake the database; saving a code refreshes it at once.
+ */
+export async function codeForBook(raw: string): Promise<{ ok: true; code: AppliedCode } | { ok: false; reason: CodeProblem; gone?: GoneCode }> {
+  const { unstable_cache } = await import("next/cache");
+  const found = await findCode(raw, todayInZone(bookingRules.timeZone), (code) => unstable_cache(() => readCode(code, ""), ["discount-code", code], { tags: [CODES_TAG], revalidate: 300 })());
+  if (!found.ok) return { ok: false, reason: found.reason, gone: "gone" in found ? found.gone : undefined };
+  const { terms, bundleIds, expiresOn, maxUses } = found.row;
+  return { ok: true, code: { ...terms, bundleIds, expiresOn, maxUses } };
 }
 
 /**
  * Server-side code check (never trusts the browser). `day`: the day it has to be good on (a request's own day, when the
  * owner confirms it after the code's last day); today by default.
  */
-export async function validateCode(raw: string, bundleId: string, email?: string, day = todayInZone(bookingRules.timeZone)): Promise<CodeCheck> {
-  const found = await findCode(raw, day);
-  if (!found.ok) return found;
-  if (!found.bundleIds.includes(bundleId)) return refused("notForBundle");
+export async function validateCode(raw: string, bundleId: string, email?: string, day?: string): Promise<CodeCheck> {
+  const found = await findCode(raw, day ?? todayInZone(bookingRules.timeZone), (code) => readCode(code, day ? null : (email ?? "")));
+  if (!found.ok) return { ok: false, reason: found.reason, message: found.message };
+  if (!found.row.bundleIds.includes(bundleId)) return refused("notForBundle");
   if (found.row.onePerEmail && email) {
     const [used] = await getDb().select({ id: discountCodeUsage.id }).from(discountCodeUsage).where(and(eq(discountCodeUsage.codeId, found.row.id), eq(discountCodeUsage.emailKey, email.trim().toLowerCase()))).limit(1);
     if (used) return refused("usedByEmail");
   }
-  return { ok: true, codeId: found.row.id, terms: found.terms };
+  return { ok: true, codeId: found.row.id, terms: found.row.terms };
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { Bundle } from "@/lib/pricing/types";
+import type { AppliedCode, Bundle } from "@/lib/pricing/types";
 import type { AddonLine } from "@/lib/booking/extra-babies";
 
 /**
@@ -99,6 +99,12 @@ export function codeDiscountCents(regularCents: number, c: CodeTerms): number {
   const d = c.type === "percent" ? Math.round((regularCents * Math.min(100, Math.max(0, c.value))) / 100) : Math.max(0, c.value);
   return Math.min(regularCents, d);
 }
+
+/** A family's code when it works on this bundle (owner, Dec 25), for computeQuote. */
+export const codeForBundle = (code: AppliedCode | null | undefined, bundleId: string): CodeTerms | null => (code?.bundleIds.includes(bundleId) ? code : null);
+
+/** "First 5 families only": how many, or null (no limit, or a code for one family). */
+export const codeFamilies = (code: AppliedCode) => (code.maxUses && code.maxUses > 1 ? code.maxUses : null);
 
 /** Price for a bundle today, optionally with a (server-validated) code. Never stacks. */
 export function computeQuote(b: Bundle, today: string, code?: CodeTerms | null): PriceQuote {

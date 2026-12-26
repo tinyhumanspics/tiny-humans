@@ -57,6 +57,8 @@
       "subtitle": "Simple packages, all at your home. We bring the studio to you.",
       "due": "Not born yet? Book with your due date"
     },
+    "codeOn": "Your {off} off is already on: {code}",
+    "codeGone": "{code} was for the first {n} families, and all the spots are taken.",
     "promo": {
       "every": "{label} on every bundle.",
       "everyPercent": "{label}: {percent}% off every bundle.",
@@ -73,6 +75,7 @@
     "card": {
       "offerPrice": "{offer}: was {regular}, now {price}",
       "offerEnds": "Offer ends: {date}",
+      "firstFamilies": "First {n} families only",
       "regularPrice": "Price: {price}",
       "deposit": "{deposit} deposit holds your date · the rest after your session"
     },
@@ -144,7 +147,7 @@
         "inactive": "That code isn't active right now.",
         "expired": "That code has expired.",
         "notForBundle": "That code doesn't work with this bundle.",
-        "maxed": "That code has reached its limit.",
+        "maxed": "That code is all taken.",
         "usedByEmail": "That code was already used with this email.",
         "rateLimited": "That was a few tries in a row. Wait a few minutes and try again.",
         "generic": "We couldn't check that code just now. Please try again in a moment."

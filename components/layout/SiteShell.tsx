@@ -2,6 +2,7 @@ import "server-only";
 import { Suspense } from "react";
 import { SiteSettingsProvider } from "@/components/providers/SiteSettingsProvider";
 import { CatalogProvider } from "@/components/providers/CatalogProvider";
+import { DiscountCodeProvider } from "@/features/booking/code/DiscountCodeProvider";
 import SeasonalDecor from "@/components/layout/SeasonalDecor/SeasonalDecor";
 import Header from "@/components/layout/Header/Header";
 import Footer from "@/components/layout/Footer/Footer";
@@ -36,7 +37,7 @@ export default async function SiteShell({ children, header = true, footer = true
         <SeasonalDecor />
         {/* Header lives in a layout so the logo intro never replays between pages. */}
         {header ? <Header messages={messages.header} languageMessages={messages.language} locale={locale} showLanguageSwitcher={spanishPublication.published} /> : <span className="no-site-header" hidden />}
-        {children}
+        <DiscountCodeProvider>{children}</DiscountCodeProvider>
         {footer && <Footer messages={messages.footer} languageMessages={messages.language} locale={locale} showLanguageSwitcher={spanishPublication.published} />}
         {/* reads the query string (no Pixel on secret-token links): its own boundary keeps pages static */}
         <Suspense fallback={null}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { isLifestyle } from "@/config/backdrops";
+import { useEffect } from "react";
 import Image from "next/image";
 import en from "@/messages/en.json";
 import { scheduleHref } from "@/config/booking";
@@ -27,6 +28,9 @@ import { ProofLine, TextUs } from "./HeroBits";
 import { altOf } from "@/config/media";
 import WhyAtHome from "./WhyAtHome";
 import { useLandingOffer } from "./offer";
+import CodeLine from "@/features/booking/code/CodeLine";
+import { rememberCode, useDiscountCode } from "@/features/booking/code/DiscountCodeProvider";
+import type { LinkCode } from "./linkCode";
 
 /** Ad concepts for message match (?c= on the ad link): the H1 and subhead change, nothing else. */
 export type LandingConcept = "a" | "b" | "c";
@@ -45,6 +49,7 @@ export default function LandingPage({
   reviews = [],
   concept = "a",
   query = "",
+  linkCode = null,
   messages = en.landing,
   bundleMessages = en.bundlesPage,
   noticeMessages = en.policy,
@@ -58,6 +63,8 @@ export default function LandingPage({
   reviews?: PublicReview[];
   concept?: LandingConcept;
   query?: string;
+  /** The discount code on the ad's link, already looked up, so the lower prices come with the page (owner, Dec 25). */
+  linkCode?: LinkCode | null;
   messages?: typeof en.landing;
   bundleMessages?: typeof en.bundlesPage;
   noticeMessages?: Pick<typeof en.policy, "hour" | "hours">;
@@ -69,8 +76,14 @@ export default function LandingPage({
   const t = messages;
   const { media } = useSiteSettings();
   const money = (cents: number) => formatMoney(cents);
+  const visit = useDiscountCode();
+  const code = linkCode?.gone ? null : (visit.code ?? linkCode?.code ?? null);
+  // the rest of the visit keeps it, without looking it up again
+  useEffect(() => {
+    if (linkCode) rememberCode(linkCode.code ?? null);
+  }, [linkCode]);
   // the bundles shown here (cheapest first), "Check dates" (the middle one) and the price line, as on the home page
-  const { shown, withQuery, ctaHref, onCta, priceLine, notice, available } = useLandingOffer({ noticeHours, travel, deposit, query, priceMessages: t.price, noticeMessages, locale });
+  const { shown, withQuery, ctaHref, onCta, priceLine, notice, available } = useLandingOffer({ noticeHours, travel, deposit, query, code, priceMessages: t.price, noticeMessages, locale });
   const perMile = travel ? money(travel.perMileCents) : "";
   // twins: the extra price, and its extra time and photos when every bundle adds the same (owner, Nov 16)
   const extras = shown.flatMap((b) => (b.extraBaby?.active ? [b.extraBaby] : []));
@@ -109,6 +122,7 @@ export default function LandingPage({
                 : words.title}
             </h1>
             <p className={cn(styles.sub, "chalk-soft")}>{words.sub}</p>
+            <CodeLine code={code} gone={linkCode?.gone} messages={{ on: bundleMessages.codeOn, limit: bundleMessages.card.firstFamilies, gone: bundleMessages.codeGone }} />
             <div className={styles.actions}>
               <ChalkButton href={ctaHref} onClick={() => onCta()} variant="solid" seed={12}>
                 {t.hero.cta}
@@ -158,11 +172,12 @@ export default function LandingPage({
       {/* 5. The offer */}
       <section id="bundles" className={cn("container", styles.section)} aria-labelledby="landing-bundles">
         <SectionHeading id="landing-bundles" title={t.offer.title} slot="bundles" />
+        <CodeLine code={code} gone={linkCode?.gone} messages={{ on: bundleMessages.codeOn, limit: bundleMessages.card.firstFamilies, gone: bundleMessages.codeGone }} />
         {available && shown.length ? (
           <div className={styles.bundles}>
             {shown.map((b, i) => (
               <div key={b.id} onClickCapture={() => onCta(b)}>
-                <BundleCard bundle={b} cta={t.hero.cta} index={i} messages={bundleMessages.card} locale={locale} href={withQuery(scheduleHref(b.id, null, locale))} />
+                <BundleCard bundle={b} cta={t.hero.cta} index={i} messages={bundleMessages.card} locale={locale} code={code} href={withQuery(scheduleHref(b.id, null, locale))} />
               </div>
             ))}
           </div>
