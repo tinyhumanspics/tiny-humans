@@ -199,7 +199,7 @@ export class OutlookBookingProvider implements BookingProvider {
     // 2b. Price, recalculated now. A code is re-validated and, if it's the price used, one use is reserved atomically.
     const { quote: pricing, codeId } = due
       ? { quote: withAddons(computeQuote(keptPriceBundle(due, bundle), todayInZone(bookingRules.timeZone), dueExtras?.code), bundle, babies.length, family.length, film), codeId: null }
-      : await this.priceFor(bundle.id, request.discountCode, request.contact.email, babies.length, family.length, film);
+      : await this.priceFor(bundle.id, request.discountCode, request.contact.email, babies.length, family.length, film, owner?.codeDay);
     let usage: { usageId: string; release: () => Promise<void> } | null = null;
     if (pricing.pricingType === "discount" && codeId) usage = await claimCode(codeId, request.contact.email);
     const releaseUsage = () => usage?.release().catch(() => undefined);
@@ -347,7 +347,7 @@ export class OutlookBookingProvider implements BookingProvider {
   }
 
   /** Server-side price for a bundle (+ optional code, re-validated here). Never trusts the browser. */
-  private async priceFor(bundleId: string, code: string | undefined, email: string | undefined, babyCount = 1, familyCount = 0, film = false): Promise<{ quote: PriceQuote; codeId: string | null }> {
+  private async priceFor(bundleId: string, code: string | undefined, email: string | undefined, babyCount = 1, familyCount = 0, film = false, codeDay?: string): Promise<{ quote: PriceQuote; codeId: string | null }> {
     const bundle = (await getCatalog()).find((b) => b.id === bundleId && b.active !== false);
     if (!bundle) throw new BookingError("invalid_request", "That bundle isn't available anymore. Please choose another one.");
     const today = todayInZone(bookingRules.timeZone);
@@ -355,8 +355,8 @@ export class OutlookBookingProvider implements BookingProvider {
     const family = asksFamily(bundle) ? familyCount : 0;
     if (family > familyLimit(bundle, babyCount)) throw new BookingError("invalid_request", "That's more family members than this bundle includes. Please remove one.");
     if (!code?.trim()) return { quote: withAddons(computeQuote(bundle, today), bundle, babyCount, family, film), codeId: null };
-    const check = await validateCode(code, bundleId, email);
-    if (!check.ok) throw new BookingError("invalid_request", check.message);
+    const check = await validateCode(code, bundleId, email, codeDay);
+    if (!check.ok) throw new BookingError("invalid_request", check.message, "code");
     return { quote: withAddons(computeQuote(bundle, today, check.terms), bundle, babyCount, family, film), codeId: check.codeId };
   }
 

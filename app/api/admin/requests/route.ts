@@ -10,7 +10,7 @@ import { errorCode, reportFailure } from "@/lib/monitoring/report";
 import { confirmRequest, declineRequest } from "@/lib/requests/confirm";
 import { deleteRequest, listRequests, madeFor } from "@/lib/requests/store";
 import { helloText, requestWhenText } from "@/lib/requests/texts";
-import { formatUsMobile, type RequestListItem, type RequestStatus, type RequestType } from "@/lib/requests/types";
+import { codeInPrice, formatUsMobile, type RequestListItem, type RequestStatus, type RequestType } from "@/lib/requests/types";
 import { BODY_LIMITS, TOO_LARGE, readJson, tooLargeResponse } from "@/lib/security/body";
 import { isDateKey } from "@/lib/validation/date-key";
 import { OWNER_SOURCES, isOwnerSource } from "@/config/booking";
@@ -34,6 +34,7 @@ const itemOf = (r: BookingRequestRow, made: RequestListItem["made"], link?: Book
     film: hasFilm((r.pricing as { addons?: { kind: string }[] } | null)?.addons),
     babyCount: r.babyCount,
     totalCents: r.totalCents,
+    code: codeInPrice(r.pricing),
     travelStatus: r.travelStatus,
     travelMiles: r.travelMiles,
     travelFeeCents: r.travelFeeCents,

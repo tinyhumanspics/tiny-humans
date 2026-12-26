@@ -194,6 +194,7 @@ function RequestCard({ r, api, now, onChanged }: { r: RequestListItem; api: Admi
           <b>Colors or ideas:</b> {r.propIdeas}
         </p>
       )}
+      {r.code && <p className={cn(styles.leadLine, "chalk-soft")}>{`Code ${r.code.code}: ${formatMoney(r.code.offCents)} off, already in the price`}</p>}
       {r.link && <p className={cn(styles.leadLine, "chalk-soft")}>{`${r.link.babies.map((b) => [b.name, b.gender === "boy" ? "Boy" : b.gender === "girl" ? "Girl" : "", b.age].filter(Boolean).join(", ")).join(" · ")} · came by ${r.link.source}`}</p>}
       <p className={cn(styles.leadMeta, "chalk-soft")}>
         {[`${r.mobile} · ${r.email}`, r.textConsent ? "OK to text: yes" : "OK to text: not ticked", `sent ${ago(r.createdAt, now)}`].join(" · ")}

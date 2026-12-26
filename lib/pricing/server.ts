@@ -25,7 +25,7 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { durationLabel, offerPercent, percentOffCents, toCents } from "./engine";
 import { IncompleteCatalogTranslationError, localizeCatalog } from "./localization";
 import { lastGoodCatalog, rememberCatalog } from "./snapshot";
-import { CODE_MESSAGES, type CodeCheck, type DiscountCode, type PricingAdapter } from "./types";
+import { CODE_MESSAGES, type CodeCheck, type CodeProblem, type DiscountCode, type AppliedCode, type PricingAdapter } from "./types";
 import type { BundleInput, CodeInput, OfferForAllInput, QuickPricesInput } from "./validation";
 
 export const CATALOG_TAG = "catalog";
@@ -517,24 +517,41 @@ export async function deleteCode(id: string): Promise<void> {
   await getDb().delete(discountCodes).where(eq(discountCodes.id, id));
 }
 
-/** Server-side code check (never trusts the browser). */
-export async function validateCode(raw: string, bundleId: string, email?: string): Promise<CodeCheck> {
-  if (!isDatabaseConfigured()) return { ok: false, message: CODE_MESSAGES.notFound };
+const refused = (reason: CodeProblem) => ({ ok: false as const, reason, message: CODE_MESSAGES[reason] });
+
+/** A code on its own (owner, Dec 25: typed on /book before anything else): on, not expired on `day` and not used up. */
+async function findCode(raw: string, day: string) {
   const code = raw.trim().toUpperCase();
-  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return { ok: false, message: CODE_MESSAGES.notFound };
+  if (!isDatabaseConfigured() || !/^[A-Z0-9_-]{3,24}$/.test(code)) return refused("notFound");
   const db = getDb();
   const [row] = await db.select().from(discountCodes).where(eq(discountCodes.code, code)).limit(1);
-  if (!row) return { ok: false, message: CODE_MESSAGES.notFound };
-  if (!row.active) return { ok: false, message: CODE_MESSAGES.inactive };
-  if (row.expiresOn && todayInZone(bookingRules.timeZone) > row.expiresOn) return { ok: false, message: CODE_MESSAGES.expired };
-  const [link] = await db.select().from(discountCodeBundles).where(and(eq(discountCodeBundles.codeId, row.id), eq(discountCodeBundles.bundleId, bundleId))).limit(1);
-  if (!link) return { ok: false, message: CODE_MESSAGES.notForBundle };
-  if (row.maxUses != null && row.usesCount >= row.maxUses) return { ok: false, message: CODE_MESSAGES.maxed };
-  if (row.onePerEmail && email) {
-    const [used] = await db.select({ id: discountCodeUsage.id }).from(discountCodeUsage).where(and(eq(discountCodeUsage.codeId, row.id), eq(discountCodeUsage.emailKey, email.trim().toLowerCase()))).limit(1);
-    if (used) return { ok: false, message: CODE_MESSAGES.usedByEmail };
+  if (!row) return refused("notFound");
+  if (!row.active) return refused("inactive");
+  if (row.expiresOn && day > row.expiresOn) return refused("expired");
+  if (row.maxUses != null && row.usesCount >= row.maxUses) return refused("maxed");
+  const links = await db.select({ bundleId: discountCodeBundles.bundleId }).from(discountCodeBundles).where(eq(discountCodeBundles.codeId, row.id));
+  return { ok: true as const, row, terms: { code: row.code, type: row.discountType as "percent" | "fixed", value: row.discountValue }, bundleIds: links.map((l) => l.bundleId) };
+}
+
+/** What a family's code takes off, and on which bundles, for the prices on /book. Checked again when they send. */
+export async function codeForBook(raw: string): Promise<{ ok: true; code: AppliedCode } | { ok: false; reason: CodeProblem }> {
+  const found = await findCode(raw, todayInZone(bookingRules.timeZone));
+  return found.ok ? { ok: true, code: { ...found.terms, bundleIds: found.bundleIds } } : { ok: false, reason: found.reason };
+}
+
+/**
+ * Server-side code check (never trusts the browser). `day`: the day it has to be good on (a request's own day, when the
+ * owner confirms it after the code's last day); today by default.
+ */
+export async function validateCode(raw: string, bundleId: string, email?: string, day = todayInZone(bookingRules.timeZone)): Promise<CodeCheck> {
+  const found = await findCode(raw, day);
+  if (!found.ok) return found;
+  if (!found.bundleIds.includes(bundleId)) return refused("notForBundle");
+  if (found.row.onePerEmail && email) {
+    const [used] = await getDb().select({ id: discountCodeUsage.id }).from(discountCodeUsage).where(and(eq(discountCodeUsage.codeId, found.row.id), eq(discountCodeUsage.emailKey, email.trim().toLowerCase()))).limit(1);
+    if (used) return refused("usedByEmail");
   }
-  return { ok: true, codeId: row.id, terms: { code: row.code, type: row.discountType as "percent" | "fixed", value: row.discountValue } };
+  return { ok: true, codeId: found.row.id, terms: found.terms };
 }
 
 /**
@@ -549,7 +566,7 @@ export async function claimCode(codeId: string, email: string): Promise<{ usageI
     .set({ usesCount: sql`${discountCodes.usesCount} + 1` })
     .where(and(eq(discountCodes.id, codeId), eq(discountCodes.active, true), or(isNull(discountCodes.maxUses), lt(discountCodes.usesCount, discountCodes.maxUses))))
     .returning({ onePerEmail: discountCodes.onePerEmail });
-  if (!claimed) throw new BookingError("invalid_request", CODE_MESSAGES.maxed);
+  if (!claimed) throw new BookingError("invalid_request", CODE_MESSAGES.maxed, "code");
   const undoCount = () => db.update(discountCodes).set({ usesCount: sql`greatest(${discountCodes.usesCount} - 1, 0)` }).where(eq(discountCodes.id, codeId));
   try {
     const [u] = await db
@@ -565,7 +582,7 @@ export async function claimCode(codeId: string, email: string): Promise<{ usageI
     };
   } catch (err) {
     await undoCount().catch(() => undefined);
-    if (isUniqueViolation(err)) throw new BookingError("invalid_request", CODE_MESSAGES.usedByEmail);
+    if (isUniqueViolation(err)) throw new BookingError("invalid_request", CODE_MESSAGES.usedByEmail, "code");
     throw err;
   }
 }
@@ -584,6 +601,6 @@ export async function attachUsage(usageId: string, bookingId: string) {
 /** Pricing for the server-side providers. */
 export const serverPricing: PricingAdapter = {
   bundles: getCatalog,
-  validateCode,
+  validateCode: (code, bundleId, email) => validateCode(code, bundleId, email),
   claimCode: (codeId, email) => claimCode(codeId, email),
 };

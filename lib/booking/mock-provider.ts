@@ -53,7 +53,7 @@ export class MockBookingProvider implements BookingProvider {
   constructor(
     private readonly rules: () => Promise<AvailabilityRules> = async () => defaultAvailabilityRules(),
     /** Bundles + codes (Neon, or the built-in bundles without a database). */
-    private readonly pricing: PricingAdapter = { bundles: async () => builtInCatalog(), validateCode: async () => ({ ok: false, message: CODE_MESSAGES.notFound }) },
+    private readonly pricing: PricingAdapter = { bundles: async () => builtInCatalog(), validateCode: async () => ({ ok: false, reason: "notFound", message: CODE_MESSAGES.notFound }) },
   ) {}
 
   private async bundle(id: string) {

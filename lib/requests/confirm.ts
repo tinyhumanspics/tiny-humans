@@ -5,10 +5,11 @@ import { requestDeclinedEmail } from "@/emails/RequestDeclined";
 import { formatTimeLabel } from "@/lib/booking/dates";
 import { BookingError } from "@/lib/booking/errors";
 import { getBookingProvider } from "@/lib/booking/server";
+import { todayInZone } from "@/lib/booking/timezone";
 import { getDb } from "@/lib/db/client";
 import { bookings, type BookingRequestRow } from "@/lib/db/schema";
 import { linkForRequest } from "@/lib/booking-links/server";
-import { isBabyGender, isOwnerSource } from "@/config/booking";
+import { bookingRules, isBabyGender, isOwnerSource } from "@/config/booking";
 import { ownerBookingLink } from "@/lib/deposit/flow";
 import { OWNER_HOLD_HOURS, OWNER_REQUEST_PREFIX } from "@/lib/deposit/types";
 import { dueById, reserveDueForRequest } from "@/lib/due-date/server";
@@ -18,7 +19,7 @@ import { getSiteSettings } from "@/lib/settings/server";
 import { claimRequest, declineRequest as decline, linkRequest, requestById, unclaimRequest } from "./store";
 import { confirmText, requestWhenText } from "./texts";
 import { scheduleOwnerBooked } from "@/lib/tracking/schedule";
-import { formatUsMobile, type RequestConfirmed } from "./types";
+import { codeInPrice, formatUsMobile, type RequestConfirmed } from "./types";
 
 /** How a family's colors or ideas start the booking's notes (read by the owners, so always English). */
 const PROP_IDEAS_LABEL = "Colors or ideas";
@@ -42,9 +43,17 @@ export async function confirmRequest(id: string, slot?: { date: string; start: s
     return when ? await bookSlot(row, when) : await reserveDue(row);
   } catch (err) {
     await unclaimRequest(id);
+    // their code can't be used anymore (used up, turned off): the owner decides, the family saw that price
+    if (err instanceof BookingError && err.reason === "code") throw new BookingError("invalid_request", `Their code ${codeInPrice(row.pricing)?.code ?? ""}: ${err.message} Nothing was booked. Change the code in Pricing and confirm again, or decline the request.`);
     throw err;
   }
 }
+
+/** The discount code this request was priced with (owner, Dec 25), and the day they sent it: it had to be good then. */
+const requestCode = (row: BookingRequestRow) => {
+  const code = codeInPrice(row.pricing)?.code;
+  return code ? { code, day: todayInZone(bookingRules.timeZone, row.createdAt) } : null;
+};
 
 /** A day and time: the owner booking (time held 48 h for the family's link, or confirmed when deposits are off). */
 async function bookSlot(row: BookingRequestRow, slot: { date: string; start: string }): Promise<RequestConfirmed> {
@@ -53,6 +62,7 @@ async function bookSlot(row: BookingRequestRow, slot: { date: string; start: str
   const locale = localeOf(row);
   // sent from a due-date reservation's link: that reservation is booked (kept price, its paid deposit, its address)
   const due = row.type === "date" && row.dueId ? await dueById(row.dueId) : null;
+  const code = due ? null : requestCode(row);
   // sent from the owner's booking link (owner, Nov 19): the babies' ages and names it had, and how they reached the owner
   const link = await linkForRequest(row.id).catch(() => null);
   const babies = link?.babies.length === row.babyCount ? link.babies : null;
@@ -78,11 +88,12 @@ async function bookSlot(row: BookingRequestRow, slot: { date: string; start: str
       // one booking per request (a retry returns it); the prefix marks it as booked by the owner
       requestId: `${OWNER_REQUEST_PREFIX}request-${row.id}`,
       ...(due ? { dueReservationId: due.id } : {}),
+      ...(code ? { discountCode: code.code } : {}),
       ...(row.inspirationId ? { inspirationPhotoId: row.inspirationId } : {}),
       // where the family came from (Leads → Source): the request's first touch
       ...(row.firstTouch ? { attribution: row.firstTouch } : {}),
     },
-    { holdHours: OWNER_HOLD_HOURS },
+    { holdHours: OWNER_HOLD_HOURS, ...(code ? { codeDay: code.day } : {}) },
   );
   const [saved] = await getDb().select({ id: bookings.id }).from(bookings).where(eq(bookings.bookingReference, booking.id)).limit(1);
   if (!saved) throw new BookingError("server_error", "The booking was saved, but the request couldn't be linked to it. Open it in Leads.");
@@ -110,7 +121,7 @@ async function bookSlot(row: BookingRequestRow, slot: { date: string; start: str
 async function reserveDue(row: BookingRequestRow): Promise<RequestConfirmed> {
   if (!row.dueDate) throw new BookingError("invalid_request", "This request has no due date. Use Other time.");
   const locale = localeOf(row);
-  const due = await reserveDueForRequest({ requestId: row.id, bundleId: row.bundleId, babyCount: row.babyCount, dueDate: row.dueDate, firstName: row.firstName, email: row.email, phone: formatUsMobile(row.mobile), zip: row.zip, locale });
+  const due = await reserveDueForRequest({ code: requestCode(row), requestId: row.id, bundleId: row.bundleId, babyCount: row.babyCount, dueDate: row.dueDate, firstName: row.firstName, email: row.email, phone: formatUsMobile(row.mobile), zip: row.zip, locale });
   const pending = due.row.depositCents > 0 && due.row.depositStatus !== "paid";
   await linkRequest(row.id, { dueId: due.row.id }, pending ? "confirmed" : "booked");
   const sms = confirmText({ name: row.firstName, locale, due: { date: row.dueDate }, depositCents: pending ? due.row.depositCents : 0, link: due.url });

@@ -17,7 +17,8 @@ import { isLifestyle, setupsOf } from "@/config/backdrops";
 import BundleLooks from "@/features/booking/BundleLooks";
 import { dueWindow, type DueSummary } from "@/lib/due-date/types";
 import type { BookingLinkSummary } from "@/lib/booking-links/types";
-import { activeBadge, bundleOrder, formatMoney, shownBundles, todayPriceCents } from "@/lib/pricing/engine";
+import type { BookingErrorReason } from "@/lib/booking/errors";
+import { activeBadge, bundleOrder, computeQuote, formatMoney, shownBundles } from "@/lib/pricing/engine";
 import type { Bundle } from "@/lib/pricing/types";
 import type { RequestSent, RequestType } from "@/lib/requests/types";
 import { looksLikeEmail, REQUEST_HOLD_HOURS, usMobile } from "@/lib/requests/types";
@@ -30,6 +31,8 @@ import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import { useBookingSelection } from "../flow/BookingSelectionContext";
 import FilmOffer from "./FilmOffer";
 import BundlePrice from "./BundlePrice";
+import CodeBox from "./CodeBox";
+import { useDiscountCode } from "./useDiscountCode";
 import Calendar from "../flow/Calendar";
 import TimeStep from "../flow/steps/TimeStep";
 import flowStyles from "../flow/Booking.module.css";
@@ -108,6 +111,10 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // the Tiny Life at Home add-on on a newborn bundle (owner, Nov 28): same visit, +45 min, +10 photos, a tiny movie
   const [withFilm, setWithFilm] = useState(false);
   const [step, setStep] = useState<Step>("when");
+  // their discount code, asked with their details (owner, Dec 25): it takes its amount off the bundle, or a running offer that takes off more
+  // does; never both, and never off extra babies, candid photos or travel. A due-date reservation has its own kept price.
+  const discount = useDiscountCode(due ? null : params.get("code"));
+  const codeFor = (b: Bundle) => (discount.code?.bundleIds.includes(b.id) ? discount.code : null);
 
   // screen 1: open days and start times (other families' held requests are already left out by the server)
   const earliest = addDays(startOfDay(fromDateKey(today)), bookingSettings.minDaysAhead);
@@ -231,14 +238,19 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // a due-date reservation paid its deposit already: nothing more to hold the date
   const deposit = bundle && !due ? depositFor(bundle.id) : null;
   const depositText = deposit ? formatMoney(deposit) : null;
-  const bundleCents = due ? due.summary.bundlePriceCents : bundle ? todayPriceCents(bundle, today) : 0;
+  const quote = bundle && !due ? computeQuote(bundle, today, codeFor(bundle)) : null;
+  const usedCode = quote?.pricingType === "discount" ? quote.discountCode : null;
+  const bundleCents = due ? due.summary.bundlePriceCents : (quote?.finalCents ?? 0);
   const film = bundle?.film?.active && !isLifestyle(bundle.features) ? bundle.film : null;
   // the add-on comes after the bundle's own price: the offer never takes money off it
   const filmCents = film && filmOn ? Math.round(film.price * 100) : 0;
   const priceCents = bundle ? bundleCents + (babyCount > 1 && extra ? Math.round(extra.price * 100) * (babyCount - 1) : 0) + filmCents : 0;
   const hint = travel ? travelHint(travel, messages.travel) : null;
   const whenLabel = type === "date" && date && slot ? `${formatLongDate(date, locale)} · ${formatTimeLabel(slot.start, locale)}` : type === "due_date" && dueDate ? fill(m.details.due, { date: formatLongDate(dueDate, locale) }) : "";
-  const summary = bundle ? [whenLabel, filmCents ? `${bundle.name} + ${m.when.filmName}` : bundle.name, formatMoney(priceCents + (travel?.status === "fee" ? travel.feeCents : 0))].filter(Boolean).join(" · ") : "";
+  const summary = bundle ? [whenLabel, filmCents ? `${bundle.name} + ${m.when.filmName}` : bundle.name].filter(Boolean).join(" · ") : "";
+  const totalCents = priceCents + (travel?.status === "fee" ? travel.feeCents : 0);
+  // with their code on: the same total at the regular price, crossed out next to it
+  const beforeCodeCents = usedCode && quote ? totalCents + quote.regularCents - quote.finalCents : null;
 
   const goWhenNext = () => {
     setError(null);
@@ -268,6 +280,11 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
     if (first) return document.getElementById(`request-${first}`)?.focus();
     if (hint?.blocking) return setError(hint.text);
     if (!bundle) return;
+    // a code typed but not applied yet: they see its price (or why it can't be used) before anything is sent
+    if (discount.waiting) {
+      document.getElementById("request-title")?.scrollIntoView();
+      return void discount.apply();
+    }
     setSending(true);
     try {
       const res = await fetch("/api/booking/request", {
@@ -290,11 +307,12 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
           ...(link ? { linkToken: link.token } : {}),
           ...(inspirationId ? { inspiration: inspirationId } : {}),
           ...(asksProps && propIdeas.trim() ? { propIdeas: propIdeas.trim() } : {}),
+          ...(usedCode ? { code: usedCode } : {}),
           hp,
           elapsedMs: elapsedSince(openedAt.current),
         }),
       });
-      const j = (await res.json().catch(() => ({}))) as { request?: RequestSent; lead?: boolean; error?: string; code?: string };
+      const j = (await res.json().catch(() => ({}))) as { request?: RequestSent; lead?: boolean; error?: string; code?: string; reason?: BookingErrorReason };
       if (res.ok && j.request) {
         // Meta Lead (the server sent the same one; one per person per 30 days, so only when the server says so)
         if (j.lead) trackLead({ eventId: j.request.reference, bundleId: bundle.id, firstName: fields.firstName, email: fields.email, mobile: fields.mobile, zip: fields.zip });
@@ -312,6 +330,8 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
         setError(j.error ?? m.details.errors.slotTaken);
         return;
       }
+      // their code stopped working since they applied it: the message says so, and the price is back without it
+      if (j.reason === "code") discount.remove();
       setError(j.error ?? m.details.errors.generic);
     } catch {
       // no answer: the same clientId on the next try, so a request that did arrive isn't sent twice
@@ -396,6 +416,17 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
   // in the list, Tiny Life at Home's box also says what its row can't: the candid photos, the movie, no backdrops (owner, Dec 17)
   const lifeLooks = bundle && isLifestyle(bundle.features) ? lifestyleLooks(bundle.description, bundle.features, [bundle.duration, whoOf(bundle)], bundle.photos.trim()) : null;
   const listBox = bundle && lifeLooks ? <BundleLooks looks={lifeLooks} heading={bundle.name} picked /> : looksBox;
+  // what their code does for the bundle that's picked
+  const codeNote = () => {
+    const c = discount.code;
+    if (!c || !bundle) return "";
+    if (!codeFor(bundle)) {
+      const names = choices.filter(codeFor).map((b) => b.name);
+      return names.length ? fill(m.code.onlyFor, { code: c.code, bundles: new Intl.ListFormat(locale, { type: "conjunction" }).format(names) }) : m.code.errors.notForBundle;
+    }
+    if (quote?.pricingType === "offer") return fill(m.code.offerBetter, { offer: quote.offerLabel ?? "" });
+    return `✓ ${fill(m.code.on, { code: c.code, off: c.type === "percent" ? `${c.value}%` : formatMoney(c.value) })}`;
+  };
   const bundleRow = bundle && !comparing ? (
     <div className={cn(styles.bundleRow, styles.picked)}>
       <p className={cn(styles.pickedLabel, "chalk-soft")}>{m.when.bundle}</p>
@@ -405,7 +436,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
         </span>
         <span className={styles.pickedText}>
           <span className={cn(styles.pickName, "chalk-soft")}>
-            {bundle.name} · <BundlePrice bundle={bundle} today={today} label={m.when.offerPrice} />
+            {bundle.name} · <BundlePrice bundle={bundle} today={today} label={m.when.offerPrice} code={codeFor(bundle)} />
           </span>
           <span className={cn(styles.pickedFeatures, "chalk-soft")}>{featuresWithLooks(featuresWithPhotos(bundle.features, bundle.photos), looks, "drop").join(" · ")}</span>
         </span>
@@ -432,7 +463,7 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                 <span className={styles.rowHint}>{rowHint(b, locale, m.when)}</span>
               </span>
               <span className={cn(styles.comparePrice, "chalk-soft")}>
-                <BundlePrice bundle={b} today={today} label={m.when.offerPrice} />
+                <BundlePrice bundle={b} today={today} label={m.when.offerPrice} code={codeFor(b)} />
               </span>
               <span className={cn(styles.compareFeatures, "chalk-soft")}>
                 {featuresWithLooks(featuresWithPhotos(b.features, b.photos), looksOf(b.description), "swap").map((f) => (
@@ -578,7 +609,18 @@ export default function RequestFlow({ locale, messages, freeMiles, noticeHours, 
                   <h1 id="request-title" ref={headingRef} tabIndex={-1} className={cn(flowStyles.stepTitle, styles.title, "chalk")}>
                     {m.details.title}
                   </h1>
-                  <p className={cn(styles.summary, "chalk-soft")}>{summary}</p>
+                  <p className={cn(styles.summary, "chalk-soft")}>
+                    {summary} ·{" "}
+                    {beforeCodeCents !== null ? (
+                      <span className={styles.prices}>
+                        <span className="visually-hidden">{fill(m.when.offerPrice, { regular: formatMoney(beforeCodeCents), price: formatMoney(totalCents) })}</span>
+                        <s aria-hidden="true">{formatMoney(beforeCodeCents)}</s> <span aria-hidden="true">{formatMoney(totalCents)}</span>
+                      </span>
+                    ) : (
+                      formatMoney(totalCents)
+                    )}
+                  </p>
+                  {!due && <CodeBox state={discount} note={codeNote()} messages={m.code} />}
                   <div className={styles.fields}>
                     {field("firstName", m.details.firstName, { type: "text", autoComplete: "given-name", maxLength: 60, enterKeyHint: "next" })}
                     {field("mobile", m.details.mobile, { type: "tel", autoComplete: "tel", inputMode: "tel", maxLength: 30, enterKeyHint: "next", hint: m.details.mobileHint })}

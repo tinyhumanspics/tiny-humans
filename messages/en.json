@@ -129,6 +129,27 @@
       "title": "Book your session",
       "description": "Pick a day and time, or your due date, and send a request. Nothing to pay now."
     },
+    "code": {
+      "ask": "Have a code?",
+      "label": "Discount code",
+      "apply": "Apply",
+      "checking": "Checking…",
+      "on": "{code} is on: {off} off",
+      "onlyFor": "{code} works with {bundles}. Tap Back and pick one of those to use it.",
+      "offerBetter": "{offer} already saves you more on this bundle, so we kept that price.",
+      "remove": "Remove",
+      "sendAgain": "We took it off, so the price above is without it. If you'd still like to book, send your request again.",
+      "errors": {
+        "notFound": "We couldn't find that code. Check the spelling and try again.",
+        "inactive": "That code isn't active right now.",
+        "expired": "That code has expired.",
+        "notForBundle": "That code doesn't work with this bundle.",
+        "maxed": "That code has reached its limit.",
+        "usedByEmail": "That code was already used with this email.",
+        "rateLimited": "That was a few tries in a row. Wait a few minutes and try again.",
+        "generic": "We couldn't check that code just now. Please try again in a moment."
+      }
+    },
     "when": {
       "title": "When should we come?",
       "here": "Baby is here",

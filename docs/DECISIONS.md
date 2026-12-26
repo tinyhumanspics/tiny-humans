@@ -72,7 +72,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-14 · /book: candid box; chose again → "Their picks updated" · owner
 - 2026-12-15 · 1 prop/look after Cozy Wrap; extra look $75 + 5 photos; twins $125; Full gallery
   + RAW: per family; admin: no site header · owner
-- 2026-12-16 · Admin Layout A; To do by date; day 5; 12-24 Coming up: Dashboard · owner
+- 2026-12-16 · Admin Layout A; To do by date; day 5; 12-24 Coming up: Dashboard; 12-25 code box · owner
 - 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); B&W at Send; Want more? · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; numbered folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); B&W; Want more? · owner

@@ -297,6 +297,27 @@
       "title": "Reserva tu sesión",
       "description": "Elige un día y una hora, o la fecha en que esperan al bebé, y envía una solicitud. No pagas nada ahora."
     },
+    "code": {
+      "ask": "¿Tienes un código?",
+      "label": "Código de descuento",
+      "apply": "Aplicar",
+      "checking": "Revisando…",
+      "on": "{code} aplicado: {off} de descuento",
+      "onlyFor": "{code} funciona con {bundles}. Toca Atrás y elige uno de esos para usarlo.",
+      "offerBetter": "{offer} ya te ahorra más en este paquete, así que dejamos ese precio.",
+      "remove": "Quitar",
+      "sendAgain": "Lo quitamos, así que el precio de arriba es sin él. Si todavía quieres reservar, envía tu solicitud otra vez.",
+      "errors": {
+        "notFound": "No encontramos ese código. Revisa cómo está escrito e inténtalo de nuevo.",
+        "inactive": "Ese código no está activo en este momento.",
+        "expired": "Ese código ya venció.",
+        "notForBundle": "Ese código no funciona con este paquete.",
+        "maxed": "Ese código ya llegó a su límite de usos.",
+        "usedByEmail": "Ese código ya se usó con este correo.",
+        "rateLimited": "Fueron varios intentos seguidos. Espera unos minutos e inténtalo de nuevo.",
+        "generic": "No pudimos revisar ese código ahora. Inténtalo de nuevo en un momento."
+      }
+    },
     "when": {
       "title": "¿Cuándo vamos?",
       "here": "Ya nació",

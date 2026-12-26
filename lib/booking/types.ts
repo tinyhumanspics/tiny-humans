@@ -205,6 +205,8 @@ export interface BookingClient {
  */
 export interface OwnerBooking {
   holdHours: number;
+  /** The day the family sent their request: a discount code that was good then still counts (owner, Dec 25). */
+  codeDay?: string;
 }
 
 /** Full server-side contract. */

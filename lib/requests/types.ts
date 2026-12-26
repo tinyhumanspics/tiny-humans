@@ -57,6 +57,8 @@ export interface RequestListItem {
   babyCount: number;
   /** Bundle + extra babies, without travel (cents). */
   totalCents: number;
+  /** Their discount code, already off the total (owner, Dec 25); null = none. */
+  code: { code: string; offCents: number } | null;
   travelStatus: string | null;
   travelMiles: number | null;
   travelFeeCents: number;
@@ -79,6 +81,12 @@ export interface RequestListItem {
   /** Sent from your booking link (owner, Nov 19): how they reached you and their babies; null = the website. */
   link: { source: string; babies: { age: string; name?: string; gender?: "boy" | "girl" }[] } | null;
 }
+
+/** The discount code in a request's price or null when it wasn't the price used. */
+export const codeInPrice = (pricing: unknown): { code: string; offCents: number } | null => {
+  const p = pricing as { pricingType?: string; discountCode?: string | null; discountCents?: number } | null;
+  return p?.pricingType === "discount" && p.discountCode ? { code: p.discountCode, offCents: p.discountCents ?? 0 } : null;
+};
 
 /** What "Confirm & send pay link" (or "Other time") returns. */
 export interface RequestConfirmed {

@@ -67,7 +67,7 @@ test("Requests: the family's colors or ideas are on their request", async ({ pag
   await signedInAdmin(page);
   const item: RequestListItem = {
     id: "00000000-0000-4000-8000-000000000031", reference: "TH-R-20261124-3131", createdAt: new Date(Date.now() - 60_000).toISOString(), locale: "en",
-    type: "date", status: "new", bundleId: "our-little-story", bundleName: "Our Little Story", babyCount: 1, totalCents: 29900,
+    type: "date", status: "new", bundleId: "our-little-story", bundleName: "Our Little Story", babyCount: 1, totalCents: 29900, code: null,
     travelStatus: "free", travelMiles: 6, travelFeeCents: 0, slotDate: "2026-12-10", slotStart: "09:00", dueDate: null,
     holdUntil: new Date(Date.now() + 11 * 3600_000).toISOString(), firstName: "Dana", mobile: "(305) 555-0122", email: "dana.props@example.com",
     zip: "33139", propIdeas: "A wicker basket and something sage green", textConsent: true, made: null, hello: "Hi Dana", link: null,

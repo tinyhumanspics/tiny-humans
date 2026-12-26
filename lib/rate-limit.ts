@@ -20,6 +20,8 @@ export const RULES = {
   travel: { limit: 60, windowSec: 600 },
   // "Send request" on the new /book (brief 02)
   request: { limit: 12, windowSec: 3600 },
+  // a discount code typed on /book (owner, Dec 25): enough for typos, not for guessing codes
+  code: { limit: 15, windowSec: 600 },
   dueGet: { limit: 40, windowSec: 600 },
   // a family's booking link from /admin (owner, Nov 19)
   linkGet: { limit: 40, windowSec: 600 },

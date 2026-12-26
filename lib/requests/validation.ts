@@ -26,6 +26,8 @@ export const requestSchema = z
     inspiration: z.string().trim().max(80).optional(),
     /** Bundles with 2+ setups (owner, Nov 24): prop ideas, optional. */
     propIdeas: z.string().trim().max(500).optional(),
+    /** Their discount code, applied on screen 1 (owner, Dec 25): checked again and priced on the server. */
+    code: z.string().trim().max(24).optional(),
     hp: z.string().max(200).optional(),
     elapsedMs: z.number().int().nonnegative().optional(),
   })

@@ -11,7 +11,7 @@ import { familyLabel } from "@/lib/booking/family";
 import type { HealthReport } from "@/lib/monitoring/events";
 import type { BookingRequestRow } from "@/lib/db/schema";
 import { ASKED_ALSO, coversFamily, placeAnswerOf, type AskedAlso, type PlaceAnswer, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
-import { formatUsMobile } from "@/lib/requests/types";
+import { codeInPrice, formatUsMobile } from "@/lib/requests/types";
 import { requestWhen } from "./RequestReceived";
 
 /* Emails to the studio (English only: they go to the owner, not to families). */
@@ -382,6 +382,7 @@ export async function healthReportEmail(r: HealthReport, now: Date): Promise<Ren
 export async function internalNewRequestEmail(r: BookingRequestRow, adminUrl: string): Promise<RenderedEmail> {
   const when = requestWhen(r, "en");
   const mobile = formatUsMobile(r.mobile);
+  const code = codeInPrice(r.pricing);
   const travel =
     r.travelStatus === "fee" ? `${formatMoney(r.travelFeeCents)} (about ${r.travelMiles} miles)` : r.travelStatus === "free" ? `Free (about ${r.travelMiles} miles)` : r.travelStatus === "unknown_zip" ? "Distance unknown: confirm it with them" : "No travel fee set";
   const rows: [string, string][] = [
@@ -390,6 +391,7 @@ export async function internalNewRequestEmail(r: BookingRequestRow, adminUrl: st
     ["Email", r.email],
     ["When", r.type === "due_date" ? `Not born yet, ${when}` : `${when} (Miami time)`],
     ["Bundle", `${r.bundleName}${r.babyCount > 1 ? ` (${r.babyCount} babies)` : ""}: ${formatMoney(r.totalCents)}`],
+    ...(code ? [["Code", `${code.code}: ${formatMoney(code.offCents)} off, already in that price`] as [string, string]] : []),
     ["ZIP code", r.zip],
     ["Travel", travel],
     ["OK to text", r.textConsent ? "Yes" : "Not ticked (call or email first)"],

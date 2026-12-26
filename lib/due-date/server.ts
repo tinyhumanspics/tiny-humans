@@ -22,7 +22,7 @@ import { log } from "@/lib/log";
 import { duePayPath, verifyDuePay } from "@/lib/payments/link";
 import { createCheckoutSession, createRefund, expireCheckoutSession, getCheckoutSession, isStripeConfigured, StripeError, type CheckoutSession } from "@/lib/payments/stripe";
 import { codeDiscountCents, computeQuote, formatMoney, type CodeTerms } from "@/lib/pricing/engine";
-import { claimCode, getCatalog } from "@/lib/pricing/server";
+import { claimCode, getCatalog, validateCode } from "@/lib/pricing/server";
 import type { Bundle } from "@/lib/pricing/types";
 import { getSiteSettings } from "@/lib/settings/server";
 import { travelQuote } from "@/lib/travel/distance";
@@ -62,6 +62,13 @@ export function keptPriceBundle(row: Pick<DueDateReservation, "regularPriceCents
   return { ...bundle, price: row.regularPriceCents / 100, offer };
 }
 
+/** What their bundle will cost with the kept price or their code (the lower one), and the offer or code that made it so. */
+function keptPriceOf(row: Pick<DueDateReservation, "regularPriceCents" | "bundlePriceCents" | "offerLabel">, code?: CodeTerms | null): { bundlePriceCents: number; offerLabel: string | null } {
+  const withCode = code ? row.regularPriceCents - codeDiscountCents(row.regularPriceCents, code) : row.regularPriceCents;
+  if (code && withCode < row.bundlePriceCents) return { bundlePriceCents: withCode, offerLabel: code.code };
+  return { bundlePriceCents: row.bundlePriceCents, offerLabel: row.bundlePriceCents < row.regularPriceCents ? row.offerLabel : null };
+}
+
 function reference(): string {
   return generateBookingReference().replace(/^TH-/, "TH-D-");
 }
@@ -71,9 +78,10 @@ function reference(): string {
  * today, with the address still to come (the family adds it when their session is booked). With deposits on, the
  * family gets the deposit email: its button opens their reservation page, which opens a payment page any time (no
  * page is opened now). That email counts as the reminder, so no automatic one follows. Same request again = the same
- * reservation.
+ * reservation. `code`: their discount code and the day they sent it (it had to be good then); its terms are kept with the
+ * reservation and it counts as used once the spot is reserved (claimDueCode).
  */
-export async function reserveDueForRequest(r: { requestId: string; bundleId: string; babyCount: number; dueDate: string; firstName: string; email: string; phone: string; zip: string; locale: "en" | "es" }): Promise<{ row: DueDateReservation; url: string | null; emailed: boolean; emailError?: string }> {
+export async function reserveDueForRequest(r: { code?: { code: string; day: string } | null; requestId: string; bundleId: string; babyCount: number; dueDate: string; firstName: string; email: string; phone: string; zip: string; locale: "en" | "es" }): Promise<{ row: DueDateReservation; url: string | null; emailed: boolean; emailError?: string }> {
   const db = getDb();
   const [existing] = await db.select().from(dueDateReservations).where(eq(dueDateReservations.requestId, `request-${r.requestId}`)).limit(1);
   if (existing) return { row: existing, url: payPageFor(existing), emailed: false };
@@ -82,8 +90,12 @@ export async function reserveDueForRequest(r: { requestId: string; bundleId: str
   if (r.babyCount > 1 && !extraBabyLine(bundle, r.babyCount)) throw new BookingError("invalid_request", "That bundle doesn't offer this baby count anymore.");
   const travel = travelQuote(r.zip, await getTravelSettings());
   const travelCents = travel.status === "fee" ? travel.feeCents : 0;
-  const pricing = computeQuote(bundle, todayInZone(bookingRules.timeZone));
-  const depositCents = depositCentsFor(pricing.finalCents + travelCents, bundle.id, await getDepositSettings());
+  const today = todayInZone(bookingRules.timeZone);
+  const pricing = computeQuote(bundle, today);
+  const check = r.code ? await validateCode(r.code.code, bundle.id, r.email, r.code.day) : null;
+  if (check && !check.ok) throw new BookingError("invalid_request", check.message, "code");
+  const priceCents = check ? computeQuote(bundle, today, check.terms).finalCents : pricing.finalCents;
+  const depositCents = depositCentsFor(priceCents + travelCents, bundle.id, await getDepositSettings());
   if (depositCents > 0 && (!isStripeConfigured() || !duePayPath("TH-D-CHECK"))) {
     throw new BookingError("not_configured", "Deposits are on, but Stripe (STRIPE_SECRET_KEY) or ADMIN_SESSION_SECRET isn't set in Vercel, so the deposit link can't work. Nothing was saved.");
   }
@@ -128,7 +140,18 @@ export async function reserveDueForRequest(r: { requestId: string; bundleId: str
     }
   }
   if (!row) throw new BookingError("server_error", "The reservation couldn't be saved. Please try again.");
+  if (check) {
+    // without their code the family would pay more than they were shown: nothing is saved then
+    try {
+      await db.insert(dueReservationExtras).values({ reservationId: row.id, discountCode: check.terms.code, discountType: check.terms.type, discountValue: check.terms.value, codeId: check.codeId });
+    } catch (err) {
+      log.error("due.db", "Code not saved with the reservation", { reference: row.reference, error: safe(err) });
+      await db.delete(dueDateReservations).where(eq(dueDateReservations.id, row.id));
+      throw new BookingError("server_error", "The reservation couldn't be saved. Please try again.");
+    }
+  }
   if (depositCents === 0) {
+    await claimDueCode(row);
     await sendDueEmails(row);
     return { row, url: null, emailed: true };
   }
@@ -138,7 +161,7 @@ export async function reserveDueForRequest(r: { requestId: string; bundleId: str
       .then((s) => s.themeId)
       .catch(() => "default");
     const mail = await dueDepositReminderEmail(
-      { parentName: row.parentName, bundleName: row.packageName, dueDate: row.dueDate, amountCents: row.depositCents, bundlePriceCents: row.bundlePriceCents, offerLabel: row.bundlePriceCents < row.regularPriceCents ? row.offerLabel : null },
+      { parentName: row.parentName, bundleName: row.packageName, dueDate: row.dueDate, amountCents: row.depositCents, ...keptPriceOf(row, check?.terms) },
       { themeId, payUrl: url, locale: row.locale, auto: true },
     );
     await sendEmail({ scope: "resend.due_deposit_reminder", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `due-request/${row.reference}`, reference: row.reference });
@@ -250,9 +273,8 @@ export function dueSummaryOf(row: DueDateReservation, extras?: DueExtras | null)
     bundleName: row.packageName,
     dueDate: row.dueDate,
     babyCount: row.babyCount,
-    bundlePriceCents: row.bundlePriceCents,
     regularPriceCents: row.regularPriceCents,
-    offerLabel: row.offerLabel,
+    ...keptPriceOf(row, extras?.code),
     depositPaidCents: row.depositStatus === "paid" ? row.depositCents : 0,
     contact: { parentName: row.parentName, email: row.email, phone: row.phone, street: row.street, unit: row.unit ?? "", city: row.city, zip: row.zip },
   };
@@ -469,7 +491,7 @@ export async function remindDueDeposit(id: string): Promise<void> {
     .then((s) => s.themeId)
     .catch(() => "default");
   const mail = await dueDepositReminderEmail(
-    { parentName: row.parentName, bundleName: row.packageName, dueDate: row.dueDate, amountCents: row.depositCents, bundlePriceCents: row.bundlePriceCents, offerLabel: row.bundlePriceCents < row.regularPriceCents ? row.offerLabel : null },
+    { parentName: row.parentName, bundleName: row.packageName, dueDate: row.dueDate, amountCents: row.depositCents, ...keptPriceOf(row, (await dueExtrasOf(row.id))?.code) },
     { themeId, payUrl: `${base()}${back}`, locale: row.locale },
   );
   try {
@@ -655,7 +677,7 @@ async function autoRemindDue(row: DueDateReservation): Promise<void> {
       .then((s) => s.themeId)
       .catch(() => "default");
     const mail = await dueDepositReminderEmail(
-      { parentName: row.parentName, bundleName: row.packageName, dueDate: row.dueDate, amountCents: row.depositCents, bundlePriceCents: row.bundlePriceCents, offerLabel: row.bundlePriceCents < row.regularPriceCents ? row.offerLabel : null },
+      { parentName: row.parentName, bundleName: row.packageName, dueDate: row.dueDate, amountCents: row.depositCents, ...keptPriceOf(row, (await dueExtrasOf(row.id))?.code) },
       { themeId, payUrl: `${base()}${back}`, locale: row.locale, auto: true },
     );
     await sendEmail({ scope: "resend.due_deposit_auto", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `due-unpaid/${row.id}`, reference: row.reference });

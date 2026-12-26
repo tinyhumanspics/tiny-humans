@@ -25,8 +25,11 @@ const STATUS: Record<BookingErrorCode, number> = {
   server_error: 500,
 };
 
-/** Why a time can't be booked, when the form should act on it ("trip_day": the home's ZIP code → pick another day). */
-export type BookingErrorReason = "trip_day";
+/**
+ * Why it can't be booked, when the form should act on it ("trip_day": the home's ZIP code → pick another day; "code":
+ * their discount code stopped working → the price without it, and they can send again).
+ */
+export type BookingErrorReason = "trip_day" | "code";
 
 export class BookingError extends Error {
   readonly code: BookingErrorCode;

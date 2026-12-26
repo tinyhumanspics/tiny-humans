@@ -1,11 +1,10 @@
-# State (Dec 24, 2026)
+# State (Dec 25, 2026)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
 ## Live now
 - Site EN + /es. Briefs 01–05b done. Ads relaunch after OWNER-ACTIONS 7–9.
-- Owner (Nov 23–30): intro each load; Shoots: poses, Family photos; looks; dashboard For/During,
-  Slots, Coming up on top. Aura navy; darkGreen = Sage.
+- Owner: intro each load; Shoots: poses, Family photos; looks; dashboard: Coming up on top. Aura navy; darkGreen = Sage.
   Release v5: web, IG apart.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.
@@ -17,7 +16,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   email + password; Families only (lib/admin/families-only.ts); Who edits → To edit.
 - Review asks (Dec 17): stars in emails; pay email + paid page; /gallery; 1 reminder (cron); "Text review link".
   Top review per language (0076): Settings → Reviews on the website.
-- /home-sweet-home: H1 `?c=a|b|c`. Travel: ZIP only. /book: candid box; Ages ≤ 1 yr; saved copy (0058).
+- /home-sweet-home: H1 `?c=a|b|c`. Travel: ZIP only. /book: "Have a code?" by the price (?code=); candid box; Ages ≤ 1 yr; copy (0058).
 - Pay link (#22): $50, then home, ages, backdrops; 1 prop/look after Cozy Wrap (0061-62); extra look
   $75 + 5 photos. Paid → top-up (0067).
 

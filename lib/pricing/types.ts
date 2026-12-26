@@ -117,7 +117,12 @@ export interface DiscountCode {
   createdAt: string;
 }
 
-export type CodeCheck = { ok: true; terms: CodeTerms; codeId: string } | { ok: false; message: string };
+export type CodeCheck = { ok: true; terms: CodeTerms; codeId: string } | { ok: false; reason: CodeProblem; message: string };
+
+/** A code a family typed on /book (owner, Dec 25): what it takes off, and the bundles it works on. */
+export interface AppliedCode extends CodeTerms {
+  bundleIds: string[];
+}
 
 /** Where providers get bundles + codes (Neon, or the built-in bundles without a database). */
 export interface PricingAdapter {
@@ -135,3 +140,6 @@ export const CODE_MESSAGES = {
   maxed: "That code has reached its limit and can't be used anymore.",
   usedByEmail: "That code has already been used with this email address.",
 };
+
+/** Why a code can't be used (families read it from messages/*.json → bookingRequest.code.errors). */
+export type CodeProblem = keyof typeof CODE_MESSAGES;

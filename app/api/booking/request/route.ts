@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     // lead: the browser sends its Pixel Lead with the same event id (the server one goes after this answer)
     return NextResponse.json({ request: sent, lead }, { status: created ? 201 : 200, headers: NO_STORE });
   } catch (err) {
-    if (err instanceof BookingError && err.status < 500) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status, headers: NO_STORE });
+    if (err instanceof BookingError && err.status < 500) return NextResponse.json({ error: err.message, code: err.code, reason: err.reason }, { status: err.status, headers: NO_STORE });
     // a family tried to send a request and couldn't: the owner hears about it within a minute (brief 01)
     await reportFailure("booking", `A booking request from the website failed (${err instanceof BookingError ? err.code : errorCode(err)})`, { severity: "critical" });
     log.error("requests", "Request failed", { error: err as Error });

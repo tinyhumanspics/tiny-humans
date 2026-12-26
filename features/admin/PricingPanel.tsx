@@ -15,6 +15,7 @@ import type { BundleInput, CodeInput } from "@/lib/pricing/validation";
 import { formatLongDate } from "@/lib/booking/dates";
 import { todayInZone } from "@/lib/booking/timezone";
 import { bookingRules, FAMILY_INCLUDED_PEOPLE } from "@/config/booking";
+import { site } from "@/config/site";
 import { asksFamily } from "@/lib/booking/family";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import { DEFAULT_DEPOSIT_CENTS } from "@/lib/deposit/types";
@@ -37,6 +38,16 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
   // codes list filter by campaign category ("" = all codes)
   const [codeFilter, setCodeFilter] = useState("");
   const [note, setNote] = useState<Note>(null);
+  /** The request page with this code already on, for texts, ads or Instagram (owner, Dec 25). */
+  const copyCodeLink = async (code: string) => {
+    const url = `${site.url.replace(/\/$/, "")}/book?code=${encodeURIComponent(code)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote({ kind: "ok", text: `Link copied. It opens the request page with ${code} already on: ${url}` });
+    } catch {
+      setNote({ kind: "error", text: `Couldn't copy it. Here's the link: ${url}` });
+    }
+  };
   const [confirm, setConfirm] = useState<{ title: string; text: string; action: () => Promise<void> } | null>(null);
   const today = todayInZone(bookingRules.timeZone);
 
@@ -108,7 +119,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
           <PhotoExtras api={api} />
 
           <h2 className={cn(styles.h2, "chalk")}>Discount Codes</h2>
-          <p className={cn(styles.muted, "chalk-soft")}>Customers can enter one code on the booking review step. Only one saving ever applies: if a bundle has a special offer, the better of the two is used.</p>
+          <p className={cn(styles.muted, "chalk-soft")}>Families type it on the request page, where they leave their details, and the price changes right there. Copy link opens that page with the code already on. Only one saving ever applies: if a bundle has a special offer, the better of the two is used.</p>
           {codes.some((c) => c.category) && (
             <label className={cn(styles.label, styles.codeFilter, "chalk-soft")}>Show
               <select className={styles.input} value={codeFilter} onChange={(e) => setCodeFilter(e.target.value)}>
@@ -139,6 +150,7 @@ export default function PricingPanel({ api }: { api: AdminApi }) {
                       <td><span className={cn(styles.statusPill, !c.active || expired || full ? styles.status_pending : styles.status_confirmed)}>{!c.active ? "Disabled" : expired ? "Expired" : full ? "Used up" : "Active"}</span></td>
                       <td className={styles.codeActions}>
                         <button type="button" className={styles.smallButton} onClick={() => setEditingCode(c)}>Edit</button>
+                        <button type="button" className={styles.smallButton} onClick={() => copyCodeLink(c.code)}>Copy link</button>
                         <button type="button" className={styles.smallButton} onClick={async () => { try { setCodes(await api.saveCode(toCodeInput({ ...c, active: !c.active }))); setNote({ kind: "ok", text: `${c.code} ${c.active ? "disabled" : "enabled"}.` }); } catch (e) { setNote({ kind: "error", text: errText(e, "Couldn't update the code.") }); } }}>{c.active ? "Disable" : "Enable"}</button>
                         <button type="button" className={cn(styles.smallButton, styles.deleteBtn)} onClick={() => setConfirm({ title: `Delete code ${c.code}?`, text: c.usesCount ? `It has been used ${c.usesCount} time${c.usesCount === 1 ? "" : "s"}. Those bookings keep their price and code; only the code itself is removed.` : "This removes the code.", action: async () => { setCodes(await api.deleteCode(c.id)); setNote({ kind: "ok", text: `${c.code} deleted.` }); } })}>Delete</button>
                       </td>

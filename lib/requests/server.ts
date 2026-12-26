@@ -18,7 +18,7 @@ import { dueWindow } from "@/lib/due-date/types";
 import { emailConfig, sendEmail } from "@/lib/email/resend";
 import { fill } from "@/lib/email/messages";
 import { log } from "@/lib/log";
-import { getPublicCatalog } from "@/lib/pricing/server";
+import { getPublicCatalog, validateCode } from "@/lib/pricing/server";
 import { getSiteSettings } from "@/lib/settings/server";
 import { travelQuote } from "@/lib/travel/distance";
 import { getTravelSettings } from "@/lib/travel/server";
@@ -91,8 +91,13 @@ export async function createRequest(r: ValidRequest, source: RequestSource = {},
   if (r.linkToken && (!link || r.type !== "date")) throw new BookingError("invalid_request", fill(messages.bookingRequest.link.used, { phone: site.contact.phone }));
   const babyCount = due?.babyCount ?? link?.babies.length ?? r.babyCount;
 
-  // price: the bundle (with any running offer) + extra babies, exactly like the booking form; never from the browser
-  const pricing = await provider.quote(r.bundleId, undefined, r.email, babyCount, 0, r.dueToken, Boolean(r.film) && r.type === "date");
+  // their discount code (owner, Dec 25), checked again, now with their email. A reservation has its own kept price.
+  const code = r.code && !due ? await validateCode(r.code, r.bundleId, r.email) : null;
+  if (code && !code.ok) throw new BookingError("invalid_request", `${messages.bookingRequest.code.errors[code.reason]} ${messages.bookingRequest.code.sendAgain}`, "code");
+
+  // price: the bundle (with any running offer or their code, never both) + extra babies, exactly like the booking form;
+  // never from the browser
+  const pricing = await provider.quote(r.bundleId, code?.terms.code, r.email, babyCount, 0, r.dueToken, Boolean(r.film) && r.type === "date");
 
   // the home: Florida only, and not farther than the owner's limit (those families text instead)
   const travel = travelQuote(r.zip, await getTravelSettings());
