@@ -289,6 +289,14 @@
 .leadDetails dt { color: var(--chalk-muted); font-size: 1rem; }
 .leadDetails dd { margin: 0; color: var(--chalk-white); font-size: 1.05rem; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .leadDetails dl > div { grid-template-columns: 1fr; gap: 0; } }
+/* the family's backdrops, first in Info (owner, Dec 27): what's chosen, or the swatches to pick for them */
+.leadBackdrops { width: 100%; padding-bottom: 12px; border-bottom: 1px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); }
+.leadBackdropsHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.leadBackdropsList { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 0; padding: 0; }
+.leadBackdropsList li { display: inline-flex; align-items: center; gap: 8px; font-size: 1.1rem; color: var(--chalk-white); }
+.leadBackdropsList i { width: 28px; height: 28px; border-radius: 7px; border: 1.5px solid var(--chalk-faint); }
+.leadBackdropsSave { margin-top: 14px; }
+.leadBackdrops .ok, .leadBackdrops .error { margin: 8px 0 0; font-size: 1.02rem; }
 .leadCancelForm { width: 100%; display: grid; gap: 6px; }
 .reasonInput { min-height: 84px; resize: vertical; }
 

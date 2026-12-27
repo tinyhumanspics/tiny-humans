@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import AdminDialog from "./AdminDialog";
+import LeadBackdrops from "./LeadBackdrops";
 import LookExtras, { hasLookExtras } from "./LookExtras";
 import type { AdminApi } from "@/lib/admin/client";
 import type { EmailStatus, Lead, LeadDeposit, LeadEmail, LeadFilter, LeadList, SentEmail } from "@/lib/leads/types";
@@ -10,7 +11,7 @@ import { formatMoney } from "@/lib/pricing/engine";
 import { lineName } from "@/lib/photo-extras/format";
 import { formatLongDate, formatTimeLabel } from "@/lib/booking/dates";
 import { ACCESS_LABEL, travelOwnerLine } from "@/lib/booking/templates";
-import { backdropNames, propNames } from "@/lib/booking/backdrop-names";
+import { propNames } from "@/lib/booking/backdrop-names";
 import { findPhoto, useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import ChalkButton from "@/components/ui/ChalkButton/ChalkButton";
 import RescheduleFlow from "@/features/booking/RescheduleFlow";
@@ -506,9 +507,6 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
     ...(lead.party ? [["Who's joining", lead.party] as [string, string]] : []),
     ["Full address", lead.address],
     [ACCESS_LABEL, lead.access || "None"],
-    ...(lead.backdrops !== undefined
-      ? [["Backdrop", lead.backdrops?.picks.length ? `${backdropNames(lead.backdrops.picks)}${lead.backdrops.source === "family" ? ` (changed by the family ${when(lead.backdrops.at)})` : ""}` : "Not chosen yet"] as [string, string]]
-      : []),
     // the props for the looks after Cozy Wrap (owner, Dec 15): bundles with 2+ looks
     ...(lead.backdrops?.props.length ? [["Props", propNames(lead.backdrops.props)] as [string, string]] : lead.propsAllowed ? [["Props", "Not chosen yet"] as [string, string]] : []),
     ["Notes", lead.notes || "None"],
@@ -617,14 +615,17 @@ function LeadCard({ lead, api, helper = false, onOpen, onCancelled, onCompleted,
         <LeadTabs lead={lead} label={`${lead.parentName}'s booking`}
           panels={{
             info: (
-              <dl>
-                {rows.map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="chalk-soft">{k}</dt>
-                    <dd className="chalk-soft">{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              <>
+                <LeadBackdrops lead={lead} api={api} onUpdated={onCancelled} />
+                <dl>
+                  {rows.map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="chalk-soft">{k}</dt>
+                      <dd className="chalk-soft">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
             ),
             pay: (
               <>

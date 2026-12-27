@@ -155,7 +155,7 @@ export function autoConfirmOf(facts: Pick<ShootBookingFacts, "backdrops" | "back
   if (!facts) return [];
   const props = propsAllowed(facts.backdropsAllowed);
   return [
-    ...(facts.backdrops.length < facts.backdropsAllowed ? [`Backdrops: ${facts.backdrops.length} of ${facts.backdropsAllowed} picked. The family picks the rest on their backdrop page.`] : []),
-    ...(facts.props.length < props ? [`Props: ${facts.props.length} of ${props} picked (one per look after Cozy Wrap). The family picks them on their backdrop page.`] : []),
+    ...(facts.backdrops.length < facts.backdropsAllowed ? [`Backdrops: ${facts.backdrops.length} of ${facts.backdropsAllowed} picked. The family picks the rest on their backdrop page, or you do in Leads.`] : []),
+    ...(facts.props.length < props ? [`Props: ${facts.props.length} of ${props} picked (one per look after Cozy Wrap). The family picks them on their backdrop page, or you do in Leads.`] : []),
   ];
 }

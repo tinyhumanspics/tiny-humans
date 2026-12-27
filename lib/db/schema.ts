@@ -369,12 +369,12 @@ export const bookingBackdrops = pgTable(
     picks: jsonb("picks").$type<string[]>().notNull(),
     /** The prop for each look after Cozy Wrap (config/props.ts; owner, Dec 15): one for Our Little Story, two for Our Family Story. */
     props: jsonb("props").$type<string[]>().notNull().default([]),
-    /** "booking" (picked while booking) | "family" (changed later on the backdrop page) */
+    /** "booking" (picked while booking) | "family" (changed later on the backdrop page) | "admin" (picked in Leads, owner Dec 27) */
     source: text("source").notNull().default("booking"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("booking_backdrops_source_check", sql`${t.source} in ('booking', 'family')`)],
+  (t) => [check("booking_backdrops_source_check", sql`${t.source} in ('booking', 'family', 'admin')`)],
 );
 
 export type BookingBackdrops = typeof bookingBackdrops.$inferSelect;

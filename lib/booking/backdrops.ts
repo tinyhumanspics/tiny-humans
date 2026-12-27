@@ -18,7 +18,7 @@ const reason = (err: unknown) => (err instanceof Error ? err : new Error("query 
  * Saves the family's picks (replacing earlier ones) and, when given, the props for their looks after Cozy Wrap (left out =
  * kept). Throws on failure; the booking form's save is best effort.
  */
-export async function saveBackdrops(bookingId: string, picks: string[], source: "booking" | "family", props?: string[]): Promise<void> {
+export async function saveBackdrops(bookingId: string, picks: string[], source: "booking" | "family" | "admin", props?: string[]): Promise<void> {
   const now = new Date();
   await getDb()
     .insert(bookingBackdrops)

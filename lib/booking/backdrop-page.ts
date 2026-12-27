@@ -173,6 +173,21 @@ export async function saveBackdropsWithToken(token: string, input: PrepareInput)
   return { view: await viewOf(row), row, before: { picks: old.picks, props: old.props }, changed };
 }
 
+/**
+ * The backdrops picked in Leads (owner, Dec 27: some families text them). Open after the family's page closes, the day
+ * before; nothing is emailed. Returns whether they changed.
+ */
+export async function saveOwnerBackdrops(row: Booking, picks: string[]): Promise<boolean> {
+  if (row.status === "cancelled") throw new BookingError("invalid_request", "This booking is cancelled.");
+  const setups = setupsOf(row.packageInclusions ?? []);
+  if (!setups) throw new BookingError("invalid_request", "This bundle has no backdrops.");
+  if (picks.length > setups) throw new BookingError("invalid_request", `Pick up to ${setups}.`);
+  const [old] = await backdropsFor([row.id]);
+  if ((old?.picks ?? []).join() === picks.join()) return false;
+  await saveBackdrops(row.id, picks, "admin");
+  return true;
+}
+
 /** After a change: the studio email (backdrops or props changed), then the Outlook event rebuilt from the booking. Never throws. */
 export async function afterBackdropChange(row: Booking, before: Looks, after: Looks): Promise<void> {
   if (before.picks.join() !== after.picks.join() || before.props.join() !== after.props.join()) {

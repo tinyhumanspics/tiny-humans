@@ -1,4 +1,4 @@
-# State (Dec 26, 2026)
+# State (Dec 27, 2026)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -7,7 +7,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Owner: intro each load; Shoots: poses, Family photos; looks; dashboard: Coming up on top. Aura navy; darkGreen = Sage.
   Release v5: web, IG apart.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
-  "Email the extras link"; "New release to sign" (/waiver/sign) if it changed.
+  pick backdrops (0085); "New release to sign" (/waiver/sign) if it changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
 - Tiny Life at Home: no backdrops (setupsOf 0), "New" till badge_ends_on; photos in 5 days; own release;

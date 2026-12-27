@@ -129,8 +129,10 @@ export interface Lead {
   address: string;
   /** Gate code, parking, concierge (from the booking form). */
   access?: string | null;
-  /** Backdrop picks (ids) and where they came from ("booking" form or the "family" backdrop page). */
+  /** Backdrop picks (ids) and where they came from ("booking" form, the "family" backdrop page, or "admin": picked in Leads). */
   backdrops?: { picks: string[]; props: string[]; source: string; at: string } | null;
+  /** How many backdrops the bundle gets (its setups); 0 = a bundle without backdrops. */
+  backdropsAllowed?: number;
   /** How many props the bundle gets for its looks after Cozy Wrap (owner, Dec 15); 0 or left out = none. */
   propsAllowed?: number;
   /**

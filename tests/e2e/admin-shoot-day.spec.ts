@@ -30,7 +30,7 @@ const morales: ShootDetail = {
     address: "1500 Bay Rd, Miami Beach, FL 33139", city: "Miami Beach", mapUrl: "https://maps.apple.com/?daddr=1500%20Bay%20Rd", deposit: null,
   },
   inspoTitle: "Inspo for Sofia", whoLine: "Sofia, newborn (1–2 weeks)", said: "Sofia sleeps best right after her 9:00 feed.", saidFromBooking: true,
-  confirm: ["Leo (4) in a few?"], autoConfirm: ["Backdrops: 1 of 2 picked. The family picks the rest on their backdrop page."], bringExtra: ["Small stool for Leo"],
+  confirm: ["Leo (4) in a few?"], autoConfirm: ["Backdrops: 1 of 2 picked. The family picks the rest on their backdrop page, or you do in Leads."], bringExtra: ["Small stool for Leo"],
   inspo: [PHOTO1, PHOTO2],
   sections: [],
 };

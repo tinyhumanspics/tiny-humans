@@ -102,6 +102,8 @@ export interface AdminApi {
   checkPayment(reference: string): Promise<Lead>;
   /** Looks & extras (owner, Dec 15): the family's props (past the included ones = extra looks) and/or photos to add. */
   saveLookExtras(reference: string, change: { props?: string[]; photos?: number }): Promise<Lead>;
+  /** Leads: the family's backdrops, picked for them (owner, Dec 27). Nothing is emailed. */
+  saveBackdrops(reference: string, picks: string[]): Promise<Lead>;
   /** Leads: candid photos (the Tiny Life add-on) on or off a booking; the session gets its minutes longer or shorter. */
   saveCandid(reference: string, on: boolean): Promise<Lead>;
   /** The "Delivered" tick on a paid photo extras order (sends nothing). */
@@ -294,6 +296,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/payment-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference }) }))).lead,
   saveLookExtras: async (reference, change) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/look-extras", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, ...change }) }))).lead,
+  saveBackdrops: async (reference, picks) =>
+    (await json<{ lead: Lead }>(await fetch("/api/admin/leads/backdrops", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, picks }) }))).lead,
   saveCandid: async (reference, on) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/candid", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, on }) }))).lead,
   setExtrasDelivered: async (reference, orderId, delivered) =>

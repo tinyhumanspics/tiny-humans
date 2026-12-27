@@ -341,6 +341,7 @@ export function toLead(r: Booking, history: HistoryRow[] = [], x: Extras = NO_EX
     access: x.access.find((a) => a.bookingId === r.id)?.notes ?? null,
     travel: { feeCents: r.travelFeeCents, miles: r.travelMiles },
     backdrops: ((b) => (b ? { picks: b.picks, props: b.props, source: b.source, at: b.updatedAt.toISOString() } : null))(x.backdrops.find((b) => b.bookingId === r.id)),
+    backdropsAllowed: setupsOf(r.packageInclusions ?? []),
     propsAllowed: propsAllowed(setupsOf(r.packageInclusions ?? [])),
     lookExtras: lookExtrasOf(r, x),
     notes: r.notes,

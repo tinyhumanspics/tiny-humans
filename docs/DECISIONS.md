@@ -52,7 +52,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-10 · Shoot videos: links in our player · owner
 - 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
-- 2026-11-30 · Reviews: 2 per slide, swipe/arrows/dots; page's language first, top per language (12-19) · owner
+- 2026-11-30 · Reviews: 2 per slide; page's language first, top per language (12-19) · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner
@@ -74,4 +74,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; day 5; 12-24 Coming up: Dashboard; 12-25 code link · owner
 - 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; plain folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); Want more?; 12-26 pay first; 1 B&W free · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; plain folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); Want more?; 12-26 pay first; 1 B&W free; 12-27 backdrops in Leads · owner
