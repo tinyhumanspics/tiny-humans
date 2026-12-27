@@ -24,6 +24,7 @@ export default function Originals({
   call,
   say,
   preview,
+  onLocked,
 }: {
   g: FamilyGallery;
   m: M;
@@ -31,6 +32,8 @@ export default function Originals({
   say: (text: string) => void;
   /** The owner's "See what they see": the button shows this note instead of downloading. */
   preview?: string;
+  /** Their balance isn't paid and they pay first (owner, Dec 26): the button asks them to pay instead. */
+  onLocked?: () => void;
 }) {
   const phone = useTouchFirst();
   const [done, setDone] = useState<number | null>(null);
@@ -48,6 +51,7 @@ export default function Originals({
 
   const downloadAll = async () => {
     if (preview) return say(preview);
+    if (onLocked) return onLocked();
     try {
       const n = await saveBigFiles(addresses, {
         zipName: `${m.zipName} - ${g.babyName ? `Baby ${g.babyName}` : g.parentName} - RAW.zip`,

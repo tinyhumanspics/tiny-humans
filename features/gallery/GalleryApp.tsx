@@ -32,6 +32,8 @@ const dateOf = (key: string, locale: AppLocale) => new Date(`${key}T12:00:00`).t
  * peek (watermarked by the server), chooses their favorites (saved as they go) and sends them. Everything comes from
  * /api/gallery; photos are our own URLs, never OneDrive's. No Meta Pixel, no analytics, not indexed. When the owner lets
  * them download the sneak peek (the RAW files, owner Dec 15): "Download all" and a download button on each photo.
+ * While they owe their balance and pay first (owner, Dec 26): small previews and hearts; opening a photo big, sending
+ * and downloading ask them to pay (the server refuses too), and it all opens by itself once it's paid.
  */
 export default function GalleryApp({ locale = "en", messages = en.gallery }: { locale?: AppLocale; messages?: M }) {
   const m = messages;
@@ -227,6 +229,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const [bwAsk, setBwAsk] = useState<string | null>(null);
   // they said yes to black and white past the free ones: asked once (owner, Dec 20)
   const [bwOk, setBwOk] = useState(false);
+  // what they tapped that waits for their balance (owner, Dec 26)
+  const [pay, setPay] = useState<"see" | "send" | "save" | null>(null);
   const [busy, setBusy] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -254,6 +258,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const call = async (url: string, init: RequestInit) => handle(await fetch(url, { ...init, headers: { "content-type": "application/json" } }));
   /** One original (RAW) file: straight from OneDrive (they're big), never through the page's memory. */
   const saveOriginal = async (pid: string) => {
+    if (g?.payFirst) return setPay("save");
     try {
       const { files } = (await call(`/api/gallery/${encodeURIComponent(id)}/downloads`, { method: "POST", body: JSON.stringify({ itemIds: [pid] }) })) as { files: SaveFile[] };
       downloadStraight(files[0]);
@@ -263,13 +268,29 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     }
   };
 
-  useEffect(() => {
+  const load = () =>
     fetch(`/api/gallery/${encodeURIComponent(id)}?l=${locale}`, { cache: "no-store" })
       .then(handle)
-      .then((d) => setG((d as { gallery: FamilyGallery }).gallery))
-      .catch((e: Error) => e.message !== "signed_out" && setError(m.generic));
+      .then((d) => setG((d as { gallery: FamilyGallery }).gallery));
+  useEffect(() => {
+    load().catch((e: Error) => e.message !== "signed_out" && setError(m.generic));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per gallery
   }, [id, locale]);
+  // back from paying (this tab or another): it opens by itself, after any heart still being saved
+  const waiting = Boolean(g?.payFirst);
+  useEffect(() => {
+    if (!waiting) return;
+    const again = () => {
+      if (document.visibilityState === "visible") void saving.current.then(load).catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("pageshow", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("pageshow", again);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- while it waits
+  }, [waiting, id, locale]);
 
   if (!g) return error ? <Notice text={error} /> : <p className={cn(styles.loading, "chalk-soft")}>{m.loading}</p>;
   if (g.stage === "closed")
@@ -347,11 +368,13 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     if (g.bw && bw.size === g.bw.free && !bwOk) return setBwAsk(pid);
     saveBw(pid, true);
   };
+  // "The first one is free" (owner, Dec 26), or "the first 3 are free"
+  const bwOne = g.bw?.free === 1;
   const bwNow = g.bw ? bwCharge(bw.size, g.bw) : null;
   const bwLine = !g.bw
     ? null
     : !bw.size
-      ? fill(m.bwHint, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })
+      ? fill(bwOne ? m.bwHintOne : m.bwHint, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })
       : bwNow!.extra
         ? fill(g.bw.payUrl ? m.bwCountOverPay : m.bwCountOver, { n: String(bw.size), x: String(bwNow!.extra), price: formatMoney(g.bw.priceCents), total: formatMoney(bwNow!.cents) })
         : fill(m.bwCount, { n: String(bw.size), free: String(g.bw.free) });
@@ -360,7 +383,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   const bwFresh = g.picks.filter((x) => !sent.has(x) && bw.has(x)).length;
   const bwAdds = g.bw && bwFresh ? bwCharge(bw.size, g.bw).cents - bwCharge(bw.size - bwFresh, g.bw).cents : 0;
   const payUrl = bwAdds > 0 ? (g.bw?.payUrl ?? null) : null;
-  const askSend = () => (!fresh ? say(m.cfNone) : g.picks.length > g.limit ? sayFull(g.picks.length, g.limit) : setConfirm(true));
+  const askSend = () => (!fresh ? say(m.cfNone) : g.picks.length > g.limit ? sayFull(g.picks.length, g.limit) : g.payFirst ? setPay("send") : setConfirm(true));
   const send = async () => {
     setBusy(true);
     try {
@@ -382,6 +405,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       if ((e as Error).message === "full") {
         setConfirm(false);
         sayFull(g.picks.length, (e as { limit?: number }).limit ?? g.limit);
+      } else if ((e as Error).message === "unpaid") {
+        // the owner asked them to pay first while this page was open
+        setConfirm(false);
+        await load().catch(() => undefined);
+        setPay("send");
       } else if ((e as Error).message !== "signed_out") say(m.generic);
     } finally {
       setBusy(false);
@@ -492,7 +520,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         </ChalkBox>
       )}
 
-      <Originals g={g} m={m} call={call} say={say} />
+      <Originals g={g} m={m} call={call} say={say} onLocked={g.payFirst ? () => setPay("save") : undefined} />
 
       {(picking || g.stage === "peek") && tabs.length > 2 && (
         <div className={styles.tabs} role="tablist">
@@ -519,7 +547,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
               <li key={p.id} className={cn(styles.tile, on && styles.chosen)}>
                 <ChalkBox className={styles.frame} seed={100 + i} wobble={2.4} strokeWidth={2.4}>
                   <span className={cn(styles.tape, styles[TAPES[i % 3]])} aria-hidden="true" />
-                  <button type="button" className={styles.openPhoto} aria-label={fill(m.openPhoto, { n: String(i + 1) })} onClick={() => setLightbox(i)}>
+                  <button type="button" className={styles.openPhoto} aria-label={fill(m.openPhoto, { n: String(i + 1) })} onClick={() => (g.payFirst ? setPay("see") : setLightbox(i))}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL (watermarked by the server) */}
                     <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={cn(styles.photo, isBw && styles.bwPhoto)} onContextMenu={(e) => e.preventDefault()} draggable={false} />
                   </button>
@@ -606,9 +634,15 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         </Ask>
       )}
       {bwAsk && g.bw && (
-        <Ask title={fill(m.bwAskH, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} text={fill(g.bw.payUrl ? m.bwAskPPay : m.bwAskP, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} onClose={() => setBwAsk(null)}>
+        <Ask title={fill(bwOne ? m.bwAskHOne : m.bwAskH, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} text={fill(g.bw.payUrl ? (bwOne ? m.bwAskPPayOne : m.bwAskPPay) : bwOne ? m.bwAskPOne : m.bwAskP, { free: String(g.bw.free), price: formatMoney(g.bw.priceCents) })} onClose={() => setBwAsk(null)}>
           <ChalkButton variant="outline" seed={36} onClick={() => setBwAsk(null)}>{m.bwAskNo}</ChalkButton>
           <ChalkButton variant="solid" seed={37} onClick={() => (saveBw(bwAsk, true), setBwOk(true), setBwAsk(null))}>{m.bwAskYes}</ChalkButton>
+        </Ask>
+      )}
+      {pay && g.payFirst && (
+        <Ask title={{ see: m.paySeeH, send: m.paySendH, save: m.paySaveH }[pay]} text={fill(picking ? m.payFirstP : m.payFirstPFull, { amount: formatMoney(g.payFirst.cents) })} onClose={() => setPay(null)}>
+          <ChalkButton variant="outline" seed={38} onClick={() => setPay(null)}>{m.capNo}</ChalkButton>
+          {g.payFirst.url && <ChalkButton variant="solid" seed={39} href={g.payFirst.url}>{fill(m.payFirstB, { amount: formatMoney(g.payFirst.cents) })}</ChalkButton>}
         </Ask>
       )}
       {capped && g.extrasUrl && (

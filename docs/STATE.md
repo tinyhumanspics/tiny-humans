@@ -1,4 +1,4 @@
-# State (Dec 25, 2026)
+# State (Dec 26, 2026)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -7,7 +7,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Owner: intro each load; Shoots: poses, Family photos; looks; dashboard: Coming up on top. Aura navy; darkGreen = Sage.
   Release v5: web, IG apart.
   A no: asked again in /gallery after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
-  "Email the extras link"; "New release to sign" link (/waiver/sign) if the release changed.
+  "Email the extras link"; "New release to sign" (/waiver/sign) if it changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
   bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done tab; no BTS.
 - Tiny Life at Home: no backdrops (setupsOf 0), "New" till badge_ends_on; photos in 5 days; own release;
@@ -27,8 +27,9 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   review card, cron: "closes in 7 days" + day-30 close, Terms promise.
   0055 test family, "Open 30 more days"; 40% mark; "Send … again".
 - Video (0059): booked with a movie line: "Finalized video"; /gallery Photos | Video once paid.
-- 0068: Full gallery; downloads. Dec 20: 1 Send; B&W 3 free, then $5, asked once (0082; paid in full:
-  "Send and pay"); "Want more photos?" button → /extras on sneak peek + final.
+- 0068: Full gallery; downloads. Dec 20: 1 Send; B&W 1 free, then $5, asked once (0082, 0084; paid:
+  "Send and pay"); "Want more photos?" → /extras.
+- Dec 26: balance due: no big photos, send, RAW (0083; switch).
 - Dec 18: file no.; "Reopen sneak peek" (delivered: +N → New picks, 0074).
 - Dec 19: Families → Galleries; rounds (0077), one Reopen + text; numbered folders. Clean up (0078).
 
@@ -51,6 +52,6 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Migrations: `npm run db:generate`, add-only, safe twice (drops: OK + `-- destructive-ok:`).
 - ADMIN_SESSION_SECRET signs pay, due-date, extras and waiver links: never rotate it.
 - Microsoft: admin@ in lib/microsoft/config.ts (hello@ = alias; Graph needs the main).
-- iCloud folder: no stash/switch (worktree). Owner's :3000: stop yours by port. `next dev` edits
+- iCloud folder: no stash/switch (worktree). Owner's: :3000. `next dev` edits
   AGENTS.md: revert. DECISIONS.md at 6 KB: shorten.
 - e2e: reduced motion; hydrated(); calendarReady(); no Pixel, DB. Fixture dates age. Unit tests after docs edits.

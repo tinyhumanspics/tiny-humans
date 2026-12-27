@@ -472,7 +472,7 @@ export const photoExtrasSettings = pgTable(
     fullDeliveryDays: integer("full_delivery_days").notNull(),
     rawDeliveryHours: integer("raw_delivery_hours").notNull(),
     /** Black and white picks (owner, Dec 20): how many are free per family, and the price of each one after that. */
-    bwFree: integer("bw_free").notNull().default(3),
+    bwFree: integer("bw_free").notNull().default(1),
     bwPhotoCents: integer("bw_photo_cents").notNull().default(500),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1475,6 +1475,13 @@ export const galleries = pgTable(
     folderTriedAt: timestamp("folder_tried_at", { withTimezone: true }),
     pickLimit: integer("pick_limit"),
     watermark: boolean("watermark").notNull().default(true),
+    /**
+     * "Ask them to pay first" (owner, Dec 26): while they owe their balance, the sneak peek shows small previews and
+     * hearts; a photo opens big, picks are sent and files download once it's paid. Off e.g. when they paid by cash.
+     */
+    payFirst: boolean("pay_first").notNull().default(true),
+    /** Free black and white photos, kept from when they first sent their picks (owner, Dec 26); null = today's number. */
+    bwFree: integer("bw_free"),
     /** Finished photos get the logo in the middle until the balance is paid (owner, Dec 4: a switch in "3 · Deliver"). */
     finalWatermark: boolean("final_watermark").notNull().default(true),
     /**

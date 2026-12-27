@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { FamilyGallery } from "@/lib/gallery/types";
 
-// Black and white picks (owner, Dec 20): on a photo they chose, the first 3 free, each one after that asked first
+// Black and white picks (owner, Dec 20): on a photo they chose, some free (1 since Dec 26), each one after that asked first
 // once ($5, added to their balance; paid right after they send when they paid in full), and said again when they send.
 // The server is faked (no database in e2e).
 const id = "22222222-2222-4222-8222-222222222222";
@@ -10,9 +10,9 @@ const peek: FamilyGallery = { id, stage: "peek", closedOn: null, babyName: "Luna
 
 const PAY = "/pay?b=TH-20261210-2222&s=abc";
 
-async function fakeServer(page: Page, paidInFull = false) {
+async function fakeServer(page: Page, paidInFull = false, free = 3) {
   const state = { picks: [] as string[], bw: [] as string[], sent: false, bodies: [] as unknown[] };
-  const view = () => ({ ...peek, picks: state.picks, sent: state.sent ? state.picks : [], stage: state.sent ? "editing" : "peek", choosing: !state.sent, bw: { ...peek.bw!, ids: state.bw, payUrl: paidInFull ? PAY : null } });
+  const view = () => ({ ...peek, picks: state.picks, sent: state.sent ? state.picks : [], stage: state.sent ? "editing" : "peek", choosing: !state.sent, bw: { ...peek.bw!, free, ids: state.bw, payUrl: paidInFull ? PAY : null } });
   await page.route("**/pay?*", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Card payment</h1>" }));
   await page.route("**/api/gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg", contentType: "image/jpeg" }));
   await page.route("**/api/gallery", (route) => route.fulfill({ json: { galleries: [{ id, babyName: "Luna", sessionDate: "2026-12-10", stage: "peek" }] } }));
@@ -115,4 +115,19 @@ test("paid in full: black and white past the free ones are paid right after they
   await expect(page).toHaveURL(/\/pay\?b=TH-20261210-2222/);
   await expect(page.getByRole("heading", { name: "Card payment" })).toBeVisible();
   expect(server.sent).toBe(true);
+});
+
+test("1 free (owner, Dec 26): the first one costs nothing, the second asks first", async ({ page }) => {
+  const server = await fakeServer(page, true, 1);
+  await page.goto("/gallery");
+  await expect(page.getByText("Want one in black and white? Tap B&W on a photo you chose. The first one is free, then $5 each.")).toBeVisible();
+  for (const n of [1, 2]) await page.getByRole("button", { name: `Choose ${n}`, exact: true }).click();
+  await page.getByRole("button", { name: "Black and white, photo 1" }).click();
+  await expect(page.getByText("Black and white: 1 of 1 free")).toBeVisible();
+  await page.getByRole("button", { name: "Black and white, photo 2" }).click();
+  const ask = page.getByRole("dialog", { name: "More in black and white: $5 each" });
+  await expect(ask).toContainText("Your first black and white photo is free. Each one after that is $5. You pay for them when you send your picks.");
+  await ask.getByRole("button", { name: "Yes, add it" }).click();
+  await expect(page.getByText("Black and white: 2. 1 × $5 = $5, paid when you send")).toBeVisible();
+  await expect.poll(() => server.bw.length).toBe(2);
 });

@@ -410,7 +410,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     cleanup: { at: g.cleanedUpAt?.toISOString() ?? null, can: !g.cleanedUpAt && Boolean(g.deliveredAt && g.clientFolderId) && isClosed(g) && isMicrosoftConfigured() },
     rounds: roundsOf(picks, g),
     balance: { dueCents, paid },
-    bwTerms: extrasSettings ? { free: extrasSettings.bwFree, priceCents: extrasSettings.bwPhotoCents } : null,
+    bwTerms: extrasSettings ? { free: g.bwFree ?? extrasSettings.bwFree, priceCents: extrasSettings.bwPhotoCents } : null,
     stage: (isClosed(g) ? "closed" : g.stage) as AdminGalleryView["stage"],
     limit: { owner: g.pickLimit, bundle: bundlePhotos(photosLabelOf(row, terms[0])), extras: limit.extras, total: limit.total, full: limit.full, fullBought: bought.full },
     fullGallery: g.fullGallery,
@@ -418,6 +418,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     finalDownloads: g.finalDownloads,
     raw: { bought: bought.raw, readyAt: g.rawReadyAt?.toISOString() ?? null },
     watermark: g.watermark,
+    payFirst: g.payFirst,
     finalWatermark: g.finalWatermark,
     finalOnly: g.finalOnly,
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
@@ -457,6 +458,12 @@ export async function setWatermark(row: Booking, on: boolean): Promise<void> {
   await getDb().update(galleries).set({ watermark: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
+/** "Ask them to pay first" (owner, Dec 26): off e.g. when they paid by cash or Zelle, which the site can't see. */
+export async function setPayFirst(row: Booking, on: boolean): Promise<void> {
+  const g = await needGallery(row);
+  await getDb().update(galleries).set({ payFirst: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+}
+
 /** "Watermark until they pay" in "3 · Deliver" (owner, Dec 4): the logo on the finished photos while unpaid. */
 export async function setFinalWatermark(row: Booking, on: boolean): Promise<void> {
   const g = await needGallery(row);
@@ -469,7 +476,7 @@ export async function setFullGallery(row: Booking, on: boolean): Promise<void> {
   await getDb().update(galleries).set({ fullGallery: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
-/** "Let them download the sneak peek" (owner, Dec 15): the original (RAW) files, from their gallery, paid or not. */
+/** "Let them download the sneak peek" (owner, Dec 15): the original (RAW) files, from their gallery (once paid while "Ask them to pay first" is on). */
 export async function setPeekDownloads(row: Booking, on: boolean): Promise<void> {
   const g = await needGallery(row, { peek: true });
   await getDb().update(galleries).set({ peekDownloads: on, updatedAt: new Date() }).where(eq(galleries.id, g.id));
@@ -505,7 +512,7 @@ export async function emailSneakPeek(row: Booking): Promise<void> {
   if (!(await galleryOnFor(row))) throw new GalleryInputError("Turn the client gallery on in Settings first.");
   const g = await needGallery(row, { peek: true });
   const limit = await limitFor(row, g);
-  await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total));
+  await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total), g.payFirst);
   const now = new Date();
   await getDb()
     .update(galleries)

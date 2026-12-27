@@ -1389,6 +1389,13 @@ export function FamilyGallery({
                   <input type="checkbox" checked={g.watermark} disabled={busy !== null} onChange={(e) => run("watermark", () => api.galleryAction(lead.reference, { action: "watermark", on: e.target.checked }), e.target.checked ? "Watermark on." : "Watermark off: their sneak peek shows plain photos (still no downloads).")} />
                   <span className="chalk-soft">Watermark on the sneak peek</span>
                 </label>
+                <label className={styles.toggle}>
+                  <input type="checkbox" checked={g.payFirst && !paidUp} disabled={busy !== null || paidUp} onChange={(e) => run("pay-first", () => api.galleryAction(lead.reference, { action: "pay-first", on: e.target.checked }), e.target.checked ? "On: they pay before their photos open big." : "Off: their photos open big and they can send their picks without paying.")} />
+                  <span className="chalk-soft">Ask them to pay before their photos open big</span>
+                </label>
+                <p className={cn(styles.hintSmall, "chalk-soft")}>
+                  {paidUp ? "They've paid, so everything is open." : g.payFirst ? "Until they pay, they see small previews and can tap hearts. Opening a photo, sending their picks or downloading asks them to pay. Paid by cash or Zelle? Turn this off." : "Off: nothing in their sneak peek waits for the payment."}
+                </p>
               </>
             )}
             {!closed && (
@@ -1410,7 +1417,7 @@ export function FamilyGallery({
               <span className="chalk-soft">Let them download the RAW files</span>
             </label>
             <p className={cn(styles.hintSmall, "chalk-soft")}>
-              {g.peekDownloads ? `On: they can download every file in Sneak peek${f?.peek?.count != null ? ` (${count(f.peek.count, "file")})` : ""} from their gallery, paid or not.` : "Off: they only see the sneak peek. When they buy the RAW files, Send turns this on for you."}
+              {g.peekDownloads ? `On: they can download every file in Sneak peek${f?.peek?.count != null ? ` (${count(f.peek.count, "file")})` : ""} from their gallery${g.payFirst && !paidUp ? ", once they pay" : ""}.` : "Off: they only see the sneak peek. When they buy the RAW files, Send turns this on for you."}
             </p>
           </div>
         </details>

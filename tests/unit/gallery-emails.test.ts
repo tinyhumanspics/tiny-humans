@@ -45,6 +45,17 @@ describe("client gallery emails (brief 09)", () => {
     expect(mail.text).toContain("https://www.tinyhumans.photography/gallery");
   });
 
+  test("they still owe their balance: the sneak peek email says what opens once it's paid (owner, Dec 26)", async () => {
+    const details = { reference: "TH-1", parentName: "Maria Lopez", babyName: "Mateo", bundleName: "Our Little Story" };
+    const opts = { themeId: "default", galleryUrl: "https://www.tinyhumans.photography/gallery", favorites: "25", amountCents: 24900, paid: false, payUrl: "https://www.tinyhumans.photography/pay?b=TH-1", images: "inline" as const };
+    const line = "Once it's paid, you can open every photo big and send us your picks.";
+    const waits = await sneakPeekEmail(details, { ...opts, payFirst: true });
+    expect(waits.text).toContain(`${line}\nPay $249 by card: https://www.tinyhumans.photography/pay?b=TH-1`);
+    expect(waits.html).toContain("open every photo big and send us your picks.");
+    expect((await sneakPeekEmail(details, opts)).text).not.toContain(line);
+    expect((await sneakPeekEmail(details, { ...opts, paid: true, payUrl: undefined, payFirst: true })).text).not.toContain(line);
+  });
+
   test("your extra photos are ready (owner, Dec 4): the gallery button, in the family's language", async () => {
     const en = await extrasReadyEmail({ parentName: "Maria Lopez", galleryUrl: "https://www.tinyhumans.photography/gallery", themeId: "default", images: "inline" });
     expect(en.subject).toBe("Your extra photos are ready, Maria!");

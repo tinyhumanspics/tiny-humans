@@ -33,13 +33,15 @@ export interface AdminGalleryView {
   limit: { owner: number | null; bundle: number | null; extras: number; total: number; full: boolean; fullBought: boolean };
   /** The owner's "Full edited gallery" switch (owner, Dec 15). */
   fullGallery: boolean;
-  /** "Let them download the sneak peek": the original (RAW) files, paid or not (owner, Dec 15). */
+  /** "Let them download the sneak peek": the original (RAW) files (owner, Dec 15), once paid while `payFirst` is on. */
   peekDownloads: boolean;
   /** "Let them download the finished photos" (owner, Dec 15): off = view only, even after they pay. */
   finalDownloads: boolean;
   /** RAW files: whether they bought them on /extras, and when "your RAW files are ready" was last emailed. */
   raw: { bought: boolean; readyAt: string | null };
   watermark: boolean;
+  /** "Ask them to pay first" (owner, Dec 26): the sneak peek opens big, and picks can be sent, once their balance is paid. */
+  payFirst: boolean;
   /** "Watermark until they pay" in "3 · Deliver": the logo on the finished photos while the balance isn't paid. */
   finalWatermark: boolean;
   /** Sneak peek and picks on Pixieset, finished photos here ("Deliver on the new site instead", owner, Dec 5). */
@@ -160,9 +162,14 @@ export interface FamilyGallery {
   picks: string[];
   sent: string[];
   /**
+   * They still owe their balance and the owner asks them to pay first (owner, Dec 26): what they owe and the pay link.
+   * Until it's paid the photos stay small, and sending picks and downloading ask them to pay. Null = nothing waits.
+   */
+  payFirst?: { cents: number; url: string | null } | null;
+  /**
    * Black and white (owner, Dec 20): their picks they want in black and white, how many come free and the price of each
-   * one after that. `payUrl`: they paid in full, so this pay link opens right after they send and charges just those;
-   * null = they go on their balance. Null = not offered.
+   * one after that. `payUrl`: they paid in full (or pay first), so this pay link opens right after they send and
+   * charges just those; null = they go on their balance. Null = not offered.
    */
   bw?: { ids: string[]; free: number; priceCents: number; payUrl: string | null } | null;
   /** "Want more photos?" (owner, Dec 20): their extras page, while it's open and has something left to buy. */

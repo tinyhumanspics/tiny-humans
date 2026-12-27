@@ -4,7 +4,7 @@ import { isAdmin, signedIn } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, sendRawFiles, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, sendRawFiles, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setPayFirst, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
@@ -19,6 +19,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("link"), folderId: z.string().trim().min(1).max(200) }),
   z.object({ reference, action: z.literal("limit"), value: z.number().int().min(1, "At least 1 photo.").max(500, "500 photos at most.").nullable() }),
   z.object({ reference, action: z.literal("watermark"), on: z.boolean() }),
+  z.object({ reference, action: z.literal("pay-first"), on: z.boolean() }),
   z.object({ reference, action: z.literal("final-watermark"), on: z.boolean() }),
   z.object({ reference, action: z.literal("final-only"), on: z.boolean() }),
   z.object({ reference, action: z.literal("full-gallery"), on: z.boolean() }),
@@ -99,6 +100,7 @@ export async function POST(req: Request) {
     else if (a.action === "link") await linkClientFolder(row, a.folderId);
     else if (a.action === "limit") await setPickLimit(row, a.value);
     else if (a.action === "watermark") await setWatermark(row, a.on);
+    else if (a.action === "pay-first") await setPayFirst(row, a.on);
     else if (a.action === "final-watermark") await setFinalWatermark(row, a.on);
     else if (a.action === "final-only") await setFinalOnly(row, a.on);
     else if (a.action === "full-gallery") await setFullGallery(row, a.on);

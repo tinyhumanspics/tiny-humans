@@ -147,6 +147,9 @@ export async function paidUp(b: Booking): Promise<boolean> {
   return (await balanceDueCents(b)) <= 0 || (await isPaid(b.id));
 }
 
+/** "Ask them to pay first" (owner, Dec 26): their balance isn't paid, so the sneak peek waits (see galleries.pay_first). */
+const mustPay = async (g: GalleryRow, b: Booking) => g.payFirst && !(await paidUp(b));
+
 /**
  * Finished photos get the logo in the middle while the balance isn't paid (owner, Dec 4), unless the owner switched
  * it off in "3 · Deliver". `asked`: the page asked for the marked copy (its photo URLs carry w=1 while unpaid, so the
@@ -165,10 +168,13 @@ async function picksOf(galleryId: string) {
   return getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, galleryId)).orderBy(asc(galleryPicks.createdAt));
 }
 
-/** Black and white picks (owner, Dec 20): Pricing → Photo extras says how many are free and the price after (null = no settings yet). */
-async function bwTerms(): Promise<BwTerms | null> {
+/**
+ * Black and white picks (owner, Dec 20): Pricing → Photo extras says how many are free and the price after (null = no
+ * settings yet). Once they sent their picks, the free number they had then stays theirs (owner, Dec 26: 3 → 1).
+ */
+async function bwTerms(g: Pick<GalleryRow, "bwFree"> | null): Promise<BwTerms | null> {
   const s = await getExtrasSettings();
-  return s ? { free: s.bwFree, priceCents: s.bwPhotoCents } : null;
+  return s ? { free: g?.bwFree ?? s.bwFree, priceCents: s.bwPhotoCents } : null;
 }
 
 const bwIds = (picks: { itemId: string; bw: boolean }[]) => picks.filter((p) => p.bw).map((p) => p.itemId);
@@ -177,9 +183,10 @@ const bwIds = (picks: { itemId: string; bw: boolean }[]) => picks.filter((p) => 
  * After they send their picks: the black and white ones past the free ones go on their balance (a booking add-on line,
  * so the pay link charges it). A line already there keeps its price; fewer of them (after "Reopen sneak peek") lowers it.
  */
-async function chargeBw(b: Booking, galleryId: string): Promise<void> {
+async function chargeBw(b: Booking, g: GalleryRow): Promise<void> {
   try {
-    const [terms, picks, lines] = await Promise.all([bwTerms(), picksOf(galleryId), addonsFor([b.id])]);
+    const [terms, picks, lines] = await Promise.all([bwTerms(g), picksOf(g.id), addonsFor([b.id])]);
+    if (terms && g.bwFree === null) await getDb().update(galleries).set({ bwFree: terms.free }).where(eq(galleries.id, g.id));
     const now = (lines.get(b.id) ?? []).find((l) => l.kind === BW_PHOTO_KIND);
     if (!terms && !now) return;
     const { extra } = bwCharge(picks.filter((p) => p.bw).length, terms ?? { free: 0, priceCents: now!.unitPriceCents });
@@ -273,16 +280,19 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
   if (g.stage === "closed") {
     return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
   }
-  const [limit, photos, picks, extrasUrl, portfolioUrl, review, terms, payUrl] = await Promise.all([
+  const [limit, photos, picks, extrasUrl, portfolioUrl, review, terms, payUrl, waits, owed] = await Promise.all([
     limitFor(b, g),
     peekPhotos(g),
     picksOf(g.id),
     galleryExtrasUrl(b, locale),
     portfolioLinkFor(b, g, locale),
     reviewOf(b, locale),
-    bwTerms(),
+    bwTerms(g),
     payNowUrl(b, locale),
+    mustPay(g, b),
+    balanceDueCents(b),
   ]);
+  const payFirst = waits ? { cents: owed, url: bookingPayUrl(b.bookingReference, locale) } : null;
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
   return {
     ...who,
@@ -295,7 +305,9 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
     sections,
     picks: picks.map((p) => p.itemId),
     sent: picks.filter((p) => p.sentAt).map((p) => p.itemId),
-    bw: terms && !limit.full && !g.finalOnly ? { ids: bwIds(picks), ...terms, payUrl } : null,
+    payFirst,
+    // they pay before they send, so black and white past the free ones is paid right after
+    bw: terms && !limit.full && !g.finalOnly ? { ids: bwIds(picks), ...terms, payUrl: payFirst?.url ?? payUrl } : null,
     extrasUrl,
     portfolioUrl,
     final: delivered(g) || preview ? await finalOf(g, b, picks, locale, preview) : null,
@@ -407,8 +419,8 @@ export async function linkVideo(token: string, itemId: string): Promise<string> 
 
 /**
  * Full-size files to save, only their own: finished photos and the video once delivered and paid, while the owner's
- * "Let them download the finished photos" is on; the sneak peek's original (RAW) files whenever the owner's "Let them
- * download the sneak peek" is on, paid or not (owner, Dec 15).
+ * "Let them download the finished photos" is on; the sneak peek's original (RAW) files while the owner's "Let them
+ * download the sneak peek" is on (owner, Dec 15), once their balance is paid when they're asked to pay first (Dec 26).
  */
 export async function downloadsFor(emailHash: string, galleryId: string, itemIds: string[]): Promise<{ id: string; name: string; url: string }[]> {
   const { g, b } = await owned(emailHash, galleryId);
@@ -416,6 +428,7 @@ export async function downloadsFor(emailHash: string, galleryId: string, itemIds
   const asked = (files: { id: string }[]) => files.filter((p) => itemIds.includes(p.id));
   const originals = g.peekDownloads ? asked(await peekPhotos(g)) : [];
   const finished = g.stage === "final" ? asked([...(await finalPhotos(g)), ...(await finalVideos(g))]).filter((p) => !originals.some((o) => o.id === p.id)) : [];
+  if (originals.length && (await mustPay(g, b))) throw new GalleryError("unpaid");
   if (finished.length && !g.finalDownloads) throw new GalleryError("closed");
   if (finished.length && !(await paidUp(b))) throw new GalleryError("unpaid");
   const wanted = [...originals, ...finished].slice(0, 200);
@@ -479,6 +492,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   if (!fresh.length) throw new GalleryError("none");
   if (limit.full) throw new GalleryError("closed");
   if (picks.length > limit.total) throw new GalleryError("full", limit.total);
+  if (await mustPay(g, b)) throw new GalleryError("unpaid");
   const now = new Date();
   // the round these go into (owner, Dec 19): 1 until delivery, then each new batch of photos to edit is the next one
   const round = roundForSend(picks, g);
@@ -486,7 +500,7 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   // sent from two phones at once: the other one already copies them and emails the owner
   if (!marked.length) return familyGallery(emailHash, galleryId, locale);
   if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, picksFolderId: null, updatedAt: now }).where(eq(galleries.id, g.id));
-  await chargeBw(b, g.id);
+  await chargeBw(b, g);
   const run = () => afterPicks(g.id, b, picks, limit, now, round);
   try {
     after(run);
@@ -502,8 +516,9 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
   const fresh = picks.filter((p) => !p.sentAt);
   let folder = "not copied (see their card)";
   let again = false;
+  let g: GalleryRow | undefined;
   try {
-    const [g] = await db.select().from(galleries).where(eq(galleries.id, galleryId)).limit(1);
+    [g] = await db.select().from(galleries).where(eq(galleries.id, galleryId)).limit(1);
     if (g?.clientFolderId) {
       // after delivery (owner, Dec 18): the round's own folder (Round 2, 3…; New picks before Dec 19), so the owner sees which ones to edit
       const late = Boolean(g.deliveredAt);
@@ -534,7 +549,7 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
       sentTotal: picks.length,
       limit: limit.total,
       bought: extraPicks(limit, picks).filter((p) => fresh.includes(p)).map((p) => p.fileName),
-      bw: await bwSummary(fresh, picks),
+      bw: await bwSummary(fresh, picks, g ?? null),
       folder,
       leadUrl: `${site.url.replace(/\/$/, "")}/admin/leads?lead=${encodeURIComponent(b.bookingReference)}`,
       at,
@@ -547,11 +562,11 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
 }
 
 /** "Picks in": the new picks they want in black and white, and what the ones past the free ones added (null = none). */
-async function bwSummary(fresh: { fileName: string; bw: boolean }[], picks: { bw: boolean }[]): Promise<{ names: string[]; total: number; extra: number; free: number; cents: number } | null> {
+async function bwSummary(fresh: { fileName: string; bw: boolean }[], picks: { bw: boolean }[], g: GalleryRow | null): Promise<{ names: string[]; total: number; extra: number; free: number; cents: number } | null> {
   const names = fresh.filter((p) => p.bw).map((p) => p.fileName);
   if (!names.length) return null;
   const total = picks.filter((p) => p.bw).length;
-  const terms = (await bwTerms().catch(() => null)) ?? { free: total, priceCents: 0 };
+  const terms = (await bwTerms(g).catch(() => null)) ?? { free: total, priceCents: 0 };
   return { names, total, free: terms.free, ...bwCharge(total, terms) };
 }
 
@@ -580,13 +595,15 @@ async function ownerRows(galleryId: string): Promise<{ g: GalleryRow; b: Booking
 /**
  * For a photo request: is this item one of this family's photos, and how is it marked? Sneak peek: the logo +
  * "SNEAK PEEK" (the gallery's switch). Finished (and the video's still picture): the logo alone while unpaid (see
- * markFinal). None once closed.
+ * markFinal). None once closed. `big`: full screen, which waits for their balance on the sneak peek when they're asked
+ * to pay first (owner, Dec 26).
  */
-export async function familyPhoto(emailHash: string, galleryId: string, itemId: string, asked: boolean): Promise<{ watermark: boolean; final: boolean; raw?: boolean }> {
+export async function familyPhoto(emailHash: string, galleryId: string, itemId: string, asked: boolean, big = false): Promise<{ watermark: boolean; final: boolean; raw?: boolean }> {
   const { g, b } = await owned(emailHash, galleryId);
   if (g.stage === "closed") throw new GalleryError("closed");
   if (delivered(g) && (await isFinal(g, itemId))) return { watermark: await markFinal(g, b, asked), final: true };
   const photo = (await peekPhotos(g)).find((p) => p.id === itemId);
   if (!photo) throw new GalleryError("photo");
+  if (big && (await mustPay(g, b))) throw new GalleryError("unpaid");
   return { watermark: g.watermark, final: false, raw: isRaw(photo.name) };
 }

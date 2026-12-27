@@ -127,9 +127,9 @@ const detailsOf = (row: Booking) => ({ reference: row.bookingReference, parentNa
  * "Send sneak peek": thank-you + the Pixieset gallery + "choose your N favorites" + a review ask (until they left one)
  * + more photos to add (photo extras).
  * The pay button is included only if the session isn't paid yet when the email is sent (e.g. no button if they
- * already paid with the payment link).
+ * already paid with the payment link). `payFirst`: their photos open big, and their picks can be sent, once it's paid.
  */
-export async function sendSneakPeekEmail(row: Booking, galleryUrl: string, favorites: string) {
+export async function sendSneakPeekEmail(row: Booking, galleryUrl: string, favorites: string, payFirst = false) {
   const amountCents = await balanceDueCents(row);
   const paid = await isPaid(row.id);
   // "Want more photos?" (owner, Nov 20), while extras are on and something is left to buy
@@ -137,7 +137,7 @@ export async function sendSneakPeekEmail(row: Booking, galleryUrl: string, favor
   // "Loving your first look?" (owner, Dec 17)
   const review = await reviewAskUrl(row).catch(() => undefined);
   return deliver(row, AFTER_KINDS.afterSession, (token, themeId) =>
-    sneakPeekEmail(detailsOf(row), { themeId, galleryUrl, favorites, amountCents, paid, payUrl: amountCents > 0 && !paid ? payUrl(row, token) : undefined, extras, reviewUrl: review, locale: row.locale }),
+    sneakPeekEmail(detailsOf(row), { themeId, galleryUrl, favorites, amountCents, paid, payFirst, payUrl: amountCents > 0 && !paid ? payUrl(row, token) : undefined, extras, reviewUrl: review, locale: row.locale }),
   );
 }
 

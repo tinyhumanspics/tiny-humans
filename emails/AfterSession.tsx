@@ -23,6 +23,8 @@ interface Options {
   paid: boolean;
   /** The booking's payment link (never expires). */
   payUrl?: string;
+  /** Their gallery asks them to pay first (owner, Dec 26): the payment box says what opens then. */
+  payFirst?: boolean;
   /** "Want more photos?" (owner, Nov 20): the extras page and what's still on offer; none = extras off or all bought. */
   extras?: EmailExtras;
   /** "Loving your first look?" (owner, Dec 17): their review form; none once they left a review. */
@@ -36,7 +38,7 @@ interface Options {
  * photos to add (when extras are on), "Loving your first look?" with five stars (owner, Dec 17), and the payment button
  * only while the session is unpaid.
  */
-export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, favorites, amountCents, paid, payUrl, extras, reviewUrl }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
+export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, favorites, amountCents, paid, payUrl, payFirst, extras, reviewUrl }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
   const m = emailMessages(locale);
   const x = m.afterSession;
   const first = d.parentName.split(" ")[0];
@@ -69,7 +71,7 @@ export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, fa
               [m.common.bundle, d.bundleName],
               [x.amountDue, amount],
             ]}
-            note={x.payNote}
+            note={payFirst ? `${x.payFirst} ${x.payNote}` : x.payNote}
           />
           <ChalkButton theme={t} label={fill(x.payButton, { amount })} href={payUrl} variant="outline" />
         </>
@@ -90,7 +92,7 @@ export async function sneakPeekEmail(d: AfterSessionDetails, opts: Options): Pro
   const first = d.parentName.split(" ")[0];
   const amount = formatMoney(opts.amountCents);
   const v = { count: opts.favorites, bundle: d.bundleName };
-  const html = await renderHtml(<SneakPeek details={d} theme={theme} images={images} locale={locale} galleryUrl={opts.galleryUrl} favorites={opts.favorites} amountCents={opts.amountCents} paid={opts.paid} payUrl={opts.payUrl} extras={opts.extras} reviewUrl={opts.reviewUrl} />);
+  const html = await renderHtml(<SneakPeek details={d} theme={theme} images={images} locale={locale} galleryUrl={opts.galleryUrl} favorites={opts.favorites} amountCents={opts.amountCents} paid={opts.paid} payUrl={opts.payUrl} payFirst={opts.payFirst} extras={opts.extras} reviewUrl={opts.reviewUrl} />);
   const owes = opts.amountCents > 0 && !opts.paid && opts.payUrl;
   const text = textLines([
     fill(x.title, { name: first }),
@@ -104,6 +106,7 @@ export async function sneakPeekEmail(d: AfterSessionDetails, opts: Options): Pro
     ...(opts.reviewUrl ? [...reviewStarsText(locale, opts.reviewUrl, m.reviewAsk.peekTitle, m.reviewAsk.peekText), ""] : []),
     ...(opts.extras ? extrasOfferText(locale, opts.extras, opts.favorites) : []),
     opts.amountCents <= 0 ? x.nothingDue : owes ? `${x.amountDue}: ${amount} (${d.bundleName})` : x.paid,
+    owes && opts.payFirst && x.payFirst,
     owes && fill(x.payText, { amount, url: opts.payUrl! }),
     "",
     m.common.questions,

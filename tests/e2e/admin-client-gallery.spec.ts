@@ -14,6 +14,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
   finalDownloads: true,
   raw: { bought: false, readyAt: null },
   watermark: true,
+  payFirst: true,
   finalWatermark: true,
   finalOnly: false,
   sneakPeekSentAt: null,
@@ -741,6 +742,26 @@ test("Settings: the watermark on the finished photos until they pay (on by defau
   expect(sent).toEqual([{ reference: lead.reference, action: "final-watermark", on: false }]);
 });
 
+test("Settings: ask them to pay before their photos open big, on until they pay or the owner turns it off (owner, Dec 26)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const waiting = gallery({ stage: "peek" });
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as { on: boolean };
+    sent.push(body);
+    return route.fulfill({ json: { view: made(true, 36, { ...waiting, payFirst: body.on }), lead } });
+  });
+  await openGallery(page, made(true, 36, waiting));
+  await unfold(page, "Settings");
+  const ask = page.getByRole("checkbox", { name: "Ask them to pay before their photos open big" });
+  await expect(ask).toBeChecked();
+  await expect(page.getByText("Paid by cash or Zelle? Turn this off.")).toBeVisible();
+  await ask.click();
+  await expect(page.getByRole("status")).toHaveText("Off: their photos open big and they can send their picks without paying.");
+  await expect(ask).not.toBeChecked();
+  expect(sent).toEqual([{ reference: lead.reference, action: "pay-first", on: false }]);
+});
+
 test("Settings: once they've paid, the watermark switch shows off and can't be turned on (owner, Dec 17)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const fin = { count: 1, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 };
@@ -1004,7 +1025,7 @@ test("Full edited gallery, Let them download the finished photos, and the RAW fi
   await expect(steps(page)).not.toContainText("RAW files");
   await raw.click();
   await expect(raw).toBeChecked();
-  await expect(page.getByText("On: they can download every file in Sneak peek (36 files) from their gallery, paid or not.")).toBeVisible();
+  await expect(page.getByText("On: they can download every file in Sneak peek (36 files) from their gallery, once they pay.")).toBeVisible();
   await expect(steps(page)).toContainText("RAW filesDownloads on · Their gallery opens with the sneak peek.");
   let sheet = await openSend(page);
   await expect(sheet.getByRole("radio", { name: /^RAW files/ })).toBeDisabled();

@@ -8,6 +8,10 @@ import es from "@/messages/es.json";
 describe("black and white picks (owner, Dec 20): the first ones free, then a price each", () => {
   const terms = { free: 3, priceCents: 500 };
 
+  test("1 free (owner, Dec 26): the second one is $5", () => {
+    expect([1, 2, 3].map((n) => bwCharge(n, { free: 1, priceCents: 500 }).cents)).toEqual([0, 500, 1000]);
+  });
+
   test("up to the free ones adds nothing; each one after adds its price", () => {
     expect(bwCharge(0, terms)).toEqual({ extra: 0, cents: 0 });
     expect(bwCharge(3, terms)).toEqual({ extra: 0, cents: 0 });
@@ -34,7 +38,7 @@ describe("black and white picks (owner, Dec 20): the first ones free, then a pri
   });
 
   test("English and Spanish say the same, with no dashes", () => {
-    const keys = ["bw", "bwLabel", "bwBig", "bwHint", "bwCount", "bwCountOver", "bwCountOverPay", "bwAskH", "bwAskP", "bwAskPPay", "bwAskYes", "bwAskNo", "cfBw", "cfBwPay", "cfYesPay", "wantMore"] as const;
+    const keys = ["bw", "bwLabel", "bwBig", "bwHint", "bwCount", "bwCountOver", "bwCountOverPay", "bwAskH", "bwAskP", "bwAskPPay", "bwAskYes", "bwAskNo", "cfBw", "cfBwPay", "cfYesPay", "wantMore", "bwHintOne", "bwAskHOne", "bwAskPOne", "bwAskPPayOne"] as const;
     for (const k of keys) {
       for (const m of [en.gallery, es.gallery]) {
         expect(m[k]).toBeTruthy();

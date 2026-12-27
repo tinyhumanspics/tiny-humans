@@ -42,6 +42,7 @@ test("email-linked customer tool shells load safely", async ({ page }, testInfo)
   await page.goto("/pay/status?s=paid");
   await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
   await expect(page.getByText("Your payment is complete. We can't wait for you to see your photos.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open my photos" })).toHaveCount(0);
   if (process.env.CAPTURE_CUSTOMER_TOOLS === "1") await page.screenshot({ path: `.screenshots/customer-tools-i18n/pay-${testInfo.project.name}.png`, fullPage: true });
 });
 

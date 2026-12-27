@@ -15,6 +15,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}, final: Partial<AdminGalle
   finalDownloads: true,
   raw: { bought: false, readyAt: null },
   watermark: true,
+  payFirst: true,
   finalWatermark: true,
   finalOnly: false,
   sneakPeekSentAt: "2026-12-11T15:00:00.000Z",

@@ -1,9 +1,9 @@
 import "server-only";
 import { dueDepositExpired, dueDepositPaid } from "@/lib/due-date/server";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { site } from "@/config/site";
 import { getDb } from "@/lib/db/client";
-import { bookingPayments, bookingTopups, bookings, type Booking, type BookingPayment } from "@/lib/db/schema";
+import { bookingPayments, bookingTopups, bookings, galleries, type Booking, type BookingPayment } from "@/lib/db/schema";
 import { formatLongDate } from "@/lib/booking/dates";
 import { AFTER_KINDS, findByEmailLink, nextCharge } from "@/lib/booking/after-session";
 import { depositOf, depositPaidCents } from "@/lib/deposit/server";
@@ -37,10 +37,15 @@ export type PayOutcome = { redirect: string } | { status: "already" | "nothing" 
 // "deposit" page, so the webhook records it on booking_deposits, never as the session's payment.
 
 const statusUrl = (s: string, locale: Booking["locale"] = "en") => `${site.url.replace(/\/$/, "")}${localePath("/pay/status", locale)}?s=${s}`;
-/** Back from Stripe, paid: after the session, the page asks for a review too (owner, Dec 17). */
-function paidUrl(row: Booking, now: Date): string {
+/**
+ * Back from Stripe. Paid: after the session, the page asks for a review too (owner, Dec 17). Paid or not, while their
+ * gallery is open to them it has a button back to their photos (owner, Dec 26).
+ */
+async function backUrls(row: Booking, now: Date): Promise<{ successUrl: string; cancelUrl: string }> {
   const review = row.sessionStart.getTime() <= now.getTime() ? paidReviewQuery(row.bookingReference) : null;
-  return `${statusUrl("paid", row.locale)}${review ? `&${review}` : ""}`;
+  const [open] = await getDb().select({ id: galleries.id }).from(galleries).where(and(eq(galleries.bookingId, row.id), inArray(galleries.stage, ["peek", "editing", "final"]))).limit(1);
+  const g = open ? "&g=1" : "";
+  return { successUrl: `${statusUrl("paid", row.locale)}${review ? `&${review}` : ""}${g}`, cancelUrl: `${statusUrl("cancelled", row.locale)}${g}` };
 }
 /** Same Checkout page for repeated clicks (or link scanners) within 10 minutes. */
 const WINDOW_MS = 10 * 60_000;
@@ -117,8 +122,7 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
       customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
-      successUrl: paidUrl(row, now),
-      cancelUrl: statusUrl("cancelled", row.locale),
+      ...(await backUrls(row, now)),
       idempotencyKey: `checkout/${row.id}/${amount}/${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "balance",
     });
@@ -181,8 +185,7 @@ async function openTopup(row: Booking, payment: BookingPayment, dueCents: number
       customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
-      successUrl: paidUrl(row, now),
-      cancelUrl: statusUrl("cancelled", row.locale),
+      ...(await backUrls(row, now)),
       idempotencyKey: `topup/${row.id}/${owed}/${items ? "lines" : "one"}/${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "topup",
     });
