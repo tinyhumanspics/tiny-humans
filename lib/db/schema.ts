@@ -1465,8 +1465,8 @@ export const galleries = pgTable(
     newPicksFolderId: text("new_picks_folder_id"),
     /** "Finalized video" (owner, Dec 12): only the Tiny Life at Home bundle. */
     videoFolderId: text("video_folder_id"),
-    /** Numbered folders (owner, Dec 19; new bookings): 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
-    numberedFolders: boolean("numbered_folders").notNull().default(false),
+    /** A folder per round of picks, Their picks › Round N (owner, Dec 19; new bookings). Their names had numbers until Dec 26. */
+    roundFolders: boolean("numbered_folders").notNull().default(false),
     /** "Clean up the folder" (owner, Dec 19): when the sneak peek and picks folders went to OneDrive's Recycle bin. */
     cleanedUpAt: timestamp("cleaned_up_at", { withTimezone: true }),
     folderName: text("folder_name"),

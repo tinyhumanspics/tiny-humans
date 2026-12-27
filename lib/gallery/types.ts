@@ -95,8 +95,8 @@ export interface AdminGalleryView {
    * `raw` and `extras` (owner, Dec 20): "Then text them" after Send → RAW files or their extra photos.
    */
   link: { url: string; sms: string; withReview: string | null; raw: string; extras: string; reopen: { change: string; more: string; moreOne: string; pay: string | null } };
-  /** Folders made from Dec 19: 1 Sneak peek, 2 Their picks › Round N, 3 Finished pictures, 4 Video. */
-  numbered: boolean;
+  /** Folders made from Dec 19: each round of picks has its own (Their picks › Round N). */
+  roundFolders: boolean;
   /**
    * "Clean up the folder" (owner, Dec 19): when the sneak peek and picks went to OneDrive's Recycle bin, and whether it
    * can be done now (the gallery has closed). The route turns `can` off for helpers.

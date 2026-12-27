@@ -26,7 +26,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}, final: Partial<AdminGalle
   final: { count: 10, webUrl: null, photos: [], coverId: null, note: null, notePreset: null, deliveredAt: "2026-12-18T15:00:00.000Z", closesAt: "2027-01-17T15:00:00.000Z", extrasReadyAt: null, pending: 0, ...final },
   video: null,
   link: { url: "", sms: "", withReview: null, raw: "", extras: "", reopen: { change: "", more: "", moreOne: "", pay: null } },
-  numbered: true,
+  roundFolders: true,
   cleanup: { at: null, can: false },
   rounds: [],
   balance: { dueCents: 0, paid: true },

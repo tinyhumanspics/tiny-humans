@@ -29,7 +29,7 @@ import { clientsFolder, copyInto, copyName, countImages, createClientFolders, do
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
 import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
 import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
-import { bwName, cleanableFolder, clientFolderName, folderNames } from "./names";
+import { bwName, cleanableFolder, clientFolderName, PICKS_FOLDER } from "./names";
 import { roundOfPick, roundsOf } from "./rounds";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
 
@@ -86,7 +86,7 @@ const getsVideo = (row: Booking) => hasMovie(row.packageInclusions ?? []);
 async function videoFolderOf(row: Booking, g: GalleryRow): Promise<DriveFolder | null> {
   const folder = g.videoFolderId ? await getFolder(g.videoFolderId) : null;
   if (folder || !g.clientFolderId || !getsVideo(row)) return folder;
-  const made = await ensureVideoFolder(g.clientFolderId, g.numberedFolders);
+  const made = await ensureVideoFolder(g.clientFolderId);
   await getDb().update(galleries).set({ videoFolderId: made.id, updatedAt: new Date() }).where(eq(galleries.id, g.id));
   return made;
 }
@@ -127,7 +127,7 @@ export async function makeClientFolders(bookingId: string, now = new Date()): Pr
       const f = await createClientFolders(await folderNameFor(row));
       const [made] = await db
         .update(galleries)
-        .set({ clientFolderId: f.client.id, peekFolderId: f.peek.id, finalFolderId: f.final.id, numberedFolders: f.numbered, folderName: f.client.name, folderSource: "made", folderError: null, updatedAt: new Date() })
+        .set({ clientFolderId: f.client.id, peekFolderId: f.peek.id, finalFolderId: f.final.id, roundFolders: f.rounds, folderName: f.client.name, folderSource: "made", folderError: null, updatedAt: new Date() })
         .where(eq(galleries.id, claimed.id))
         .returning();
       log.info("gallery", "Client folder made", { reference });
@@ -252,9 +252,9 @@ export async function linkClientFolder(row: Booking, folderId: string): Promise<
     .where(and(eq(galleries.clientFolderId, folder.id), ne(galleries.bookingId, row.id)))
     .limit(1);
   if (taken) throw new GalleryInputError(`That folder already belongs to ${taken.reference}. Pick another one.`);
-  const { peek, final, numbered } = await ensureSubfolders(folder.id);
+  const { peek, final, rounds } = await ensureSubfolders(folder.id);
   const now = new Date();
-  const set = { clientFolderId: folder.id, peekFolderId: peek.id, finalFolderId: final.id, numberedFolders: numbered, videoFolderId: null, folderName: folder.name, folderSource: "linked", folderError: null, folderTriedAt: now, updatedAt: now };
+  const set = { clientFolderId: folder.id, peekFolderId: peek.id, finalFolderId: final.id, roundFolders: rounds, videoFolderId: null, folderName: folder.name, folderSource: "linked", folderError: null, folderTriedAt: now, updatedAt: now };
   const [linked] = await db.insert(galleries).values({ bookingId: row.id, ...set }).onConflictDoUpdate({ target: galleries.bookingId, set }).returning();
   await addVideoFolder(row, linked);
 }
@@ -382,7 +382,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     const f = await getFolder(g.picksFolderId).catch(() => null);
     const sent = picks.flatMap((p) => p.sentAt ?? []);
     const again = choseAgain(g.picksSentAt, sent) ? new Date(Math.min(...sent.map(Number))).toISOString() : null;
-    picksFolder = { name: f?.name ?? folderNames(g.numberedFolders).picks, webUrl: f?.webUrl ?? null, again, count: f ? await countImages(f.id).catch(() => null) : null };
+    picksFolder = { name: f?.name ?? PICKS_FOLDER, webUrl: f?.webUrl ?? null, again, count: f ? await countImages(f.id).catch(() => null) : null };
   }
   let newPicksFolder: AdminGalleryView["newPicksFolder"] = null;
   if (g.newPicksFolderId && isMicrosoftConfigured()) {
@@ -406,7 +406,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     },
     video,
     link: linkFor(row, g.deliveredAt ? await reviewLink(row) : undefined),
-    numbered: g.numberedFolders,
+    roundFolders: g.roundFolders,
     cleanup: { at: g.cleanedUpAt?.toISOString() ?? null, can: !g.cleanedUpAt && Boolean(g.deliveredAt && g.clientFolderId) && isClosed(g) && isMicrosoftConfigured() },
     rounds: roundsOf(picks, g),
     balance: { dueCents, paid },
@@ -571,7 +571,7 @@ export async function copyPicksAgain(row: Booking): Promise<void> {
   const photos = await peekPhotos(g);
   const copy = (folderId: string, list: typeof sent) =>
     copyInto(folderId, list.map((p) => ({ bw: p.bw, photo: photos.find((x) => x.id === p.itemId) ?? { id: p.itemId, name: p.fileName, section: null } })).map(({ bw, photo }) => ({ id: photo.id, name: bw ? bwName(copyName(photo)) : copyName(photo) })));
-  const place = { clientFolderId: g.clientFolderId!, numberedFolders: g.numberedFolders };
+  const place = { clientFolderId: g.clientFolderId!, roundFolders: g.roundFolders };
   const before = sent.filter((p) => !g.deliveredAt || p.sentAt! <= g.deliveredAt);
   if (before.length) {
     const picks = await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, before.map((p) => p.sentAt!)));

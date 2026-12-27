@@ -37,7 +37,7 @@ const gallery = (over: Partial<AdminGalleryView> = {}): AdminGalleryView => ({
       pay: "Hi No! Want more photos from your session? Add them here: https://www.tinyhumans.photography/extras?b=TH&s=x Right after, your gallery lets you choose them from your sneak peek. Tiny Humans",
     },
   },
-  numbered: false,
+  roundFolders: false,
   cleanup: { at: null, can: false },
   rounds: [],
   balance: { dueCents: 14900, paid: false },
@@ -361,7 +361,7 @@ test("Reopen sneak peek after delivery: their finished photos stay, and the owne
   await expect(next(page)).toHaveAccessibleName("Next: Waiting for them to choose 2 more");
 });
 
-test("numbered folders and rounds: 1 Sneak peek, 2 Their picks › Round 1 and Round 2, 3 Finished pictures; each round to edit or done (owner, Dec 19)", async ({ page }, testInfo) => {
+test("folders and rounds: Sneak peek, Their picks › Round 1 and Round 2, Finished pictures, no numbers in their names; each round to edit or done (owner, Dec 19 and 26)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `DSC0000${n}.ARW`, sent: true, extra: false, late: n === 3 }));
   const limit = { owner: 3, bundle: 2, extras: 0, total: 3, full: false, fullBought: false };
@@ -375,12 +375,12 @@ test("numbered folders and rounds: 1 Sneak peek, 2 Their picks › Round 1 and R
     page,
     made(true, 36, {
       ...gallery({ stage: "final", picksSentAt: "2026-12-02T15:00:00.000Z", picks, limit, final: fin, picksFolder: { name: "Round 1", webUrl: "https://onedrive.example/r1", count: 2, again: "2026-12-03T15:00:00.000Z" }, newPicksFolder: { name: "Round 2", webUrl: "https://onedrive.example/r2", count: 1 } }),
-      numbered: true,
+      roundFolders: true,
       rounds,
     }),
   );
   await unfold(page, "Folders");
-  await expect(page.getByRole("list", { name: "Folders inside Baby Mateo" }).getByRole("listitem")).toHaveText([/^1 Sneak peek/, /^2 Their picks › Round 12 photos/, /^2 Their picks › Round 21 photo/, /^3 Finished pictures2 photos/]);
+  await expect(page.getByRole("list", { name: "Folders inside Baby Mateo" }).getByRole("listitem")).toHaveText([/^Sneak peek/, /^Their picks › Round 12 photos/, /^Their picks › Round 21 photo/, /^Finished pictures2 photos/]);
   await expect(next(page).getByRole("link", { name: "Open Round 2" })).toHaveAttribute("href", "https://onedrive.example/r2");
   await unfold(page, "Their picks");
   await expect(fold(page, "Their picks").locator("summary")).toContainText("3 of 3 chosen, sent Dec 2, 2026 · 2 rounds");
@@ -809,7 +809,7 @@ test("a closed gallery (day 30): Next says when it closed, with no buttons but O
 test("a closed gallery: Clean up the folder asks first, then their folder keeps only Finished pictures (owner, Dec 19)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const fin = { count: 30, webUrl: null, photos: [{ id: "F1", name: "Mateo-1.jpg" }], coverId: "F1", note: null, notePreset: null, deliveredAt: "2026-09-01T18:00:00.000Z", closesAt: "2026-11-30T18:00:00.000Z", extrasReadyAt: null, pending: 0 };
-  const closed = (cleanup: AdminGalleryView["cleanup"]) => gallery({ stage: "closed", numbered: true, final: fin, cleanup });
+  const closed = (cleanup: AdminGalleryView["cleanup"]) => gallery({ stage: "closed", roundFolders: true, final: fin, cleanup });
   const sent: unknown[] = [];
   await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
   await page.route("**/api/admin/client-gallery", (route) => {
@@ -818,27 +818,27 @@ test("a closed gallery: Clean up the folder asks first, then their folder keeps 
   });
   await openGallery(page, made(true, 36, closed({ at: null, can: true })));
   await expect(next(page)).toHaveAccessibleName("Next: Clean up their folder");
-  await expect(next(page)).toContainText("Their sneak peek and picks aren't needed any more. Clean up the folder to keep only 3 Finished pictures.");
+  await expect(next(page)).toContainText("Their sneak peek and picks aren't needed any more. Clean up the folder to keep only Finished pictures.");
   await unfold(page, "Folders");
   const folders = page.getByRole("list", { name: "Folders inside Baby Mateo" });
-  await expect(folders).toContainText("1 Sneak peek");
+  await expect(folders).toContainText("Sneak peek");
   // it asks first; Cancel changes nothing
   await page.getByRole("button", { name: "Clean up the folder" }).click();
   const ask = page.getByRole("alertdialog", { name: "Clean up Baby Mateo?" });
-  await expect(ask).toContainText("This moves 1 Sneak peek and 2 Their picks (every round) to OneDrive's Recycle bin, and keeps only 3 Finished pictures.");
+  await expect(ask).toContainText("This moves Sneak peek and Their picks (every round) to OneDrive's Recycle bin, and keeps only Finished pictures.");
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);
   expect(sent).toEqual([]);
   await page.getByRole("button", { name: "Clean up the folder" }).click();
   await page.getByRole("alertdialog", { name: "Clean up Baby Mateo?" }).getByRole("button", { name: "Move to Recycle bin" }).click();
-  await expect(page.getByRole("status")).toHaveText("Cleaned up: their folder keeps only 3 Finished pictures.");
+  await expect(page.getByRole("status")).toHaveText("Cleaned up: their folder keeps only Finished pictures.");
   expect(sent).toEqual([{ reference: lead.reference, action: "clean-up" }]);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(next(page)).toHaveAccessibleName("Next: Gallery closed");
-  await expect(next(page)).toContainText("✓ Folder cleaned up Dec 19, 2026: it keeps only 3 Finished pictures.");
+  await expect(next(page)).toContainText("✓ Folder cleaned up Dec 19, 2026: it keeps only Finished pictures.");
   await expect(page.getByRole("button", { name: "Clean up the folder" })).toHaveCount(0);
-  await expect(folders).not.toContainText("1 Sneak peek");
-  await expect(folders).toContainText("3 Finished pictures");
+  await expect(folders).not.toContainText("Sneak peek");
+  await expect(folders).toContainText("Finished pictures");
   await expect(fold(page, "Reopen sneak peek")).toHaveCount(0);
 });
 

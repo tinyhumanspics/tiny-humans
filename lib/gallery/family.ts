@@ -523,7 +523,7 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
       // after delivery (owner, Dec 18): the round's own folder (Round 2, 3…; New picks before Dec 19), so the owner sees which ones to edit
       const late = Boolean(g.deliveredAt);
       again = !late && fresh.length === picks.length && choseAgain(g.picksSentAt, [at]);
-      const place = { clientFolderId: g.clientFolderId, numberedFolders: g.numberedFolders };
+      const place = { clientFolderId: g.clientFolderId, roundFolders: g.roundFolders };
       const target = late
         ? await newPicksFolderFor({ ...place, newPicksFolderId: g.newPicksFolderId }, round.fresh, round.round)
         : await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));

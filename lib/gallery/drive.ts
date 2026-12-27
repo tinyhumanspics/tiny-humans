@@ -2,7 +2,7 @@ import "server-only";
 import { GraphAuthError } from "@/lib/microsoft/auth";
 import { microsoftConfig } from "@/lib/microsoft/config";
 import { GraphError, graphFetch } from "@/lib/microsoft/graph";
-import { FINAL_FOLDER, folderNames, isRaw, NEW_PICKS_FOLDER, NUMBERED_FOLDERS, numberedName, PEEK_FOLDER, PICKS_FOLDER, replacedFolder, roundFolder, UPDATED_PICKS_FOLDER } from "./names";
+import { FINAL_FOLDER, isRaw, NEW_PICKS_FOLDER, numberedName, PEEK_FOLDER, PICKS_FOLDER, replacedFolder, roundFolder, UPDATED_PICKS_FOLDER, VIDEO_FOLDER } from "./names";
 import { developed, findPreview } from "./raw";
 
 /**
@@ -78,22 +78,22 @@ async function createNumbered(parentId: string, name: string): Promise<RawItem> 
   throw new GraphError(409, "nameAlreadyExists", `Too many folders named "${name}"`);
 }
 
-/** A family's gallery folders as the site keeps them. `numberedFolders`: made from Dec 19 (1 Sneak peek, 2 Their picks…). */
+/** A family's gallery folders as the site keeps them. `roundFolders`: made from Dec 19 (Their picks › Round N). */
 interface PicksPlace {
   clientFolderId: string;
-  numberedFolders: boolean;
+  roundFolders: boolean;
 }
 
 /**
- * Where a family's picks go (Round 1): the folder they already have; else "2 Their picks › Round 1" (before Dec 19:
+ * Where a family's picks go (Round 1): the folder they already have; else "Their picks › Round 1" (before Dec 19:
  * "Their picks"). When they chose `again`, the old Round 1 becomes "Round 1 (replaced)" and a new Round 1 is made
  * (before Dec 19: a new "Their picks updated"). Nothing is removed.
  */
 export async function picksFolderFor(g: PicksPlace & { picksFolderId: string | null }, again: boolean): Promise<DriveFolder> {
   const current = g.picksFolderId ? await getFolder(g.picksFolderId) : null;
   if (current) return current;
-  if (!g.numberedFolders) return toFolder(await (again ? createNumbered(g.clientFolderId, UPDATED_PICKS_FOLDER) : ensureFolder(g.clientFolderId, PICKS_FOLDER)));
-  const parent = await ensureFolder(g.clientFolderId, NUMBERED_FOLDERS.picks);
+  if (!g.roundFolders) return toFolder(await (again ? createNumbered(g.clientFolderId, UPDATED_PICKS_FOLDER) : ensureFolder(g.clientFolderId, PICKS_FOLDER)));
+  const parent = await ensureFolder(g.clientFolderId, PICKS_FOLDER);
   if (again) {
     const old = await childByName(parent.id, roundFolder(1));
     if (old?.folder) await renameFolder(old.id, replacedFolder(1));
@@ -103,20 +103,20 @@ export async function picksFolderFor(g: PicksPlace & { picksFolderId: string | n
 
 /**
  * Where picks sent after delivery go: the folder of the round they're in now; a new one when these are the `first` of
- * a round (since delivery, or since "your extra photos are ready") or it's gone: "2 Their picks › Round N" (before
+ * a round (since delivery, or since "your extra photos are ready") or it's gone: "Their picks › Round N" (before
  * Dec 19: "New picks", then "New picks 2"…). Older rounds' folders never change.
  */
 export async function newPicksFolderFor(g: PicksPlace & { newPicksFolderId: string | null }, first: boolean, round: number): Promise<DriveFolder> {
   const current = !first && g.newPicksFolderId ? await getFolder(g.newPicksFolderId) : null;
   if (current) return current;
-  if (!g.numberedFolders) return toFolder(await createNumbered(g.clientFolderId, NEW_PICKS_FOLDER));
-  const parent = await ensureFolder(g.clientFolderId, NUMBERED_FOLDERS.picks);
+  if (!g.roundFolders) return toFolder(await createNumbered(g.clientFolderId, NEW_PICKS_FOLDER));
+  const parent = await ensureFolder(g.clientFolderId, PICKS_FOLDER);
   return toFolder(await ensureFolder(parent.id, roundFolder(round)));
 }
 
-/** The video folder ("4 Video"; before Dec 19 "Finalized video") inside the folder of a family who gets a video. */
-export async function ensureVideoFolder(clientFolderId: string, numbered: boolean): Promise<DriveFolder> {
-  return toFolder(await ensureFolder(clientFolderId, folderNames(numbered).video));
+/** The "Finalized video" folder inside the folder of a family who gets a video. */
+export async function ensureVideoFolder(clientFolderId: string): Promise<DriveFolder> {
+  return toFolder(await ensureFolder(clientFolderId, VIDEO_FOLDER));
 }
 
 let clientsId: string | null = null;
@@ -145,26 +145,26 @@ export interface FamilyFolders {
   client: DriveFolder;
   peek: DriveFolder;
   final: DriveFolder;
-  numbered: boolean;
+  /** Their picks get a folder per round (Their picks › Round N). */
+  rounds: boolean;
 }
 
 /** `Clients/<name>` (or "<name> 2", "<name> 3"… when taken) with `Sneak peek` and `Finished pictures` inside. */
 export async function createClientFolders(name: string): Promise<FamilyFolders> {
   const client = await inClients((parent) => createNumbered(parent, name));
-  return { client: toFolder(client), ...(await ensureSubfolders(client.id, true)) };
+  return { client: toFolder(client), ...(await ensureSubfolders(client.id)) };
 }
 
 /**
  * The sneak peek and finished pictures folders inside a family's folder, made when missing (e.g. a folder the owner made
- * by hand). `numbered` unknown (a folder picked with Change folder): one that already has "Sneak peek" or "Finished
- * pictures" keeps those names; any other gets the numbered ones.
+ * by hand). `rounds` is false only for a folder from before Dec 19 whose "Their picks" holds the photos themselves.
  */
-export async function ensureSubfolders(clientFolderId: string, numbered?: boolean): Promise<{ peek: DriveFolder; final: DriveFolder; numbered: boolean }> {
-  const style = numbered ?? !((await childByName(clientFolderId, PEEK_FOLDER))?.folder || (await childByName(clientFolderId, FINAL_FOLDER))?.folder);
-  const names = folderNames(style);
-  const peek = await ensureFolder(clientFolderId, names.peek);
-  const final = await ensureFolder(clientFolderId, names.final);
-  return { peek: toFolder(peek), final: toFolder(final), numbered: style };
+export async function ensureSubfolders(clientFolderId: string): Promise<{ peek: DriveFolder; final: DriveFolder; rounds: boolean }> {
+  const peek = await ensureFolder(clientFolderId, PEEK_FOLDER);
+  const final = await ensureFolder(clientFolderId, FINAL_FOLDER);
+  const picks = await childByName(clientFolderId, PICKS_FOLDER);
+  const rounds = !picks?.folder || Boolean((await childByName(picks.id, roundFolder(1)))?.folder);
+  return { peek: toFolder(peek), final: toFolder(final), rounds };
 }
 
 /** Renames a folder; tries "<name> 2", "<name> 3"… when the name is taken. Returns the name it got. */

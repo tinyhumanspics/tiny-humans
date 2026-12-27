@@ -31,7 +31,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   "Send and pay"); "Want more photos?" → /extras.
 - Dec 26: balance due: no big photos, send, RAW (0083; switch).
 - Dec 18: file no.; "Reopen sneak peek" (delivered: +N → New picks, 0074).
-- Dec 19: Families → Galleries; rounds (0077), one Reopen + text; numbered folders. Clean up (0078).
+- Dec 19: Families → Galleries; rounds (0077), one Reopen + text; plain folder names. Clean up (0078).
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.

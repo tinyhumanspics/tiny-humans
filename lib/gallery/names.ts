@@ -71,15 +71,9 @@ export const NEW_PICKS_FOLDER = "New picks";
 export const VIDEO_FOLDER = "Finalized video";
 
 /**
- * Folders for bookings from Dec 19 (owner: "having folders and stuff must feel easy"): numbered, so OneDrive lists them
- * in the order he works, and every round of picks gets its own folder inside "2 Their picks" (Round 1, Round 2…).
+ * A round's folder inside "Their picks" (owner, Dec 19), for folders made from then on. The folders' own names had
+ * numbers for a week ("1 Sneak peek"); he read them as photo counts, so they're plain again (Dec 26).
  */
-export const NUMBERED_FOLDERS = { peek: "1 Sneak peek", picks: "2 Their picks", final: "3 Finished pictures", video: "4 Video" } as const;
-
-/** A family's folder names: numbered (folders made from Dec 19) or as they were made before. */
-export const folderNames = (numbered: boolean) => (numbered ? NUMBERED_FOLDERS : { peek: PEEK_FOLDER, picks: PICKS_FOLDER, final: FINAL_FOLDER, video: VIDEO_FOLDER });
-
-/** A round's folder inside "2 Their picks". */
 export const roundFolder = (n: number) => `Round ${n}`;
 
 /** Their first picks once they changed them ("Reopen sneak peek"): kept, and nobody edits them. */
@@ -92,5 +86,5 @@ export const replacedFolder = (n: number) => `Round ${n} (replaced)`;
  */
 export const cleanableFolder = (name: string) => {
   const base = name.trim().replace(/ \d+$/, "").toLowerCase();
-  return [PEEK_FOLDER, NUMBERED_FOLDERS.peek, PICKS_FOLDER, NUMBERED_FOLDERS.picks, UPDATED_PICKS_FOLDER, NEW_PICKS_FOLDER].some((n) => n.toLowerCase() === base);
+  return [PEEK_FOLDER, PICKS_FOLDER, UPDATED_PICKS_FOLDER, NEW_PICKS_FOLDER].some((n) => n.toLowerCase() === base);
 };

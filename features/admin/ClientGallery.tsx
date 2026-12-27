@@ -7,7 +7,7 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { deliveryDue, monthDay } from "@/lib/todo/rules";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
-import { folderNames, isRaw, replacedFolder } from "@/lib/gallery/names";
+import { FINAL_FOLDER, isRaw, PEEK_FOLDER, PICKS_FOLDER, replacedFolder, VIDEO_FOLDER } from "@/lib/gallery/names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView, TestFamily } from "@/lib/gallery/types";
 import type { Lead } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
@@ -516,9 +516,8 @@ export function FamilyGallery({
     </div>
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
-  const names = folderNames(Boolean(view?.gallery?.numbered));
-  // numbered folders (owner, Dec 19): each round's folder lives inside "2 Their picks"
-  const inPicks = (name: string) => (g?.numbered ? `${names.picks} › ${name}` : name);
+  // folders made from Dec 19: each round's folder lives inside "Their picks"
+  const inPicks = (name: string) => (g?.roundFolders ? `${PICKS_FOLDER} › ${name}` : name);
   const moreCount = Number(moreText) || 0;
   // "Reopen sneak peek" (owner, Dec 18; one box Dec 19): change their picks (before delivery), or choose more photos
   // (bought on the site, or paid another way / free: opens now). Then the owner texts them, in their language.
@@ -814,7 +813,7 @@ export function FamilyGallery({
           {g.rounds.length > 1 && g.rounds.map((r) => <p key={r.n} className={cn(styles.hintSmall, "chalk-soft")}>{roundLine(r)}</p>)}
           <p className={styles.contactActions}>
             {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
-            {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? names.picks}`)}
+            {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? PICKS_FOLDER}`)}
           </p>
         </>
       ),
@@ -849,7 +848,7 @@ export function FamilyGallery({
           {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>Export the edited photos (JPG) into Finished pictures; they show up here.</p>}
           <p className={styles.contactActions}>
             {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
-            {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? names.picks}`)}
+            {openLink(g.picksFolder?.webUrl, `Open ${g.picksFolder?.name ?? PICKS_FOLDER}`)}
             {openLink(fin.webUrl, "Open Finished pictures")}
             {due && (
               <a className={styles.smallButton} href={`/api/admin/todos/calendar?reference=${encodeURIComponent(lead.reference)}`} aria-label="Add the delivery to your calendar">
@@ -951,7 +950,7 @@ export function FamilyGallery({
         title: "Ask for a review",
         body: sendHint("For one text with their gallery and review link,"),
       });
-      const kept = g.video ? `${names.final} and ${names.video}` : names.final;
+      const kept = g.video ? `${FINAL_FOLDER} and ${VIDEO_FOLDER}` : FINAL_FOLDER;
       rows.push({
         id: "closes",
         label: closed ? "Closed" : "Open until",
@@ -978,7 +977,7 @@ export function FamilyGallery({
               <AdminDialog labelledBy={`${id}-clean-t`} describedBy={`${id}-clean-d`} busy={busy === "clean-up"} onClose={() => setCleaning(false)}>
                 <h3 id={`${id}-clean-t`} className={cn(styles.h3, "chalk")}>Clean up {f.name ?? "their folder"}?</h3>
                 <p id={`${id}-clean-d`} className={cn(styles.muted, "chalk-soft")}>
-                  This moves {names.peek} and {g.numbered ? `${names.picks} (every round)` : "every picks folder (Their picks, New picks…)"} to OneDrive&apos;s Recycle bin, and keeps only {kept}. You can restore them from the Recycle bin in OneDrive.
+                  This moves {PEEK_FOLDER} and {g.roundFolders ? `${PICKS_FOLDER} (every round)` : "every picks folder (Their picks, New picks…)"} to OneDrive&apos;s Recycle bin, and keeps only {kept}. You can restore them from the Recycle bin in OneDrive.
                 </p>
                 <div className={styles.photoBar}>
                   <button type="button" className={styles.smallButton} disabled={busy === "clean-up"} onClick={() => setCleaning(false)}>
@@ -1015,10 +1014,10 @@ export function FamilyGallery({
       {hasFolder ? (
         <>
           <p className={cn(styles.leadMeta, "chalk-soft")}>OneDrive › Tiny Humans/Clients/{f.name}</p>
-          <ol className={styles.folderList} data-numbered={g?.numbered || undefined} aria-label={`Folders inside ${f.name}`}>
+          <ol className={styles.folderList} aria-label={`Folders inside ${f.name}`}>
             {!g?.cleanup.at && (
               <li>
-                <span className={styles.folderName}>{names.peek}</span>
+                <span className={styles.folderName}>{PEEK_FOLDER}</span>
                 <span className={styles.folderCount}>{f.peek?.count == null ? "" : count(f.peek.count, "photo")}</span>
                 {openLink(f.peek?.webUrl, "Open")}
               </li>
@@ -1038,13 +1037,13 @@ export function FamilyGallery({
               </li>
             )}
             <li>
-              <span className={styles.folderName}>{names.final}</span>
+              <span className={styles.folderName}>{FINAL_FOLDER}</span>
               <span className={styles.folderCount}>{fin?.count == null ? "" : count(fin.count, "photo")}</span>
               {openLink(fin?.webUrl, "Open")}
             </li>
             {g?.video && (
               <li>
-                <span className={styles.folderName}>{names.video}</span>
+                <span className={styles.folderName}>{VIDEO_FOLDER}</span>
                 <span className={styles.folderCount}>{g.video.files ? count(g.video.files.length, "video") : ""}</span>
                 {openLink(g.video.webUrl, "Open")}
               </li>
@@ -1213,7 +1212,7 @@ export function FamilyGallery({
             )}
             {g.picksFolder?.again && (
               <p className={cn(styles.leadLine, "chalk-soft")}>
-                They chose again on {day(g.picksFolder.again)}. These are the new ones: {g.numbered ? `the old ones are in ${replacedFolder(1)}, so nobody edits them.` : "you can trash the older picks folder in OneDrive."}
+                They chose again on {day(g.picksFolder.again)}. These are the new ones: {g.roundFolders ? `the old ones are in ${replacedFolder(1)}, so nobody edits them.` : "you can trash the older picks folder in OneDrive."}
               </p>
             )}
             {g.newPicksFolder && !newPicks && <p className={cn(styles.leadLine, "chalk-soft")}>Their last new picks are in {g.newPicksFolder.name}.</p>}
@@ -1277,7 +1276,7 @@ export function FamilyGallery({
                       <span className="chalk-soft">Change their picks</span>
                     </label>
                     <p className={cn(styles.hintSmall, "chalk-soft")}>
-                      They start over and send them again. {g.numbered ? `Their first ones stay in OneDrive as “${replacedFolder(1)}”, so nobody edits them.` : "The new ones go into “Their picks updated”."}
+                      They start over and send them again. {g.roundFolders ? `Their first ones stay in OneDrive as “${replacedFolder(1)}”, so nobody edits them.` : "The new ones go into “Their picks updated”."}
                     </p>
                     <label className={styles.toggle}>
                       <input type="radio" name={`${id}-for`} checked={reopenFor === "more"} onChange={() => setReopenFor("more")} />

@@ -91,13 +91,13 @@ beforeEach(() => {
 });
 
 describe("OneDrive client folders", () => {
-  test("makes Tiny Humans/Clients the first time, then the family's folder with its two numbered folders (owner, Dec 19)", async () => {
+  test("makes Tiny Humans/Clients the first time, then the family's folder with its two folders, no numbers in their names (owner, Dec 26)", async () => {
     const { createClientFolders } = await import("@/lib/gallery/drive");
     const f = await createClientFolders("Baby Mateo");
     expect(pathOf(f.client.id)).toBe("Tiny Humans/Clients/Baby Mateo");
-    expect(pathOf(f.peek.id)).toBe("Tiny Humans/Clients/Baby Mateo/1 Sneak peek");
-    expect(pathOf(f.final.id)).toBe("Tiny Humans/Clients/Baby Mateo/3 Finished pictures");
-    expect(f.numbered).toBe(true);
+    expect(pathOf(f.peek.id)).toBe("Tiny Humans/Clients/Baby Mateo/Sneak peek");
+    expect(pathOf(f.final.id)).toBe("Tiny Humans/Clients/Baby Mateo/Finished pictures");
+    expect(f.rounds).toBe(true);
     expect(f.client.webUrl).toMatch(/^https:\/\/od\//);
     expect(calls.every((c) => c.includes("/users/hello%40tinyhumans.photography/drive/"))).toBe(true);
   });
@@ -118,14 +118,17 @@ describe("OneDrive client folders", () => {
     const david = add("Baby David", clients);
     const peek = add("Sneak peek", david);
     const { ensureSubfolders, listClientFolders } = await import("@/lib/gallery/drive");
-    const { peek: p, final, numbered } = await ensureSubfolders(david);
+    const { peek: p, final, rounds } = await ensureSubfolders(david);
     expect(p.id).toBe(peek);
     expect(pathOf(final.id)).toBe("Tiny Humans/Clients/Baby David/Finished pictures");
-    expect(numbered).toBe(false);
-    // a folder with neither gets the numbered ones (owner, Dec 19)
+    expect(rounds).toBe(true);
+    // from before Dec 19, with the photos right inside Their picks: no rounds; with Round 1 in it, rounds
     const zoe = add("Baby Zoe", clients);
-    const z = await ensureSubfolders(zoe);
-    expect([pathOf(z.peek.id), pathOf(z.final.id), z.numbered]).toEqual(["Tiny Humans/Clients/Baby Zoe/1 Sneak peek", "Tiny Humans/Clients/Baby Zoe/3 Finished pictures", true]);
+    const picks = add("Their picks", zoe);
+    add("IMG_1.jpg", picks, "image/jpeg");
+    expect((await ensureSubfolders(zoe)).rounds).toBe(false);
+    add("Round 1", picks);
+    expect((await ensureSubfolders(zoe)).rounds).toBe(true);
     add("Baby Ana", clients);
     add("notes.txt", clients, "text/plain");
     expect((await listClientFolders()).map((x) => x.name)).toEqual(["Baby Ana", "Baby David", "Baby Zoe"]);
@@ -135,12 +138,10 @@ describe("OneDrive client folders", () => {
     const { createClientFolders, ensureVideoFolder, listPhotos, listVideos } = await import("@/lib/gallery/drive");
     const f = await createClientFolders("Baby Luna");
     const inside = () => [...items.values()].filter((i) => i.parentId === f.client.id).map((i) => i.name);
-    expect(inside()).toEqual(["1 Sneak peek", "3 Finished pictures"]);
-    const video = await ensureVideoFolder(f.client.id, true);
-    expect(pathOf(video.id)).toBe("Tiny Humans/Clients/Baby Luna/4 Video");
-    expect((await ensureVideoFolder(f.client.id, true)).id).toBe(video.id);
-    // a family whose folders were made before Dec 19
-    expect((await ensureVideoFolder(add("Baby Kai", "root"), false)).name).toBe("Finalized video");
+    expect(inside()).toEqual(["Sneak peek", "Finished pictures"]);
+    const video = await ensureVideoFolder(f.client.id);
+    expect(pathOf(video.id)).toBe("Tiny Humans/Clients/Baby Luna/Finalized video");
+    expect((await ensureVideoFolder(f.client.id)).id).toBe(video.id);
     add("Luna 2.MOV", video.id, "application/octet-stream");
     add("Luna 1.mp4", video.id, "video/mp4");
     add("cover.jpg", video.id, "image/jpeg");
@@ -212,9 +213,9 @@ describe("sneak peek photos and Their picks", () => {
     const client = add("Baby Ana", "root");
     const photo = add("IMG_1.jpg", client, "image/jpeg");
     const { copyInto, picksFolderFor } = await import("@/lib/gallery/drive");
-    const picks = await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: null }, false);
+    const picks = await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: null }, false);
     expect(pathOf(picks.id)).toBe("Baby Ana/Their picks");
-    expect((await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: null }, false)).id).toBe(picks.id);
+    expect((await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: null }, false)).id).toBe(picks.id);
     await copyInto(picks.id, [{ id: photo, name: "Family - IMG_1.jpg" }]);
     expect(calls.filter((c) => c.startsWith("POST") && c.includes(`/items/${photo}/copy`))).toHaveLength(1);
   });
@@ -222,64 +223,64 @@ describe("sneak peek photos and Their picks", () => {
   test("they chose again: a new folder each time, the older ones stay as they are (owner, Dec 14)", async () => {
     const client = add("Baby Ana", "root");
     const { picksFolderFor } = await import("@/lib/gallery/drive");
-    const first = await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: null }, false);
+    const first = await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: null }, false);
     add("IMG_1.jpg", first.id, "image/jpeg");
-    const second = await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: null }, true);
+    const second = await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: null }, true);
     expect(pathOf(second.id)).toBe("Baby Ana/Their picks updated");
-    expect((await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: null }, true)).name).toBe("Their picks updated 2");
+    expect((await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: null }, true)).name).toBe("Their picks updated 2");
     // extras bought later go with the new picks, even when the owner renamed that folder
     items.get(second.id)!.name = "Editing these";
-    expect((await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: second.id }, true)).id).toBe(second.id);
+    expect((await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: second.id }, true)).id).toBe(second.id);
     expect([...items.values()].filter((i) => i.parentId === first.id)).toHaveLength(1);
     expect(calls.every((c) => !/^(DELETE|PATCH)/.test(c))).toBe(true);
     // the owner trashed it: a new one, never mixed into the older picks
     items.delete(second.id);
-    expect((await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: second.id }, true)).name).toBe("Their picks updated");
+    expect((await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: second.id }, true)).name).toBe("Their picks updated");
   });
 
-  test("numbered folders: Round 1 in 2 Their picks; changed picks keep the old ones as Round 1 (replaced); after delivery Round 2, 3 (owner, Dec 19)", async () => {
+  test("rounds: Round 1 in Their picks; changed picks keep the old ones as Round 1 (replaced); after delivery Round 2, 3 (owner, Dec 19)", async () => {
     const client = add("Baby Ana", "root");
     const { newPicksFolderFor, picksFolderFor } = await import("@/lib/gallery/drive");
-    const place = { clientFolderId: client, numberedFolders: true };
+    const place = { clientFolderId: client, roundFolders: true };
     const first = await picksFolderFor({ ...place, picksFolderId: null }, false);
-    expect(pathOf(first.id)).toBe("Baby Ana/2 Their picks/Round 1");
+    expect(pathOf(first.id)).toBe("Baby Ana/Their picks/Round 1");
     add("IMG_1.jpg", first.id, "image/jpeg");
     // extras sent before delivery go with them
     expect((await picksFolderFor({ ...place, picksFolderId: first.id }, false)).id).toBe(first.id);
     // they changed their picks: the old folder stays, renamed, with its photos
     const again = await picksFolderFor({ ...place, picksFolderId: null }, true);
-    expect(pathOf(again.id)).toBe("Baby Ana/2 Their picks/Round 1");
+    expect(pathOf(again.id)).toBe("Baby Ana/Their picks/Round 1");
     expect(again.id).not.toBe(first.id);
-    expect(pathOf(first.id)).toBe("Baby Ana/2 Their picks/Round 1 (replaced)");
+    expect(pathOf(first.id)).toBe("Baby Ana/Their picks/Round 1 (replaced)");
     expect([...items.values()].filter((i) => i.parentId === first.id)).toHaveLength(1);
     // changed twice: the older one stays too
     const third = await picksFolderFor({ ...place, picksFolderId: null }, true);
-    expect(pathOf(again.id)).toBe("Baby Ana/2 Their picks/Round 1 (replaced) 2");
+    expect(pathOf(again.id)).toBe("Baby Ana/Their picks/Round 1 (replaced) 2");
     // after delivery: a folder per round, the same one while they're still sending that round
     const r2 = await newPicksFolderFor({ ...place, newPicksFolderId: null }, true, 2);
-    expect(pathOf(r2.id)).toBe("Baby Ana/2 Their picks/Round 2");
+    expect(pathOf(r2.id)).toBe("Baby Ana/Their picks/Round 2");
     expect((await newPicksFolderFor({ ...place, newPicksFolderId: r2.id }, false, 2)).id).toBe(r2.id);
     const r3 = await newPicksFolderFor({ ...place, newPicksFolderId: r2.id }, true, 3);
-    expect(pathOf(r3.id)).toBe("Baby Ana/2 Their picks/Round 3");
-    expect(pathOf(third.id)).toBe("Baby Ana/2 Their picks/Round 1");
+    expect(pathOf(r3.id)).toBe("Baby Ana/Their picks/Round 3");
+    expect(pathOf(third.id)).toBe("Baby Ana/Their picks/Round 1");
     expect(calls.some((c) => c.startsWith("DELETE"))).toBe(false);
   });
 
   test("picks after delivery go into New picks; the next reopen gets New picks 2; Their picks stays (owner, Dec 18)", async () => {
     const client = add("Baby Ana", "root");
     const { newPicksFolderFor, picksFolderFor } = await import("@/lib/gallery/drive");
-    const theirs = await picksFolderFor({ clientFolderId: client, numberedFolders: false, picksFolderId: null }, false);
+    const theirs = await picksFolderFor({ clientFolderId: client, roundFolders: false, picksFolderId: null }, false);
     add("IMG_1.jpg", theirs.id, "image/jpeg");
-    const first = await newPicksFolderFor({ clientFolderId: client, numberedFolders: false, newPicksFolderId: null }, true, 2);
+    const first = await newPicksFolderFor({ clientFolderId: client, roundFolders: false, newPicksFolderId: null }, true, 2);
     expect(pathOf(first.id)).toBe("Baby Ana/New picks");
     // more from the same reopen: the same folder
-    expect((await newPicksFolderFor({ clientFolderId: client, numberedFolders: false, newPicksFolderId: first.id }, false, 2)).id).toBe(first.id);
+    expect((await newPicksFolderFor({ clientFolderId: client, roundFolders: false, newPicksFolderId: first.id }, false, 2)).id).toBe(first.id);
     // the next reopen (after "your extra photos are ready"): a new one
-    const second = await newPicksFolderFor({ clientFolderId: client, numberedFolders: false, newPicksFolderId: first.id }, true, 3);
+    const second = await newPicksFolderFor({ clientFolderId: client, roundFolders: false, newPicksFolderId: first.id }, true, 3);
     expect(pathOf(second.id)).toBe("Baby Ana/New picks 2");
     // the owner trashed it: a new one, never Their picks
     items.delete(second.id);
-    expect((await newPicksFolderFor({ clientFolderId: client, numberedFolders: false, newPicksFolderId: second.id }, false, 3)).id).not.toBe(second.id);
+    expect((await newPicksFolderFor({ clientFolderId: client, roundFolders: false, newPicksFolderId: second.id }, false, 3)).id).not.toBe(second.id);
     expect([...items.values()].filter((i) => i.parentId === theirs.id)).toHaveLength(1);
     expect(calls.every((c) => !/^(DELETE|PATCH)/.test(c))).toBe(true);
   });
@@ -287,19 +288,19 @@ describe("sneak peek photos and Their picks", () => {
   test("Clean up (owner, Dec 19): the sneak peek and every picks folder go to the Recycle bin; Finished pictures, the video and the rest stay", async () => {
     const { listFolders, recycle } = await import("@/lib/gallery/drive");
     const { cleanableFolder } = await import("@/lib/gallery/names");
-    const numbered = add("Baby Ana", "root");
-    for (const name of ["1 Sneak peek", "2 Their picks", "3 Finished pictures", "4 Video", "Behind the scenes"]) add(name, numbered);
-    const round = add("Round 1", [...items.values()].find((i) => i.name === "2 Their picks")!.id);
+    const rounds = add("Baby Ana", "root");
+    for (const name of ["Sneak peek", "Their picks", "Finished pictures", "Behind the scenes"]) add(name, rounds);
+    const round = add("Round 1", [...items.values()].find((i) => i.name === "Their picks")!.id);
     add("DSC01.ARW", round, "image/x-sony-arw");
     const old = add("Baby Leo", "root");
     for (const name of ["Sneak peek", "Their picks", "Their picks updated", "New picks", "New picks 2", "Finished pictures", "Finalized video"]) add(name, old);
-    for (const folder of [numbered, old]) for (const f of await listFolders(folder)) if (cleanableFolder(f.name)) await recycle(f.id);
-    expect((await listFolders(numbered)).map((f) => f.name)).toEqual(["3 Finished pictures", "4 Video", "Behind the scenes"]);
+    for (const folder of [rounds, old]) for (const f of await listFolders(folder)) if (cleanableFolder(f.name)) await recycle(f.id);
+    expect((await listFolders(rounds)).map((f) => f.name)).toEqual(["Behind the scenes", "Finished pictures"]);
     expect((await listFolders(old)).map((f) => f.name)).toEqual(["Finalized video", "Finished pictures"]);
     expect(items.has(round)).toBe(false);
     // gone already (deleted by hand): nothing to do
     await expect(recycle(round)).resolves.toBeUndefined();
-    expect(["Sneak peek 2", "their picks", "2 Their picks"].every(cleanableFolder)).toBe(true);
-    expect(["3 Finished pictures", "Finished pictures", "Finalized video", "4 Video", "Baby Ana", "Picks for print"].some(cleanableFolder)).toBe(false);
+    expect(["Sneak peek 2", "their picks", "New picks 3"].every(cleanableFolder)).toBe(true);
+    expect(["Finished pictures", "Finalized video", "Baby Ana", "Picks for print"].some(cleanableFolder)).toBe(false);
   });
 });
