@@ -2,6 +2,7 @@
 
 import type { AppLocale } from "@/i18n/config";
 import type { SecondAsk } from "@/lib/waiver/second-ask";
+import type { Who } from "./parents";
 import type { PickRound } from "./rounds";
 
 /**
@@ -54,7 +55,13 @@ export interface AdminGalleryView {
    * Their picks (sent ones can't change until the owner unlocks them). `extra`: one of the extra photos they bought.
    * `late`: sent after delivery (it went into New picks). `bw`: they want it in black and white (owner, Dec 20).
    */
-  picks: { id: string; name: string; sent: boolean; extra: boolean; late?: boolean; bw?: boolean }[];
+  picks: { id: string; name: string; sent: boolean; extra: boolean; late?: boolean; bw?: boolean; who?: Who }[];
+  /**
+   * The second parent (owner, Dec 27); null = one parent. `split`: each parent has their own number (`number`, and
+   * `base` without the extra photos they bought); together it's one list. `email`: what "Email them" sends now (null =
+   * nothing yet, they get it with the next one). `error`: their last email didn't go out.
+   */
+  second?: { name: string; email: string; split: boolean; parents: Record<Who, { name: string; base: number; number: number; chosen: number; sent: number }>; canEmail: "peek" | "gallery" | null; emailedAt: string | null; error: string | null } | null;
   /**
    * OneDrive → <family>/Their picks ("Their picks updated" when they chose again): its name, link and how many photos
    * are in it (null until the first picks). `again`: when they sent the new ones, after "Reopen sneak peek".
@@ -136,6 +143,9 @@ export interface FamilyGalleryItem {
   stage: FamilyStage;
 }
 
+/** After a tap on a photo: their picks, how many they can choose now, the black and white ones, what the other parent chose. */
+export type PicksNow = { picks: string[]; limit: number; bw: string[]; theirs: string[] };
+
 /** What /gallery shows the family. Photos are our own URLs (/api/gallery/photo/<id>?g=<gallery>), never OneDrive's. */
 export interface FamilyGallery {
   id: string;
@@ -172,6 +182,13 @@ export interface FamilyGallery {
    * charges just those; null = they go on their balance. Null = not offered.
    */
   bw?: { ids: string[]; free: number; priceCents: number; payUrl: string | null } | null;
+  /**
+   * Two parents on this gallery (owner, Dec 27): the other one. `second`: the second parent is signed in (the balance,
+   * the review and the release belong to who booked). `split`: each has their own number (`limit` is theirs here, the
+   * other's is this one's); if not, both share one list. `picks`: what the other one chose. `waiting`: they split and
+   * the other one hasn't sent theirs, so editing waits for them. Null = one parent.
+   */
+  partner?: { name: string; second: boolean; split: boolean; limit: number; picks: string[]; sent: boolean; waiting: boolean } | null;
   /** "Want more photos?" (owner, Dec 20): their extras page, while it's open and has something left to buy. */
   extrasUrl: string | null;
   /** The second ask (owner, Dec 13): the release to sign, while they haven't answered it; null = don't ask. */

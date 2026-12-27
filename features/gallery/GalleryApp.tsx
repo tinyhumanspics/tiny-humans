@@ -34,6 +34,8 @@ const dateOf = (key: string, locale: AppLocale) => new Date(`${key}T12:00:00`).t
  * them download the sneak peek (the RAW files, owner Dec 15): "Download all" and a download button on each photo.
  * While they owe their balance and pay first (owner, Dec 26): small previews and hearts; opening a photo big, sending
  * and downloading ask them to pay (the server refuses too), and it all opens by itself once it's paid.
+ * Two parents (owner, Dec 27): each signs in with their own email. They share one list of hearts, or each has their own
+ * number and Send, and the other one's photos are marked.
  */
 export default function GalleryApp({ locale = "en", messages = en.gallery }: { locale?: AppLocale; messages?: M }) {
   const m = messages;
@@ -276,8 +278,9 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     load().catch((e: Error) => e.message !== "signed_out" && setError(m.generic));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per gallery
   }, [id, locale]);
-  // back from paying (this tab or another): it opens by itself, after any heart still being saved
-  const waiting = Boolean(g?.payFirst);
+  // back from paying (this tab or another): it opens by itself, after any heart still being saved. With two parents,
+  // coming back to the page shows what the other one chose meanwhile
+  const waiting = Boolean(g?.payFirst || g?.partner);
   useEffect(() => {
     if (!waiting) return;
     const again = () => {
@@ -309,6 +312,14 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
 
   const sent = new Set(g.sent);
   const picks = new Set(g.picks);
+  // two parents (owner, Dec 27): what the other one chose. Split: those photos are theirs, nobody picks them twice
+  const partner = g.partner ?? null;
+  const theirs = new Set(partner?.picks ?? []);
+  const taken = (pid: string) => Boolean(partner?.split && theirs.has(pid) && !picks.has(pid));
+  const named = (text: string, values: Record<string, string> = {}) => fill(text, { name: partner?.name ?? "", ...values });
+  /** The server's answer after a tap: their picks, the number, and what the other parent has now. */
+  type Saved = { picks: string[]; limit: number; bw?: string[]; theirs?: string[] };
+  const saved = (cur: FamilyGallery, d: Saved): FamilyGallery => ({ ...cur, picks: d.picks, limit: d.limit, bw: withBw(cur, d.bw), partner: cur.partner && d.theirs ? { ...cur.partner, picks: d.theirs } : cur.partner });
   const bw = new Set(g.bw?.ids ?? []);
   /** The picks' black and white ones from the server's answer (unpicking one drops it). */
   const withBw = (cur: FamilyGallery, ids: string[] | undefined) => (cur.bw && ids ? { ...cur.bw, ids } : cur.bw);
@@ -329,19 +340,24 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
   };
   const toggle = (pid: string) => {
     if (sent.has(pid)) return say(m.lockedPick);
+    if (taken(pid)) return say(named(m.splitSay));
     const chosen = !picks.has(pid);
     // at the limit the heart waits for the server: the owner may have raised the number while this page was open
     const now = !chosen || picks.size < g.limit;
     if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? [...cur.picks.filter((x) => x !== pid), pid] : cur.picks.filter((x) => x !== pid), bw: withBw(cur, chosen ? cur.bw?.ids : cur.bw?.ids.filter((x) => x !== pid)) } : cur));
     saving.current = saving.current.then(async () => {
       try {
-        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, chosen }) }))) as { picks: string[]; limit: number; bw?: string[] };
-        setG((cur) => (cur ? { ...cur, picks: d.picks, limit: d.limit, bw: withBw(cur, d.bw) } : cur));
+        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, chosen }) }))) as Saved;
+        setG((cur) => (cur ? saved(cur, d) : cur));
       } catch (e) {
         // undo just this tap
         if (now) setG((cur) => (cur ? { ...cur, picks: chosen ? cur.picks.filter((x) => x !== pid) : [...cur.picks, pid] } : cur));
         if ((e as Error).message === "full") sayFull(picks.size, (e as { limit?: number }).limit ?? g.limit);
-        else if ((e as Error).message !== "signed_out") say(m.generic);
+        else if ((e as Error).message === "other") {
+          // the other parent just chose it
+          say(named(m.splitSay));
+          await load().catch(() => undefined);
+        } else if ((e as Error).message !== "signed_out") say(m.generic);
       }
     });
   };
@@ -350,8 +366,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     setG((cur) => (cur ? { ...cur, bw: withBw(cur, on ? [...(cur.bw?.ids ?? []).filter((x) => x !== pid), pid] : cur.bw?.ids.filter((x) => x !== pid)) } : cur));
     saving.current = saving.current.then(async () => {
       try {
-        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, bw: on }) }))) as { picks: string[]; limit: number; bw: string[] };
-        setG((cur) => (cur ? { ...cur, picks: d.picks, limit: d.limit, bw: withBw(cur, d.bw) } : cur));
+        const d = (await handle(await fetch(`/api/gallery/${g.id}/picks`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: pid, bw: on }) }))) as Saved;
+        setG((cur) => (cur ? saved(cur, d) : cur));
       } catch (e) {
         setG((cur) => (cur ? { ...cur, bw: withBw(cur, on ? cur.bw?.ids.filter((x) => x !== pid) : [...(cur.bw?.ids ?? []), pid]) } : cur));
         if ((e as Error).message !== "signed_out") say((e as Error).message === "sent" ? m.lockedPick : m.generic);
@@ -435,8 +451,10 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
     return { s, state: i === at ? "on" : i < at ? "done" : "" };
   });
   // fewer than they can choose: they can still send, and the question says how many are left (owner, Dec 18)
-  const confirmBase = adding ? (fresh < more ? fill(m.cfLess, { n: String(fresh), l: String(more), m: String(more - fresh) }) : fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? fill(m.cfAll, { n: String(g.picks.length) }) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
-  const confirmText = bwAdds > 0 ? `${confirmBase} ${fill(payUrl ? m.cfBwPay : m.cfBw, { n: String(bwFresh), total: formatMoney(bwAdds) })}` : confirmBase;
+  const confirmBase = adding ? (fresh < more ? fill(m.cfLess, { n: String(fresh), l: String(more), m: String(more - fresh) }) : fresh === 1 ? m.cfMoreOne : fill(m.cfMore, { n: String(fresh) })) : g.picks.length >= g.limit ? (partner?.waiting ? named(m.cfSplit, { n: String(g.picks.length) }) : fill(m.cfAll, { n: String(g.picks.length) })) : fill(m.cfLess, { n: String(g.picks.length), l: String(g.limit), m: String(g.limit - g.picks.length) });
+  const confirmText = [confirmBase, partner && !partner.split && named(m.cfTwo), bwAdds > 0 && fill(payUrl ? m.cfBwPay : m.cfBw, { n: String(bwFresh), total: formatMoney(bwAdds) })].filter(Boolean).join(" ");
+  // split, theirs sent and the other parent's not yet: editing starts when both are in
+  const holding = Boolean(!picking && g.stage === "editing" && partner?.waiting);
 
   return (
     <section className={cn("container", styles.page)}>
@@ -444,8 +462,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         <div>
           <h1 className={cn(styles.title, "chalk")}>{fill(g.welcome.family ? m.welcomeFamily : m.welcome, { name: g.welcome.name })}</h1>
           <p className={cn(styles.lead, "chalk-soft")}>
-            {picking ? (adding ? m.subMore : fill(m.subPeek, { n: String(g.limit) })) : g.full ? m.subFull : m.subEdit}
+            {picking ? (adding ? m.subMore : fill(m.subPeek, { n: String(g.limit) })) : g.full ? m.subFull : holding ? m.waitSub : m.subEdit}
           </p>
+          {picking && !adding && partner && (
+            <p className={styles.two}>{partner.split ? named(m.splitLine, { n: String(g.limit), m: String(partner.limit) }) : named(m.twoLine)}</p>
+          )}
           <p className={styles.meta}>
             <span>{fill(m.metaPeek, { n: String(g.photos.length) })}</span>
             <span>{fill(m.date, { date: dateOf(g.sessionDate, locale) })}</span>
@@ -465,6 +486,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
             <div className={styles.counter}>
               <p className={styles.counterText} aria-live="polite">{fill(m.counter, { n: String(g.picks.length), l: String(g.limit) })}</p>
               <div className={styles.meter}><i style={{ width: `${Math.min(100, (g.picks.length / Math.max(1, g.limit)) * 100)}%` }} /></div>
+              {partner?.split && !adding && <p className={styles.bwLine}>{partner.sent ? named(m.splitSent) : named(m.splitNow, { n: String(partner.picks.length), m: String(partner.limit) })}</p>}
               {bwLine && <p className={styles.bwLine} aria-live="polite">{bwLine}</p>}
             </div>
             <ChalkButton variant="solid" seed={14} onClick={askSend} disabled={busy}>
@@ -500,8 +522,8 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
       )}
       {!picking && !g.full && g.stage === "editing" && (
         <ChalkBox className={styles.msg} seed={50} wobble={2.4} strokeWidth={2.4}>
-          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.editH}</h2>
-          <p>{m.editP}</p>
+          <h2 className={cn(styles.boxTitle, "chalk-soft")}>{holding ? m.waitH : m.editH}</h2>
+          <p>{holding ? named(m.waitP) : m.editP}</p>
         </ChalkBox>
       )}
       {/* "While you wait…" (owner, Dec 17): they sent their picks, so ask for a review until they leave one */}
@@ -526,7 +548,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         <div className={styles.tabs} role="tablist">
           {tabs.map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-              {t === "all" ? m.all : t === "mine" ? `${m.mine}${g.picks.length ? ` (${g.picks.length})` : ""}` : t}
+              {t === "all" ? m.all : t === "mine" ? `${partner && !partner.split ? m.twoMine : m.mine}${g.picks.length ? ` (${g.picks.length})` : ""}` : t}
             </button>
           ))}
         </div>
@@ -543,8 +565,9 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
             const on = picks.has(p.id);
             const locked = sent.has(p.id);
             const isBw = bw.has(p.id);
+            const isTaken = taken(p.id);
             return (
-              <li key={p.id} className={cn(styles.tile, on && styles.chosen)}>
+              <li key={p.id} className={cn(styles.tile, on && styles.chosen, picking && isTaken && styles.taken)}>
                 <ChalkBox className={styles.frame} seed={100 + i} wobble={2.4} strokeWidth={2.4}>
                   <span className={cn(styles.tape, styles[TAPES[i % 3]])} aria-hidden="true" />
                   <button type="button" className={styles.openPhoto} aria-label={fill(m.openPhoto, { n: String(i + 1) })} onClick={() => (g.payFirst ? setPay("see") : setLightbox(i))}>
@@ -564,16 +587,18 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
                       {m.bw}
                     </button>
                   )}
+                  {/* one shared list: whose heart it is */}
+                  {picking && partner && !partner.split && on && theirs.has(p.id) && <span className={styles.whoTag}>{partner.name}</span>}
                   {picking && (
                     <button
                       type="button"
                       className={styles.choose}
                       aria-pressed={on}
-                      aria-disabled={locked || undefined}
-                      aria-label={`${locked ? m.sentTag : m.choose} ${i + 1}`}
+                      aria-disabled={locked || isTaken || undefined}
+                      aria-label={`${locked ? m.sentTag : isTaken ? named(m.splitTheirs) : m.choose} ${i + 1}`}
                       onClick={() => toggle(p.id)}
                     >
-                      <span>{locked ? m.sentTag : m.choose}</span>
+                      <span>{locked ? m.sentTag : isTaken ? named(m.splitTheirs) : m.choose}</span>
                       <ChalkDoodle name="heart" size={26} strokeWidth={2.4} grain={false} />
                     </button>
                   )}
@@ -609,7 +634,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
           {picking && (
             <button type="button" className={cn(styles.lbLike, picks.has(shown[lightbox].id) && styles.lbLiked)} aria-pressed={picks.has(shown[lightbox].id)} onClick={() => toggle(shown[lightbox].id)}>
               <ChalkDoodle name="heart" size={28} strokeWidth={3} grain={false} />
-              <span>{picks.has(shown[lightbox].id) ? m.chosenTag : m.choose}</span>
+              <span>{picks.has(shown[lightbox].id) ? m.chosenTag : taken(shown[lightbox].id) ? named(m.splitTheirs) : m.choose}</span>
             </button>
           )}
           {picking && g.bw && picks.has(shown[lightbox].id) && (
@@ -640,7 +665,11 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
         </Ask>
       )}
       {pay && g.payFirst && (
-        <Ask title={{ see: m.paySeeH, send: m.paySendH, save: m.paySaveH }[pay]} text={fill(picking ? m.payFirstP : m.payFirstPFull, { amount: formatMoney(g.payFirst.cents) })} onClose={() => setPay(null)}>
+        <Ask
+          title={partner?.second ? m.payTwoH : { see: m.paySeeH, send: m.paySendH, save: m.paySaveH }[pay]}
+          text={partner?.second ? named(picking ? m.payTwoP : m.payTwoPFull, { amount: formatMoney(g.payFirst.cents) }) : fill(picking ? m.payFirstP : m.payFirstPFull, { amount: formatMoney(g.payFirst.cents) })}
+          onClose={() => setPay(null)}
+        >
           <ChalkButton variant="outline" seed={38} onClick={() => setPay(null)}>{m.capNo}</ChalkButton>
           {g.payFirst.url && <ChalkButton variant="solid" seed={39} href={g.payFirst.url}>{fill(m.payFirstB, { amount: formatMoney(g.payFirst.cents) })}</ChalkButton>}
         </Ask>

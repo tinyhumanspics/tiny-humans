@@ -62,8 +62,7 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-23 · Chalk intro each home load · owner
 - 2026-11-24 · Signature poses; looks; Cream, Wooden out; 11-25 reminders: looks, backdrop · owner
 - 2026-11-21 · Seasonal boxes cut (#26), /admin one 11-28 · Carlos
-- 2026-11-29 · Tiny Life: no backdrops, last, own release; add-on +45 min; >5 people +$75 · owner
-- 2026-11-29 · Apple Maps · owner
+- 2026-11-29 · Tiny Life: no backdrops, last, own release; add-on +45 min; >5 people +$75; Apple Maps · owner
 - 2026-11-14 · Confirmed requests book by ZIP; rest on /backdrop · brief 02
 - 2026-11-14 · "Text me" wording owner-OK; release at the end, in Terms + Privacy (11-29) · owner
 - 2026-12-03 · Top photo 3:2; photos drag; 12-13 Candid photos · owner
@@ -74,4 +73,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; day 5; 12-24 Coming up: Dashboard; 12-25 code link · owner
 - 2026-12-17 · Review asks in every after-session step; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; rounds; plain folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); Want more?; 12-26 pay first; 1 B&W free; 12-27 backdrops in Leads · owner
+- 2026-12-19 · Galleries: lanes; family screen; rounds; plain folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; lead tabs; no movie (0081, v5); Want more?; 12-26 pay first; 1 B&W free; 12-27 Leads backdrops; two parents: 1 list or split · owner

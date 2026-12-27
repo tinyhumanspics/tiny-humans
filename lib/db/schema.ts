@@ -501,6 +501,8 @@ export const photoExtraOrders = pgTable(
     creditCents: integer("credit_cents").notNull().default(0),
     totalCents: integer("total_cents").notNull(),
     note: text("note"),
+    /** Which parent bought it (owner, Dec 27): when they split the photos, these are theirs to choose. */
+    buyer: text("buyer").$type<"first" | "second">().notNull().default("first"),
     /** "open" | "paid" | "refunded" */
     status: text("status").notNull().default("open"),
     stripeSessionId: text("stripe_session_id"),
@@ -1513,6 +1515,17 @@ export const galleries = pgTable(
     extrasReadyAt: timestamp("extras_ready_at", { withTimezone: true }),
     /** "No, thanks" to the second ask (owner, Dec 13; lib/waiver/second-ask.ts): the gallery doesn't ask again. */
     portfolioDeclinedAt: timestamp("portfolio_declined_at", { withTimezone: true }),
+    /**
+     * The second parent (owner, Dec 27): signs in with their own email and gets the gallery's emails. Both pick from one
+     * list, or with `secondSplit` each has their own number: theirs is `secondPickLimit`, the rest are the first parent's.
+     */
+    secondName: text("second_name"),
+    secondEmail: text("second_email"),
+    secondSplit: boolean("second_split").notNull().default(false),
+    secondPickLimit: integer("second_pick_limit"),
+    /** Their last gallery email: when it went out, or why it didn't. */
+    secondEmailedAt: timestamp("second_emailed_at", { withTimezone: true }),
+    secondEmailError: text("second_email_error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1540,6 +1553,8 @@ export const galleryPicks = pgTable(
     roundNo: integer("round_no"),
     /** They want this one in black and white (owner, Dec 20); it can't change once sent. */
     bw: boolean("bw").notNull().default(false),
+    /** Which parent chose it (owner, Dec 27): who booked, or the second parent (lib/gallery/parents.ts). */
+    who: text("who").$type<"first" | "second">().notNull().default("first"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.galleryId, t.itemId] })],

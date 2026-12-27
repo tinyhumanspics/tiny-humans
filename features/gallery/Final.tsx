@@ -241,9 +241,10 @@ export default function Final({
         <ChalkBox className={cn(styles.msg, styles.payBar)} seed={54} wobble={2.4} strokeWidth={2.4} color="var(--sun-yellow)">
           <div>
             <h2 className={cn(styles.boxTitle, "chalk-soft")}>{m.payH}</h2>
-            <p>{dl ? m.payP : m.payPNoDl}</p>
+            {/* the second parent (owner, Dec 27): it isn't "your" balance, and either one can pay it */}
+            <p>{g.partner?.second ? fill(dl ? m.payTwoBar : m.payTwoBarNoDl, { name: g.partner.name }) : dl ? m.payP : m.payPNoDl}</p>
           </div>
-          <ChalkButton variant="solid" seed={18} href={f.payUrl}>{m.payB}</ChalkButton>
+          <ChalkButton variant="solid" seed={18} href={f.payUrl}>{g.partner?.second ? m.payTwoB : m.payB}</ChalkButton>
         </ChalkBox>
       )}
 

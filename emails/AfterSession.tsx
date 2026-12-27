@@ -29,6 +29,11 @@ interface Options {
   extras?: EmailExtras;
   /** "Loving your first look?" (owner, Dec 17): their review form; none once they left a review. */
   reviewUrl?: string;
+  /**
+   * Two parents (owner, Dec 27): the other one's first name and, when they split the photos, how many that one chooses
+   * (null = they pick together). `second`: this copy goes to the second parent: no pay button, no "for having us".
+   */
+  two?: { other: string; theirs: string | null; second?: boolean };
   images?: ImageMode;
   locale?: EmailLocale;
 }
@@ -38,7 +43,7 @@ interface Options {
  * photos to add (when extras are on), "Loving your first look?" with five stars (owner, Dec 17), and the payment button
  * only while the session is unpaid.
  */
-export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, favorites, amountCents, paid, payUrl, payFirst, extras, reviewUrl }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
+export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, favorites, amountCents, paid, payUrl, payFirst, extras, reviewUrl, two }: { details: AfterSessionDetails; theme: EmailTheme; images: EmailImageSet; locale: EmailLocale } & Omit<Options, "themeId" | "images" | "locale">) {
   const m = emailMessages(locale);
   const x = m.afterSession;
   const first = d.parentName.split(" ")[0];
@@ -46,15 +51,26 @@ export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, fa
   const v = { count: favorites, bundle: d.bundleName };
   return (
     <ChalkLayout theme={t} images={images} locale={locale} preheader={fill(x.preheader, v)}>
-      <Heading theme={t} eyebrow={x.eyebrow} title={fill(x.title, { name: first })} />
+      <Heading theme={t} eyebrow={x.eyebrow} title={fill(two?.second ? x.secondTitle : x.title, { name: first })} />
       <Paragraph theme={t} align="center">
         {fill(x.intro, { baby: d.babyName || m.confirmation.babyFallback })}
       </Paragraph>
       <ChalkButton theme={t} label={x.galleryButton} href={galleryUrl} variant="solid" />
+      {two && (
+        <Paragraph theme={t} align="center">
+          {twoText(x, two, favorites)}
+        </Paragraph>
+      )}
       <ChalkList theme={t} title={fill(x.pickTitle, v)} items={x.pick.map((i) => fill(i, v))} />
       {reviewUrl && <ReviewStars theme={t} locale={locale} url={reviewUrl} title={m.reviewAsk.peekTitle} text={m.reviewAsk.peekText} />}
       {extras && <ExtrasOffer theme={t} locale={locale} extras={extras} count={favorites} />}
-      {amountCents <= 0 ? (
+      {two?.second ? (
+        payFirst && amountCents > 0 && !paid && (
+          <Paragraph theme={t} align="center">
+            {x.secondPay}
+          </Paragraph>
+        )
+      ) : amountCents <= 0 ? (
         <Paragraph theme={t} align="center">
           {x.nothingDue}
         </Paragraph>
@@ -83,6 +99,10 @@ export function SneakPeek({ details: d, theme: t, images, locale, galleryUrl, fa
   );
 }
 
+/** Under the button: how two parents choose, and (the second one) that their own email opens it. */
+const twoText = (x: ReturnType<typeof emailMessages>["afterSession"], two: NonNullable<Options["two"]>, count: string) =>
+  [fill(two.theirs === null ? x.twoTogether : x.twoSplit, { other: two.other, count, theirs: two.theirs ?? "" }), two.second && x.secondSignIn].filter(Boolean).join(" ");
+
 export async function sneakPeekEmail(d: AfterSessionDetails, opts: Options): Promise<RenderedEmail> {
   const locale = opts.locale ?? "en";
   const theme = emailTheme(opts.themeId);
@@ -92,20 +112,22 @@ export async function sneakPeekEmail(d: AfterSessionDetails, opts: Options): Pro
   const first = d.parentName.split(" ")[0];
   const amount = formatMoney(opts.amountCents);
   const v = { count: opts.favorites, bundle: d.bundleName };
-  const html = await renderHtml(<SneakPeek details={d} theme={theme} images={images} locale={locale} galleryUrl={opts.galleryUrl} favorites={opts.favorites} amountCents={opts.amountCents} paid={opts.paid} payUrl={opts.payUrl} payFirst={opts.payFirst} extras={opts.extras} reviewUrl={opts.reviewUrl} />);
+  const html = await renderHtml(<SneakPeek details={d} theme={theme} images={images} locale={locale} galleryUrl={opts.galleryUrl} favorites={opts.favorites} amountCents={opts.amountCents} paid={opts.paid} payUrl={opts.payUrl} payFirst={opts.payFirst} extras={opts.extras} reviewUrl={opts.reviewUrl} two={opts.two} />);
   const owes = opts.amountCents > 0 && !opts.paid && opts.payUrl;
+  const second = opts.two?.second;
   const text = textLines([
-    fill(x.title, { name: first }),
+    fill(second ? x.secondTitle : x.title, { name: first }),
     "",
     fill(x.intro, { baby: d.babyName || m.confirmation.babyFallback }),
     fill(x.galleryText, { url: opts.galleryUrl }),
+    !!opts.two && twoText(x, opts.two, opts.favorites),
     "",
     `${fill(x.pickTitle, v)}:`,
     ...x.pick.map((i) => `- ${fill(i, v)}`),
     "",
     ...(opts.reviewUrl ? [...reviewStarsText(locale, opts.reviewUrl, m.reviewAsk.peekTitle, m.reviewAsk.peekText), ""] : []),
     ...(opts.extras ? extrasOfferText(locale, opts.extras, opts.favorites) : []),
-    opts.amountCents <= 0 ? x.nothingDue : owes ? `${x.amountDue}: ${amount} (${d.bundleName})` : x.paid,
+    second ? !!opts.payFirst && opts.amountCents > 0 && !opts.paid && x.secondPay : opts.amountCents <= 0 ? x.nothingDue : owes ? `${x.amountDue}: ${amount} (${d.bundleName})` : x.paid,
     owes && opts.payFirst && x.payFirst,
     owes && fill(x.payText, { amount, url: opts.payUrl! }),
     "",

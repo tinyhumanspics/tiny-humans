@@ -27,6 +27,8 @@ export interface CheckoutSession {
   payment_intent: string | null;
   client_reference_id: string | null;
   metadata: Record<string, string>;
+  /** The email filled in when the page was opened (null: Stripe asks). */
+  customer_email?: string | null;
   /** Hosted page only. */
   customer_details?: { email?: string | null } | null;
 }
@@ -58,7 +60,8 @@ export function createCheckoutSession(input: {
   amountCents: number;
   productName: string;
   description: string;
-  customerEmail: string;
+  /** Filled in on the page (and where the receipt goes); none = Stripe asks whoever pays. */
+  customerEmail?: string;
   reference: string;
   bookingId: string;
   successUrl: string;
@@ -103,7 +106,7 @@ export function createCheckoutSession(input: {
       "line_items[0][price_data][product_data][name]": input.productName,
       "line_items[0][price_data][product_data][description]": input.description,
       ...extraLines,
-      customer_email: input.customerEmail,
+      ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
       client_reference_id: input.reference,
       "metadata[booking_id]": input.bookingId,
       "metadata[booking_reference]": input.reference,

@@ -4,7 +4,7 @@ import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { bookingEmails, bookings, galleries, photoExtraOrders, photoExtrasSettings, type Booking, type PhotoExtraOrder } from "@/lib/db/schema";
 import { photosLabelOf, termsFor } from "@/lib/booking/terms";
 import { extrasUrl, verifyExtrasLink } from "@/lib/payments/link";
-import { createCheckoutSession, getCheckoutSession, isStripeConfigured, type CheckoutSession } from "@/lib/payments/stripe";
+import { createCheckoutSession, expireCheckoutSession, getCheckoutSession, isStripeConfigured, type CheckoutSession } from "@/lib/payments/stripe";
 import { formatMoney } from "@/lib/pricing/engine";
 import { fill } from "@/lib/email/messages";
 import { log } from "@/lib/log";
@@ -19,6 +19,7 @@ import { lineName } from "./format";
 import { boughtFrom, deliveries, lineSentAt, NO_PURCHASES, priceOrder, whatsLeft, type GallerySends, type PriceError } from "./math";
 import type { EmailExtras } from "@/emails/components/ExtrasOffer";
 import type { AppLocale } from "@/i18n/config";
+import { firstNameOf, hasSecond, type Who } from "@/lib/gallery/parents";
 import type { ExtraLine, ExtrasChoice, ExtrasSettings, ExtrasView, LeadExtrasOrder } from "./types";
 
 /**
@@ -133,10 +134,24 @@ async function afterEmails(row: Booking): Promise<{ lastOffer: Date | null; gall
 const isOpen = (row: Booking, s: ExtrasSettings, sent: { lastOffer: Date | null }, now: Date) =>
   s.enabled && now.getTime() <= (sent.lastOffer ?? row.sessionStart).getTime() + s.openDays * 86_400_000;
 
-async function bookingForLink(reference: unknown, signature: unknown): Promise<Booking | null> {
-  if (typeof reference !== "string" || typeof signature !== "string" || !verifyExtrasLink(reference, signature)) return null;
+async function bookingForLink(reference: unknown, signature: unknown, who: Who): Promise<{ row: Booking; buyer: Buyer } | null> {
+  if (typeof reference !== "string" || typeof signature !== "string" || !verifyExtrasLink(reference, signature, who)) return null;
   const [row] = await getDb().select().from(bookings).where(eq(bookings.bookingReference, reference)).limit(1);
-  return row && (row.status === "confirmed" || row.status === "rescheduled") ? row : null;
+  if (!row || (row.status !== "confirmed" && row.status !== "rescheduled")) return null;
+  const buyer = await buyerFor(row, who);
+  // a second parent the owner took off: their old link stops working, it never becomes the first one's
+  return buyer.who === who ? { row, buyer } : null;
+}
+
+type Buyer = { who: Who; name: string; email: string };
+
+/**
+ * Who buys (owner, Dec 27): the second parent from their own link (p=2) while the gallery has one, else who booked.
+ * Their page says their name, Stripe and the thank-you use their email, and the photos are theirs to choose.
+ */
+async function buyerFor(row: Booking, who: Who): Promise<Buyer> {
+  const [g] = who === "second" ? await getDb().select().from(galleries).where(eq(galleries.bookingId, row.id)).limit(1) : [];
+  return g && hasSecond(g) ? { who: "second", name: g.secondName, email: g.secondEmail } : { who: "first", name: row.parentName, email: row.email };
 }
 
 /** The newest paid order still waiting to be found after Stripe (the webhook may be a few seconds behind). */
@@ -152,20 +167,21 @@ async function choosesInGallery(bookingId: string): Promise<boolean> {
   return Boolean(g && !g.finalOnly && ["peek", "editing", "final"].includes(g.stage));
 }
 
-/** GET /api/extras: what the page shows. `paid`: back from Stripe (the thank-you, once the payment is in). */
-export async function extrasView(reference: unknown, signature: unknown, paid: boolean, now = new Date()): Promise<ExtrasView> {
-  const row = await bookingForLink(reference, signature);
-  if (!row) return { state: "invalid" };
+/** GET /api/extras: what the page shows. `paid`: back from Stripe (the thank-you, once the payment is in). `second`: the second parent's link. */
+export async function extrasView(reference: unknown, signature: unknown, paid: boolean, second = false, now = new Date()): Promise<ExtrasView> {
+  const link = await bookingForLink(reference, signature, second ? "second" : "first");
+  if (!link) return { state: "invalid" };
+  const { row, buyer } = link;
   const [settings, sent] = await Promise.all([getExtrasSettings(), afterEmails(row)]);
   if (!settings || !isOpen(row, settings, sent, now)) return { state: "closed" };
   if (paid) await confirmWithStripe((await ordersOf(row.id)).find((o) => o.status === "open"));
   const orders = await ordersOf(row.id);
   const left = whatsLeft(settings, boughtOf(orders));
-  const newestPaid = orders.find((o) => o.status === "paid");
+  const newestPaid = orders.find((o) => o.status === "paid" && o.buyer === buyer.who);
   const [terms] = await termsFor([row.id]);
   return {
     state: paid && newestPaid ? "paid" : left.nothingLeft ? "nothing" : "open",
-    firstName: row.parentName.split(" ")[0],
+    firstName: firstNameOf(buyer.name),
     bundleName: row.packageName,
     included: photosLabelOf(row, terms),
     prices: { extraPhotoCents: settings.extraPhotoCents, maxExtras: settings.maxExtras, fullGalleryCents: settings.fullGalleryCents, rawFilesCents: settings.rawFilesCents },
@@ -183,8 +199,8 @@ export async function extrasView(reference: unknown, signature: unknown, paid: b
 export type CheckoutOutcome = { url: string } | { error: "invalid" | "closed" | "stripe" | PriceError };
 
 /** The gallery's "Want more photos?" (owner, Dec 20): their extras page, while it's open and has something left to buy. */
-export async function galleryExtrasUrl(row: Booking, locale: AppLocale, now = new Date()): Promise<string | null> {
-  const url = extrasUrl(row.bookingReference, locale);
+export async function galleryExtrasUrl(row: Booking, locale: AppLocale, who: Who = "first", now = new Date()): Promise<string | null> {
+  const url = extrasUrl(row.bookingReference, locale, who);
   if (!url) return null;
   const [settings, sent] = await Promise.all([getExtrasSettings(), afterEmails(row)]);
   if (!settings || !isOpen(row, settings, sent, now)) return null;
@@ -195,9 +211,10 @@ export async function galleryExtrasUrl(row: Booking, locale: AppLocale, now = ne
  * POST /api/extras: prices the choice again on the server (prices, the cap, the credit, what's already bought), saves
  * it on the booking's open order (one per booking, reused) and opens a Stripe page for it.
  */
-export async function startExtrasCheckout(reference: unknown, signature: unknown, choice: ExtrasChoice, note: string, now = new Date()): Promise<CheckoutOutcome> {
-  const row = await bookingForLink(reference, signature);
-  if (!row) return { error: "invalid" };
+export async function startExtrasCheckout(reference: unknown, signature: unknown, choice: ExtrasChoice, note: string, second = false, now = new Date()): Promise<CheckoutOutcome> {
+  const link = await bookingForLink(reference, signature, second ? "second" : "first");
+  if (!link) return { error: "invalid" };
+  const { row, buyer } = link;
   const [settings, sent] = await Promise.all([getExtrasSettings(), afterEmails(row)]);
   if (!settings || !isOpen(row, settings, sent, now)) return { error: "closed" };
   if (!isStripeConfigured()) {
@@ -210,14 +227,16 @@ export async function startExtrasCheckout(reference: unknown, signature: unknown
   const priced = priceOrder(settings, boughtOf(orders), choice, sent.galleryDelivered);
   if ("error" in priced) return priced;
   const db = getDb();
-  const values = { lines: priced.lines, creditCents: priced.creditCents, totalCents: priced.totalCents, note: note.trim().slice(0, 500) || null, updatedAt: now };
+  const values = { lines: priced.lines, creditCents: priced.creditCents, totalCents: priced.totalCents, note: note.trim().slice(0, 500) || null, buyer: buyer.who, updatedAt: now };
   const open = orders.find((o) => o.status === "open");
+  // the other parent's page for this same order: close it, so it can't be paid with the wrong photos on it
+  if (open?.stripeSessionId && open.buyer !== buyer.who) await expireCheckoutSession(open.stripeSessionId).catch(() => null);
   const [order] = open
     ? await db.update(photoExtraOrders).set(values).where(and(eq(photoExtraOrders.id, open.id), eq(photoExtraOrders.status, "open"))).returning()
     : await db.insert(photoExtraOrders).values({ bookingId: row.id, ...values }).onConflictDoNothing().returning();
   if (!order) return { error: "stripe" }; // another tab changed it a moment ago
   const m = row.locale === "es" ? es : en;
-  const back = extrasUrl(row.bookingReference, row.locale);
+  const back = extrasUrl(row.bookingReference, row.locale, buyer.who);
   if (!back) return { error: "stripe" };
   try {
     const names = priced.lines.map((l) =>
@@ -229,12 +248,12 @@ export async function startExtrasCheckout(reference: unknown, signature: unknown
       productName: names[0],
       description: fill(m.extras.stripe.description, { reference: row.bookingReference }),
       extraLines: names.slice(1).map((name, i) => ({ name, amountCents: amounts[i + 1] })),
-      customerEmail: row.email,
+      customerEmail: buyer.email,
       reference: row.bookingReference,
       bookingId: row.id,
       successUrl: `${back}&paid=1`,
       cancelUrl: back,
-      idempotencyKey: `extras/${order.id}/${priced.totalCents}/${priced.lines.map((l) => `${l.kind}${l.quantity}`).join("-")}/${Math.floor(now.getTime() / 600_000)}`,
+      idempotencyKey: `extras/${order.id}/${buyer.who}/${priced.totalCents}/${priced.lines.map((l) => `${l.kind}${l.quantity}`).join("-")}/${Math.floor(now.getTime() / 600_000)}`,
       kind: "photo_extras",
       metadata: { order_id: order.id },
     });
@@ -262,7 +281,7 @@ export async function markExtrasPaid(orderId: string, session: CheckoutSession):
   if (session.amount_total !== null && session.amount_total !== order.totalCents) log.warn("photo-extras", "Paid amount differs from the order total", { order: order.id });
   const [row] = await getDb().select().from(bookings).where(eq(bookings.id, order.bookingId)).limit(1);
   log.info("photo-extras", "Photo extras paid", { reference: row?.bookingReference });
-  if (row) await sendExtrasPaidEmails(row, order).catch((err) => log.error("photo-extras", "Extras emails not sent", { reference: row.bookingReference, error: err as Error }));
+  if (row) await sendExtrasPaidEmails(row, order, await buyerFor(row, order.buyer)).catch((err) => log.error("photo-extras", "Extras emails not sent", { reference: row.bookingReference, error: err as Error }));
 }
 
 /** Stripe webhook, metadata kind "photo_extras". An expired page leaves the order open (the page reuses it). */
@@ -279,9 +298,9 @@ export async function handleExtrasEvent(event: { type?: string; data?: { object?
  * What the sneak-peek and finished-gallery emails offer (owner, Nov 20): null when extras are off or nothing is left
  * to buy. `galleryDelivered`: the gallery email (extra photos then take their own hours, not "with your gallery").
  */
-export async function extrasOfferFor(row: Booking, galleryDelivered: boolean): Promise<EmailExtras | null> {
+export async function extrasOfferFor(row: Booking, galleryDelivered: boolean, who: Who = "first"): Promise<EmailExtras | null> {
   const settings = await getExtrasSettings();
-  const url = extrasUrl(row.bookingReference, row.locale);
+  const url = extrasUrl(row.bookingReference, row.locale, who);
   if (!settings?.enabled || !url) return null;
   const left = whatsLeft(settings, await ordersOf(row.id).then(boughtOf).catch(() => NO_PURCHASES));
   return left.nothingLeft ? null : { url, left, prices: settings, delivery: deliveries(settings, galleryDelivered) };

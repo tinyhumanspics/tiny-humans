@@ -2,7 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lte, lt, ne, or } from "drizzle-orm";
 import { getDb, isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
-import { bookingBabies, bookings, galleries, gallerySettings, reviews, type Booking, type GalleryRow } from "@/lib/db/schema";
+import { bookingBabies, bookings, galleries, gallerySettings, photoExtraOrders, reviews, type Booking, type GalleryRow } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import { reportFailure } from "@/lib/monitoring/report";
@@ -27,8 +27,10 @@ import { emailMessages, fill } from "@/lib/email/messages";
 import { galleryAndReviewText, galleryUrlFor } from "@/lib/gallery/link-text";
 import { clientsFolder, copyInto, copyName, countImages, createClientFolders, downloadUrl, driveProblem, ensureSubfolders, ensureVideoFolder, getFolder, listClientFolders, listFolders, listPhotos, listVideos, newPicksFolderFor, picksFolderFor, recycle, renameFolder, type DriveFolder, type DrivePhoto } from "./drive";
 import { closesAtAfterMore, closesAtFor, isClosed, remindFrom } from "./closing";
-import { boughtFor, forgetPhotos, limitFor, paidUp, peekPhotos } from "./family";
-import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras } from "./limit";
+import { asParent, boughtFor, forgetPhotos, limitFor, numbersFor, paidUp, peekPhotos } from "./family";
+import { bundlePhotos, choseAgain, extraPicks, numberForMore, pendingExtras, type PickLimit } from "./limit";
+import { firstNameOf, hasSecond, isSplit, other, ownPicks, type Who } from "./parents";
+import { emailSecond, twoFor } from "./second";
 import { bwName, cleanableFolder, clientFolderName, PICKS_FOLDER } from "./names";
 import { roundOfPick, roundsOf } from "./rounds";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView } from "./types";
@@ -389,7 +391,8 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     const f = await getFolder(g.newPicksFolderId).catch(() => null);
     if (f) newPicksFolder = { name: f.name, webUrl: f.webUrl ?? null, count: await countImages(f.id).catch(() => null) };
   }
-  const extra = new Set(extraPicks(limit, picks));
+  const numbers = isSplit(g) ? await numbersFor(row, g) : null;
+  const extra = new Set(numbers ? (["first", "second"] as const).flatMap((w) => extraPicks(numbers[w], ownPicks(picks, w, true))) : extraPicks(limit, picks));
   return {
     final: {
       count: finished?.length ?? null,
@@ -424,10 +427,30 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
     sneakPeekSentAt: g.sneakPeekSentAt?.toISOString() ?? null,
     picksSentAt: g.picksSentAt?.toISOString() ?? null,
     secondAsk: ask && { answer: ask.answer, at: ask.at?.toISOString() ?? null, where: ask.where ?? null },
-    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p), late: Boolean(p.sentAt && g.deliveredAt && p.sentAt > g.deliveredAt), bw: p.bw })),
+    picks: picks.map((p) => ({ id: p.itemId, name: p.fileName, sent: Boolean(p.sentAt), extra: extra.has(p), late: Boolean(p.sentAt && g.deliveredAt && p.sentAt > g.deliveredAt), bw: p.bw, who: p.who })),
+    second: secondView(row, g, picks, limit, numbers),
     picksFolder,
     newPicksFolder,
   };
+}
+
+/** "Two parents" on their gallery screen (owner, Dec 27). */
+function secondView(row: Booking, g: GalleryRow, picks: { who: Who; sentAt: Date | null }[], all: PickLimit, numbers: Record<Who, PickLimit> | null): AdminGalleryView["second"] {
+  if (!hasSecond(g)) return null;
+  const parent = (w: Who) => {
+    const own = picks.filter((p) => p.who === w);
+    const n = numbers?.[w] ?? all;
+    return { name: firstNameOf(asParent(row, g, w).parentName), base: n.base, number: n.total, chosen: own.length, sent: own.filter((p) => p.sentAt).length };
+  };
+  const parents = { first: parent("first"), second: parent("second") };
+  return { name: g.secondName, email: g.secondEmail, split: g.secondSplit, parents, canEmail: secondEmailNow(g, parents.second.sent), emailedAt: g.secondEmailedAt?.toISOString() ?? null, error: g.secondEmailError };
+}
+
+/** What "Email them" sends now: the sneak peek while they can choose, the gallery once it's delivered. */
+function secondEmailNow(g: GalleryRow, sent: number): "peek" | "gallery" | null {
+  const stage = isClosed(g) ? "closed" : g.stage;
+  if (stage === "final") return "gallery";
+  return stage === "peek" || (stage === "editing" && isSplit(g) && !sent) ? "peek" : null;
 }
 
 /** Their gallery, with its folder. `peek`: it needs the sneak peek too, which is gone once the folder was cleaned up. */
@@ -511,31 +534,99 @@ export async function setFinalOnly(row: Booking, on: boolean): Promise<void> {
 export async function emailSneakPeek(row: Booking): Promise<void> {
   if (!(await galleryOnFor(row))) throw new GalleryInputError("Turn the client gallery on in Settings first.");
   const g = await needGallery(row, { peek: true });
-  const limit = await limitFor(row, g);
-  await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total), g.payFirst);
+  const limit = await limitFor(row, g, "first");
+  await sendSneakPeekEmail(row, galleryUrlFor(row), String(limit.total), g.payFirst, hasSecond(g) && !limit.full ? await twoFor(row, g, "second") : undefined);
   const now = new Date();
   await getDb()
     .update(galleries)
     .set({ stage: g.stage === "new" ? "peek" : g.stage, sneakPeekSentAt: now, updatedAt: now })
     .where(eq(galleries.id, g.id));
+  // after the gallery opened, so their code works right away
+  await emailSecond(row, g, { kind: "peek" });
+}
+
+/**
+ * "Two parents" (owner, Dec 27): the second parent's name and email, and how they choose. Together, one list with the
+ * family's number; split, each parent's own number (their total becomes "Photos they can choose"). Emails nobody: the
+ * next gallery email goes to both, and "Email them" sends theirs now.
+ */
+export async function setSecondParent(row: Booking, o: { name: string; email: string; split: { first: number; second: number } | null }): Promise<void> {
+  const g = await needGallery(row);
+  const email = o.email.trim().toLowerCase();
+  if (email === row.email.trim().toLowerCase()) throw new GalleryInputError(`That's ${firstNameOf(row.parentName)}'s own email. The second parent needs a different one.`);
+  if (o.split && g.finalOnly) throw new GalleryInputError("They chose on Pixieset, so there are no photos to split here.");
+  const [terms] = await termsFor([row.id]);
+  const total = o.split ? o.split.first + o.split.second : null;
+  if (total && total > 500) throw new GalleryInputError("500 photos at most, between the two of them.");
+  const same = g.secondEmail === email;
+  await getDb()
+    .update(galleries)
+    .set({
+      secondName: o.name.trim(),
+      secondEmail: email,
+      secondSplit: Boolean(o.split),
+      secondPickLimit: o.split?.second ?? null,
+      // the bundle's number stays the bundle's
+      ...(total ? { pickLimit: total === bundlePhotos(photosLabelOf(row, terms)) ? null : total } : {}),
+      ...(same ? {} : { secondEmailedAt: null, secondEmailError: null }),
+      updatedAt: new Date(),
+    })
+    .where(eq(galleries.id, g.id));
+}
+
+/** Takes the second parent off: their email no longer opens the gallery. What they chose or bought stays with the family. */
+export async function removeSecondParent(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  const db = getDb();
+  await db.update(galleries).set({ secondName: null, secondEmail: null, secondSplit: false, secondPickLimit: null, secondEmailedAt: null, secondEmailError: null, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+  await Promise.all([
+    db.update(galleryPicks).set({ who: "first" }).where(eq(galleryPicks.galleryId, g.id)),
+    db.update(photoExtraOrders).set({ buyer: "first" }).where(eq(photoExtraOrders.bookingId, row.id)),
+  ]);
+  // the first one already sent theirs and was only waiting for the second
+  const sent = await db.select({ sentAt: galleryPicks.sentAt }).from(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), isNotNull(galleryPicks.sentAt)));
+  if (g.stage === "peek" && sent.length) await startEditing(row);
+}
+
+/** "Email Daniel": the email for where the gallery is now, e.g. a second parent added after the sneak peek went out. */
+export async function emailSecondNow(row: Booking): Promise<void> {
+  const g = await needGallery(row);
+  if (!hasSecond(g)) throw new GalleryInputError("Add the second parent first.");
+  const mine = await getDb().select({ sentAt: galleryPicks.sentAt }).from(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.who, "second")));
+  const kind = secondEmailNow(g, mine.filter((p) => p.sentAt).length);
+  if (!kind) throw new GalleryInputError("There's nothing to send them right now: they get the next gallery email with the first parent.");
+  if (!(await emailSecond(row, g, { kind }))) throw new GalleryInputError(`The email to ${firstNameOf(g.secondName)} wasn't sent. Check the address and try again.`);
+}
+
+/** "Start editing now": they split the photos and one of them hasn't sent theirs. That one can still choose and send after. */
+export async function startEditing(row: Booking): Promise<void> {
+  const g = await needGallery(row, { peek: true });
+  const [sent] = await getDb().select({ id: galleryPicks.itemId }).from(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), isNotNull(galleryPicks.sentAt))).limit(1);
+  if (g.stage !== "peek" || !sent) throw new GalleryInputError("Nobody sent their picks yet.");
+  const now = new Date();
+  await getDb().update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, updatedAt: now }).where(eq(galleries.id, g.id));
 }
 
 /**
  * "Reopen sneak peek" after delivery (owner, Dec 18): their finished gallery stays, and it offers `count` more photos
  * to choose from their sneak peek (with its watermark, as the switch says). They come in like extra photos: the Picks
- * email, copied into New picks (the ones to edit), then "Email them: your extra photos are ready".
+ * email, copied into New picks (the ones to edit), then "Email them: your extra photos are ready". `who`: which parent
+ * gets them, when they split the photos (owner, Dec 27).
  */
-export async function reopenForMore(row: Booking, count: number): Promise<void> {
+export async function reopenForMore(row: Booking, count: number, who: Who = "first"): Promise<void> {
   const g = await needGallery(row, { peek: true });
   // before delivery too (owner, Dec 19: one Reopen sneak peek): the extra ones go into Round 1 with the others
   if (g.stage !== "final" && g.stage !== "editing") throw new GalleryInputError("They haven't sent their picks yet: change how many they can choose in Settings.");
   if (g.finalOnly) throw new GalleryInputError("Their sneak peek was on Pixieset: there's nothing to choose here.");
   const db = getDb();
-  const [limit, picks] = await Promise.all([limitFor(row, g), db.select({ sentAt: galleryPicks.sentAt }).from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))]);
+  const [limit, all] = await Promise.all([limitFor(row, g, who), db.select({ sentAt: galleryPicks.sentAt, who: galleryPicks.who }).from(galleryPicks).where(eq(galleryPicks.galleryId, g.id))]);
+  const picks = ownPicks(all, who, isSplit(g));
   if (limit.full) throw new GalleryInputError("They have the full gallery: there's nothing to choose.");
   const value = numberForMore(limit, picks.filter((p) => p.sentAt).length, count);
   if (value == null) throw new GalleryInputError("That number doesn't work: try a smaller one.");
-  await db.update(galleries).set({ pickLimit: value, updatedAt: new Date() }).where(eq(galleries.id, g.id));
+  // split: the other parent keeps their number
+  const others = isSplit(g) ? (await limitFor(row, g, other(who))).base : 0;
+  await db.update(galleries).set({ pickLimit: value + others, ...(isSplit(g) && who === "second" ? { secondPickLimit: value } : {}), updatedAt: new Date() }).where(eq(galleries.id, g.id));
 }
 
 /** "Reopen sneak peek": they can change their picks and send them again, into a new folder (nothing in OneDrive is removed). */
@@ -635,6 +726,10 @@ export async function emailGallery(row: Booking, justDelivered = false): Promise
   } catch (err) {
     const why = err instanceof BookingError ? err.message : "The email wasn't sent.";
     throw new GalleryInputError(justDelivered ? `Delivered: their gallery is open. ${why}` : why);
+  } finally {
+    // their own copy, also when the first parent's didn't go out
+    const g = await galleryOf(row.id);
+    if (g) await emailSecond(row, g, { kind: "gallery" });
   }
 }
 
@@ -647,6 +742,7 @@ export async function emailGalleryAgain(row: Booking, locale: AppLocale): Promis
   } catch (err) {
     throw new GalleryInputError(err instanceof BookingError ? err.message : "The email wasn't sent.");
   }
+  await emailSecond(row, g, { kind: "gallery", locale });
 }
 
 /** "Save changes" after delivery: the cover and the note. */
@@ -700,6 +796,7 @@ export async function emailExtrasReady(row: Booking, email = true): Promise<void
     const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
     const mail = await extrasReadyEmail({ parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
     await sendEmail({ scope: "resend.gallery_extras", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-extras/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+    await emailSecond(row, g, { kind: "extras" });
   }
   await getDb().update(galleries).set({ extrasReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
   forgetPhotos(g.id);
@@ -720,6 +817,7 @@ export async function sendRawFiles(row: Booking, email: boolean): Promise<void> 
     const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
     const mail = await extrasReadyEmail({ kind: "raw", parentName: row.parentName, galleryUrl: galleryUrlFor(row), themeId, locale: row.locale });
     await sendEmail({ scope: "resend.gallery_raw", to: row.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-raw/${g.id}/${now.getTime()}`, reference: row.bookingReference });
+    await emailSecond(row, g, { kind: "raw" });
   }
   await getDb().update(galleries).set({ peekDownloads: true, rawReadyAt: now, updatedAt: now }).where(eq(galleries.id, g.id));
   if (!g.peekDownloads) forgetPhotos(g.id);
@@ -767,6 +865,7 @@ export async function sweepGalleries(now = new Date(), dryRun = false): Promise<
           locale: b.locale,
         });
         await sendEmail({ scope: "resend.gallery_closing", to: b.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, idempotencyKey: `gallery-closing/${g.id}/${g.closesAt!.toISOString().slice(0, 10)}`, reference: b.bookingReference });
+        await emailSecond(b, g, { kind: "closing", date: longDate(g.closesAt!, b.locale) });
         out.reminded.push(b.bookingReference);
       } catch (err) {
         await db.update(galleries).set({ closingReminderSentAt: null }).where(eq(galleries.id, g.id)).catch(() => undefined);

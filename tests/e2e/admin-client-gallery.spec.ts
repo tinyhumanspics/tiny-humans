@@ -1129,3 +1129,82 @@ test("bought before delivery: the extra photos come with their gallery, as their
   await expect(sheet.getByRole("radio", { name: /^Their finished photos/ })).toBeDisabled();
   await expect(sheet).toContainText("Export the edited photos into Finished pictures first.");
 });
+
+// "Two parents" (owner, Dec 27): the second one gets the gallery on their own email; pick together, or split the photos
+const daniel = (over: Partial<NonNullable<AdminGalleryView["second"]>> = {}): NonNullable<AdminGalleryView["second"]> => ({
+  name: "Daniel Ruiz",
+  email: "daniel@example.com",
+  split: true,
+  parents: { first: { name: "No", base: 10, number: 10, chosen: 10, sent: 10 }, second: { name: "Daniel", base: 10, number: 10, chosen: 4, sent: 0 } },
+  canEmail: "peek",
+  emailedAt: null,
+  error: null,
+  ...over,
+});
+
+test("Two parents: add the second one after the sneak peek went out, split the photos, and email them", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const before = gallery({ stage: "peek", sneakPeekSentAt: "2026-12-20T15:00:00.000Z" });
+  await openGallery(page, made(true, 36, before));
+  const sent: Record<string, unknown>[] = [];
+  await page.route("**/api/admin/client-gallery", (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(body);
+    if (body.email === lead.email) return route.fulfill({ status: 400, json: { error: "That's No's own email. The second parent needs a different one." } });
+    const emailedAt = body.action === "second-email" ? "2026-12-27T15:00:00.000Z" : null;
+    return route.fulfill({ json: { view: made(true, 36, { ...before, second: body.action === "second-remove" ? null : daniel({ parents: { first: { name: "No", base: 12, number: 12, chosen: 0, sent: 0 }, second: { name: "Daniel", base: 8, number: 8, chosen: 0, sent: 0 } }, emailedAt }) }), lead } });
+  });
+  await unfold(page, "Two parents");
+  const box = fold(page, "Two parents");
+  await box.getByRole("button", { name: "Add the second parent" }).click();
+  await box.getByLabel("Second parent's name").fill("Daniel Ruiz");
+  await box.getByLabel("Their email").fill(lead.email);
+  await box.getByLabel("Split the photos").check();
+  // half and half to start with
+  await expect(box.getByLabel("Daniel chooses")).toHaveValue("10");
+  await box.getByLabel("No chooses").fill("12");
+  await expect(box).toContainText("22 photos in total: now they have 20, so saving changes their number to 22.");
+  await box.getByLabel("Daniel chooses").fill("8");
+  await expect(box).toContainText("20 photos in total, like now.");
+  await box.getByRole("button", { name: "Add them" }).click();
+  await expect(page.getByText("The second parent needs a different one.")).toBeVisible();
+  await box.getByLabel("Their email").fill("daniel@example.com");
+  await expect(page.getByText("The second parent needs a different one.")).toHaveCount(0);
+  await box.getByRole("button", { name: "Add them" }).click();
+  await expect(box).toContainText("Split: No chooses 12, Daniel chooses 8.");
+  expect(sent.at(-1)).toEqual({ reference: lead.reference, action: "second-parent", name: "Daniel Ruiz", email: "daniel@example.com", split: { first: 12, second: 8 } });
+
+  await box.getByRole("button", { name: "Email Daniel the sneak peek" }).click();
+  await expect(page.getByText("Sent the sneak peek to daniel@example.com.")).toBeVisible();
+  await expect(box).toContainText("✓ Last email to Daniel: Dec 27.");
+  expect(sent.at(-1)).toEqual({ reference: lead.reference, action: "second-email" });
+
+  await box.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("alertdialog", { name: "Remove Daniel?" }).getByRole("button", { name: "Remove Daniel" }).click();
+  await expect(box.getByRole("button", { name: "Add the second parent" })).toBeVisible();
+});
+
+test("Two parents who split: who sent, whose picks are whose, and Start editing now without the other", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  const picks = [...Array.from({ length: 10 }, (_, i) => ({ id: `P${i}`, name: `IMG_${i}.jpg`, sent: true, extra: false, who: "first" as const })), ...[20, 21, 22, 23].map((n) => ({ id: `P${n}`, name: `IMG_${n}.jpg`, sent: false, extra: false, who: "second" as const }))];
+  const half = gallery({ stage: "peek", sneakPeekSentAt: "2026-12-20T15:00:00.000Z", picks, second: daniel({ error: "send_failed" }) });
+  await openGallery(page, made(true, 36, half));
+  await expect(next(page)).toContainText("Waiting for Daniel's picks");
+  await expect(next(page)).toContainText("No sent 10 · Daniel 4 of 10 chosen.");
+  // their last email didn't go out: said on top, not only inside the fold
+  await expect(page.getByText("The last email to Daniel (daniel@example.com) didn't go out.")).toBeVisible();
+  await unfold(page, "Their picks");
+  await expect(page.getByRole("group", { name: "No's picks" }).getByRole("img")).toHaveCount(10);
+  await expect(page.getByRole("group", { name: "Daniel's picks" })).toContainText("Daniel: 4 of 10, not sent yet");
+  await unfold(page, "Settings");
+  await expect(fold(page, "Settings")).toContainText("Photos they can choose: 20 (No 10, Daniel 10). Change them in Two parents.");
+  await expect(page.getByLabel("Photos they can choose")).toHaveCount(0);
+  let body: unknown;
+  await page.route("**/api/admin/client-gallery", (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ json: { view: made(true, 36, { ...half, stage: "editing", picksSentAt: "2026-12-27T15:00:00.000Z" }), lead } });
+  });
+  await next(page).getByRole("button", { name: "Start editing now" }).click();
+  await expect(page.getByText("Editing: Daniel can still send theirs, and they go into the same folder.")).toBeVisible();
+  expect(body).toEqual({ reference: lead.reference, action: "start-editing" });
+});

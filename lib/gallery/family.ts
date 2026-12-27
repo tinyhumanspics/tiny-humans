@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { isLifestyle } from "@/config/backdrops";
 import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
@@ -30,8 +30,9 @@ import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
 import { bwCharge, canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type BwTerms, type PickLimit } from "./limit";
 import { roundForSend } from "./rounds";
+import { allIn, bwPast, firstNameOf, hasSecond, isSplit, other, ownPicks, shareOf, stageFor, type Who } from "./parents";
 import { bwName, isRaw, photoRef, welcomeName } from "./names";
-import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } from "./types";
+import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView, PicksNow } from "./types";
 
 /**
  * The family's gallery (brief 09), server side: which galleries an email can open, the sneak peek photos (from the
@@ -40,34 +41,42 @@ import type { FamilyFinal, FamilyGallery, FamilyGalleryItem, FamilyLinkView } fr
  */
 /** A closed gallery can still sign in: the family sees "This gallery is closed" (and how to reach us). */
 const SIGN_IN_STAGES = ["peek", "editing", "final", "closed"] as const;
-/** The same hash as emailHashOf(), computed by the database from bookings.email. */
+/** The same hash as emailHashOf(), computed by the database from the booking's email and the second parent's (owner, Dec 27). */
 const emailHashSql = sql`encode(sha256(convert_to(lower(trim(${bookings.email})), 'UTF8')), 'hex')`;
+const secondHashSql = sql`encode(sha256(convert_to(lower(trim(${galleries.secondEmail})), 'UTF8')), 'hex')`;
 
 export class GalleryError extends Error {
-  /** `limit` with "full": the number they can choose now (the owner may have changed it while their page was open). */
-  constructor(readonly code: "not_found" | "closed" | "full" | "sent" | "none" | "photo" | "unpaid", readonly limit?: number) {
+  /**
+   * `limit` with "full": the number they can choose now (the owner may have changed it while their page was open).
+   * "other": they split the photos and the other parent already chose this one (owner, Dec 27).
+   */
+  constructor(readonly code: "not_found" | "closed" | "full" | "sent" | "none" | "photo" | "unpaid" | "other", readonly limit?: number) {
     super(code);
   }
 }
 
-/** Galleries this email can open, newest session first. */
-async function rowsFor(emailHash: string): Promise<{ g: GalleryRow; b: Booking }[]> {
-  return getDb()
+/** Galleries this email can open, newest session first, as the parent who booked or as the second one (owner, Dec 27). */
+async function rowsFor(emailHash: string): Promise<{ g: GalleryRow; b: Booking; who: Who }[]> {
+  const rows = await getDb()
     .select({ g: galleries, b: bookings })
     .from(galleries)
     .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
-    .where(and(sql`${emailHashSql} = ${emailHash}`, inArray(galleries.stage, [...SIGN_IN_STAGES])))
+    .where(and(or(sql`${emailHashSql} = ${emailHash}`, sql`${secondHashSql} = ${emailHash}`), inArray(galleries.stage, [...SIGN_IN_STAGES])))
     .orderBy(sql`${bookings.sessionDate} desc`);
+  return rows.map((r) => ({ ...r, who: emailHashOf(r.b.email) === emailHash ? "first" : "second" }));
 }
+
+/** The booking with this parent's own name and email: the second parent is never called, or emailed, as the first. */
+export const asParent = (b: Booking, g: GalleryRow, who: Who): Booking => (who === "second" && hasSecond(g) ? { ...b, parentName: g.secondName, email: g.secondEmail } : b);
 
 /** The gallery as the family sees it now: "closed" once its 30 days are over, even before the daily check ran. */
 const asNow = (g: GalleryRow): GalleryRow => (isClosed(g) ? { ...g, stage: "closed" } : g);
 
-async function owned(emailHash: string, galleryId: string): Promise<{ g: GalleryRow; b: Booking }> {
+async function owned(emailHash: string, galleryId: string): Promise<{ g: GalleryRow; b: Booking; who: Who }> {
   if (!/^[0-9a-f-]{36}$/.test(galleryId)) throw new GalleryError("not_found");
   const hit = (await rowsFor(emailHash)).find((r) => r.g.id === galleryId);
   if (!hit) throw new GalleryError("not_found");
-  return { g: asNow(hit.g), b: hit.b };
+  return { g: asNow(hit.g), b: hit.b, who: hit.who };
 }
 
 export async function galleriesFor(emailHash: string): Promise<FamilyGalleryItem[]> {
@@ -82,23 +91,33 @@ export async function sendLoginCode(email: string, locale: AppLocale): Promise<v
   const code = await newCode(emailHash);
   if (!code) return;
   const themeId = await getSiteSettings().then((s) => s.themeId).catch(() => "default");
-  const mail = await galleryCodeEmail({ code, parentName: first.b.parentName, babyName: first.b.babyName, themeId, locale });
-  await sendEmail({ scope: "resend.gallery_code", to: first.b.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, reference: first.b.bookingReference });
+  const to = asParent(first.b, first.g, first.who);
+  const mail = await galleryCodeEmail({ code, parentName: to.parentName, babyName: to.babyName, themeId, locale });
+  await sendEmail({ scope: "resend.gallery_code", to: to.email, subject: mail.subject, html: mail.html, text: mail.text, attachments: mail.attachments, replyTo: emailConfig().notify, reference: first.b.bookingReference });
 }
 
+const paidOrders = async (bookingId: string) =>
+  (await getDb().select({ lines: photoExtraOrders.lines, buyer: photoExtraOrders.buyer }).from(photoExtraOrders).where(and(eq(photoExtraOrders.bookingId, bookingId), eq(photoExtraOrders.status, "paid")))).map((o) => ({ lines: o.lines as ExtraLine[], buyer: o.buyer }));
+
 /** What their paid photo extras orders bought (extra photos, the full gallery, the RAW files). */
-export async function boughtFor(bookingId: string): Promise<ExtrasBought> {
-  const orders = await getDb().select({ lines: photoExtraOrders.lines }).from(photoExtraOrders).where(and(eq(photoExtraOrders.bookingId, bookingId), eq(photoExtraOrders.status, "paid")));
-  return boughtFrom(orders.map((o) => ({ lines: o.lines as ExtraLine[] })));
-}
+export const boughtFor = async (bookingId: string): Promise<ExtrasBought> => boughtFrom(await paidOrders(bookingId));
 
 /**
  * The limit for this family now: the owner's number (or the bundle's) + extra photos bought; the full gallery, bought
- * on /extras or given by the owner's "Full edited gallery" switch (owner, Dec 15).
+ * on /extras or given by the owner's "Full edited gallery" switch (owner, Dec 15). With `who`: that parent's own number
+ * when they split the photos (owner, Dec 27); without it, all of them.
  */
-export async function limitFor(b: Booking, g: GalleryRow): Promise<PickLimit> {
-  const [terms, bought] = await Promise.all([termsFor([b.id]), boughtFor(b.id)]);
-  return pickLimit({ ownerNumber: g.pickLimit, bundleLabel: photosLabelOf(b, terms[0]), extrasBought: bought.extras, fullBought: bought.full || g.fullGallery });
+export async function limitFor(b: Booking, g: GalleryRow, who?: Who): Promise<PickLimit> {
+  const [terms, orders] = await Promise.all([termsFor([b.id]), paidOrders(b.id)]);
+  const bought = boughtFrom(orders);
+  const all = pickLimit({ ownerNumber: g.pickLimit, bundleLabel: photosLabelOf(b, terms[0]), extrasBought: bought.extras, fullBought: bought.full || g.fullGallery });
+  return who && isSplit(g) ? shareOf(all, who, g.secondPickLimit ?? 0, boughtFrom(orders.filter((o) => o.buyer === who)).extras) : all;
+}
+
+/** Each parent's own number, when they split the photos. */
+export async function numbersFor(b: Booking, g: GalleryRow): Promise<Record<Who, PickLimit>> {
+  const [first, second] = await Promise.all([limitFor(b, g, "first"), limitFor(b, g, "second")]);
+  return { first, second };
 }
 
 /** A folder's files, read from OneDrive at most once a minute per gallery (each photo request checks this list). */
@@ -164,7 +183,9 @@ async function markFinal(g: GalleryRow, b: Booking, asked: boolean): Promise<boo
 const linkSecret = () => process.env.GALLERY_SESSION_SECRET ?? "";
 const linkUrlOf = (g: GalleryRow, locale: AppLocale) => (g.familyTokenHash && g.familyLinkVersion ? `${site.url.replace(/\/$/, "")}${localePath(`/g/${linkToken(linkSecret(), g.id, g.familyLinkVersion)}`, locale)}` : null);
 
-async function picksOf(galleryId: string) {
+type PickRow = typeof galleryPicks.$inferSelect;
+
+async function picksOf(galleryId: string): Promise<PickRow[]> {
   return getDb().select().from(galleryPicks).where(eq(galleryPicks.galleryId, galleryId)).orderBy(asc(galleryPicks.createdAt));
 }
 
@@ -182,6 +203,7 @@ const bwIds = (picks: { itemId: string; bw: boolean }[]) => picks.filter((p) => 
 /**
  * After they send their picks: the black and white ones past the free ones go on their balance (a booking add-on line,
  * so the pay link charges it). A line already there keeps its price; fewer of them (after "Reopen sneak peek") lowers it.
+ * Only sent ones count: when two parents split the photos, the other one may still be choosing.
  */
 async function chargeBw(b: Booking, g: GalleryRow): Promise<void> {
   try {
@@ -189,7 +211,7 @@ async function chargeBw(b: Booking, g: GalleryRow): Promise<void> {
     if (terms && g.bwFree === null) await getDb().update(galleries).set({ bwFree: terms.free }).where(eq(galleries.id, g.id));
     const now = (lines.get(b.id) ?? []).find((l) => l.kind === BW_PHOTO_KIND);
     if (!terms && !now) return;
-    const { extra } = bwCharge(picks.filter((p) => p.bw).length, terms ?? { free: 0, priceCents: now!.unitPriceCents });
+    const extra = bwPast(picks.filter((p) => p.sentAt), isSplit(g), terms ?? { free: 0, priceCents: now!.unitPriceCents });
     if (extra === (now?.quantity ?? 0)) return;
     await setAddonLine(b.id, BW_PHOTO_KIND, bwPhotoLine(extra, now?.unitPriceCents ?? terms!.priceCents));
   } catch (err) {
@@ -260,8 +282,8 @@ async function reviewOf(b: Booking, locale: AppLocale): Promise<FamilyGallery["r
 }
 
 export async function familyGallery(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
-  const { g, b } = await owned(emailHash, galleryId);
-  return viewOf(g, b, locale);
+  const { g, b, who } = await owned(emailHash, galleryId);
+  return viewOf(g, b, locale, who);
 }
 
 /**
@@ -271,22 +293,25 @@ export async function familyGallery(emailHash: string, galleryId: string, locale
 export async function ownerPreview(b: Booking): Promise<{ gallery: FamilyGallery; delivered: boolean } | null> {
   const [g] = await getDb().select().from(galleries).where(eq(galleries.bookingId, b.id)).limit(1);
   if (!g?.finalFolderId) return null;
-  return { gallery: await viewOf(asNow(g), b, b.locale, new Date()), delivered: delivered(g) };
+  return { gallery: await viewOf(asNow(g), b, b.locale, "first", new Date()), delivered: delivered(g) };
 }
 
-async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Date): Promise<FamilyGallery> {
-  const welcome = welcomeName({ ...b, familyVideo: isLifestyle(b.packageInclusions ?? []) });
-  const who = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: b.parentName.split(" ")[0], sessionDate: b.sessionDate, bundleName: b.packageName };
+async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, who: Who, preview?: Date): Promise<FamilyGallery> {
+  const me = asParent(b, g, who);
+  const welcome = welcomeName({ ...me, familyVideo: isLifestyle(b.packageInclusions ?? []) });
+  const base = { id: g.id, babyName: b.babyName?.trim() || null, welcome, parentName: firstNameOf(me.parentName), sessionDate: b.sessionDate, bundleName: b.packageName };
   if (g.stage === "closed") {
-    return { ...who, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
+    return { ...base, stage: "closed", closedOn: g.closesAt?.toISOString() ?? null, limit: 0, full: false, choosing: false, photos: [], sections: [], picks: [], sent: [], extrasUrl: null, portfolioUrl: null, final: null, originals: null, review: null };
   }
-  const [limit, photos, picks, extrasUrl, portfolioUrl, review, terms, payUrl, waits, owed] = await Promise.all([
-    limitFor(b, g),
+  // the release and the review are asked once, to the parent who booked (owner, Dec 27)
+  const [limit, theirLimit, photos, all, extrasUrl, portfolioUrl, review, terms, payUrl, waits, owed] = await Promise.all([
+    limitFor(b, g, who),
+    limitFor(b, g, other(who)),
     peekPhotos(g),
     picksOf(g.id),
-    galleryExtrasUrl(b, locale),
-    portfolioLinkFor(b, g, locale),
-    reviewOf(b, locale),
+    galleryExtrasUrl(b, locale, who),
+    who === "first" ? portfolioLinkFor(b, g, locale) : null,
+    who === "first" ? reviewOf(b, locale) : null,
     bwTerms(g),
     payNowUrl(b, locale),
     mustPay(g, b),
@@ -294,13 +319,17 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
   ]);
   const payFirst = waits ? { cents: owed, url: bookingPayUrl(b.bookingReference, locale) } : null;
   const sections = [...new Set(photos.map((p) => p.section).filter((s): s is string => Boolean(s)))];
+  const split = isSplit(g);
+  const picks = ownPicks(all, who, split);
+  const theirs = all.filter((p) => p.who === other(who));
+  const stage = stageOf(g, who, limit, picks);
   return {
-    ...who,
-    stage: (preview ? "final" : g.stage) as FamilyGallery["stage"],
+    ...base,
+    stage: (preview ? "final" : stage) as FamilyGallery["stage"],
     closedOn: null,
     limit: limit.total,
     full: limit.full,
-    choosing: canChoose(g, limit, picks),
+    choosing: canChoose({ stage, finalOnly: g.finalOnly }, limit, picks),
     photos: photos.map((p) => ({ id: p.id, section: p.section, name: photoRef(p.name) })),
     sections,
     picks: picks.map((p) => p.itemId),
@@ -308,15 +337,30 @@ async function viewOf(g: GalleryRow, b: Booking, locale: AppLocale, preview?: Da
     payFirst,
     // they pay before they send, so black and white past the free ones is paid right after
     bw: terms && !limit.full && !g.finalOnly ? { ids: bwIds(picks), ...terms, payUrl: payFirst?.url ?? payUrl } : null,
+    partner: hasSecond(g)
+      ? {
+          name: firstNameOf(asParent(b, g, other(who)).parentName),
+          second: who === "second",
+          split,
+          limit: theirLimit.total,
+          picks: theirs.map((p) => p.itemId),
+          sent: theirs.some((p) => p.sentAt),
+          waiting: split && g.stage === "peek" && theirLimit.total > 0 && !theirs.some((p) => p.sentAt),
+        }
+      : null,
     extrasUrl,
     portfolioUrl,
-    final: delivered(g) || preview ? await finalOf(g, b, picks, locale, preview) : null,
+    final: delivered(g) || preview ? await finalOf(g, b, all, locale, preview) : null,
     originals: g.peekDownloads && photos.length ? { count: photos.length, raw: photos.some((p) => isRaw(p.name)) } : null,
     review,
   };
 }
 
-/** A heart on a finished photo (their favorites). */
+/** The step this parent is on: their own when they split the photos (stageFor), else the gallery's. */
+const stageOf = (g: GalleryRow, who: Who, limit: PickLimit, picks: { sentAt: Date | null }[]) =>
+  limit.full || g.finalOnly ? g.stage : stageFor(g.stage, { split: isSplit(g), sent: picks.filter((p) => p.sentAt).length, number: limit.total });
+
+/** A heart on a finished photo (their favorites; two parents share them). */
 export async function setFavorite(emailHash: string, galleryId: string, itemId: string, on: boolean): Promise<string[]> {
   const { g } = await owned(emailHash, galleryId);
   if (g.stage !== "final") throw new GalleryError("closed");
@@ -436,57 +480,72 @@ export async function downloadsFor(emailHash: string, galleryId: string, itemIds
   return Promise.all(wanted.map(async (p) => ({ id: p.id, ...(await downloadUrl(p.id)) })));
 }
 
-/** Choose or unchoose one photo (a sent pick stays). Returns their picks and how many they can choose now. */
-export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<{ picks: string[]; limit: number; bw: string[] }> {
-  const { g, b } = await owned(emailHash, galleryId);
+/** This parent's picks for the page, and what the other one chose (owner, Dec 27). */
+function picksNow(all: PickRow[], g: GalleryRow, who: Who, limit: PickLimit): PicksNow {
+  const mine = ownPicks(all, who, isSplit(g));
+  return { picks: mine.map((p) => p.itemId), limit: limit.total, bw: bwIds(mine), theirs: hasSecond(g) ? all.filter((p) => p.who === other(who)).map((p) => p.itemId) : [] };
+}
+
+/**
+ * Choose or unchoose one photo (a sent pick stays). Returns their picks and how many they can choose now. Two parents
+ * who split the photos can't touch each other's: a photo the other one chose isn't chosen twice.
+ */
+export async function setPick(emailHash: string, galleryId: string, itemId: string, chosen: boolean): Promise<PicksNow> {
+  const { g, b, who } = await owned(emailHash, galleryId);
   if (g.stage === "closed") throw new GalleryError("closed");
   const db = getDb();
-  const [limit, picks] = await Promise.all([limitFor(b, g), picksOf(g.id)]);
-  const mine = picks.find((p) => p.itemId === itemId);
+  const split = isSplit(g);
+  const [limit, all] = await Promise.all([limitFor(b, g, who), picksOf(g.id)]);
+  const picks = ownPicks(all, who, split);
+  const hit = all.find((p) => p.itemId === itemId);
+  if (split && hit && hit.who !== who) throw new GalleryError("other");
+  const one = and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt), split ? eq(galleryPicks.who, who) : undefined);
   if (!chosen) {
-    if (mine?.sentAt) throw new GalleryError("sent");
-    await db.delete(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
-    const left = picks.filter((p) => p.itemId !== itemId);
-    return { picks: left.map((p) => p.itemId), limit: limit.total, bw: bwIds(left) };
+    if (hit?.sentAt) throw new GalleryError("sent");
+    await db.delete(galleryPicks).where(one);
+    return picksNow(all.filter((p) => p.itemId !== itemId), g, who, limit);
   }
-  if (mine) return { picks: picks.map((p) => p.itemId), limit: limit.total, bw: bwIds(picks) };
-  if (!canChoose(g, limit, picks)) throw new GalleryError("closed");
+  if (hit) return picksNow(all, g, who, limit);
+  if (!canChoose({ stage: stageOf(g, who, limit, picks), finalOnly: g.finalOnly }, limit, picks)) throw new GalleryError("closed");
   if (picks.length >= limit.total) throw new GalleryError("full", limit.total);
   const photo = (await peekPhotos(g)).find((p) => p.id === itemId);
   if (!photo) throw new GalleryError("photo");
-  await db.insert(galleryPicks).values({ galleryId: g.id, itemId, fileName: photo.name }).onConflictDoNothing();
-  // two taps at once from two phones: never more than the limit
+  await db.insert(galleryPicks).values({ galleryId: g.id, itemId, fileName: photo.name, who }).onConflictDoNothing();
+  // two taps at once from two phones: never more than the limit, and never the same photo for both parents
   const now = await picksOf(g.id);
-  if (now.length > limit.total) {
-    await db.delete(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
+  if (split && now.some((p) => p.itemId === itemId && p.who !== who)) throw new GalleryError("other");
+  if (ownPicks(now, who, split).length > limit.total) {
+    await db.delete(galleryPicks).where(one);
     throw new GalleryError("full", limit.total);
   }
-  return { picks: now.map((p) => p.itemId), limit: limit.total, bw: bwIds(now) };
+  return picksNow(now, g, who, limit);
 }
 
 /** Black and white on one of their picks, or back to color (owner, Dec 20). A sent pick stays as it was sent. */
-export async function setBw(emailHash: string, galleryId: string, itemId: string, on: boolean): Promise<{ picks: string[]; limit: number; bw: string[] }> {
-  const { g, b } = await owned(emailHash, galleryId);
+export async function setBw(emailHash: string, galleryId: string, itemId: string, on: boolean): Promise<PicksNow> {
+  const { g, b, who } = await owned(emailHash, galleryId);
   if (g.stage === "closed" || g.finalOnly) throw new GalleryError("closed");
-  const [limit, picks] = await Promise.all([limitFor(b, g), picksOf(g.id)]);
-  const mine = picks.find((p) => p.itemId === itemId);
+  const [limit, all] = await Promise.all([limitFor(b, g, who), picksOf(g.id)]);
+  const mine = ownPicks(all, who, isSplit(g)).find((p) => p.itemId === itemId);
   if (!mine) throw new GalleryError("photo");
   if (mine.sentAt) throw new GalleryError("sent");
   if (mine.bw !== on) await getDb().update(galleryPicks).set({ bw: on }).where(and(eq(galleryPicks.galleryId, g.id), eq(galleryPicks.itemId, itemId), isNull(galleryPicks.sentAt)));
-  const now = picks.map((p) => (p.itemId === itemId ? { ...p, bw: on } : p));
-  return { picks: now.map((p) => p.itemId), limit: limit.total, bw: bwIds(now) };
+  return picksNow(all.map((p) => (p.itemId === itemId ? { ...p, bw: on } : p)), g, who, limit);
 }
 
 /**
  * "Send my picks" (and later "Send my N extra picks"): they can't change them after this. The first time, the gallery
  * moves to Editing. After the answer goes out: the new picks are copied into OneDrive → Their picks, and the owner
  * gets "Picks in". After "Reopen sneak peek" it's the Sneak peek step again, so these go into a new folder (picksFolderFor).
- * After delivery they go into New picks (newPicksFolderFor).
+ * After delivery they go into New picks (newPicksFolderFor). Two parents who split the photos (owner, Dec 27) each send
+ * their own, into the same folder, and the gallery moves to Editing once both did.
  */
 export async function sendPicks(emailHash: string, galleryId: string, locale: AppLocale): Promise<FamilyGallery> {
-  const { g, b } = await owned(emailHash, galleryId);
+  const { g, b, who } = await owned(emailHash, galleryId);
   const db = getDb();
-  const [limit, picks] = await Promise.all([limitFor(b, g), picksOf(g.id)]);
+  const split = isSplit(g);
+  const [limit, all] = await Promise.all([limitFor(b, g, who), picksOf(g.id)]);
+  const picks = ownPicks(all, who, split);
   const fresh = picks.filter((p) => !p.sentAt);
   if (g.stage === "closed") throw new GalleryError("closed");
   if (!fresh.length) throw new GalleryError("none");
@@ -495,13 +554,20 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
   if (await mustPay(g, b)) throw new GalleryError("unpaid");
   const now = new Date();
   // the round these go into (owner, Dec 19): 1 until delivery, then each new batch of photos to edit is the next one
-  const round = roundForSend(picks, g);
-  const marked = await db.update(galleryPicks).set({ sentAt: now, roundNo: round.round }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt))).returning({ itemId: galleryPicks.itemId });
+  const round = roundForSend(all, g);
+  const marked = await db.update(galleryPicks).set({ sentAt: now, roundNo: round.round }).where(and(eq(galleryPicks.galleryId, g.id), isNull(galleryPicks.sentAt), split ? eq(galleryPicks.who, who) : undefined)).returning({ itemId: galleryPicks.itemId });
   // sent from two phones at once: the other one already copies them and emails the owner
   if (!marked.length) return familyGallery(emailHash, galleryId, locale);
-  if (g.stage === "peek") await db.update(galleries).set({ stage: "editing", picksSentAt: g.picksSentAt ?? now, picksFolderId: null, updatedAt: now }).where(eq(galleries.id, g.id));
+  let ready = true;
+  if (g.stage === "peek") {
+    // split: read again, so two parents sending at the same moment still move it on
+    const numbers = split ? await numbersFor(b, g) : null;
+    ready = !numbers || allIn(await picksOf(g.id), split, { first: numbers.first.total, second: numbers.second.total });
+    const firstOnes = !all.some((p) => p.sentAt); // the first ones of this round: they start its folder
+    await db.update(galleries).set({ ...(ready ? { stage: "editing", picksSentAt: g.picksSentAt ?? now } : {}), ...(firstOnes ? { picksFolderId: null } : {}), updatedAt: now }).where(eq(galleries.id, g.id));
+  }
   await chargeBw(b, g);
-  const run = () => afterPicks(g.id, b, picks, limit, now, round);
+  const run = () => afterPicks(g.id, b, who, { all, picks, ready }, limit, now, round);
   try {
     after(run);
   } catch {
@@ -511,9 +577,11 @@ export async function sendPicks(emailHash: string, galleryId: string, locale: Ap
 }
 
 /** Copies the new picks (not sent before) into their picks folder and emails the owner. Never throws. */
-async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryPicks.$inferSelect)[], limit: PickLimit, at: Date, round: { round: number; fresh: boolean }): Promise<void> {
+async function afterPicks(galleryId: string, b: Booking, who: Who, { all, picks, ready }: { all: PickRow[]; picks: PickRow[]; ready: boolean }, limit: PickLimit, at: Date, round: { round: number; fresh: boolean }): Promise<void> {
   const db = getDb();
   const fresh = picks.filter((p) => !p.sentAt);
+  // when each pick of this round went out, both parents' (the other one's unsent ones don't count)
+  const sentAts = [...all.flatMap((p) => p.sentAt ?? []), at];
   let folder = "not copied (see their card)";
   let again = false;
   let g: GalleryRow | undefined;
@@ -522,11 +590,11 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
     if (g?.clientFolderId) {
       // after delivery (owner, Dec 18): the round's own folder (Round 2, 3…; New picks before Dec 19), so the owner sees which ones to edit
       const late = Boolean(g.deliveredAt);
-      again = !late && fresh.length === picks.length && choseAgain(g.picksSentAt, [at]);
+      again = !late && fresh.length === picks.length && choseAgain(g.picksSentAt, sentAts);
       const place = { clientFolderId: g.clientFolderId, roundFolders: g.roundFolders };
       const target = late
         ? await newPicksFolderFor({ ...place, newPicksFolderId: g.newPicksFolderId }, round.fresh, round.round)
-        : await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, picks.map((p) => p.sentAt ?? at)));
+        : await picksFolderFor({ ...place, picksFolderId: g.picksFolderId }, choseAgain(g.picksSentAt, sentAts));
       if (target.id !== (late ? g.newPicksFolderId : g.picksFolderId)) await db.update(galleries).set({ ...(late ? { newPicksFolderId: target.id } : { picksFolderId: target.id }), updatedAt: new Date() }).where(eq(galleries.id, g.id));
       const photos = await peekPhotos(g);
       // a black and white one says so in its name (owner, Dec 20): "DSC01234 B&W.ARW"
@@ -550,12 +618,14 @@ async function afterPicks(galleryId: string, b: Booking, picks: (typeof galleryP
       limit: limit.total,
       bought: extraPicks(limit, picks).filter((p) => fresh.includes(p)).map((p) => p.fileName),
       bw: await bwSummary(fresh, picks, g ?? null),
+      // two parents (owner, Dec 27): who sent these, and who they're still waiting for
+      chosenBy: g && hasSecond(g) ? { name: asParent(b, g, who).parentName, split: isSplit(g), waitingFor: ready ? null : firstNameOf(asParent(b, g, other(who)).parentName) } : null,
       folder,
       leadUrl: `${site.url.replace(/\/$/, "")}/admin/leads?lead=${encodeURIComponent(b.bookingReference)}`,
       at,
     });
     const cfg = emailConfig();
-    await sendEmail({ scope: "resend.internal", from: cfg.internalFrom, to: cfg.notify, subject: mail.subject, html: mail.html, text: mail.text, replyTo: b.email, idempotencyKey: `gallery-picks/${galleryId}/${at.getTime()}`, reference: b.bookingReference });
+    await sendEmail({ scope: "resend.internal", from: cfg.internalFrom, to: cfg.notify, subject: mail.subject, html: mail.html, text: mail.text, replyTo: g ? asParent(b, g, who).email : b.email, idempotencyKey: `gallery-picks/${galleryId}/${at.getTime()}`, reference: b.bookingReference });
   } catch (err) {
     log.error("gallery", "Picks email not sent", { error: err as Error, reference: b.bookingReference });
   }

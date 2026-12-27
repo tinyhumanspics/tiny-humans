@@ -19,6 +19,7 @@ import type { RequestConfirmed, RequestListItem } from "@/lib/requests/types";
 import type { BookingLinkInput, BookingLinkMade } from "@/lib/booking-links/types";
 import type { ClientFolderChoice, ClientGalleryView, TestFamily, TestFamilyInput } from "@/lib/gallery/types";
 import type { AppLocale } from "@/i18n/config";
+import type { Who } from "@/lib/gallery/parents";
 import type { TodoList, TodoSaved } from "@/lib/todo/types";
 import type { WebsiteReview } from "@/lib/reviews/public";
 import type { GalleryBoard } from "@/lib/gallery/board-types";
@@ -177,7 +178,9 @@ export interface AdminApi {
       | { action: "send-raw" | "extras-ready"; email: boolean }
       | { action: "email-gallery-again"; locale: AppLocale }
       | { action: "final-order"; ids: string[] }
-      | { action: "reopen-more"; count: number },
+      | { action: "reopen-more"; count: number; who?: Who }
+      | { action: "second-parent"; name: string; email: string; split: { first: number; second: number } | null }
+      | { action: "second-remove" | "second-email" | "start-editing" },
   ): Promise<{ view: ClientGalleryView; lead: Lead }>;
 }
 

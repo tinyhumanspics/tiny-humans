@@ -26,6 +26,8 @@ export interface BoardFacts {
   sent: number;
   /** How many they can choose (null when not worked out). */
   total: number | null;
+  /** Two parents who split the photos (owner, Dec 27): where each one is (parentsLine); null = one list. */
+  parents?: string | null;
   /** Picks sent after delivery that aren't marked ready yet. */
   late: number;
   /** Their latest round (owner, Dec 19): the one those late picks are in. */
@@ -68,6 +70,7 @@ export function boardPlace(f: BoardFacts, today: string): BoardPlace | null {
   }
   if (f.stage === "peek") {
     const chosen = f.total ? `${f.chosen} of ${f.total} chosen` : `${f.chosen} chosen`;
+    if (f.parents) return place("waiting", f.picksDay ? `Reopened: choosing again · ${f.parents}` : f.parents, f.sent ? "1 of 2 sent" : null);
     return place("waiting", f.picksDay ? `Reopened: choosing again · ${chosen}` : `${chosen}${f.sneakPeekDay ? ` · sneak peek sent ${monthDay(f.sneakPeekDay)}` : ""}`);
   }
   if (f.stage === "new" && f.sessionEnded && f.sessionDate >= addDaysKey(today, -SNEAK_PEEK_LOOKBACK_DAYS)) {

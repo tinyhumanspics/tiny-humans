@@ -4,7 +4,7 @@ import { isAdmin, signedIn } from "@/lib/admin/auth";
 import { BookingError } from "@/lib/booking/errors";
 import { isDatabaseConfigured, isMissingTable } from "@/lib/db/client";
 import { driveProblem } from "@/lib/gallery/drive";
-import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, reopenForMore, saveFinal, sendRawFiles, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setPayFirst, setFullGallery, setPeekDownloads, setPickLimit, setWatermark, unlockPicks } from "@/lib/gallery/server";
+import { GalleryInputError, cleanUpFolder, clientGalleryView, copyPicksAgain, deliverGallery, emailExtrasReady, emailGallery, emailGalleryAgain, emailSecondNow, emailSneakPeek, linkClientFolder, makeClientFoldersNow, openMoreDays, removeSecondParent, reopenForMore, saveFinal, sendRawFiles, setFinalDownloads, setFinalOrder, setFinalOnly, setFinalWatermark, setPayFirst, setFullGallery, setPeekDownloads, setPickLimit, setSecondParent, setWatermark, startEditing, unlockPicks } from "@/lib/gallery/server";
 import { setTestPaid } from "@/lib/gallery/test-family";
 import { getLead, getLeadRow } from "@/lib/leads/server";
 import { log } from "@/lib/log";
@@ -14,6 +14,7 @@ import type { ClientGalleryView } from "@/lib/gallery/types";
 export const dynamic = "force-dynamic";
 
 const reference = z.string().trim().min(3).max(40);
+const share = z.number({ error: "Type how many photos each parent chooses." }).int().min(1, "Each parent needs at least 1 photo.").max(500, "500 photos at most.");
 const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("make") }),
   z.object({ reference, action: z.literal("link"), folderId: z.string().trim().min(1).max(200) }),
@@ -28,7 +29,15 @@ const action = z.discriminatedUnion("action", [
   z.object({ reference, action: z.literal("send-raw"), email: z.boolean() }),
   z.object({ reference, action: z.literal("sneak-peek") }),
   z.object({ reference, action: z.literal("unlock") }),
-  z.object({ reference, action: z.literal("reopen-more"), count: z.number().int().min(1, "At least 1 photo.").max(100, "100 photos at most.") }),
+  z.object({ reference, action: z.literal("reopen-more"), count: z.number().int().min(1, "At least 1 photo.").max(100, "100 photos at most."), who: z.enum(["first", "second"]).optional() }),
+  z.object({
+    reference,
+    action: z.literal("second-parent"),
+    name: z.string().trim().min(1, "Type the second parent's name.").max(80, "That name is too long."),
+    email: z.string().trim().max(200).pipe(z.email("Check the second parent's email address.")),
+    split: z.object({ first: share, second: share }).nullable(),
+  }),
+  z.object({ reference, action: z.enum(["second-remove", "second-email", "start-editing"]) }),
   z.object({ reference, action: z.literal("copy") }),
   z.object({ reference, action: z.literal("deliver"), email: z.boolean(), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
   z.object({ reference, action: z.literal("save-final"), cover: z.string().trim().max(200).nullable(), note: z.string().max(1000, "The note is too long (1,000 characters at most).") }),
@@ -86,6 +95,7 @@ export async function GET(req: Request) {
  * "Deliver" (with or without the gallery email), "Save changes", "Email the family" again (a failed one), "Send the gallery
  * email again" (a sent one, in English or Spanish), Send → extra photos (with or without the email),
  * "Open 30 more days", "Clean up the folder" once it closed (the owner only), the finished photos' order (dragged on the card), and a test family's "Pretend they paid".
+ * "Two parents" (owner, Dec 27): save or remove the second one, email them, "Start editing now" without the other's picks.
  */
 export async function POST(req: Request) {
   const denied = await guard();
@@ -109,7 +119,11 @@ export async function POST(req: Request) {
     else if (a.action === "send-raw") await sendRawFiles(row, a.email);
     else if (a.action === "sneak-peek") await emailSneakPeek(row);
     else if (a.action === "unlock") await unlockPicks(row);
-    else if (a.action === "reopen-more") await reopenForMore(row, a.count);
+    else if (a.action === "reopen-more") await reopenForMore(row, a.count, a.who);
+    else if (a.action === "second-parent") await setSecondParent(row, a);
+    else if (a.action === "second-remove") await removeSecondParent(row);
+    else if (a.action === "second-email") await emailSecondNow(row);
+    else if (a.action === "start-editing") await startEditing(row);
     else if (a.action === "copy") await copyPicksAgain(row);
     else if (a.action === "deliver") await deliverGallery(row, a);
     else if (a.action === "save-final") await saveFinal(row, a);
@@ -122,7 +136,7 @@ export async function POST(req: Request) {
       await cleanUpFolder(row);
     }
     else if (a.action === "final-order") await setFinalOrder(row, a.ids);
-    else await setTestPaid(row, a.on);
+    else if (a.action === "test-paid") await setTestPaid(row, a.on);
     return NextResponse.json({ view: await viewFor(row), lead: await getLead(row.bookingReference) });
   } catch (err) {
     return failed(err);

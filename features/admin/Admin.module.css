@@ -661,6 +661,8 @@ button.flowLine:focus-visible { outline: 2px dashed var(--sun-yellow); outline-o
 .roundList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 6px 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--chalk-white) 18%, transparent); }
 .roundLine { grid-column: 1 / -1; margin: 0; }
 .reopenGroup { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; }
+/* two parents who split the photos (owner, Dec 27): how many each one chooses, side by side */
+.twoNumbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .folderName { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-chalk); font-size: 1.2rem; color: var(--chalk-white); }
 .folderCount { font-size: 1rem; color: var(--chalk-muted); white-space: nowrap; }
 .galleryFold { border: 2px dashed color-mix(in srgb, var(--cloud-blue) 45%, transparent); border-radius: 14px; }

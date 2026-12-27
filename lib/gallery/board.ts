@@ -9,8 +9,9 @@ import { boardPlace } from "./board-rules";
 import { LANES, type GalleryBoard, type GalleryBoardItem } from "./board-types";
 import { isClosed } from "./closing";
 import { countImages } from "./drive";
-import { limitFor, paidUp } from "./family";
+import { asParent, limitFor, numbersFor, paidUp } from "./family";
 import { pendingExtras } from "./limit";
+import { firstNameOf, isSplit, parentsLine, type Who } from "./parents";
 import { roundOfPick } from "./rounds";
 
 /** Closed galleries on the page: the newest few (the rest are done). */
@@ -38,7 +39,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
   if (!rows.length) return { ready: true, items: [] };
   const bookingIds = rows.map((r) => r.b.id);
   const [picks, editors, peekEmails] = await Promise.all([
-    db.select({ galleryId: galleryPicks.galleryId, sentAt: galleryPicks.sentAt, roundNo: galleryPicks.roundNo }).from(galleryPicks).where(inArray(galleryPicks.galleryId, rows.map((r) => r.g.id))),
+    db.select({ galleryId: galleryPicks.galleryId, sentAt: galleryPicks.sentAt, roundNo: galleryPicks.roundNo, who: galleryPicks.who }).from(galleryPicks).where(inArray(galleryPicks.galleryId, rows.map((r) => r.g.id))),
     db
       .select({ bookingId: bookingEditors.bookingId, personId: adminPeople.id, name: adminPeople.name })
       .from(bookingEditors)
@@ -71,6 +72,12 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
           editing && drive && g.finalFolderId ? countImages(g.finalFolderId).catch(() => null) : null,
           delivered ? paidUp(b).catch(() => null) : null,
         ]);
+        // split (owner, Dec 27): where each parent is, while they choose
+        const numbers = g.stage === "peek" && !limit?.full && isSplit(g) ? await numbersFor(b, g) : null;
+        const parent = (w: Who) => {
+          const own = mine.filter((p) => p.who === w);
+          return { name: firstNameOf(asParent(b, g, w).parentName), number: numbers?.[w].total ?? 0, chosen: own.length, sent: own.filter((p) => p.sentAt).length };
+        };
         const place = boardPlace(
           {
             stage: g.stage,
@@ -88,6 +95,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
             chosen: mine.length,
             sent,
             total: limit?.total ?? null,
+            parents: numbers && parentsLine({ first: parent("first"), second: parent("second") }),
             late: delivered && g.deliveredAt ? pendingExtras(mine, [g.deliveredAt, g.extrasReadyAt]) : 0,
             round: Math.max(1, ...mine.flatMap((p) => (p.sentAt ? [roundOfPick({ roundNo: p.roundNo, sentAt: p.sentAt }, g.deliveredAt)] : []))),
             finalCount,

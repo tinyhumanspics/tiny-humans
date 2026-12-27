@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { site } from "@/config/site";
 import type { AppLocale } from "@/i18n/config";
 import { localePath } from "@/i18n/path";
+import type { Who } from "@/lib/gallery/parents";
 
 /**
  * Each booking's payment link: /pay?b=<booking reference>&s=<signature>. It never expires and is the same every time,
@@ -53,13 +54,17 @@ export const verifyDuePay = (reference: string, signature: string) => verify("du
 /**
  * The family's photo extras page (owner, Nov 20): /extras?b=<booking reference>&s=<signature>, linked from the
  * sneak-peek email and copied from /admin → Leads. Its own purpose, so a pay link can't open it (or the other way).
+ * The second parent's link (p=2; owner, Dec 27) has its own signature too: the page and Stripe show the buyer's own
+ * name and email, so neither parent's link can be turned into the other's.
  */
-export function extrasUrl(reference: string, locale: AppLocale = "en"): string | null {
+const EXTRAS_LINK: Record<Who, string> = { first: "extras-link:v1", second: "extras-link-second:v1" };
+
+export function extrasUrl(reference: string, locale: AppLocale = "en", who: Who = "first"): string | null {
   if (!secret()) return null;
-  return `${site.url.replace(/\/$/, "")}${localePath("/extras", locale)}?b=${encodeURIComponent(reference)}&s=${signFor("extras-link:v1", reference)}`;
+  return `${site.url.replace(/\/$/, "")}${localePath("/extras", locale)}?b=${encodeURIComponent(reference)}&s=${signFor(EXTRAS_LINK[who], reference)}${who === "second" ? "&p=2" : ""}`;
 }
 
-export const verifyExtrasLink = (reference: string, signature: string) => verify("extras-link:v1", reference, signature);
+export const verifyExtrasLink = (reference: string, signature: string, who: Who = "first") => verify(EXTRAS_LINK[who], reference, signature);
 
 /**
  * The review form from the family's gallery (brief 09, owner OK Dec 4): /review?b=<booking reference>&s=<signature>,

@@ -22,6 +22,8 @@ import DownloadPicks from "./DownloadPicks";
 import PhotoOrder from "./PhotoOrder";
 import { smsHref } from "./contact-links";
 import { SendButton, SendSheet, type SendItem } from "./GallerySend";
+import TwoParents, { parentsSummary, waitingFor } from "./TwoParents";
+import { bwPast, firstNameOf, parentsLine } from "@/lib/gallery/parents";
 import { boughtItems, moreStep, rawStep } from "@/lib/gallery/flow";
 
 /* Client gallery (brief 09): the Settings switch, the line on the family's card, and the family's gallery screen (owner, Dec 19). */
@@ -192,7 +194,7 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
       <p className={styles.leadLine}><b>They bought {bought} extra {bought === 1 ? "photo" : "photos"}</b></p>
       {chosen.length > 0 && (
         <>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>{chosen.length === 1 ? "This is the one" : "These are the ones"} (chosen after their first {g.picks.length - chosen.length}):</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>{chosen.length === 1 ? "This is the one" : "These are the ones"}{g.second?.split ? "" : ` (chosen after their first ${g.picks.length - chosen.length})`}:</p>
           <Thumbs picks={chosen} />
           <p className={cn(styles.leadMeta, "chalk-soft")}>{chosen.map((p) => p.name).join(", ")}</p>
         </>
@@ -209,9 +211,10 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
 function BlackAndWhite({ g }: { g: AdminGalleryView }) {
   const bw = g.picks.filter((p) => p.bw);
   if (!bw.length) return null;
-  const extra = g.bwTerms ? Math.max(0, bw.length - g.bwTerms.free) : 0;
+  const split = Boolean(g.second?.split);
+  const extra = g.bwTerms ? bwPast(bw.map((p) => ({ who: p.who ?? "first", bw: true })), split, g.bwTerms) : 0;
   const sent = bw.every((p) => p.sent);
-  const cost = extra && g.bwTerms ? `${extra} past the ${g.bwTerms.free} free: ${formatMoney(extra * g.bwTerms.priceCents)} ${sent ? "added to their balance" : "once they send them"}.` : g.bwTerms ? `All free (${g.bwTerms.free} come free).` : "";
+  const cost = extra && g.bwTerms ? `${extra} past the ${g.bwTerms.free} free${split ? " for each parent" : ""}: ${formatMoney(extra * g.bwTerms.priceCents)} ${sent ? "added to their balance" : "once they send them"}.` : g.bwTerms ? `All free (${g.bwTerms.free} ${g.bwTerms.free === 1 ? "comes" : "come"} free${split ? " for each parent" : ""}).` : "";
   return (
     <div className={cn(styles.offerBox, styles.boughtBox)} role="group" aria-label="In black and white">
       <p className={styles.leadLine}><b>In black and white: {bw.length}</b></p>
@@ -284,6 +287,8 @@ function cardLine(lead: Lead, v: ClientGalleryView): string {
     const due = dueOf(g);
     return `Editing${due ? ` · due ${monthDay(due.due)} (${due.tag.toLowerCase()})` : ""}.`;
   }
+  const late = waitingFor(g);
+  if (late) return `Waiting for ${late}'s picks. ${parentsLine(g.second!.parents)}.`;
   if (now === "picks") return `Waiting for their picks · ${g.picks.length} of ${g.limit.total} chosen.`;
   return "Sneak peek not sent yet.";
 }
@@ -353,6 +358,7 @@ export function FamilyGallery({
   const [picking, setPicking] = useState(false);
   const [limitText, setLimitText] = useState("");
   const [moreText, setMoreText] = useState("1");
+  const [moreWho, setMoreWho] = useState<"first" | "second">("first");
   // one "Reopen sneak peek" (owner, Dec 19): what for, and how they pay for more; then the text to send them
   const [reopenFor, setReopenFor] = useState<"change" | "more">("change");
   const [payBy, setPayBy] = useState<"site" | "free">("free");
@@ -516,6 +522,11 @@ export function FamilyGallery({
     </div>
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
+  // two parents (owner, Dec 27)
+  const two = g?.second ?? null;
+  const secondName = two ? firstNameOf(two.name) : "";
+  const stillWaiting = g ? waitingFor(g) : null;
+  const splitIds = two?.split ? (["first", "second"] as const) : null;
   // folders made from Dec 19: each round's folder lives inside "Their picks"
   const inPicks = (name: string) => (g?.roundFolders ? `${PICKS_FOLDER} › ${name}` : name);
   const moreCount = Number(moreText) || 0;
@@ -527,8 +538,8 @@ export function FamilyGallery({
     const text = changing ? g.link.reopen.change : (moreCount === 1 ? g.link.reopen.moreOne : g.link.reopen.more).replace("{count}", String(moreCount));
     await run(
       changing ? "unlock" : "reopen-more",
-      () => api.galleryAction(lead.reference, changing ? { action: "unlock" } : { action: "reopen-more", count: moreCount }),
-      changing ? "Sneak peek reopened: they can change their picks and send them again." : `Sneak peek reopened: their gallery lets them choose ${count(moreCount, "more photo")}.`,
+      () => api.galleryAction(lead.reference, changing ? { action: "unlock" } : { action: "reopen-more", count: moreCount, ...(two?.split ? { who: moreWho } : {}) }),
+      changing ? "Sneak peek reopened: they can change their picks and send them again." : `Sneak peek reopened: ${two?.split ? `${two.parents[moreWho].name} can choose` : "their gallery lets them choose"} ${count(moreCount, "more photo")}.`,
     );
     setTextNow(text);
   };
@@ -618,6 +629,7 @@ export function FamilyGallery({
   const textAfter = (done: string, text: string | null) => (ok: boolean) => {
     if (ok && text) setSentText({ done, text });
   };
+  const alsoTo = two ? `Email ${secondName} their own copy, to ${two.email}` : false;
   const sends: SendItem[] = [];
   if (g && fin && f && hasFolder) {
     if (peek.can && (phase === "peek" || (phase === "edit" && g.stage === "new" && g.limit.full))) {
@@ -629,7 +641,7 @@ export function FamilyGallery({
         blocked: limitDirty ? "Save the number in Settings first." : f.peek?.count === 0 ? "No photos in Sneak peek yet." : null,
         email: "only",
         text: null,
-        will: () => [g.limit.full ? "Email them the sneak peek" : `Email them the sneak peek: "choose your ${g.limit.total} favorites"`, `In ${lang}, with a button to their gallery`],
+        will: () => [g.limit.full ? "Email them the sneak peek" : `Email them the sneak peek: "choose your ${two?.split ? two.parents.first.number : g.limit.total} favorites"`, two && alsoTo, `In ${lang}, with a button to their gallery`],
         button: () => (lead.after?.sessionDone ? "Try again: email the sneak peek" : "Email the sneak peek"),
         act: true,
       });
@@ -647,6 +659,7 @@ export function FamilyGallery({
         will: ({ email, text }) => [
           `Open their gallery with the ${count(n, "finished photo")}`,
           email && `Email them their gallery, in ${lang}`,
+          email && two && alsoTo,
           text && "Then you text them their gallery link",
           !email && !text && "Nothing goes to them: you tell them yourself",
           withGallery.some((i) => !i.sentAt) && "Mark what they bought delivered on their card in Leads",
@@ -668,6 +681,7 @@ export function FamilyGallery({
         will: ({ email, text }) => [
           !g.peekDownloads && "Turn on RAW downloads in their gallery",
           email && `Email them "your RAW files are ready", in ${lang}`,
+          email && two && alsoTo,
           text && "Then you text them",
           !email && !text && "Nothing goes to them: you tell them yourself",
           raw.bought && !raw.sentAt && "Mark the RAW files delivered on their card in Leads",
@@ -689,6 +703,7 @@ export function FamilyGallery({
         will: ({ email, text }) => [
           "Their gallery shows everything in Finished pictures",
           email && `Email them "your extra photos are ready", in ${lang}`,
+          email && two && alsoTo,
           text && "Then you text them",
           !email && !text && "Nothing goes to them: you tell them yourself",
           bought.some((i) => i.kind !== "unedited_files" && !i.sentAt) && "Mark them delivered on their card in Leads",
@@ -711,6 +726,7 @@ export function FamilyGallery({
         language: Boolean(gallerySentAt),
         will: ({ email, text }) => [
           email && (gallerySentAt ? `Send the gallery email again, to ${lead.email}` : `Email them their gallery, in ${lang}`),
+          email && two && alsoTo,
           text && (email ? "Then you text them their gallery link" : `Messages opens with their gallery link, in ${lang}. You press send.`),
         ],
         button: () => (gallerySentAt ? "Send the email again" : "Email the family"),
@@ -790,11 +806,11 @@ export function FamilyGallery({
       label: "Their picks",
       status: finalOnly ? "On Pixieset" : g.limit.full ? "Not needed" : g.picksSentAt ? `${sent.length} in, ${day(g.picksSentAt)}` : nowId === "picks" ? `${g.picks.length} of ${g.limit.total} chosen` : "",
       state: nowId === "picks" ? "now" : g.picksSentAt ? "done" : "later",
-      title: "Waiting for their picks",
+      title: stillWaiting ? `Waiting for ${stillWaiting}'s picks` : "Waiting for their picks",
       body: (
         <>
           <p className={cn(styles.leadLine, "chalk-soft")}>
-            {g.picks.length ? `${g.picks.length} of ${g.limit.total} chosen${sent.length ? `, ${sent.length} sent` : ", not sent yet"}.` : `None of ${g.limit.total} chosen yet.`}
+            {two?.split ? `${parentsLine(two.parents)}.` : g.picks.length ? `${g.picks.length} of ${g.limit.total} chosen${sent.length ? `, ${sent.length} sent` : ", not sent yet"}.` : `None of ${g.limit.total} chosen yet.`}
             {g.sneakPeekSentAt ? ` Sneak peek emailed ${day(g.sneakPeekSentAt)}.` : ""}
           </p>
           {g.picks.length > 0 && <Thumbs picks={g.picks.slice(0, 12)} more={g.picks.length - 12} />}
@@ -802,13 +818,18 @@ export function FamilyGallery({
             <button type="button" className={styles.smallButton} onClick={() => void copyLink(g.link.url)}>
               Copy gallery link
             </button>
+            {two && sent.length > 0 && (
+              <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => void run("start-editing", () => api.galleryAction(lead.reference, { action: "start-editing" }), `Editing: ${stillWaiting ?? "the other parent"} can still send theirs, and they go into the same folder.`)}>
+                {busy === "start-editing" ? "Saving…" : "Start editing now"}
+              </button>
+            )}
           </p>
-          <p className={cn(styles.hintSmall, "chalk-soft")}>Your delivery to-do starts when they send them.</p>
+          <p className={cn(styles.hintSmall, "chalk-soft")}>{stillWaiting ? `Your delivery to-do starts when ${stillWaiting} sends too, or when you tap Start editing now.` : two?.split ? "Your delivery to-do starts when both have sent theirs." : "Your delivery to-do starts when they send them."}</p>
         </>
       ),
       look: (
         <>
-          <p className={cn(styles.leadLine, "chalk-soft")}>{count(sent.length, "photo")} sent.</p>
+          <p className={cn(styles.leadLine, "chalk-soft")}>{two?.split ? `${parentsLine(two.parents)}.` : `${count(sent.length, "photo")} sent.`}</p>
           {sent.length > 0 && <Thumbs picks={sent.slice(0, 24)} more={sent.length - 24} />}
           {g.rounds.length > 1 && g.rounds.map((r) => <p key={r.n} className={cn(styles.hintSmall, "chalk-soft")}>{roundLine(r)}</p>)}
           <p className={styles.contactActions}>
@@ -1108,6 +1129,7 @@ export function FamilyGallery({
           </p>
         </div>
       )}
+      {two?.error && <p className={cn(styles.error, "chalk-soft")} role="alert">The last email to {secondName} ({two.email}) didn&apos;t go out. Check it in Two parents, under More.</p>}
       {sending && <SendSheet id={id} first={first} phone={lead.phone} locale={lead.locale ?? "en"} items={sends} busy={busy !== null} onClose={() => setSending(false)} onSend={sendNow} onCopy={(value, ok) => void copyText(value, ok)} />}
       {rows.length > 0 && (
         <ol className={styles.flowList} aria-label="Their gallery, step by step">
@@ -1203,7 +1225,18 @@ export function FamilyGallery({
             </span>
           </summary>
           <div className={styles.galleryFoldBody}>
-            {included.length > 0 && <Thumbs picks={included.slice(0, 12)} more={included.length - 12} />}
+            {/* split: whose is whose (owner, Dec 27) */}
+            {splitIds
+              ? splitIds.map((w) => {
+                  const own = included.filter((p) => (p.who ?? "first") === w);
+                  return (
+                    <div key={w} role="group" aria-label={`${two!.parents[w].name}'s picks`}>
+                      <p className={cn(styles.label, "chalk-soft")}>{two!.parents[w].name}: {own.length ? `${two!.parents[w].chosen} of ${two!.parents[w].number}${two!.parents[w].sent ? ", sent" : ", not sent yet"}` : "none yet"}</p>
+                      {own.length > 0 && <Thumbs picks={own.slice(0, 12)} more={own.length - 12} />}
+                    </div>
+                  );
+                })
+              : included.length > 0 && <Thumbs picks={included.slice(0, 12)} more={included.length - 12} />}
             <BoughtExtras g={g} copied={Boolean(g.picksFolder) && !missingCopies} />
             <BlackAndWhite g={g} />
             {askLine && <p className={cn(styles.leadLine, "chalk-soft")}>{askLine}</p>}
@@ -1247,7 +1280,20 @@ export function FamilyGallery({
         </details>
       )}
 
-      {g && hasFolder && !closed && !g.cleanup.at && !finalOnly && !g.limit.full && (textNow || delivered || (sent.length > 0 && g.stage === "editing")) && (
+      {/* the second parent (owner, Dec 27): their own email, and how they choose */}
+      {g && hasFolder && !closed && (
+        <details className={styles.galleryFold}>
+          <summary className={styles.galleryFoldHead}>
+            <span className={cn(styles.galleryFoldTitle, "chalk")}>Two parents</span>
+            <span className={cn(styles.galleryFoldSummary, "chalk-soft")}>{parentsSummary(g)}</span>
+          </summary>
+          <div className={styles.galleryFoldBody}>
+            <TwoParents g={g} lead={lead} api={api} busy={busy} run={run} canChoose={!finalOnly && !g.limit.full} copyLink={(ok) => void copyText(g.link.url, ok)} onType={() => setNote(null)} />
+          </div>
+        </details>
+      )}
+
+      {g && hasFolder && !closed && !g.cleanup.at && !finalOnly && !g.limit.full && (textNow || delivered || (sent.length > 0 && (g.stage === "editing" || stillWaiting))) && (
         <details className={styles.galleryFold} open={textNow ? true : undefined}>
           <summary className={styles.galleryFoldHead}>
             <span className={cn(styles.galleryFoldTitle, "chalk")}>Reopen sneak peek</span>
@@ -1278,11 +1324,16 @@ export function FamilyGallery({
                     <p className={cn(styles.hintSmall, "chalk-soft")}>
                       They start over and send them again. {g.roundFolders ? `Their first ones stay in OneDrive as “${replacedFolder(1)}”, so nobody edits them.` : "The new ones go into “Their picks updated”."}
                     </p>
-                    <label className={styles.toggle}>
-                      <input type="radio" name={`${id}-for`} checked={reopenFor === "more"} onChange={() => setReopenFor("more")} />
-                      <span className="chalk-soft">Choose more photos</span>
-                    </label>
-                    <p className={cn(styles.hintSmall, "chalk-soft")}>Their picks stay. The extra ones go with them.</p>
+                    {two?.split && <p className={cn(styles.hintSmall, "chalk-soft")}>It opens for both: {two.parents.first.name} and {secondName} each send theirs again.</p>}
+                    {g.stage === "editing" && (
+                      <>
+                        <label className={styles.toggle}>
+                          <input type="radio" name={`${id}-for`} checked={reopenFor === "more"} onChange={() => setReopenFor("more")} />
+                          <span className="chalk-soft">Choose more photos</span>
+                        </label>
+                        <p className={cn(styles.hintSmall, "chalk-soft")}>Their picks stay. The extra ones go with them.</p>
+                      </>
+                    )}
                   </fieldset>
                 )}
                 {!changing && (
@@ -1303,6 +1354,17 @@ export function FamilyGallery({
                     </fieldset>
                     {payBy === "free" && (
                       <>
+                        {splitIds && (
+                          <fieldset className={styles.reopenGroup}>
+                            <legend className={cn(styles.label, "chalk-soft")}>Who chooses them?</legend>
+                            {splitIds.map((w) => (
+                              <label key={w} className={styles.toggle}>
+                                <input type="radio" name={`${id}-who`} checked={moreWho === w} onChange={() => setMoreWho(w)} />
+                                <span className="chalk-soft">{two!.parents[w].name}</span>
+                              </label>
+                            ))}
+                          </fieldset>
+                        )}
                         <label htmlFor={`${id}-more`} className={cn(styles.label, "chalk-soft")}>How many more?</label>
                         <input id={`${id}-more`} className={styles.input} inputMode="numeric" maxLength={3} autoComplete="off" value={moreText} onChange={(e) => setMoreText(e.target.value.replace(/\D/g, ""))} />
                       </>
@@ -1364,13 +1426,19 @@ export function FamilyGallery({
           <div className={styles.galleryFoldBody}>
             {!finalOnly && (
               <>
-                <label htmlFor={`${id}-limit`} className={cn(styles.label, "chalk-soft")}>Photos they can choose</label>
-                <input id={`${id}-limit`} className={styles.input} inputMode="numeric" maxLength={3} autoComplete="off" placeholder={String(g.limit.bundle ?? g.limit.total)} value={limitText} onChange={(e) => setLimitText(e.target.value.replace(/\D/g, ""))} />
-                <p className={cn(styles.hintSmall, "chalk-soft")}>{limitHint(g.limit)}</p>
-                {limitDirty && (
-                  <p className={styles.contactActions}>
-                    <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={saveLimit}>{busy === "limit" ? "Saving…" : "Save the number"}</button>
-                  </p>
+                {two?.split ? (
+                  <p className={cn(styles.leadLine, "chalk-soft")}>Photos they can choose: {g.limit.total} ({two.parents.first.name} {two.parents.first.number}, {secondName} {two.parents.second.number}). Change them in Two parents.</p>
+                ) : (
+                  <>
+                    <label htmlFor={`${id}-limit`} className={cn(styles.label, "chalk-soft")}>Photos they can choose</label>
+                    <input id={`${id}-limit`} className={styles.input} inputMode="numeric" maxLength={3} autoComplete="off" placeholder={String(g.limit.bundle ?? g.limit.total)} value={limitText} onChange={(e) => setLimitText(e.target.value.replace(/\D/g, ""))} />
+                    <p className={cn(styles.hintSmall, "chalk-soft")}>{limitHint(g.limit)}</p>
+                    {limitDirty && (
+                      <p className={styles.contactActions}>
+                        <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={saveLimit}>{busy === "limit" ? "Saving…" : "Save the number"}</button>
+                      </p>
+                    )}
+                  </>
                 )}
                 <label className={styles.toggle}>
                   <input

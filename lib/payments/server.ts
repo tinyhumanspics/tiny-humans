@@ -18,11 +18,12 @@ import { log } from "@/lib/log";
 import { handleExtrasEvent } from "@/lib/photo-extras/server";
 import { paidReviewQuery, verifyPayLink } from "./link";
 import { BookingError } from "@/lib/booking/errors";
+import { hasSecond } from "@/lib/gallery/parents";
 import { fill } from "@/lib/email/messages";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 import { localePath } from "@/i18n/path";
-import { createCheckoutSession, getCheckoutSession, isStripeConfigured, listCompletedCheckoutSessions, StripeError, type CheckoutSession } from "./stripe";
+import { createCheckoutSession, expireCheckoutSession, getCheckoutSession, isStripeConfigured, listCompletedCheckoutSessions, StripeError, type CheckoutSession } from "./stripe";
 
 const isDepositPage = (s: CheckoutSession) => s.metadata?.kind === "deposit";
 
@@ -37,15 +38,28 @@ export type PayOutcome = { redirect: string } | { status: "already" | "nothing" 
 // "deposit" page, so the webhook records it on booking_deposits, never as the session's payment.
 
 const statusUrl = (s: string, locale: Booking["locale"] = "en") => `${site.url.replace(/\/$/, "")}${localePath("/pay/status", locale)}?s=${s}`;
+
+/**
+ * An open Stripe page can be used again only for the same payer: once a gallery has two parents, a page opened before
+ * has the first one's email on it (owner, Dec 27). That one is closed, so nobody pays twice.
+ */
+async function samePayer(last: CheckoutSession, email?: string): Promise<boolean> {
+  if (last.customer_email === undefined || (last.customer_email ?? "").toLowerCase() === (email ?? "").toLowerCase()) return true;
+  await expireCheckoutSession(last.id).catch(() => null);
+  return false;
+}
+
 /**
  * Back from Stripe. Paid: after the session, the page asks for a review too (owner, Dec 17). Paid or not, while their
  * gallery is open to them it has a button back to their photos (owner, Dec 26).
  */
-async function backUrls(row: Booking, now: Date): Promise<{ successUrl: string; cancelUrl: string }> {
+async function backUrls(row: Booking, now: Date): Promise<{ successUrl: string; cancelUrl: string; customerEmail?: string }> {
   const review = row.sessionStart.getTime() <= now.getTime() ? paidReviewQuery(row.bookingReference) : null;
-  const [open] = await getDb().select({ id: galleries.id }).from(galleries).where(and(eq(galleries.bookingId, row.id), inArray(galleries.stage, ["peek", "editing", "final"]))).limit(1);
+  const [open] = await getDb().select().from(galleries).where(and(eq(galleries.bookingId, row.id), inArray(galleries.stage, ["peek", "editing", "final"]))).limit(1);
   const g = open ? "&g=1" : "";
-  return { successUrl: `${statusUrl("paid", row.locale)}${review ? `&${review}` : ""}${g}`, cancelUrl: `${statusUrl("cancelled", row.locale)}${g}` };
+  // two parents (owner, Dec 27): either can pay, so Stripe asks for the payer's own email (never shows the other's)
+  const two = Boolean(open && hasSecond(open));
+  return { successUrl: `${statusUrl("paid", row.locale)}${review && !two ? `&${review}` : ""}${g}`, cancelUrl: `${statusUrl("cancelled", row.locale)}${g}`, customerEmail: two ? undefined : row.email };
 }
 /** Same Checkout page for repeated clicks (or link scanners) within 10 minutes. */
 const WINDOW_MS = 10 * 60_000;
@@ -89,13 +103,14 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
   // paid in full, then extras were added (owner, Dec 15): the same link charges just those
   if (payment?.status === "paid") return openTopup(row, payment, amount, now);
   try {
+    const back = await backUrls(row, now);
     if (payment?.stripeSessionId) {
       const last = await getCheckoutSession(payment.stripeSessionId);
       if (last.payment_status === "paid") {
         await markPaid(row.id, last);
         return { status: "already" };
       }
-      if (last.status === "open" && last.url && last.amount_total === amount && last.expires_at * 1000 > now.getTime() + WINDOW_MS) return { redirect: last.url };
+      if (last.status === "open" && last.url && last.amount_total === amount && last.expires_at * 1000 > now.getTime() + WINDOW_MS && (await samePayer(last, back.customerEmail))) return { redirect: last.url };
     }
     // Full-price add-on/travel lines stay separate when the paid deposit still leaves part of the bundle to charge.
     const addonsCents = row.addonsTotalCents ?? 0;
@@ -119,11 +134,10 @@ export async function openPayment(row: Booking | null, now = new Date()): Promis
       extraLines: split ? extraLines : undefined,
       productName: paidDeposit ? fill(messages.deposit.stripe.balanceProduct, { bundle: row.packageName, deposit: formatMoney(paidDeposit) }) : `Tiny Humans · ${row.packageName}`,
       description: fill(messages.deposit.stripe.balanceDescription, { reference: row.bookingReference, date: formatLongDate(row.sessionDate, row.locale) }),
-      customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
-      ...(await backUrls(row, now)),
-      idempotencyKey: `checkout/${row.id}/${amount}/${Math.floor(now.getTime() / WINDOW_MS)}`,
+      ...back,
+      idempotencyKey: `checkout/${row.id}/${amount}/${back.customerEmail ? "" : "two/"}${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "balance",
     });
     await db
@@ -162,6 +176,7 @@ async function openTopup(row: Booking, payment: BookingPayment, dueCents: number
   if (owed <= 0) return { status: "already" };
   const messages = row.locale === "es" ? es : en;
   try {
+    const back = await backUrls(row, now);
     const [open] = await db.select().from(bookingTopups).where(and(eq(bookingTopups.bookingId, row.id), eq(bookingTopups.status, "open"))).orderBy(desc(bookingTopups.createdAt)).limit(1);
     if (open) {
       const last = await getCheckoutSession(open.stripeSessionId);
@@ -169,7 +184,7 @@ async function openTopup(row: Booking, payment: BookingPayment, dueCents: number
         await markTopupPaid(row.id, last);
         owed = await owedNow();
         if (owed <= 0) return { status: "already" };
-      } else if (last.status === "open" && last.url && last.amount_total === owed && last.expires_at * 1000 > now.getTime() + WINDOW_MS) return { redirect: last.url };
+      } else if (last.status === "open" && last.url && last.amount_total === owed && last.expires_at * 1000 > now.getTime() + WINDOW_MS && (await samePayer(last, back.customerEmail))) return { redirect: last.url };
     }
     const [lines, paid] = await Promise.all([
       addonsFor([row.id]).then((all) => all.get(row.id) ?? []),
@@ -182,11 +197,10 @@ async function openTopup(row: Booking, payment: BookingPayment, dueCents: number
       extraLines: rest.length ? rest.map((a) => ({ name: stripeLineName(a, messages), amountCents: a.totalCents })) : undefined,
       productName: first ? stripeLineName(first, messages) : fill(messages.deposit.stripe.topupProduct, { bundle: row.packageName }),
       description: fill(messages.deposit.stripe.balanceDescription, { reference: row.bookingReference, date: formatLongDate(row.sessionDate, row.locale) }),
-      customerEmail: row.email,
       reference: row.bookingReference,
       bookingId: row.id,
-      ...(await backUrls(row, now)),
-      idempotencyKey: `topup/${row.id}/${owed}/${items ? "lines" : "one"}/${Math.floor(now.getTime() / WINDOW_MS)}`,
+      ...back,
+      idempotencyKey: `topup/${row.id}/${owed}/${items ? "lines" : "one"}/${back.customerEmail ? "" : "two/"}${Math.floor(now.getTime() / WINDOW_MS)}`,
       kind: "topup",
     });
     await db.insert(bookingTopups).values({ bookingId: row.id, amountCents: owed, status: "open", stripeSessionId: session.id, addons: items ? addonCounts(items) : null }).onConflictDoNothing();

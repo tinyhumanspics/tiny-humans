@@ -27,6 +27,8 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
   const m = messages;
   const q = useSearchParams();
   const [b, s, paid] = [q.get("b") ?? "", q.get("s") ?? "", q.get("paid") === "1"];
+  // the second parent's own link (owner, Dec 27)
+  const who: Record<string, string> = q.get("p") === "2" ? { p: "2" } : {};
   const [view, setView] = useState<View>(b && s ? { state: "loading" } : { state: "invalid" });
   const [extras, setExtras] = useState(0);
   const [full, setFull] = useState(false);
@@ -37,7 +39,7 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
   const phone = { phone: site.contact.phone };
 
   const load = (afterPay: boolean) =>
-    fetch(`/api/extras?${new URLSearchParams({ b, s, ...(afterPay ? { paid: "1" } : {}) })}`, { cache: "no-store" })
+    fetch(`/api/extras?${new URLSearchParams({ b, s, ...who, ...(afterPay ? { paid: "1" } : {}) })}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error();
         setView((await res.json()) as ExtrasView);
@@ -65,7 +67,7 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
   else if (view.state === "invalid") body = notice(m.invalidTitle, fill(m.invalidText, phone));
   else if (view.state === "closed") body = notice(m.closedTitle, fill(m.closedText, phone));
   else if (view.state === "nothing") body = notice(m.nothingTitle, m.nothingText, true);
-  else if (view.state === "paid") body = <Paid view={view} m={m} home={view.chooseInGallery ? <ChalkButton href={localePath("/gallery", locale)} variant="solid" seed={434}>{m.toGallery}</ChalkButton> : home} again={() => (setView({ state: "loading" }), window.history.replaceState(null, "", `?${new URLSearchParams({ b, s })}`), void load(false))} title={title} />;
+  else if (view.state === "paid") body = <Paid view={view} m={m} home={view.chooseInGallery ? <ChalkButton href={localePath("/gallery", locale)} variant="solid" seed={434}>{m.toGallery}</ChalkButton> : home} again={() => (setView({ state: "loading" }), window.history.replaceState(null, "", `?${new URLSearchParams({ b, s, ...who })}`), void load(false))} title={title} />;
   else {
     const { prices: p, left } = view;
     // when each option arrives (owner, Nov 20): the full gallery in its days; extra photos with the finished gallery
@@ -80,7 +82,7 @@ export default function ExtrasPage({ locale = "en", messages = en.extras }: { lo
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch("/api/extras", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ b, s, extras: count, full, raw, note }) });
+        const res = await fetch("/api/extras", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ b, s, ...who, extras: count, full, raw, note }) });
         const data = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
         if (data?.url) return window.location.assign(data.url);
         if (data?.error === "invalid") return setView({ state: "invalid" });
