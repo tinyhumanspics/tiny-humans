@@ -29,7 +29,7 @@ test("Leads opens on Confirmed (owner, Nov 20); a quick filter change keeps the 
 
   await page.goto("/admin/leads");
   await expect(page.getByRole("button", { name: /^Confirmed/ })).toHaveAttribute("aria-pressed", "true");
-  expect(asked[0]).toBe("confirmed");
+  await expect.poll(() => asked[0]).toBe("confirmed"); // the button is on before the list is asked for
   await page.getByRole("button", { name: /^All/ }).click();
   await expect(page.getByRole("button", { name: "All (3)" })).toBeVisible();
   await page.waitForTimeout(3000); // the old filter's answer arrives and must be ignored
