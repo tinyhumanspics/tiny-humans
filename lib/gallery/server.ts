@@ -572,7 +572,12 @@ export async function setSecondParent(row: Booking, o: { name: string; email: st
       updatedAt: new Date(),
     })
     .where(eq(galleries.id, g.id));
+  // from split to together after one of them sent theirs: together one Send is enough, so nobody waits for the other
+  if (!o.split && isSplit(g) && g.stage === "peek" && (await sentAny(g.id))) await startEditing(row);
 }
+
+const sentAny = async (galleryId: string) =>
+  (await getDb().select({ id: galleryPicks.itemId }).from(galleryPicks).where(and(eq(galleryPicks.galleryId, galleryId), isNotNull(galleryPicks.sentAt))).limit(1)).length > 0;
 
 /** Takes the second parent off: their email no longer opens the gallery. What they chose or bought stays with the family. */
 export async function removeSecondParent(row: Booking): Promise<void> {
@@ -584,8 +589,7 @@ export async function removeSecondParent(row: Booking): Promise<void> {
     db.update(photoExtraOrders).set({ buyer: "first" }).where(eq(photoExtraOrders.bookingId, row.id)),
   ]);
   // the first one already sent theirs and was only waiting for the second
-  const sent = await db.select({ sentAt: galleryPicks.sentAt }).from(galleryPicks).where(and(eq(galleryPicks.galleryId, g.id), isNotNull(galleryPicks.sentAt)));
-  if (g.stage === "peek" && sent.length) await startEditing(row);
+  if (g.stage === "peek" && (await sentAny(g.id))) await startEditing(row);
 }
 
 /** "Email Daniel": the email for where the gallery is now, e.g. a second parent added after the sneak peek went out. */

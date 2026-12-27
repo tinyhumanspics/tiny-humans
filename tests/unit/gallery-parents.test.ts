@@ -27,10 +27,10 @@ vi.mock("@/lib/db/client", async (original) => {
     if (/^insert into "gallery_picks"/i.test(sql)) h.picks.push({ itemId: String(params.find((p) => /^P\d$/.test(String(p)))), who: params.includes("second") ? "second" : "first" });
     if (!/^select/i.test(sql)) h.wrote.push({ sql, params });
     if (/from "gallery_picks"/.test(sql)) return { rows: h.picks.map((p) => row(galleryPicks, { galleryId: ID, fileName: `${p.itemId}.ARW`, bw: false, createdAt: NOW, ...p })) };
-    if (!/from "galleries" inner join "bookings"/.test(sql)) return { rows: [] };
-    const g = { id: ID, bookingId: ID, stage: "peek", payFirst: false, watermark: true, finalWatermark: true, finalDownloads: true, pickLimit: 4, peekFolderId: "PEEK", secondName: "Daniel Ruiz", secondEmail: "daniel@example.com", secondSplit: false, createdAt: NOW, updatedAt: NOW, ...h.g };
+    if (!/from "galleries"/.test(sql)) return { rows: [] };
+    const g = { id: ID, bookingId: ID, stage: "peek", payFirst: false, watermark: true, finalWatermark: true, finalDownloads: true, pickLimit: 4, clientFolderId: "CLIENT", peekFolderId: "PEEK", secondName: "Daniel Ruiz", secondEmail: "daniel@example.com", secondSplit: false, createdAt: NOW, updatedAt: NOW, ...h.g };
     const b = { id: ID, bookingReference: "TH-1", parentName: "Ana Lopez", email: "ana@example.com", sessionDate: "2026-12-20", packageName: "Our Little Story", locale: "en", sessionStart: NOW, sessionEnd: NOW, createdAt: NOW, updatedAt: NOW };
-    return { rows: [[...row(galleries, g), ...row(bookings, b)]] };
+    return { rows: [/inner join "bookings"/.test(sql) ? [...row(galleries, g), ...row(bookings, b)] : row(galleries, g)] };
   });
   return { ...(await original<object>()), getDb: () => db, isDatabaseConfigured: () => true };
 });
@@ -134,6 +134,22 @@ describe("choosing", () => {
     expect(daniel).toMatchObject({ parentName: "Daniel", stage: "peek", choosing: true, limit: 1, picks: [], sent: [], partner: { name: "Ana", second: true, picks: ["P1", "P2"], sent: true, waiting: false } });
     // the review and the release stay with the parent who booked
     expect([daniel.review, daniel.portfolioUrl]).toEqual([null, null]);
+  });
+
+  test("the owner switches them from split to together: if one already sent, editing starts (nobody waits for the other)", async () => {
+    Object.assign(h.g, { secondSplit: true, secondPickLimit: 1 });
+    const booking = { id: ID, email: "ana@example.com", parentName: "Ana Lopez", bookingReference: "TH-1" } as typeof bookings.$inferSelect;
+    const { setSecondParent } = await import("@/lib/gallery/server");
+    const toEditing = () => h.wrote.filter((w) => /^update "galleries"/.test(w.sql) && w.params.includes("editing")).length;
+    const together = { name: "Daniel Ruiz", email: "daniel@example.com", split: null };
+    await setSecondParent(booking, together);
+    expect([h.wrote.length, toEditing()]).toEqual([1, 0]);
+    chosen({ itemId: "P1", who: "first", sentAt: NOW });
+    await setSecondParent(booking, together);
+    expect(toEditing()).toBe(1);
+    // still split (only the numbers changed): the other one is still choosing
+    await setSecondParent(booking, { ...together, split: { first: 2, second: 2 } });
+    expect(toEditing()).toBe(1);
   });
 
   test("no second parent: nothing changes", async () => {
