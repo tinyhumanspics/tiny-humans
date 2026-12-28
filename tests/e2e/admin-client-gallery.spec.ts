@@ -260,7 +260,7 @@ test("their picks: Next while editing, the thumbnails, copied into Their picks, 
   await expect(box.getByRole("button", { name: "Reopen sneak peek" })).toBeEnabled();
   await unfold(page, "Their picks");
   await expect(page.getByText("3 of 3 chosen, sent Dec 4, 2026")).toBeVisible();
-  await expect(page.getByRole("img", { name: "IMG_0001.jpg" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "See IMG_0001.jpg big" })).toBeVisible();
   await expect(page.getByText("2 of 3 copied into Their picks so far.")).toBeVisible();
   await page.getByRole("button", { name: "Copy again" }).click();
   await expect(page.getByText("✓ Copied into Their picks.")).toBeVisible();
@@ -280,6 +280,46 @@ test("their picks: Next while editing, the thumbnails, copied into Their picks, 
   await expect(page.getByText("✓ Copied into Their picks updated.")).toBeVisible();
   await expect(page.getByText("They chose again on Dec 14, 2026. These are the new ones: you can trash the older picks folder in OneDrive.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Their picks updated" })).toHaveAttribute("href", "https://onedrive.example/updated");
+});
+
+test("their picks open big while they're still choosing: the file number, sent or not, Next through all of them (owner, Dec 27)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "iphone-safari", "A phone and a computer cover the owner area");
+  const picks = Array.from({ length: 14 }, (_, i) => ({ id: `P${i + 1}`, name: `DSC0${1001 + i}.ARW`, sent: false, extra: false, bw: i === 1 }));
+  const asked: string[] = [];
+  let hold = Promise.resolve();
+  await page.route("**/api/admin/client-gallery/photo/**", async (route) => {
+    const url = new URL(route.request().url());
+    asked.push(`${url.pathname.split("/").at(-1)}${url.search}`);
+    if (url.pathname.endsWith("/P3") && url.searchParams.has("big")) await hold;
+    if (url.pathname.endsWith("/P14") && url.searchParams.has("big")) return route.fulfill({ status: 502, json: { error: "no" } });
+    return route.fulfill({ path: "public/portfolio/basket-nap.jpg" });
+  });
+  let release = () => {};
+  hold = new Promise<void>((r) => (release = r));
+  await openGallery(page, made(true, 36, gallery({ stage: "peek", picks, limit: { owner: null, bundle: 20, extras: 0, total: 20, full: false, fullBought: false } })));
+  const thumbs = next(page).getByRole("button", { name: /^See .* big$/ });
+  await expect(thumbs).toHaveCount(12);
+  await next(page).getByRole("button", { name: "+2 more" }).click();
+  await expect(thumbs).toHaveCount(14);
+
+  await next(page).getByRole("button", { name: "See DSC01002.ARW big" }).click();
+  const big = page.getByRole("dialog", { name: "DSC01002.ARW" });
+  await expect(big.getByRole("img", { name: "DSC01002.ARW" })).toBeVisible();
+  await expect(big).toContainText("2 of 14");
+  await expect(big).toContainText("In black and white · Not sent yet, they can still change it");
+  expect(asked).toContain("P2?raw=1&big=1");
+  // the next photo is still loading: its name shows, the one before doesn't stay on screen with it
+  await big.getByRole("button", { name: "Next →" }).click();
+  const third = page.getByRole("dialog", { name: "DSC01003.ARW" });
+  await expect(third.getByRole("status")).toHaveText("Loading…");
+  release();
+  await expect(third.getByRole("status")).toHaveCount(0);
+  await expect(third.getByRole("img", { name: "DSC01003.ARW" })).toBeVisible();
+  // Previous from the first goes to the last, which can't load
+  for (let i = 0; i < 3; i++) await page.getByRole("dialog").getByRole("button", { name: "← Previous" }).click();
+  await expect(page.getByRole("dialog", { name: "DSC01014.ARW" }).getByRole("status")).toHaveText("Couldn't load this photo. Close it and tap it again.");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("Their picks: Download their picks, straight from OneDrive into one zip, no OneDrive needed (owner, Dec 18)", async ({ page }, testInfo) => {
@@ -434,7 +474,7 @@ test("extra photos they bought: how many, which ones, and whether they're sent (
   await unfold(page, "Their picks");
   await expect(box).toContainText("They bought 5 extra photos");
   await expect(box).toContainText("They haven't chosen them yet (20 of 25 chosen so far).");
-  await expect(box.getByRole("img")).toHaveCount(0);
+  await expect(box.getByRole("button", { name: /^See .* big$/ })).toHaveCount(0);
 
   await openGallery(page, at(23, 20, 20));
   await unfold(page, "Their picks");
@@ -442,7 +482,7 @@ test("extra photos they bought: how many, which ones, and whether they're sent (
 
   await openGallery(page, at(25, 25, 25));
   await unfold(page, "Their picks");
-  await expect(box.getByRole("img")).toHaveCount(5);
+  await expect(box.getByRole("button", { name: /^See .* big$/ })).toHaveCount(5);
   await expect(box).toContainText("These are the ones (chosen after their first 20):");
   await expect(box).toContainText("IMG_21.jpg, IMG_22.jpg, IMG_23.jpg, IMG_24.jpg, IMG_25.jpg");
   await expect(box).toContainText("✓ Sent, and copied into Their picks with the rest.");
@@ -468,7 +508,7 @@ test("Their picks in black and white: which ones, and what the ones past the fre
 
   await openGallery(page, at(5, true));
   await unfold(page, "Their picks");
-  await expect(box.getByRole("img")).toHaveCount(5);
+  await expect(box.getByRole("button", { name: /^See .* big$/ })).toHaveCount(5);
   await expect(box).toContainText("2 past the 3 free: $10 added to their balance. Their copies in their picks folder say B&W in the name.");
 });
 
@@ -604,7 +644,7 @@ test("Delivered: tap a step that's done to see what happened in it, back to Next
   await expect(peeked).toHaveCount(0);
   const picked = page.getByRole("region", { name: "Their picks: 2 in, Dec 3, 2026" });
   await expect(picked).toContainText("2 photos sent.");
-  await expect(picked.getByRole("img")).toHaveCount(2);
+  await expect(picked.getByRole("button", { name: /^See .* big$/ })).toHaveCount(2);
   await expect(picked.getByRole("button", { name: /Download their picks/ })).toBeVisible();
   await expect(picked.getByRole("link", { name: "Open Their picks" })).toHaveAttribute("href", "https://onedrive.example/picks");
   // Delivered: when, and the finished photos
@@ -1194,7 +1234,7 @@ test("Two parents who split: who sent, whose picks are whose, and Start editing 
   // their last email didn't go out: said on top, not only inside the fold
   await expect(page.getByText("The last email to Daniel (daniel@example.com) didn't go out.")).toBeVisible();
   await unfold(page, "Their picks");
-  await expect(page.getByRole("group", { name: "No's picks" }).getByRole("img")).toHaveCount(10);
+  await expect(page.getByRole("group", { name: "No's picks" }).getByRole("button", { name: /^See .* big$/ })).toHaveCount(10);
   await expect(page.getByRole("group", { name: "Daniel's picks" })).toContainText("Daniel: 4 of 10, not sent yet");
   await unfold(page, "Settings");
   await expect(fold(page, "Settings")).toContainText("Photos they can choose: 20 (No 10, Daniel 10). Change them in Two parents.");

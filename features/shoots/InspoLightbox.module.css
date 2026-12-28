@@ -23,6 +23,9 @@
 .stage { margin: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; padding: 0 clamp(8px, 3vw, 24px); }
 .stage img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 8px; transition: opacity 0.2s; }
 .doneImage { opacity: 0.55; }
+.bw { filter: grayscale(1); }
+.stage img, .wait { grid-area: 1 / 1; }
+.wait { margin: 0; color: var(--chalk-muted); font-size: 1.2rem; text-align: center; }
 
 /* a pasted video playing here (InspoPlayer): each app's own player, sized to the screen */
 .player { display: block; min-height: 0; max-width: 100%; max-height: 100%; border: 0; border-radius: 8px; background: #000; }
@@ -32,6 +35,7 @@
 .playerNote { display: grid; justify-items: center; gap: 12px; max-width: 30em; margin: 0; text-align: center; font-size: 1.2rem; }
 .playerNote p { margin: 0; }
 .caption { margin: 10px 0 0; text-align: center; font-size: 1.2rem; max-width: 40em; }
+.note { display: block; color: var(--chalk-muted); font-size: 1.05rem; }
 
 .close, .nav, .mark, .markOn {
   min-height: 48px; padding: 6px 18px; border-radius: 10px; font-family: var(--font-chalk); font-size: 1.15rem; cursor: pointer;

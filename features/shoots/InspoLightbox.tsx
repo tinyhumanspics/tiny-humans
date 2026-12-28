@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "@/features/admin/Admin.module.css";
+import { cn } from "@/lib/cn";
 import { playsHere } from "@/lib/shoots/players";
 import type { InspoItem } from "@/lib/shoots/types";
 import InspoPlayer from "./InspoPlayer";
@@ -11,6 +12,10 @@ export interface LightboxPhoto {
   id: string;
   src: string;
   caption: string;
+  /** A second line under the caption (a family's pick: whose it is, sent or not). */
+  note?: string;
+  /** They want it in black and white, so it shows that way. */
+  bw?: boolean;
   /** A pasted video that plays here instead of a photo (Instagram, TikTok, YouTube, Vimeo). */
   video?: { link: string; platform: string };
 }
@@ -45,6 +50,7 @@ export default function InspoLightbox({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
+  const [loaded, setLoaded] = useState<{ src: string; ok: boolean } | null>(null);
   const photo = photos[index];
   const many = photos.length > 1;
   const go = (step: number) => onIndex((index + step + photos.length) % photos.length);
@@ -72,6 +78,8 @@ export default function InspoLightbox({
 
   if (!photo) return null;
   const ticked = done?.isDone(photo.id) ?? false;
+  const loading = loaded?.src !== photo.src;
+  const failed = !loading && !loaded?.ok;
 
   return (
     <dialog
@@ -107,10 +115,17 @@ export default function InspoLightbox({
         {photo.video ? (
           <InspoPlayer key={photo.id} link={photo.video.link} platform={photo.video.platform} title={photo.caption} />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- owner-only photos: never through the public image optimizer
-          <img src={photo.src} alt={photo.caption || "Inspo photo"} className={ticked ? css.doneImage : undefined} />
+          <>
+            {/* a new <img> per photo: the one before never stays on screen over the next one's name while it loads */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photos: never through the public image optimizer */}
+            <img key={photo.src} src={photo.src} alt={photo.caption || "Inspo photo"} className={cn(ticked && css.doneImage, photo.bw && css.bw)} hidden={failed} onLoad={() => setLoaded({ src: photo.src, ok: true })} onError={() => setLoaded({ src: photo.src, ok: false })} />
+            {(loading || failed) && <p className={css.wait} role="status">{failed ? "Couldn't load this photo. Close it and tap it again." : "Loading…"}</p>}
+          </>
         )}
-        <figcaption className={css.caption}>{photo.caption || "No description yet"}</figcaption>
+        <figcaption className={css.caption}>
+          {photo.caption || "No description yet"}
+          {photo.note && <span className={css.note}>{photo.note}</span>}
+        </figcaption>
       </figure>
       <div className={css.bottom}>
         {many && (

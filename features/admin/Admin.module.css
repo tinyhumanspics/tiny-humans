@@ -458,7 +458,11 @@
 .orderLifted { z-index: 1; transform: scale(1.08); }
 .orderLifted .coverPick { border-color: var(--cloud-blue); box-shadow: 0 8px 20px color-mix(in srgb, var(--chalkboard-dark) 80%, transparent); }
 @media (prefers-reduced-motion: reduce) { .orderItem { transition: none; } }
-.rolePickThumb { flex: none; width: 56px; height: auto; border-radius: 6px; border: 2px solid color-mix(in srgb, var(--chalk-white) 40%, transparent); }
+.pickThumb { flex: none; align-self: flex-start; display: flex; width: 56px; padding: 0; border: 2px solid color-mix(in srgb, var(--chalk-white) 40%, transparent); border-radius: 6px; background: none; overflow: hidden; cursor: pointer; }
+.pickThumb img { width: 100%; height: auto; min-height: 44px; object-fit: cover; }
+.pickThumb:hover { border-color: var(--sun-yellow); }
+.pickThumb:focus-visible { outline: 2px dashed var(--sun-yellow); outline-offset: 3px; }
+.pickThumbBw { filter: grayscale(1); }
 .rolePickText { min-width: 0; display: grid; gap: 6px; }
 .rolePickText .hintSmall { margin: 0; }
 .addSection { margin-top: 16px; background: none; }

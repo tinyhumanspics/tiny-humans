@@ -7,7 +7,7 @@ import { todayInZone } from "@/lib/booking/timezone";
 import { deliveryDue, monthDay } from "@/lib/todo/rules";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import type { AdminApi } from "@/lib/admin/client";
-import { FINAL_FOLDER, isRaw, PEEK_FOLDER, PICKS_FOLDER, replacedFolder, VIDEO_FOLDER } from "@/lib/gallery/names";
+import { FINAL_FOLDER, PEEK_FOLDER, PICKS_FOLDER, replacedFolder, VIDEO_FOLDER } from "@/lib/gallery/names";
 import type { AdminGalleryView, ClientFolderChoice, ClientGalleryView, TestFamily } from "@/lib/gallery/types";
 import type { Lead } from "@/lib/leads/types";
 import { formatMoney } from "@/lib/pricing/engine";
@@ -20,6 +20,7 @@ import { saveDraft } from "@/lib/gallery/preview-draft";
 import AdminDialog from "./AdminDialog";
 import DownloadPicks from "./DownloadPicks";
 import PhotoOrder from "./PhotoOrder";
+import PickThumbs from "./PickThumbs";
 import { smsHref } from "./contact-links";
 import { SendButton, SendSheet, type SendItem } from "./GallerySend";
 import TwoParents, { parentsSummary, waitingFor } from "./TwoParents";
@@ -195,7 +196,7 @@ function BoughtExtras({ g, copied }: { g: AdminGalleryView; copied: boolean }) {
       {chosen.length > 0 && (
         <>
           <p className={cn(styles.hintSmall, "chalk-soft")}>{chosen.length === 1 ? "This is the one" : "These are the ones"}{g.second?.split ? "" : ` (chosen after their first ${g.picks.length - chosen.length})`}:</p>
-          <Thumbs picks={chosen} />
+          <PickThumbs picks={chosen} parents={g.second?.split ? g.second.parents : null} />
           <p className={cn(styles.leadMeta, "chalk-soft")}>{chosen.map((p) => p.name).join(", ")}</p>
         </>
       )}
@@ -218,7 +219,7 @@ function BlackAndWhite({ g }: { g: AdminGalleryView }) {
   return (
     <div className={cn(styles.offerBox, styles.boughtBox)} role="group" aria-label="In black and white">
       <p className={styles.leadLine}><b>In black and white: {bw.length}</b></p>
-      <Thumbs picks={bw} />
+      <PickThumbs picks={bw} parents={split ? g.second?.parents : null} />
       <p className={cn(styles.leadMeta, "chalk-soft")}>{bw.map((p) => p.name).join(", ")}</p>
       <p className={cn(styles.hintSmall, "chalk-soft")}>{`${cost}${sent ? " Their copies in their picks folder say B&W in the name." : " They haven't pressed Send yet."}`.trim()}</p>
     </div>
@@ -240,16 +241,7 @@ function secondAskLine({ secondAsk: ask, stage }: AdminGalleryView): string | nu
   return `Portfolio, asked again after they sent their picks: ${said}`;
 }
 
-/** Small private OneDrive pictures of their picks (owner only). */
-const Thumbs = ({ picks, more = 0 }: { picks: AdminGalleryView["picks"]; more?: number }) => (
-  <div className={styles.slotTags}>
-    {picks.map((p) => (
-      // eslint-disable-next-line @next/next/no-img-element -- a private OneDrive thumbnail, owner only
-      <img key={p.id} className={styles.rolePickThumb} src={`/api/admin/client-gallery/photo/${encodeURIComponent(p.id)}${isRaw(p.name) ? "?raw=1" : ""}`} alt={p.name} loading="lazy" />
-    ))}
-    {more > 0 && <span className={cn(styles.hintSmall, "chalk-soft")}>+{more} more</span>}
-  </div>
-);
+const tapHint = <p className={cn(styles.hintSmall, "chalk-soft")}>Tap a photo to see it big, with its file number.</p>;
 
 /** Where a family's gallery is (owner, Dec 19): the step their gallery screen opens on. */
 type Phase = "peek" | "picks" | "edit" | "done";
@@ -813,7 +805,8 @@ export function FamilyGallery({
             {two?.split ? `${parentsLine(two.parents)}.` : g.picks.length ? `${g.picks.length} of ${g.limit.total} chosen${sent.length ? `, ${sent.length} sent` : ", not sent yet"}.` : `None of ${g.limit.total} chosen yet.`}
             {g.sneakPeekSentAt ? ` Sneak peek emailed ${day(g.sneakPeekSentAt)}.` : ""}
           </p>
-          {g.picks.length > 0 && <Thumbs picks={g.picks.slice(0, 12)} more={g.picks.length - 12} />}
+          {g.picks.length > 0 && <PickThumbs picks={g.picks} max={12} parents={two?.split ? two.parents : null} />}
+          {g.picks.length > 0 && tapHint}
           <p className={styles.contactActions}>
             <button type="button" className={styles.smallButton} onClick={() => void copyLink(g.link.url)}>
               Copy gallery link
@@ -830,7 +823,8 @@ export function FamilyGallery({
       look: (
         <>
           <p className={cn(styles.leadLine, "chalk-soft")}>{two?.split ? `${parentsLine(two.parents)}.` : `${count(sent.length, "photo")} sent.`}</p>
-          {sent.length > 0 && <Thumbs picks={sent.slice(0, 24)} more={sent.length - 24} />}
+          {sent.length > 0 && <PickThumbs picks={sent} max={24} parents={two?.split ? two.parents : null} />}
+          {sent.length > 0 && tapHint}
           {g.rounds.length > 1 && g.rounds.map((r) => <p key={r.n} className={cn(styles.hintSmall, "chalk-soft")}>{roundLine(r)}</p>)}
           <p className={styles.contactActions}>
             {sent.length > 0 && <DownloadPicks reference={lead.reference} folderName={f.name ?? lead.parentName} ids={sent.map((p) => p.id)} />}
@@ -1232,11 +1226,12 @@ export function FamilyGallery({
                   return (
                     <div key={w} role="group" aria-label={`${two!.parents[w].name}'s picks`}>
                       <p className={cn(styles.label, "chalk-soft")}>{two!.parents[w].name}: {own.length ? `${two!.parents[w].chosen} of ${two!.parents[w].number}${two!.parents[w].sent ? ", sent" : ", not sent yet"}` : "none yet"}</p>
-                      {own.length > 0 && <Thumbs picks={own.slice(0, 12)} more={own.length - 12} />}
+                      {own.length > 0 && <PickThumbs picks={own} max={12} parents={two!.parents} />}
                     </div>
                   );
                 })
-              : included.length > 0 && <Thumbs picks={included.slice(0, 12)} more={included.length - 12} />}
+              : included.length > 0 && <PickThumbs picks={included} max={12} />}
+            {g.picks.length > 0 && tapHint}
             <BoughtExtras g={g} copied={Boolean(g.picksFolder) && !missingCopies} />
             <BlackAndWhite g={g} />
             {askLine && <p className={cn(styles.leadLine, "chalk-soft")}>{askLine}</p>}
