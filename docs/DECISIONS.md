@@ -47,12 +47,12 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-11-14 · Migrations run in the production build; a failure stops the deploy · brief 01
 - 2026-11-14 · Failure alerts + daily health email → ALERT_EMAIL (support@) · owner
 - 2026-10-15 · /admin: chalkboard design, no light/dark mode, no site footer (Nov 24) · owner
-- 2026-10-22 · Chalk drawings: always whole, never on letters, buttons or photos · owner
-- 2026-11-09 · Empty Spanish fields fill from English on save (owner marketing text) · owner
+- 2026-10-22 · Chalk drawings: whole, never on letters, buttons or photos · owner
+- 2026-11-09 · Empty Spanish fields fill from English on save · owner
 - 2026-11-10 · Shoot videos: links in our player · owner
 - 2026-11-11 · Signed releases never change (new words = new version); v5: website, IG apart · owner
 - 2026-11-16 · Home = ad page + own title; portfolio = /portfolio · owner
-- 2026-11-30 · Reviews: 2 per slide; page's language first, top per language (12-19) · owner
+- 2026-11-30 · Reviews: 2 per slide; page's language first, top per language (12-19); told us OK: Leads (12-27) · owner
 - 2026-11-13 · Customer copy never says we shoot elsewhere; a closed day is "not available" · owner
 - 2026-11-19 · Leads open on Confirmed; Past after 10 d; emails log; DMs: booking link · owner
 - 2026-11-19 · Pay link: baby's age required; boy/girl optional (required on link form) · owner

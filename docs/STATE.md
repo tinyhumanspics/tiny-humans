@@ -14,8 +14,8 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   +$75 over 5. 0081: no movie (booked ones keep it); cheapest first; add-on `film` = candid photos.
 - Small cents; 1.5/2.5/3.5/3 h (0080). Helpers (0072): Settings → People;
   email + password; Families only (lib/admin/families-only.ts); Who edits → To edit.
-- Review asks (Dec 17): stars in emails; pay email + paid page; /gallery; 1 reminder; "Text review link".
-  Top review per language (0076): Settings → Reviews on the website.
+- Review asks (Dec 17): stars in emails; pay email + paid page; /gallery; 1 reminder; text.
+  Top per language (0076): Settings → Reviews on the website. Told us OK (0087): Leads.
 - /home-sweet-home: H1 `?c=a|b|c`. Travel: ZIP only. /book: "Have a code?" (ads: ?code=); candid box; Ages ≤ 1 yr; copy (0058).
 - Pay link (#22): $50, then home, ages, backdrops; 1 prop/look after Cozy Wrap (0061-62); extra look
   $75 + 5 photos. Paid → top-up (0067).

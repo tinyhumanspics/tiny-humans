@@ -117,8 +117,8 @@ export async function saveReview(key: ReviewKey, input: ReviewInput): Promise<bo
   await db
     .insert(reviews)
     .values({ bookingId: row.id, ...input })
-    // without the family's OK the owner can't keep it picked for the website
-    .onConflictDoUpdate({ target: reviews.bookingId, set: { ...input, ...(input.consentPublic ? {} : { approved: false, topEn: false, topEs: false }), updatedAt: now } });
+    // without the family's OK the owner can't keep it picked for the website; what they send now is their own answer
+    .onConflictDoUpdate({ target: reviews.bookingId, set: { ...input, ownerOkAt: null, ...(input.consentPublic ? {} : { approved: false, topEn: false, topEs: false }), updatedAt: now } });
   log.info("reviews", before ? "Review updated" : "Review received", { reference: row.bookingReference });
   expireReviews(); // a picked review's new words (or a withdrawn OK) reach the website at once
   try {
@@ -136,13 +136,17 @@ export async function reviewsFor(bookingIds: string[]): Promise<Review[]> {
   return getDb().select().from(reviews).where(inArray(reviews.bookingId, bookingIds));
 }
 
-/** Owner's pick for the website; only possible when the family said OK. Taking it off also takes it off the top. */
-export async function setReviewApproved(bookingId: string, approved: boolean): Promise<boolean> {
+/**
+ * Owner's pick for the website; only possible when the family said OK. Taking it off also takes it off the top.
+ * `saidOk` (owner, Dec 27): they left the box empty but told the owner it's OK, so that's kept with the day.
+ */
+export async function setReviewApproved(bookingId: string, approved: boolean, saidOk = false): Promise<boolean> {
   const [r] = await getDb().select().from(reviews).where(eq(reviews.bookingId, bookingId)).limit(1);
-  if (!r || (approved && !r.consentPublic)) return false;
+  if (!r || (approved && !r.consentPublic && !saidOk)) return false;
+  const now = new Date();
   await getDb()
     .update(reviews)
-    .set({ approved, ...(approved ? {} : { topEn: false, topEs: false }), updatedAt: new Date() })
+    .set({ approved, ...(approved ? {} : { topEn: false, topEs: false }), ...(approved && !r.consentPublic ? { consentPublic: true, ownerOkAt: now } : {}), updatedAt: now })
     .where(eq(reviews.bookingId, bookingId));
   expireReviews();
   return true;

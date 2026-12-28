@@ -230,7 +230,18 @@ function afterOf(r: Booking, x: Extras): Lead["after"] {
       link: open && next.amountCents > 0 && (pay?.status !== "paid" || extrasOwedCents > 0) ? bookingPayUrl(r.bookingReference, r.locale) : null,
       linkEmail: sent(linkEmail),
     },
-    review: review ? { rating: review.rating, body: review.body, displayName: review.displayName, consentPublic: review.consentPublic, approved: review.approved, at: review.updatedAt.toISOString() } : null,
+    review: review
+      ? {
+          rating: review.rating,
+          body: review.body,
+          displayName: review.displayName,
+          consentPublic: review.consentPublic,
+          ownerOkAt: iso(review.ownerOkAt),
+          askOk: review.consentPublic ? null : fill(emailMessages(r.locale).reviewAsk.smsOk, { name: r.parentName.split(" ")[0], shown: review.displayName }),
+          approved: review.approved,
+          at: review.updatedAt.toISOString(),
+        }
+      : null,
     reviewAsk: open && !review && r.sessionStart.getTime() <= Date.now() ? reviewAskOf(r, x.galleries.get(r.id)) : null,
     reviewReminder: sent(current(REVIEW_REMINDER_KIND)),
   };

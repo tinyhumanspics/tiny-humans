@@ -662,6 +662,37 @@ test("Delivered: tap a step that's done to see what happened in it, back to Next
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 });
 
+test("a private review: they told the owner it's OK, so the owner puts it on the website (owner, Dec 27)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "iphone-safari", "A phone and a computer cover the owner area");
+  const review = { rating: 5, body: "So patient with our baby!", displayName: "No E.", consentPublic: false, ownerOkAt: null, askOk: "Hi No! Is it OK if we share it?", approved: false, at: "2026-12-26T15:00:00.000Z" };
+  const withReview = (over: object): Lead => ({ ...lead, after: { ...lead.after!, review: { ...review, ...over } } });
+  const sent: unknown[] = [];
+  await openCard(page, made(true, 36), withReview({}));
+  await page.route("**/api/admin/leads/review", async (route) => {
+    sent.push(route.request().postDataJSON());
+    const saved = withReview({ consentPublic: true, askOk: null, ownerOkAt: "2026-12-27T15:00:00.000Z", approved: true });
+    // the list, loaded again after a save, has it too
+    await page.route("**/api/admin/leads?*", (again) => again.fulfill({ json: { ...list, leads: [saved] } }));
+    return route.fulfill({ json: { lead: saved } });
+  });
+  await expect(page.getByText("Private: they didn't tick the box to show it on the website")).toBeVisible();
+  const put = page.getByRole("button", { name: "Put it on the website" });
+  const box = page.getByRole("alertdialog", { name: "Did No say it's OK?" });
+  // nothing is saved until the owner says the family told them yes
+  await put.click();
+  await expect(box).toContainText("Only put it on the website if they told you yes. It shows their words with the name “No E.”.");
+  expect(await smsBody(box.getByRole("link", { name: "Text them to ask" }))).toBe(review.askOk);
+  await box.getByRole("button", { name: "Cancel" }).click();
+  await expect(box).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await put.click();
+  await box.getByRole("button", { name: "Yes, they told me" }).click();
+  await expect(page.getByText(/OK to show on the website \(they told you, Dec 27.*\) · Picked for the website/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Don't use on the website" })).toBeVisible();
+  await expect(put).toHaveCount(0);
+  expect(sent).toEqual([{ reference: lead.reference, approved: true, saidOk: true }]);
+});
+
 test("their card in Leads: Text gallery and review once their gallery is delivered, next to Text review link (owner, Dec 19)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
   const url = "https://www.tinyhumans.photography/review?b=TH&s=x";

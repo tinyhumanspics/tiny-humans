@@ -90,7 +90,7 @@ export interface AdminApi {
   /** After the session (server mode only). */
   sendSneakPeek(reference: string, galleryUrl: string, favorites: string): Promise<Lead>;
   galleryDelivered(reference: string, galleryUrl?: string, downloadPin?: string): Promise<Lead>;
-  setReviewApproved(reference: string, approved: boolean): Promise<Lead>;
+  setReviewApproved(reference: string, approved: boolean, saidOk?: boolean): Promise<Lead>;
   setConsent(reference: string, change: { sms?: boolean; photos?: boolean }): Promise<Lead>;
   /** Mark a lead "Completed" (moves to Leads → Completed) or take it back. */
   setCompleted(reference: string, completed: boolean): Promise<Lead>;
@@ -283,8 +283,8 @@ const httpApi: AdminApi = {
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/after-session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, galleryUrl, favorites }) }))).lead,
   galleryDelivered: async (reference, galleryUrl, downloadPin) =>
     (await json<{ lead: Lead }>(await fetch("/api/admin/leads/gallery", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, galleryUrl, downloadPin }) }))).lead,
-  setReviewApproved: async (reference, approved) =>
-    (await json<{ lead: Lead }>(await fetch("/api/admin/leads/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, approved }) }))).lead,
+  setReviewApproved: async (reference, approved, saidOk) =>
+    (await json<{ lead: Lead }>(await fetch("/api/admin/leads/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, approved, saidOk }) }))).lead,
   assignEditor: async (reference, personId) =>
     json(await fetch("/api/admin/leads/editor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reference, personId }) })),
   setCompleted: async (reference, completed) =>

@@ -87,7 +87,11 @@ export interface AfterSessionStatus {
     /** Last "Email the link". */
     linkEmail: SentEmail | null;
   };
-  review: { rating: number; body: string; displayName: string; consentPublic: boolean; approved: boolean; at: string } | null;
+  /**
+   * `ownerOkAt`: they left the box empty and told the owner it's OK (owner, Dec 27). `askOk`: while it's private, the
+   * text that asks them, in their language.
+   */
+  review: { rating: number; body: string; displayName: string; consentPublic: boolean; ownerOkAt: string | null; askOk: string | null; approved: boolean; at: string } | null;
   /**
    * "Text review link" (owner, Dec 17): after the session, until they leave a review. Their review form and the text
    * that opens in Messages, in the family's language.

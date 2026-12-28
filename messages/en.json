@@ -1351,7 +1351,8 @@
       "payTitle": "Loved your session?",
       "payText": "Tell us in a short review. It helps us reach more families like yours.",
       "payButton": "Leave a review",
-      "smsBody": "Hi {name}! It was such a joy photographing {baby}. If you have a minute, would you leave us a short review? It would help us reach more families like yours. {url} Thank you! Tiny Humans"
+      "smsBody": "Hi {name}! It was such a joy photographing {baby}. If you have a minute, would you leave us a short review? It would help us reach more families like yours. {url} Thank you! Tiny Humans",
+      "smsOk": "Hi {name}! Thank you so much for your review, it made our day. Is it OK if we share it on our website with the name {shown}? Just reply yes. Tiny Humans"
     },
     "reviewReminder": {
       "subject": "A tiny favor, {name}?",

@@ -931,6 +931,8 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
   // the client gallery is on and this family has one: its boxes replace the Pixieset sneak peek box (brief 09)
   const [galleryMode, setGalleryMode] = useState(false);
   const [reviewNote, setReviewNote] = useState<string | null>(null);
+  // they left the box empty, but told the owner it's OK (owner, Dec 27)
+  const [askingOk, setAskingOk] = useState(false);
   const copyReview = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
@@ -1028,9 +1030,14 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
           </p>
           <p className="chalk-soft">“{a.review.body}”</p>
           <p className={cn(styles.hintSmall, "chalk-soft")}>
-            {when(a.review.at)} · {a.review.consentPublic ? "OK to show on the website" : "Private: the family didn't say OK to show it"}
+            {when(a.review.at)} · {a.review.ownerOkAt ? `OK to show on the website (they told you, ${when(a.review.ownerOkAt)})` : a.review.consentPublic ? "OK to show on the website" : "Private: they didn't tick the box to show it on the website"}
             {a.review.approved ? " · Picked for the website" : ""}
           </p>
+          {!a.review.consentPublic && (
+            <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => setAskingOk(true)}>
+              {busy === "review" ? "Saving…" : "Put it on the website"}
+            </button>
+          )}
           {a.review.consentPublic && (
             <>
               <button type="button" className={styles.smallButton} disabled={busy !== null} onClick={() => run("review", () => api.setReviewApproved(lead.reference, !a.review!.approved))}>
@@ -1045,6 +1052,34 @@ function AfterSessionPanel({ lead, api, onUpdated }: { lead: Lead; api: AdminApi
       )}
       {err && <p className={cn(styles.error, "chalk-soft")} role="alert">{err}</p>}
       {dialog}
+      {askingOk && a.review && !a.review.consentPublic && (
+        <AdminDialog labelledBy={`${id}-ok-t`} describedBy={`${id}-ok-d`} onClose={() => setAskingOk(false)}>
+          <h3 id={`${id}-ok-t`} className={cn(styles.h3, "chalk")}>Did {lead.parentName.split(" ")[0]} say it&apos;s OK?</h3>
+          <p id={`${id}-ok-d`} className={cn(styles.muted, "chalk-soft")}>
+            They left the box empty, so this review is private. Only put it on the website if they told you yes. It shows their words with the name &ldquo;{a.review.displayName}&rdquo;.
+          </p>
+          <div className={styles.photoBar}>
+            <button type="button" className={styles.smallButton} onClick={() => setAskingOk(false)}>
+              Cancel
+            </button>
+            {a.review.askOk && (
+              <a className={styles.smallButton} href={smsHref(lead.phone, a.review.askOk)}>
+                Text them to ask
+              </a>
+            )}
+            <button
+              type="button"
+              className={cn(styles.smallButton, styles.primarySmall)}
+              onClick={() => {
+                setAskingOk(false);
+                void run("review", () => api.setReviewApproved(lead.reference, true, true));
+              }}
+            >
+              Yes, they told me
+            </button>
+          </div>
+        </AdminDialog>
+      )}
     </div>
   );
 }

@@ -1351,7 +1351,8 @@
       "payTitle": "¿Te encantó tu sesión?",
       "payText": "Cuéntanos en una reseña cortita. Nos ayuda a llegar a más familias como la tuya.",
       "payButton": "Dejar una reseña",
-      "smsBody": "¡Hola, {name}! Nos encantó fotografiar a {baby}. Si tienes un minuto, ¿nos dejarías una reseña cortita? Nos ayudaría a llegar a más familias como la tuya. {url} ¡Gracias! Tiny Humans"
+      "smsBody": "¡Hola, {name}! Nos encantó fotografiar a {baby}. Si tienes un minuto, ¿nos dejarías una reseña cortita? Nos ayudaría a llegar a más familias como la tuya. {url} ¡Gracias! Tiny Humans",
+      "smsOk": "¡Hola, {name}! Mil gracias por tu reseña, nos alegró el día. ¿Nos das permiso para ponerla en nuestra página web con el nombre {shown}? Solo responde que sí. Tiny Humans"
     },
     "reviewReminder": {
       "subject": "¿Un favorcito, {name}?",

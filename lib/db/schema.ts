@@ -535,6 +535,8 @@ export const reviews = pgTable(
     displayName: text("display_name").notNull(),
     /** The family's OK to show the review on the website. */
     consentPublic: boolean("consent_public").notNull().default(false),
+    /** They left the box empty, then told the owner it's OK (owner, Dec 27): when the owner marked it. Null = they ticked it themselves. */
+    ownerOkAt: timestamp("owner_ok_at", { withTimezone: true }),
     /** Owner's pick for the website (only possible with the family's OK). */
     approved: boolean("approved").notNull().default(false),
     /** The quote at the top of the English pages / the Spanish pages (owner, Dec 19): at most one each, a picked review. */
