@@ -487,7 +487,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
               <p className={styles.counterText} aria-live="polite">{fill(m.counter, { n: String(g.picks.length), l: String(g.limit) })}</p>
               <div className={styles.meter}><i style={{ width: `${Math.min(100, (g.picks.length / Math.max(1, g.limit)) * 100)}%` }} /></div>
               {partner?.split && !adding && <p className={styles.bwLine}>{partner.sent ? named(m.splitSent) : named(m.splitNow, { n: String(partner.picks.length), m: String(partner.limit) })}</p>}
-              {bwLine && <p className={styles.bwLine} aria-live="polite">{bwLine}</p>}
+              {bwLine && <p className={styles.bwLine} aria-live="polite">{bw.size ? `${bwLine}. ${m.bwBoth}` : bwLine}</p>}
             </div>
             <ChalkButton variant="solid" seed={14} onClick={askSend} disabled={busy}>
               {adding ? (fresh <= 1 ? m.sendMoreOne : fill(m.sendMore, { n: String(fresh) })) : m.sendPicks}
@@ -572,7 +572,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
                   <span className={cn(styles.tape, styles[TAPES[i % 3]])} aria-hidden="true" />
                   <button type="button" className={styles.openPhoto} aria-label={fill(m.openPhoto, { n: String(i + 1) })} onClick={() => (g.payFirst ? setPay("see") : setLightbox(i))}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- our own private photo URL (watermarked by the server) */}
-                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={cn(styles.photo, isBw && styles.bwPhoto)} onContextMenu={(e) => e.preventDefault()} draggable={false} />
+                    <img src={photoUrl(p.id, "web")} alt="" loading="lazy" className={styles.photo} onContextMenu={(e) => e.preventDefault()} draggable={false} />
                   </button>
                   {g.originals && (
                     <div className={styles.tools}>
@@ -581,9 +581,10 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
                       </button>
                     </div>
                   )}
-                  {/* black and white (owner, Dec 20): on a photo they chose; a sent one keeps its tag */}
+                  {/* black and white (owner, Dec 20): on a photo they chose; a sent one keeps its tag. The photo stays in color (owner, Dec 27) */}
                   {g.bw && on && (picking || isBw) && (
                     <button type="button" className={styles.bwBtn} aria-pressed={isBw} aria-disabled={locked || !picking || undefined} aria-label={fill(m.bwLabel, { n: String(i + 1) })} onClick={() => picking && flipBw(p.id)}>
+                      {isBw && <span aria-hidden="true">✓ </span>}
                       {m.bw}
                     </button>
                   )}
@@ -627,7 +628,6 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
           src={photoUrl(shown[lightbox].id, "view")}
           caption={shown[lightbox].name}
           foot={m.notEdited}
-          bw={bw.has(shown[lightbox].id)}
           onMove={(d) => setLightbox((lightbox + d + shown.length) % shown.length)}
           onClose={() => setLightbox(null)}
         >
@@ -639,6 +639,7 @@ function Gallery({ id, m, locale, onSignOut, onSignedOut }: { id: string; m: M; 
           )}
           {picking && g.bw && picks.has(shown[lightbox].id) && (
             <button type="button" className={cn(styles.lbLike, styles.lbBw, bw.has(shown[lightbox].id) && styles.lbBwOn)} aria-pressed={bw.has(shown[lightbox].id)} onClick={() => flipBw(shown[lightbox].id)}>
+              {bw.has(shown[lightbox].id) && <span aria-hidden="true">✓</span>}
               <span>{m.bwBig}</span>
             </button>
           )}

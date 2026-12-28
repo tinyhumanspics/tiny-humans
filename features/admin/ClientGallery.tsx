@@ -24,6 +24,7 @@ import PickThumbs from "./PickThumbs";
 import { smsHref } from "./contact-links";
 import { SendButton, SendSheet, type SendItem } from "./GallerySend";
 import TwoParents, { parentsSummary, waitingFor } from "./TwoParents";
+import { finishedFor } from "@/lib/gallery/limit";
 import { bwPast, firstNameOf, parentsLine } from "@/lib/gallery/parents";
 import { boughtItems, moreStep, rawStep } from "@/lib/gallery/flow";
 
@@ -221,7 +222,7 @@ function BlackAndWhite({ g }: { g: AdminGalleryView }) {
       <p className={styles.leadLine}><b>In black and white: {bw.length}</b></p>
       <PickThumbs picks={bw} parents={split ? g.second?.parents : null} />
       <p className={cn(styles.leadMeta, "chalk-soft")}>{bw.map((p) => p.name).join(", ")}</p>
-      <p className={cn(styles.hintSmall, "chalk-soft")}>{`${cost}${sent ? " Their copies in their picks folder say B&W in the name." : " They haven't pressed Send yet."}`.trim()}</p>
+      <p className={cn(styles.hintSmall, "chalk-soft")}>{`${cost}${sent ? " Their copies in their picks folder say B&W in the name. They get each one in color and in black and white." : " They haven't pressed Send yet."}`.trim()}</p>
     </div>
   );
 }
@@ -514,6 +515,7 @@ export function FamilyGallery({
     </div>
   );
   const sent = g?.picks.filter((p) => p.sent) ?? [];
+  const toFinish = finishedFor(sent);
   // two parents (owner, Dec 27)
   const two = g?.second ?? null;
   const secondName = two ? firstNameOf(two.name) : "";
@@ -643,8 +645,8 @@ export function FamilyGallery({
       sends.push({
         id: "deliver",
         label: "Their finished photos",
-        status: fin.count == null ? "Couldn't count the photos in Finished pictures" : !g.limit.full && !finalOnly ? `${n} of ${sent.length} in Finished pictures` : `${count(n, "photo")} in Finished pictures`,
-        ready: n > 0 && (g.limit.full || finalOnly || n >= sent.length),
+        status: fin.count == null ? "Couldn't count the photos in Finished pictures" : !g.limit.full && !finalOnly ? `${n} of ${toFinish} in Finished pictures` : `${count(n, "photo")} in Finished pictures`,
+        ready: n > 0 && (g.limit.full || finalOnly || n >= toFinish),
         blocked: n ? null : "Export the edited photos into Finished pictures first.",
         email: true,
         text: g.link.sms,
@@ -841,7 +843,7 @@ export function FamilyGallery({
         state: b.sentAt ? "done" : "later",
       });
     }
-    const ready = fin.count != null && fin.count > 0 && (g.limit.full || finalOnly || fin.count >= sent.length);
+    const ready = fin.count != null && fin.count > 0 && (g.limit.full || finalOnly || fin.count >= toFinish);
     rows.push({
       id: "deliver",
       label: delivered ? "Delivered" : "Edit and deliver",
@@ -855,10 +857,10 @@ export function FamilyGallery({
           {finalOnly && <p className={cn(styles.hintSmall, "chalk-soft")}>Their sneak peek and picks were on Pixieset, so their gallery shows only the finished photos.</p>}
           {g.limit.full && <p className={cn(styles.hintSmall, "chalk-soft")}>{g.limit.fullBought ? "They bought the full gallery" : "Full edited gallery"}: export every edited photo (JPG) into Finished pictures, then deliver. They don&apos;t choose.</p>}
           <p className={cn(styles.leadLine, "chalk-soft")}>
-            Finished pictures: {fin.count == null ? "couldn't count the photos" : !g.limit.full && !finalOnly ? `${fin.count} of ${sent.length}` : count(fin.count, "photo")}
+            Finished pictures: {fin.count == null ? "couldn't count the photos" : !g.limit.full && !finalOnly ? `${fin.count} of ${toFinish}${toFinish > sent.length ? ` (${count(sent.length, "pick")} + ${toFinish - sent.length} in black and white)` : ""}` : count(fin.count, "photo")}
           </p>
-          {!g.limit.full && fin.count != null && fin.count > 0 && fin.count < sent.length && (
-            <p className={cn(styles.error, "chalk-soft")}>They picked {sent.length}; {fin.count} {fin.count === 1 ? "is" : "are"} in Finished pictures. You can still deliver.</p>
+          {!g.limit.full && fin.count != null && fin.count > 0 && fin.count < toFinish && (
+            <p className={cn(styles.error, "chalk-soft")}>They picked {sent.length}{toFinish > sent.length ? `, and ${toFinish - sent.length} in black and white too` : ""}; {fin.count} {fin.count === 1 ? "is" : "are"} in Finished pictures. You can still deliver.</p>
           )}
           {fin.count === 0 && <p className={cn(styles.hintSmall, "chalk-soft")}>Export the edited photos (JPG) into Finished pictures; they show up here.</p>}
           <p className={styles.contactActions}>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { bwPhotoLine, topupLines } from "@/lib/booking/extras-lines";
-import { bwCharge } from "@/lib/gallery/limit";
+import { bwCharge, finishedFor } from "@/lib/gallery/limit";
 import { bwName } from "@/lib/gallery/names";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
@@ -29,6 +29,11 @@ describe("black and white picks (owner, Dec 20): the first ones free, then a pri
   test("paid in full before they sent their picks: the extras page charges only the black and white ones", () => {
     const line = bwPhotoLine(2, 500)!;
     expect(topupLines([line], null, [], 1000)).toEqual([line]);
+  });
+
+  test("each one is two finished photos, in color and in black and white (owner, Dec 27)", () => {
+    expect(finishedFor([{ bw: false }, { bw: true }, {}])).toBe(4);
+    expect(finishedFor([])).toBe(0);
   });
 
   test("its copy in Their picks says B&W in the name", () => {

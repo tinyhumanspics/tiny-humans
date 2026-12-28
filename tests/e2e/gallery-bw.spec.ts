@@ -32,13 +32,13 @@ async function fakeServer(page: Page, paidInFull = false, free = 3) {
   return state;
 }
 
-const grey = (page: Page, n: number) => page.getByRole("list", { name: "Your photos" }).getByRole("listitem").nth(n - 1).locator("img").evaluate((img) => getComputedStyle(img).filter);
+const filter = (page: Page, n: number) => page.getByRole("list", { name: "Your photos" }).getByRole("listitem").nth(n - 1).locator("img").evaluate((img) => getComputedStyle(img).filter);
 
 test("black and white: on a photo they chose, 3 free, then $5 each, asked once and said again when they send", async ({ page }) => {
   const server = await fakeServer(page);
   await page.goto("/gallery");
   await expect(page.getByRole("heading", { name: "Welcome, Luna" })).toBeVisible();
-  await expect(page.getByText("Want some in black and white? Tap B&W on a photo you chose. The first 3 are free, then $5 each.")).toBeVisible();
+  await expect(page.getByText("Want some in black and white too? Tap B&W on a photo you chose. The first 3 are free, then $5 each.")).toBeVisible();
   // only on a photo they chose
   await expect(page.getByRole("button", { name: /^Black and white, photo/ })).toHaveCount(0);
   for (const n of [1, 2, 3, 4, 5]) await page.getByRole("button", { name: `Choose ${n}`, exact: true }).click();
@@ -47,24 +47,27 @@ test("black and white: on a photo they chose, 3 free, then $5 each, asked once a
   await page.getByRole("button", { name: "Black and white, photo 1" }).click();
   await page.getByRole("button", { name: "Black and white, photo 2" }).click();
   await expect(page.getByRole("button", { name: "Black and white, photo 1" })).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => grey(page, 1)).toContain("grayscale");
-  await expect.poll(() => grey(page, 3)).toBe("none");
+  // the tag says it; the photo itself stays in color (owner, Dec 27)
+  await expect(page.getByRole("button", { name: "Black and white, photo 1" })).toHaveText("✓ B&W");
+  await expect(page.getByRole("button", { name: "Black and white, photo 3" })).toHaveText("B&W");
+  expect(await filter(page, 1)).toBe("none");
+  await expect(page.getByText("Photos stay in color here. Your finished gallery will have both versions.")).toBeVisible();
   await expect(page.getByText("Black and white: 2 of 3 free")).toBeVisible();
 
-  // full screen too, and the photo shows in black and white
+  // full screen too, and the photo stays in color there
   await page.getByRole("button", { name: "Open photo 3", exact: true }).click();
   const full = page.getByRole("dialog");
   await full.getByRole("button", { name: "Black and white", exact: true }).click();
   await expect(full.getByRole("button", { name: "Black and white", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => full.locator("img").evaluate((img) => getComputedStyle(img).filter)).toContain("grayscale");
+  expect(await full.locator("img").evaluate((img) => getComputedStyle(img).filter)).toBe("none");
   await page.keyboard.press("Escape");
   await expect(page.getByText("Black and white: 3 of 3 free")).toBeVisible();
 
-  // going past the free 3 is asked first: "Keep it in color" changes nothing
+  // going past the free 3 is asked first: "Just in color" changes nothing
   await page.getByRole("button", { name: "Black and white, photo 4" }).click();
   const ask = page.getByRole("dialog", { name: "Black and white past 3: $5 each" });
   await expect(ask).toContainText("Your first 3 black and white photos are free. Each one after that is $5, added to your balance.");
-  await ask.getByRole("button", { name: "Keep it in color" }).click();
+  await ask.getByRole("button", { name: "Just in color" }).click();
   await expect(ask).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Black and white, photo 4" })).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => server.bw.length).toBe(3);
@@ -91,6 +94,7 @@ test("black and white: on a photo they chose, 3 free, then $5 each, asked once a
   // sent: the black and white ones keep their tag, and can't change
   await expect(page.getByRole("button", { name: /^Black and white, photo/ })).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Black and white, photo 1" })).toHaveAttribute("aria-disabled", "true");
+  expect(await filter(page, 1)).toBe("none");
   expect(server.bodies.filter((b) => (b as { bw?: boolean }).bw !== undefined)).toHaveLength(8);
 });
 
@@ -120,7 +124,7 @@ test("paid in full: black and white past the free ones are paid right after they
 test("1 free (owner, Dec 26): the first one costs nothing, the second asks first", async ({ page }) => {
   const server = await fakeServer(page, true, 1);
   await page.goto("/gallery");
-  await expect(page.getByText("Want one in black and white? Tap B&W on a photo you chose. The first one is free, then $5 each.")).toBeVisible();
+  await expect(page.getByText("Want one in black and white too? Tap B&W on a photo you chose. The first one is free, then $5 each.")).toBeVisible();
   for (const n of [1, 2]) await page.getByRole("button", { name: `Choose ${n}`, exact: true }).click();
   await page.getByRole("button", { name: "Black and white, photo 1" }).click();
   await expect(page.getByText("Black and white: 1 of 1 free")).toBeVisible();

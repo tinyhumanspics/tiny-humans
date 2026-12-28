@@ -18,6 +18,7 @@ const facts = (over: Partial<BoardFacts> = {}): BoardFacts => ({
   closesDay: null,
   chosen: 0,
   sent: 0,
+  toFinish: 25,
   total: 25,
   late: 0,
   round: 1,
@@ -46,6 +47,9 @@ describe("the lane each gallery goes in", () => {
     expect(boardPlace(facts({ stage: "editing", picksDay: "2026-12-18", sent: 25, finalCount: 25 }), today)).toMatchObject({ lane: "ready", detail: "25 of 25 in Finished pictures" });
     // OneDrive didn't answer: it stays in To edit
     expect(boardPlace(facts({ stage: "editing", picksDay: "2026-12-18", sent: 25, finalCount: null }), today)?.lane).toBe("edit");
+    // two of the 25 also in black and white (owner, Dec 27): 27 finished photos
+    expect(boardPlace(facts({ stage: "editing", picksDay: "2026-12-18", sent: 25, toFinish: 27, finalCount: 25 }), today)).toMatchObject({ lane: "edit", detail: "25 photos · due Dec 23 · 25 of 27 in Finished" });
+    expect(boardPlace(facts({ stage: "editing", picksDay: "2026-12-18", sent: 25, toFinish: 27, finalCount: 27 }), today)?.lane).toBe("ready");
   });
 
   test("full edited gallery and picks on Pixieset: To edit, no choosing", () => {

@@ -70,6 +70,9 @@ export interface BwTerms {
   priceCents: number;
 }
 
+/** Finished photos their picks make: each one in color, and the black and white ones in black and white too (owner, Dec 27). */
+export const finishedFor = (picks: { bw?: boolean }[]): number => picks.length + picks.filter((p) => p.bw).length;
+
 /** `count` black and white picks: how many are past the free ones, and what they add to the balance. */
 export function bwCharge(count: number, t: BwTerms): { extra: number; cents: number } {
   const extra = Math.max(0, count - Math.max(0, t.free));

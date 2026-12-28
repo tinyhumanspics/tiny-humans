@@ -10,7 +10,7 @@ import { LANES, type GalleryBoard, type GalleryBoardItem } from "./board-types";
 import { isClosed } from "./closing";
 import { countImages } from "./drive";
 import { asParent, limitFor, numbersFor, paidUp } from "./family";
-import { pendingExtras } from "./limit";
+import { finishedFor, pendingExtras } from "./limit";
 import { firstNameOf, isSplit, parentsLine, type Who } from "./parents";
 import { roundOfPick } from "./rounds";
 
@@ -39,7 +39,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
   if (!rows.length) return { ready: true, items: [] };
   const bookingIds = rows.map((r) => r.b.id);
   const [picks, editors, peekEmails] = await Promise.all([
-    db.select({ galleryId: galleryPicks.galleryId, sentAt: galleryPicks.sentAt, roundNo: galleryPicks.roundNo, who: galleryPicks.who }).from(galleryPicks).where(inArray(galleryPicks.galleryId, rows.map((r) => r.g.id))),
+    db.select({ galleryId: galleryPicks.galleryId, sentAt: galleryPicks.sentAt, bw: galleryPicks.bw, roundNo: galleryPicks.roundNo, who: galleryPicks.who }).from(galleryPicks).where(inArray(galleryPicks.galleryId, rows.map((r) => r.g.id))),
     db
       .select({ bookingId: bookingEditors.bookingId, personId: adminPeople.id, name: adminPeople.name })
       .from(bookingEditors)
@@ -94,6 +94,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
             closesDay: day(g.closesAt),
             chosen: mine.length,
             sent,
+            toFinish: finishedFor(mine.filter((p) => p.sentAt)),
             total: limit?.total ?? null,
             parents: numbers && parentsLine({ first: parent("first"), second: parent("second") }),
             late: delivered && g.deliveredAt ? pendingExtras(mine, [g.deliveredAt, g.extrasReadyAt]) : 0,

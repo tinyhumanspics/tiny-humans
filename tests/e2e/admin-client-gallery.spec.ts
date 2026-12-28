@@ -509,7 +509,24 @@ test("Their picks in black and white: which ones, and what the ones past the fre
   await openGallery(page, at(5, true));
   await unfold(page, "Their picks");
   await expect(box.getByRole("button", { name: /^See .* big$/ })).toHaveCount(5);
-  await expect(box).toContainText("2 past the 3 free: $10 added to their balance. Their copies in their picks folder say B&W in the name.");
+  await expect(box).toContainText("2 past the 3 free: $10 added to their balance. Their copies in their picks folder say B&W in the name. They get each one in color and in black and white.");
+});
+
+test("Deliver: a black and white pick is two finished photos, in color and in black and white (owner, Dec 27)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser covers the owner area");
+  await page.route("**/api/admin/client-gallery/photo/**", (route) => route.fulfill({ path: "public/portfolio/basket-nap.jpg" }));
+  const picks = [1, 2, 3].map((n) => ({ id: `P${n}`, name: `IMG_${n}.jpg`, sent: true, extra: false, bw: n === 1 }));
+  const at = (count: number) => {
+    const photos = Array.from({ length: count }, (_, i) => ({ id: `F${i + 1}`, name: `IMG_${i + 1}.jpg` }));
+    return made(true, 36, gallery({ stage: "editing", picksSentAt: "2026-12-04T15:00:00.000Z", picks, final: { count, webUrl: "https://onedrive.example/finished", photos, coverId: null, note: null, notePreset: null, deliveredAt: null, closesAt: null, extrasReadyAt: null, pending: 0 } }));
+  };
+  await openGallery(page, at(3));
+  await expect(next(page)).toHaveAccessibleName("Next: Edit their 3 picks");
+  await expect(next(page)).toContainText("Finished pictures: 3 of 4 (3 picks + 1 in black and white)");
+  await expect(next(page)).toContainText("They picked 3, and 1 in black and white too; 3 are in Finished pictures. You can still deliver.");
+  await openGallery(page, at(4));
+  await expect(next(page)).toHaveAccessibleName("Next: Ready to deliver");
+  await expect(next(page)).toContainText("Finished pictures: 4 of 4 (3 picks + 1 in black and white)");
 });
 
 test("Their picks: the portfolio question asked again in their gallery, and what they said (owner, Dec 13)", async ({ page }, testInfo) => {

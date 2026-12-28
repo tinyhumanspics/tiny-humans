@@ -24,6 +24,8 @@ export interface BoardFacts {
   /** Picks chosen (sent or not), and sent. */
   chosen: number;
   sent: number;
+  /** Finished photos the sent ones make (finishedFor). */
+  toFinish: number;
   /** How many they can choose (null when not worked out). */
   total: number | null;
   /** Two parents who split the photos (owner, Dec 27): where each one is (parentsLine); null = one list. */
@@ -64,8 +66,8 @@ export function boardPlace(f: BoardFacts, today: string): BoardPlace | null {
   if (f.full) return f.sessionEnded ? place("edit", `Full gallery: every photo${inFinished}`) : null;
   if (f.stage === "editing" && f.picksDay) {
     const w = deliveryDue(f.picksDay, today);
-    if (f.finalCount != null && f.sent > 0 && f.finalCount >= f.sent) return place("ready", `${f.finalCount} of ${f.sent} in Finished pictures`);
-    const done = f.finalCount ? ` · ${f.finalCount} of ${f.sent} in Finished` : "";
+    if (f.finalCount != null && f.sent > 0 && f.finalCount >= f.toFinish) return place("ready", `${f.finalCount} of ${f.toFinish} in Finished pictures`);
+    const done = f.finalCount ? ` · ${f.finalCount} of ${f.toFinish} in Finished` : "";
     return place("edit", `${photos(f.sent)} · due ${monthDay(w.due)}${done}`, w.tag, w.urgent);
   }
   if (f.stage === "peek") {

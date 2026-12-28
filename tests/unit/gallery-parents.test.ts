@@ -95,7 +95,7 @@ describe("the rules", () => {
   test("the owner's line, on their gallery and on Galleries", () => {
     const line = parentsLine({ first: { name: "Ana", number: 10, chosen: 10, sent: 10 }, second: { name: "Daniel", number: 10, chosen: 4, sent: 0 } });
     expect(line).toBe("Ana sent 10 · Daniel 4 of 10 chosen");
-    const facts = { stage: "peek", closed: false, cleanedUp: false, finalOnly: false, full: false, pixieset: false, hasFolder: true, sessionDate: "2026-12-20", sessionEnded: true, sneakPeekDay: "2026-12-22", picksDay: null, closesDay: null, chosen: 14, sent: 10, total: 20, late: 0, round: 1, finalCount: null, paid: null };
+    const facts = { stage: "peek", closed: false, cleanedUp: false, finalOnly: false, full: false, pixieset: false, hasFolder: true, sessionDate: "2026-12-20", sessionEnded: true, sneakPeekDay: "2026-12-22", picksDay: null, closesDay: null, chosen: 14, sent: 10, toFinish: 10, total: 20, late: 0, round: 1, finalCount: null, paid: null };
     expect(boardPlace({ ...facts, parents: line }, "2026-12-27")).toEqual({ lane: "waiting", detail: line, tag: "1 of 2 sent", urgent: false });
     expect(boardPlace(facts, "2026-12-27")?.detail).toBe("14 of 20 chosen · sneak peek sent Dec 22");
   });

@@ -102,12 +102,11 @@
 .chosen .choose span { display: none; }
 .chosen .choose svg { display: block; }
 .chosen .choose svg path { fill: currentColor; }
-/* black and white (owner, Dec 20): on a chosen photo, top left; the photo then shows in black and white */
+/* black and white (owner, Dec 20): on a chosen photo, top left; the photo itself stays in color (owner, Dec 27) */
 .bwBtn { position: absolute; top: 18px; left: 18px; z-index: 3; min-width: 44px; min-height: 44px; padding: 0 10px; border: 2.5px solid var(--chalk-white); border-radius: 12px 8px 11px 9px; background: color-mix(in srgb, var(--chalkboard-dark) 70%, transparent); color: var(--chalk-white); font-family: var(--font-chalk); font-size: 1.1rem; cursor: pointer; }
 .bwBtn[aria-pressed="true"] { background: var(--chalk-white); color: var(--chalkboard-dark); }
 .bwBtn[aria-disabled="true"] { cursor: default; }
 @media (max-width: 560px) { .bwBtn { top: 10px; left: 10px; padding: 0 8px; font-size: 1rem; } }
-.bwPhoto { filter: grayscale(1); }
 /* two parents (owner, Dec 27): how they choose, whose heart it is, and a photo the other one already chose */
 .two { margin: 8px 0 0; max-width: 46ch; font-size: 1.12rem; line-height: 1.35; color: var(--sun-yellow); }
 .whoTag { position: absolute; left: 18px; bottom: 18px; z-index: 3; max-width: 60%; padding: 2px 10px; border-radius: 9px 6px 8px 7px; background: var(--chalk-white); color: var(--chalkboard-dark); font-family: var(--font-chalk); font-size: 1.05rem; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
