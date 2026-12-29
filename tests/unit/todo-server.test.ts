@@ -7,14 +7,15 @@ import { beforeEach, expect, test, vi } from "vitest";
  * in, with a reminder the day before. A hand tick moves it to the Done tab (the last 7 days). Emails that didn't arrive
  * are one line per family with how many, never to-dos.
  */
-const h = vi.hoisted(() => ({ asked: [] as string[], ticks: [] as unknown[][], own: [] as unknown[][], problems: [] as unknown[], cleanups: [] as unknown[][] }));
+const h = vi.hoisted(() => ({ asked: [] as string[], ticks: [] as unknown[][], own: [] as unknown[][], problems: [] as unknown[], cleanups: [] as unknown[][], bw: 0, orders: [] as unknown[][] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", async (original) => {
   const db = drizzle(async (sql) => {
     h.asked.push(sql);
     if (/"cleaned_up_at" is null/.test(sql)) return { rows: h.cleanups };
     // Wed Dec 9, 10:00 am in Miami: Camila Torres sent 25 picks
-    if (/from "galleries" inner join "bookings"/.test(sql)) return { rows: [["TH-20261203-0001", "Camila Torres", "Our Little Story", "2026-12-09 15:00:00+00", 25]] };
+    if (/from "galleries" inner join "bookings"/.test(sql)) return { rows: [["b1", "TH-20261203-0001", "Camila Torres", "Our Little Story", "2026-12-09 15:00:00+00", 25, h.bw]] };
+    if (/^select "lines", "buyer" from "photo_extra_orders"/.test(sql)) return { rows: h.orders };
     if (/from "todo_ticks"/.test(sql)) return { rows: h.ticks };
     if (/from "owner_todos"/.test(sql)) return { rows: h.own };
     if (/^select count\(\*\) from "booking_requests"/.test(sql)) return { rows: [[2]] };
@@ -35,6 +36,8 @@ beforeEach(() => {
   h.own = [];
   h.problems = [];
   h.cleanups = [];
+  h.bw = 0;
+  h.orders = [];
 });
 
 test("picks in Dec 9: deliver by Dec 14; on Dec 15 it's a day late, with Add to calendar", async () => {
@@ -152,5 +155,21 @@ test("Add to calendar: Mon, Dec 14 at 10:00 am Miami (the hour the picks came in
   expect(file).toContain("DTEND:20261214T153000Z");
   expect(file).toContain("TRIGGER:-PT1440M");
   expect(file).toContain("SUMMARY:Tiny Humans · Deliver Camila Torres’s 25 photos");
-  expect(file).toContain("DESCRIPTION:Picks came in Wed\\, Dec 9: deliver by Mon\\, Dec 14.\\nCamila Torres · Our Little Story · 25 photos · TH-20261203-0001\\n");
+  expect(file).toContain("DESCRIPTION:Picks came in Wed\\, Dec 9: deliver by Mon\\, Dec 14.\\nCamila Torres · Our Little Story · TH-20261203-0001\\nPhotos to deliver: 25\\nExtra photos bought: none\\n");
+});
+
+test("a black and white pick is named, so it doesn't look like a paid extra (owner, Dec 29): 25 photos + 1 black and white", async () => {
+  h.bw = 1;
+  const list = await getTodos(new Date("2026-12-12T17:00:00Z"));
+  expect(list.items[0].title).toBe("Deliver Camila Torres’s 25 photos + 1 black and white");
+  const file = (await deliveryEvent("TH-20261203-0001", new Date("2026-12-10T12:00:00Z")))!.file.replace(/\r\n /g, "");
+  expect(file).toContain("SUMMARY:Tiny Humans · Deliver Camila Torres’s 25 photos + 1 black and white");
+  expect(file).toContain("Photos to deliver: 26 (25 picks + 1 in black and white)\\nExtra photos bought: none");
+});
+
+test("extra photos they paid for are said on their own line, and are already in the count", async () => {
+  h.orders = [[JSON.stringify([{ kind: "extra_photos", quantity: 5, unitCents: 1500, totalCents: 7500, delivery: { kind: "with_gallery" } }]), "first"]];
+  const file = (await deliveryEvent("TH-20261203-0001", new Date("2026-12-10T12:00:00Z")))!.file.replace(/\r\n /g, "");
+  expect(file).toContain("SUMMARY:Tiny Humans · Deliver Camila Torres’s 25 photos\r\n");
+  expect(file).toContain("Photos to deliver: 25\\nExtra photos bought: 5 (already counted)");
 });

@@ -30,6 +30,10 @@ describe("client gallery emails (brief 09)", () => {
     // which ones they bought (owner, Dec 13)
     expect(extra.text).toContain("Extra photos they bought: 2: IMG_0021.jpg, IMG_0022.jpg");
     expect(first.text).not.toContain("Extra photos they bought");
+    // what the delivery reminder reads (owner, Dec 29); left out while the other parent is still choosing
+    expect(first.text).not.toContain("Photos to deliver");
+    const bw = await internalPicksInEmail({ ...base, limit: 8, sentNow: 8, sentTotal: 8, bought: [], bw: { names: ["DSC07504.ARW"], total: 1, extra: 0, free: 1, cents: 0 }, toDeliver: "9 (8 picks + 1 in black and white)" });
+    expect(bw.text).toContain("Photos to deliver: 9 (8 picks + 1 in black and white)");
     // after "Reopen sneak peek" (owner, Dec 14)
     const again = await internalPicksInEmail({ ...base, again: true, sentNow: 20, sentTotal: 20, bought: [], folder: "OneDrive › Tiny Humans/Clients/Baby Mateo/Their picks updated" });
     expect(again.subject).toBe("Picks updated: Maria Lopez chose again, 20 photos (Baby Mateo)");

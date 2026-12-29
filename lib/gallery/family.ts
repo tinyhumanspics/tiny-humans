@@ -28,7 +28,7 @@ import { copyInto, copyName, downloadUrl, driveProblem, listPhotos, listVideos, 
 import { closesAtFor, isClosed } from "./closing";
 import { inOrder } from "./order";
 import { looksLikeToken, linkToken, tokenHash } from "./link";
-import { bwCharge, canChoose, choseAgain, extraPicks, pendingExtras, pickLimit, type BwTerms, type PickLimit } from "./limit";
+import { bwCharge, canChoose, choseAgain, extraPicks, finishedText, pendingExtras, pickLimit, type BwTerms, type PickLimit } from "./limit";
 import { roundForSend } from "./rounds";
 import { allIn, bwPast, firstNameOf, hasSecond, isSplit, other, ownPicks, shareOf, stageFor, type Who } from "./parents";
 import { bwName, isRaw, photoRef, welcomeName } from "./names";
@@ -618,6 +618,7 @@ async function afterPicks(galleryId: string, b: Booking, who: Who, { all, picks,
       limit: limit.total,
       bought: extraPicks(limit, picks).filter((p) => fresh.includes(p)).map((p) => p.fileName),
       bw: await bwSummary(fresh, picks, g ?? null),
+      toDeliver: ready ? toDeliverText(all, fresh, g?.deliveredAt ?? null) : null,
       // two parents (owner, Dec 27): who sent these, and who they're still waiting for
       chosenBy: g && hasSecond(g) ? { name: asParent(b, g, who).parentName, split: isSplit(g), waitingFor: ready ? null : firstNameOf(asParent(b, g, other(who)).parentName) } : null,
       folder,
@@ -629,6 +630,13 @@ async function afterPicks(galleryId: string, b: Booking, who: Who, { all, picks,
   } catch (err) {
     log.error("gallery", "Picks email not sent", { error: err as Error, reference: b.bookingReference });
   }
+}
+
+/** "Photos to deliver" in that email (owner, Dec 29): everything sent, both parents' picks; after a delivery, only what came since. */
+function toDeliverText(all: PickRow[], fresh: PickRow[], deliveredAt: Date | null): string {
+  const now = new Set(fresh.map((p) => p.itemId));
+  const mine = all.filter((p) => now.has(p.itemId) || (p.sentAt && (!deliveredAt || p.sentAt > deliveredAt)));
+  return finishedText(mine.length, mine.filter((p) => p.bw).length);
 }
 
 /** "Picks in": the new picks they want in black and white, and what the ones past the free ones added (null = none). */

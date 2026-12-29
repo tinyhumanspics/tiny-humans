@@ -9,7 +9,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   A no: asked again after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   pick backdrops (0085); "New release to sign" (/waiver/sign) if it changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A: bottom bar / rail; To do (0069) from
-  bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free; due dates too, 0088); by date, Done; no BTS.
+  bookings (picks + B&W → deliver day 5 + .ics) + own (+; a day → Outlook, free; due dates too, 0088); by date, Done; no BTS.
 - Tiny Life at Home: no backdrops (setupsOf 0), "New" till badge_ends_on; photos in 5 days; own release;
   +$75 over 5. 0081: no movie (booked ones keep it); cheapest first; add-on `film` = candid photos.
 - Small cents; 1.5/2.5/3.5/3 h (0080). Helpers (0072): Settings → People;

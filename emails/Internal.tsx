@@ -442,7 +442,7 @@ export async function internalPhotoExtrasEmail(p: { reference: string; parentNam
  * names; owner, Dec 13), where they were copied, a link to their card. `chosenBy` (owner, Dec 27, two parents): who sent
  * them, and when they split the photos, the parent who hasn't sent theirs yet.
  */
-export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; again: boolean; sentNow: number; sentTotal: number; limit: number; bought: string[]; bw?: { names: string[]; total: number; extra: number; free: number; cents: number } | null; chosenBy?: { name: string; split: boolean; waitingFor: string | null } | null; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
+export async function internalPicksInEmail(p: { reference: string; parentName: string; babyName: string | null; bundleName: string; again: boolean; sentNow: number; sentTotal: number; limit: number; bought: string[]; bw?: { names: string[]; total: number; extra: number; free: number; cents: number } | null; chosenBy?: { name: string; split: boolean; waitingFor: string | null } | null; toDeliver?: string | null; folder: string; leadUrl: string; at: Date }): Promise<RenderedEmail> {
   const by = p.chosenBy?.name ?? p.parentName;
   const first = firstName(by);
   const next = p.chosenBy?.waitingFor ? `${p.chosenBy.waitingFor} hasn't sent theirs yet.` : null;
@@ -458,6 +458,8 @@ export async function internalPicksInEmail(p: { reference: string; parentName: s
     ...(p.bought.length ? [["Extra photos they bought", `${p.bought.length}: ${p.bought.join(", ")}`] as [string, string]] : []),
     // owner, Dec 20: the ones to edit in black and white, and what the ones past the free ones added to their balance
     ...(p.bw ? [["In black and white", `${p.bw.names.length}: ${p.bw.names.join(", ")}${p.bw.extra ? ` (${p.bw.total} in all, ${p.bw.extra} past the ${p.bw.free} free: ${formatMoney(p.bw.cents)} added to their balance)` : ""}`] as [string, string]] : []),
+    // the number the delivery reminder on the owner's Mac reads (owner, Dec 29)
+    ...(p.toDeliver ? [["Photos to deliver", p.toDeliver] as [string, string]] : []),
     ["Their picks folder", p.folder],
     ["Sent", eastern(p.at)],
     ["Booking reference", p.reference],

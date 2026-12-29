@@ -10,6 +10,8 @@ import { addDaysKey, graphLocalDateTime, todayInZone, zonedTimeToUtc } from "@/l
 import { getDb, isMissingTable } from "@/lib/db/client";
 import { bookingCompletions, bookingEmails, bookingRequests, bookings, emailEvents, galleries, galleryPicks, ownerTodos, photoExtraOrders, todoTicks } from "@/lib/db/schema";
 import { heldForDeposit, sessionIsOn } from "@/lib/deposit/server";
+import { boughtFor } from "@/lib/gallery/family";
+import { finishedText } from "@/lib/gallery/limit";
 import { log } from "@/lib/log";
 import { createCalendarEvent, deleteCalendarEvent } from "@/lib/microsoft/calendar";
 import type { ExtraLine } from "@/lib/photo-extras/types";
@@ -36,11 +38,13 @@ const orNone = <T,>(what: string) => (err: unknown): T[] => {
 async function picksIn(reference?: string) {
   return getDb()
     .select({
+      bookingId: bookings.id,
       reference: bookings.bookingReference,
       parentName: bookings.parentName,
       bundleName: bookings.packageName,
       picksSentAt: galleries.picksSentAt,
       picks: sql<number>`(select count(*) from ${galleryPicks} where ${galleryPicks.galleryId} = ${galleries.id} and ${galleryPicks.sentAt} is not null)`.mapWith(Number),
+      bw: sql<number>`(select count(*) from ${galleryPicks} where ${galleryPicks.galleryId} = ${galleries.id} and ${galleryPicks.sentAt} is not null and ${galleryPicks.bw})`.mapWith(Number),
     })
     .from(galleries)
     .innerJoin(bookings, eq(bookings.id, galleries.bookingId))
@@ -48,7 +52,8 @@ async function picksIn(reference?: string) {
     .orderBy(asc(galleries.picksSentAt));
 }
 
-const deliverTitle = (name: string, picks: number) => `Deliver ${possessive(name)} ${plural(picks, "photo", "photos")}`;
+/** "Deliver Ana’s 8 photos + 1 black and white": what they picked, never the bundle's number (owner, Dec 29). */
+const deliverTitle = (p: { parentName: string; picks: number; bw: number }) => `Deliver ${possessive(p.parentName)} ${plural(p.picks, "photo", "photos")}${p.bw ? ` + ${p.bw} black and white` : ""}`;
 
 /**
  * The owner's To do list (owner, Dec 16), worked out from the bookings each time, so a to-do goes away by itself once
@@ -135,7 +140,7 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
       key: `deliver:${p.reference}:${p.picksSentAt!.toISOString()}`,
       kind: "deliver",
       due: w.due,
-      title: deliverTitle(p.parentName, p.picks),
+      title: deliverTitle(p),
       sub: `Picks in ${monthDay(picksDay)} · deliver by ${monthDay(w.due)}`,
       tag: w.tag,
       urgent: w.urgent,
@@ -365,7 +370,8 @@ export async function deliveryEvent(reference: string, now = new Date()): Promis
   if (!p?.picksSentAt) return null;
   const picksDay = todayInZone(timeZone(), p.picksSentAt);
   const due = addDaysKey(picksDay, DELIVERY_DAY);
-  const title = `Tiny Humans · ${deliverTitle(p.parentName, p.picks)}`;
+  const title = `Tiny Humans · ${deliverTitle(p)}`;
+  const { extras } = await boughtFor(p.bookingId);
   const url = `${site.url}${galleryHref(p.reference)}`;
   const file = calendarFile(
     {
@@ -375,7 +381,9 @@ export async function deliveryEvent(reference: string, now = new Date()): Promis
       title,
       description: [
         `Picks came in ${formatShortDate(picksDay)}: deliver by ${formatShortDate(due)}.`,
-        `${p.parentName} · ${p.bundleName} · ${plural(p.picks, "photo", "photos")} · ${p.reference}`,
+        `${p.parentName} · ${p.bundleName} · ${p.reference}`,
+        `Photos to deliver: ${finishedText(p.picks, p.bw)}`,
+        `Extra photos bought: ${extras ? `${extras} (already counted)` : "none"}`,
         url,
       ].join("\n"),
       url,
