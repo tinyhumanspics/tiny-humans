@@ -6,6 +6,7 @@ import { formatTimeLabel } from "@/lib/booking/dates";
 import { BookingError } from "@/lib/booking/errors";
 import { getBookingProvider } from "@/lib/booking/server";
 import { isDatabaseConfigured } from "@/lib/db/client";
+import { scheduleDueCalendar } from "@/lib/due-date/calendar";
 import { cancelDueReservation, deleteDueReservation, dueById, listDueReservations, remindDueDeposit } from "@/lib/due-date/server";
 import { log } from "@/lib/log";
 import { isDateKey } from "@/lib/validation/date-key";
@@ -25,10 +26,11 @@ const list = async () => {
   return reservations ? { reservations, ready: true } : { reservations: [], ready: false, error: NO_TABLE };
 };
 
-/** Owner only: every due-date reservation ("Not born yet"). */
+/** Owner only: every due-date reservation ("Not born yet"). A due date missing from the calendar is added meanwhile. */
 export async function GET() {
   const g = await guard(); if (g) return g;
   try {
+    scheduleDueCalendar();
     return NextResponse.json(await list(), { headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Couldn't load the due dates." }, { status: 500 });

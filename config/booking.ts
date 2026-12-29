@@ -52,6 +52,12 @@ export const tripDays = { tripMiles: 70, sameTripMiles: 30, nextDayUntil: "12:00
 export const PAST_AFTER_DAYS = 10;
 
 /**
+ * A due date on the owner's calendar (owner, Dec 29): the whole day, with one alert (Outlook keeps one per event), this
+ * many days before at this hour, so there's time to text the family.
+ */
+export const DUE_DATE_EVENT = { alertDaysBefore: 7, alertHour: 9 } as const;
+
+/**
  * Fixed booking settings. The *changeable* rules (weekly hours, notice,
  * booking window, buffer, special dates, time blocks) are managed by the
  * owner in /admin > Availability and stored in Neon; the defaults below are

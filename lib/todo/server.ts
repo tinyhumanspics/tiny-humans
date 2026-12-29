@@ -5,14 +5,13 @@ import { site } from "@/config/site";
 import { DELIVERY_DAY, DONE_DAYS, EMAIL_PROBLEM_DAYS, OWN_TODO_EVENT, SNEAK_PEEK_LOOKBACK_DAYS } from "@/config/todo";
 import { comingUp, emailProblemsIn } from "@/lib/admin/dashboard";
 import { formatShortDate, formatTimeLabel } from "@/lib/booking/dates";
-import { providerMode } from "@/lib/booking/server";
+import { calendarOn } from "@/lib/booking/mode";
 import { addDaysKey, graphLocalDateTime, todayInZone, zonedTimeToUtc } from "@/lib/booking/timezone";
 import { getDb, isMissingTable } from "@/lib/db/client";
 import { bookingCompletions, bookingEmails, bookingRequests, bookings, emailEvents, galleries, galleryPicks, ownerTodos, photoExtraOrders, todoTicks } from "@/lib/db/schema";
 import { heldForDeposit, sessionIsOn } from "@/lib/deposit/server";
 import { log } from "@/lib/log";
 import { createCalendarEvent, deleteCalendarEvent } from "@/lib/microsoft/calendar";
-import { isMicrosoftConfigured } from "@/lib/microsoft/config";
 import type { ExtraLine } from "@/lib/photo-extras/types";
 import { calendarFile } from "./ics";
 import { deliveryDue, monthDay, relativeDay } from "./rules";
@@ -277,9 +276,6 @@ export async function getTodos(now = new Date()): Promise<TodoList> {
 
   return { today, upcoming, items: open, done, emailIssues: [...emailIssues.values()], newRequests: Number(waiting?.n ?? 0) };
 }
-
-/** Own to-dos go in the Outlook calendar only where the site books into Outlook (never in tests or on a laptop). */
-const calendarOn = () => providerMode() === "outlook" && isMicrosoftConfigured();
 
 /** "HH:MM" + minutes, carried into the next day when it passes midnight. */
 function later(day: string, time: string, minutes: number): { day: string; time: string } {

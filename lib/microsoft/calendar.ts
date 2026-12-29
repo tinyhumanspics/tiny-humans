@@ -79,14 +79,16 @@ export interface NewCalendarEvent {
   /** Local wall time "YYYY-MM-DDTHH:MM:00" in `timeZone`. */
   start: string;
   end: string;
+  /** The whole day: `start` and `end` are then midnights, the end being the next day's. */
+  allDay?: boolean;
   /** Windows time zone ID, e.g. "Eastern Standard Time". */
   timeZone: string;
   location: string;
   /** Makes creation idempotent: retries with the same id won't create a second event. */
   transactionId: string;
   /**
-   * The owner's own to-dos (owner, Dec 16): "free", so they never take a booking time (readBusy skips free events),
-   * with their own reminder. Sessions leave these out: busy, reminder 2 hours before.
+   * The owner's own to-dos (Dec 16) and the due dates (Dec 29): "free", so they never take a booking time (readBusy
+   * skips free events), with their own reminder. Sessions leave these out: busy, reminder 2 hours before.
    */
   reminder?: { showAs: "free"; minutesBefore: number; what: string };
 }
@@ -100,6 +102,7 @@ export async function createCalendarEvent(e: NewCalendarEvent): Promise<{ id: st
       body: { contentType: "HTML", content: e.bodyHtml },
       start: { dateTime: e.start, timeZone: e.timeZone },
       end: { dateTime: e.end, timeZone: e.timeZone },
+      ...(e.allDay ? { isAllDay: true } : {}),
       location: { displayName: e.location },
       showAs: e.reminder?.showAs ?? "busy",
       categories: ["Tiny Humans"],

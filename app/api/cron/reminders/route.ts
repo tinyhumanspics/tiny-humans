@@ -3,6 +3,7 @@ import { isDatabaseConfigured } from "@/lib/db/client";
 import { runReminders } from "@/lib/booking/reminders";
 import { retryClientFolders, sweepGalleries } from "@/lib/gallery/server";
 import { sweepDeposits } from "@/lib/deposit/flow";
+import { syncDueCalendar } from "@/lib/due-date/calendar";
 import { sweepDueDeposits } from "@/lib/due-date/server";
 import { sweepReviewReminders } from "@/lib/reviews/reminder";
 import { log } from "@/lib/log";
@@ -35,6 +36,8 @@ export async function GET(req: Request) {
     const deposits = dryRun ? undefined : await sweepDeposits(new Date(), 50);
     // "Not born yet" payment pages that closed unpaid (the automatic email), if a webhook was missed
     const dueDeposits = dryRun ? undefined : await sweepDueDeposits(new Date(), 50);
+    // reserved due dates on the owner's calendar, if Outlook missed one; the cancelled ones off it
+    const dueCalendar = dryRun ? undefined : await syncDueCalendar();
     const result = await runReminders({ secret, dryRun, now: at ? new Date(at) : undefined });
     // families whose OneDrive folder failed when they were confirmed (brief 09): try again
     const clientFolders = dryRun ? undefined : await retryClientFolders(new Date());
@@ -42,7 +45,7 @@ export async function GET(req: Request) {
     const galleries = await sweepGalleries(at ? new Date(at) : new Date(), dryRun);
     // "A tiny favor?" (owner, Dec 17): once, a week after the gallery email, while they haven't left a review
     const reviewReminders = await sweepReviewReminders(at ? new Date(at) : new Date(), dryRun);
-    return NextResponse.json({ ...result, deposits, dueDeposits, clientFolders, galleries, reviewReminders }, { headers: NO_STORE });
+    return NextResponse.json({ ...result, deposits, dueDeposits, dueCalendar, clientFolders, galleries, reviewReminders }, { headers: NO_STORE });
   } catch (err) {
     log.error("reminders", "Reminder run failed", { error: err as Error });
     await reportFailure("cron", `Daily reminders and deposit checks failed (${errorCode(err)})`);

@@ -1,4 +1,4 @@
-# State (Dec 27, 2026)
+# State (Dec 29, 2026)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
@@ -8,13 +8,13 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   Release v5: web, IG apart.
   A no: asked again after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   pick backdrops (0085); "New release to sign" (/waiver/sign) if it changed.
-- /portfolio: Baby | Candid per theme. /admin Layout A (Dec 16): bottom bar / rail; To do (0069) from
-  bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free); by date, Done; no BTS.
+- /portfolio: Baby | Candid per theme. /admin Layout A: bottom bar / rail; To do (0069) from
+  bookings (picks → deliver day 5 + .ics) + own (+; a day → Outlook, free; due dates too, 0088); by date, Done; no BTS.
 - Tiny Life at Home: no backdrops (setupsOf 0), "New" till badge_ends_on; photos in 5 days; own release;
   +$75 over 5. 0081: no movie (booked ones keep it); cheapest first; add-on `film` = candid photos.
 - Small cents; 1.5/2.5/3.5/3 h (0080). Helpers (0072): Settings → People;
   email + password; Families only (lib/admin/families-only.ts); Who edits → To edit.
-- Review asks (Dec 17): stars in emails; pay email + paid page; /gallery; 1 reminder; text.
+- Review asks: stars in emails; pay email + paid page; /gallery; 1 reminder; text.
   Top per language (0076): Settings → Reviews on the website. Told us OK (0087): Leads.
 - /home-sweet-home: H1 `?c=a|b|c`. Travel: ZIP only. /book: "Have a code?" (ads: ?code=); candid box; Ages ≤ 1 yr; copy (0058).
 - Pay link (#22): $50, then home, ages, backdrops; 1 prop/look after Cozy Wrap (0061-62); extra look
@@ -32,7 +32,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Dec 26: balance due: no big photos, send, RAW (0083; switch).
 - Dec 18: file no.; "Reopen sneak peek" (delivered: +N → New picks, 0074).
 - Dec 19: Families → Galleries; rounds (0077), one Reopen; plain folder names. Clean up (0078).
-- Dec 27: Two parents (0086): one list or split.
+- Two parents (0086): one list or split.
 
 ## Next on main
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.

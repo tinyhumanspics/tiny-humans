@@ -330,14 +330,14 @@ export async function internalDueReservedEmail(p: {
       summary={
         <>
           <b>{p.parentName}</b> reserved <b>{p.bundleName}</b> with their due date, <b>{formatLongDate(p.dueDate)}</b>. When the baby arrives, {first} picks the session with the link
-          in their email, or you book it in /admin → Leads → Due dates. Nothing is on the calendar yet.
+          in their email, or you book it in /admin → Leads → Due dates. Their due date is on your calendar; no session time is held yet.
         </>
       }
       rows={rows}
       footer={`Reply to this email to contact ${first} directly.`}
     />,
   );
-  return { subject: `Due-date reservation — ${p.parentName} — due ${formatLongDate(p.dueDate)} (${p.reference})`, html, text: text(["DUE-DATE RESERVATION", "", `${p.parentName} reserved ${p.bundleName} with their due date (${formatLongDate(p.dueDate)}). Nothing is on the calendar yet.`], rows), attachments: [] };
+  return { subject: `Due-date reservation — ${p.parentName} — due ${formatLongDate(p.dueDate)} (${p.reference})`, html, text: text(["DUE-DATE RESERVATION", "", `${p.parentName} reserved ${p.bundleName} with their due date (${formatLongDate(p.dueDate)}). Their due date is on your calendar; no session time is held yet.`], rows), attachments: [] };
 }
 
 /** Something broke (brief 01): one email per area per hour, to ALERT_EMAIL. Our own wording and codes only. */

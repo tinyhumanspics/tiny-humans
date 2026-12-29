@@ -29,6 +29,7 @@ import { travelQuote } from "@/lib/travel/distance";
 import { getTravelSettings } from "@/lib/travel/server";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
+import { scheduleDueCalendar, takeDueOffCalendar } from "./calendar";
 import type { DueReminders, DueReservationRow, DueSummary } from "./types";
 import { markRequestBooked } from "@/lib/requests/store";
 import { scheduleReservation } from "@/lib/tracking/schedule";
@@ -153,6 +154,7 @@ export async function reserveDueForRequest(r: { code?: { code: string; day: stri
   if (depositCents === 0) {
     await claimDueCode(row);
     await sendDueEmails(row);
+    scheduleDueCalendar();
     return { row, url: null, emailed: true };
   }
   const url = payPageFor(row)!;
@@ -229,6 +231,7 @@ export async function dueDepositPaid(id: string, session: Pick<CheckoutSession, 
   log.info("due", "Due-date deposit paid", { reference: row.reference });
   await claimDueCode(row);
   await sendDueEmails(row);
+  scheduleDueCalendar();
   // a reservation the owner made from a website request (/admin → Requests): that request is now booked
   await markRequestBooked({ dueId: row.id });
   // Meta "Schedule" for the reservation (its session, booked later, isn't counted again)
@@ -425,6 +428,7 @@ export async function cancelDueReservation(id: string, refund: boolean): Promise
     .returning();
   if (!row) throw new BookingError("invalid_request", "This reservation can't be cancelled (already booked or cancelled).");
   await releaseDueCode(row.id);
+  await takeDueOffCalendar(row);
   if (!refund || row.depositStatus !== "paid") return { refunded: false };
   if (!row.stripePaymentIntent) return { refunded: false, refundError: "No Stripe payment found: refund it in Stripe." };
   try {
@@ -584,6 +588,7 @@ export async function deleteDueReservation(id: string): Promise<void> {
     }
   }
   await releaseDueCode(row.id);
+  await takeDueOffCalendar(row);
   await db.delete(dueDateReservations).where(eq(dueDateReservations.id, row.id));
   log.info("due", "Reservation deleted from /admin", { reference: row.reference });
 }

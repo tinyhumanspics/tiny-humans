@@ -173,6 +173,13 @@ export function eventSubject(d: BookingDetails): string {
   return `Tiny Humans - ${d.bundle.name}${d.pricing.addons.some((a) => a.kind === "film") ? " + Candid photos" : ""} - ${d.contact.parentName}`;
 }
 
+/** A calendar event's details, one line each; the empty ones are left out. */
+export const eventTable = (rows: [string, string | undefined][]): string =>
+  `<table cellpadding="4" style="font-family:Arial,sans-serif;font-size:14px">${rows
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<tr><td style="color:#555"><b>${esc(k)}</b></td><td>${esc(v!).replace(/\n/g, "<br>")}</td></tr>`)
+    .join("")}</table>`;
+
 /** Calendar event body (for the studio's own calendar). */
 export function eventBodyHtml(d: BookingDetails): string {
   const rows: [string, string | undefined][] = [
@@ -195,8 +202,5 @@ export function eventBodyHtml(d: BookingDetails): string {
     ["Notes", d.contact.notes],
     ...consentRows(d.consents),
   ];
-  return `<table cellpadding="4" style="font-family:Arial,sans-serif;font-size:14px">${rows
-    .filter(([, v]) => v)
-    .map(([k, v]) => `<tr><td style="color:#555"><b>${esc(k)}</b></td><td>${esc(v!).replace(/\n/g, "<br>")}</td></tr>`)
-    .join("")}</table>`;
+  return eventTable(rows);
 }

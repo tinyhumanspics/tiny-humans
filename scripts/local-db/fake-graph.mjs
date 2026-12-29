@@ -155,14 +155,14 @@ http
       const to = new Date(url.searchParams.get("endDateTime"));
       const value = [...events.values()]
         .filter((e) => e.startUtc < to && e.endUtc > from)
-        .map((e) => ({ id: e.id, showAs: "busy", isCancelled: false, start: { dateTime: e.startUtc.toISOString().slice(0, 19), timeZone: "UTC" }, end: { dateTime: e.endUtc.toISOString().slice(0, 19), timeZone: "UTC" } }));
+        .map((e) => ({ id: e.id, showAs: e.showAs ?? "busy", isCancelled: false, start: { dateTime: e.startUtc.toISOString().slice(0, 19), timeZone: "UTC" }, end: { dateTime: e.endUtc.toISOString().slice(0, 19), timeZone: "UTC" } }));
       return send(res, 200, { value });
     }
     if (req.method === "POST" && !id) {
       const b = JSON.parse(body || "{}");
       const existing = [...events.values()].find((e) => e.transactionId && e.transactionId === b.transactionId);
       if (existing) return send(res, 201, { id: existing.id });
-      const e = { id: randomUUID(), subject: b.subject, location: b.location?.displayName, transactionId: b.transactionId, startUtc: toUtc(b.start.dateTime, b.start.timeZone), endUtc: toUtc(b.end.dateTime, b.end.timeZone), body: b.body?.content };
+      const e = { id: randomUUID(), subject: b.subject, showAs: b.showAs, isAllDay: b.isAllDay, alertMinutes: b.reminderMinutesBeforeStart, categories: b.categories, location: b.location?.displayName, transactionId: b.transactionId, startUtc: toUtc(b.start.dateTime, b.start.timeZone), endUtc: toUtc(b.end.dateTime, b.end.timeZone), body: b.body?.content };
       events.set(e.id, e);
       return send(res, 201, { id: e.id });
     }

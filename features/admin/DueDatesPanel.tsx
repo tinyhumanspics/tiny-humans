@@ -95,7 +95,7 @@ export default function DueDatesPanel({ api, onCount }: { api: AdminApi; onCount
   return (
     <div aria-label="Due dates">
       <p className={cn(styles.muted, "chalk-soft")}>
-        Families who booked with their due date (&ldquo;Not born yet?&rdquo;). Nothing is on the calendar yet. When the baby arrives they pick their session with the link in
+        Families who booked with their due date (&ldquo;Not born yet?&rdquo;). Each due date is on your calendar, but no session time is held until one is booked. When the baby arrives they pick their session with the link in
         their email, or they text you and you book it here. Their price is kept and their deposit already counts, so they pay nothing more to book. One who hasn&apos;t paid the deposit has a reminder button inside.
       </p>
       {error && <p className={cn(styles.bannerError, "chalk-soft")} role="alert">{error}</p>}

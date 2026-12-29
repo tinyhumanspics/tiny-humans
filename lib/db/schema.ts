@@ -691,6 +691,8 @@ export const dueDateReservations = pgTable(
     scheduleTokenHash: text("schedule_token_hash").notNull(),
     /** The booking made from this reservation. */
     bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "set null" }),
+    /** Its due date in the owner's Outlook calendar (0088), while it's there. */
+    calendarEventId: text("calendar_event_id"),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
