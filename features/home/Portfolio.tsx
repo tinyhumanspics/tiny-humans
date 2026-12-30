@@ -54,7 +54,7 @@ export default function Portfolio({ messages = en.home.portfolio, locale = "en" 
         {portfolio.length > 0 && <p className={cn(styles.pickHint, "chalk-soft")}>{messages.pickHint}</p>}
         <ul className={styles.wall}>
           {portfolio.map((photo, i) => (
-            <Reveal as="li" key={photo.id} className={styles.wallItem} delay={(i % 3) * 90}>
+            <Reveal as="li" inColumns key={photo.id} className={styles.wallItem} delay={(i % 3) * 90}>
               <button
                 ref={(el) => {
                   triggers.current[i] = el;

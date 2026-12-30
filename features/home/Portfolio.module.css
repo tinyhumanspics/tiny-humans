@@ -9,10 +9,12 @@
   background: none;
   cursor: zoom-in;
   text-align: inherit;
-  transition: transform 0.35s var(--ease-chalk);
-  rotate: var(--tilt, 0deg);
+  transform: rotate(calc(var(--tilt, 0deg) * (1 - 0.8 * var(--lift, 0)))) translateY(calc(var(--lift, 0) * -4px));
+  transition: --lift 0.35s var(--ease-chalk);
 }
-.trigger:hover { transform: rotate(calc(var(--tilt) * -0.8)) translateY(-4px); --chalkbox-opacity: 1; }
+/* 0 → 1 as a photo lifts on hover or a tap. A plain number, not the transform itself: see .inColumns in Reveal.module.css */
+@property --lift { syntax: "<number>"; inherits: false; initial-value: 0; }
+.trigger:hover { --lift: 1; --chalkbox-opacity: 1; }
 .trigger:focus-visible { outline-offset: 8px; }
 
 /* Baby photos | Candid photos (owner, Dec 13), like Photos | Video in a family's gallery */

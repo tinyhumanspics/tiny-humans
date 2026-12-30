@@ -14,6 +14,8 @@ interface Props {
   delay?: number;
   style?: CSSProperties;
   id?: string;
+  /** Inside CSS columns: the same fade, but never on its own GPU layer (Safari doesn't paint those past the first column). */
+  inColumns?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  *
  * Without JavaScript, or with reduced motion, content is simply visible.
  */
-export default function Reveal({ children, as: Tag = "div", className, delay = 0, style, id }: Props) {
+export default function Reveal({ children, as: Tag = "div", className, delay = 0, style, id, inColumns }: Props) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function Reveal({ children, as: Tag = "div", className, delay = 0
     <Tag
       ref={ref}
       id={id}
-      className={cn(styles.reveal, className)}
+      className={cn(styles.reveal, inColumns && styles.inColumns, className)}
       style={{ ...style, ...(delay ? ({ "--reveal-delay": `${delay}ms` } as CSSProperties) : null) }}
     >
       {children}

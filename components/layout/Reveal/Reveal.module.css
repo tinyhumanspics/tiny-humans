@@ -29,6 +29,17 @@
 
 .reveal[data-reveal="done"] { opacity: 1; }
 
+/*
+ * In CSS columns (the portfolio's photo wall). Safari gives an animated opacity, or will-change, its own GPU layer, and
+ * doesn't paint those layers past the first column: on iPhones the right column stayed empty (owner, Dec 30). So here
+ * the fade runs on a plain number instead, which Safari paints with the page.
+ */
+@property --reveal-fade { syntax: "<number>"; inherits: false; initial-value: 1; }
+.inColumns { opacity: var(--reveal-fade, 1); transition: --reveal-fade 0.6s ease; }
+.inColumns[data-reveal] { will-change: auto; }
+.inColumns[data-reveal="hidden"] { --reveal-fade: 0; opacity: var(--reveal-fade, 1); }
+.inColumns[data-reveal="shown"][data-reveal-mode="fade"] { opacity: var(--reveal-fade, 1); }
+
 @keyframes chalkWipeDown {
   from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
   to { -webkit-mask-position: 0 0; mask-position: 0 0; }

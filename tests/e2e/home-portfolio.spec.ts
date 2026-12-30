@@ -32,6 +32,42 @@ test("portfolio: only the babies' photos, each opens the viewer, then Check date
   await expect(page.locator("main a", { hasText: "Check dates" })).toHaveAttribute("href", "/book");
 });
 
+/** Owner, Dec 30: on iPhones the right column was empty. Safari doesn't paint a fading photo past the first CSS column. */
+test("portfolio: every photo on the screen is really painted, in every column, also while it fades and lifts", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/portfolio");
+  const items = page.locator("#portfolio li");
+  const lefts = await items.evaluateAll((lis) => lis.map((li) => Math.round(li.getBoundingClientRect().left)));
+  const tops = lefts.flatMap((left, i) => (lefts.indexOf(left) === i ? [i] : []));
+  expect(tops.length).toBeGreaterThan(1);
+  for (const i of tops) {
+    const item = items.nth(i);
+    await item.evaluate((li) => window.scrollTo(0, li.getBoundingClientRect().top + window.scrollY - 320));
+    await expect(item).toHaveAttribute("data-reveal", /shown|done/);
+    await expect(item).toHaveCSS("opacity", "1");
+    await page.waitForTimeout(1200); // the page-open drawing
+    const photo = item.locator("img");
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    // the same spot with and without the photo: two equal pictures mean the browser never painted it
+    const box = (await photo.boundingBox())!;
+    const clip = { x: box.x + box.width / 4, y: box.y + box.height / 4, width: box.width / 2, height: box.height / 2 };
+    const see = () => page.screenshot({ clip });
+    await item.evaluate((li) => (li.style.visibility = "hidden"));
+    const empty = await see();
+    await item.evaluate((li) => (li.style.visibility = ""));
+    expect((await see()).equals(empty), `photo ${i + 1}, resting`).toBe(false);
+    // halfway through the lift (hover, or a tap on a phone) and halfway through the fade
+    await item.getByRole("button").hover();
+    await page.waitForTimeout(120);
+    expect((await see()).equals(empty), `photo ${i + 1}, lifting`).toBe(false);
+    await item.evaluate((li) => { li.dataset.revealMode = "fade"; li.dataset.reveal = "hidden"; });
+    await expect(item).toHaveCSS("opacity", "0");
+    await item.evaluate((li) => { li.style.transitionDuration = "20s"; li.dataset.reveal = "shown"; });
+    await expect.poll(async () => Number(await item.evaluate((li) => getComputedStyle(li).opacity))).toBeGreaterThan(0.2);
+    expect((await see()).equals(empty), `photo ${i + 1}, fading in`).toBe(false);
+  }
+});
+
 test("home and ad page show the same \"Real homes. Real families.\" photos (the ones ticked for the ad page)", async ({ page }) => {
   const photos = async (path: string) => {
     await page.goto(path);
