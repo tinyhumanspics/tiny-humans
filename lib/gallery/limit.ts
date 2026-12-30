@@ -92,9 +92,11 @@ export function choseAgain(firstSentAt: Date | null, sentAt: Date[]): boolean {
 
 /**
  * After delivery: extra picks sent since the gallery was delivered or the owner last said "your extra photos are
- * ready" (the family sees "being edited, here within N hours" until then).
+ * ready" (the family sees "being edited, here within N hours" until then). None before delivery: those are their
+ * normal picks (owner, Dec 29: his preview called all 8 of them extra).
  */
-export function pendingExtras(picks: { sentAt: Date | null }[], marks: (Date | null)[]): number {
-  const since = Math.max(0, ...marks.map((d) => d?.getTime() ?? 0));
+export function pendingExtras(picks: { sentAt: Date | null }[], g: { deliveredAt: Date | null; extrasReadyAt: Date | null }): number {
+  if (!g.deliveredAt) return 0;
+  const since = Math.max(g.deliveredAt.getTime(), g.extrasReadyAt?.getTime() ?? 0);
   return picks.filter((p) => p.sentAt && p.sentAt.getTime() > since).length;
 }

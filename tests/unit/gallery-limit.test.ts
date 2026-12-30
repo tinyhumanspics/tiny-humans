@@ -68,10 +68,12 @@ describe("how many photos a family can choose (owner, Dec 3)", () => {
   test("after delivery: extra picks sent since delivery (or the last \"extras ready\") are being edited", () => {
     const at = (d: string) => new Date(`2026-12-${d}T12:00:00Z`);
     const picks = [{ sentAt: at("01") }, { sentAt: at("01") }, { sentAt: at("10") }, { sentAt: at("12") }, { sentAt: null }];
-    expect(pendingExtras(picks, [at("05"), null])).toBe(2);
-    expect(pendingExtras(picks, [at("05"), at("11")])).toBe(1);
-    expect(pendingExtras(picks, [at("05"), at("13")])).toBe(0);
-    expect(pendingExtras([{ sentAt: null }], [at("05"), null])).toBe(0);
+    expect(pendingExtras(picks, { deliveredAt: at("05"), extrasReadyAt: null })).toBe(2);
+    expect(pendingExtras(picks, { deliveredAt: at("05"), extrasReadyAt: at("11") })).toBe(1);
+    expect(pendingExtras(picks, { deliveredAt: at("05"), extrasReadyAt: at("13") })).toBe(0);
+    expect(pendingExtras([{ sentAt: null }], { deliveredAt: at("05"), extrasReadyAt: null })).toBe(0);
+    // not delivered yet ("See what they see" in the admin): their normal picks aren't extras
+    expect(pendingExtras(picks, { deliveredAt: null, extrasReadyAt: null })).toBe(0);
   });
 });
 

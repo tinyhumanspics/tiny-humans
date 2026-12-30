@@ -161,6 +161,21 @@ describe("choosing", () => {
   });
 });
 
+describe("the owner's preview (\"See what they see\")", () => {
+  test("before delivery, their normal picks aren't called extra photos (owner, Dec 29); after it, only what came since", async () => {
+    Object.assign(h.g, { stage: "editing", finalFolderId: "FINAL" });
+    h.picks = ["P1", "P2", "P3"].map((itemId) => ({ itemId, who: "first", sentAt: NOW }));
+    const booking = { id: ID, email: "ana@example.com", parentName: "Ana Lopez", bookingReference: "TH-1", locale: "en" } as typeof bookings.$inferSelect;
+    const { ownerPreview } = await load();
+    const pending = async () => (await ownerPreview(booking))?.gallery.final?.pending;
+    expect(await pending()).toBe(0);
+    Object.assign(h.g, { stage: "final", deliveredAt: "2026-12-28 12:00:00+00", closesAt: "2099-01-01 12:00:00+00" });
+    expect(await pending()).toBe(0);
+    h.picks.push({ itemId: "P4", who: "first", sentAt: "2026-12-29 12:00:00+00" });
+    expect(await pending()).toBe(1);
+  });
+});
+
 describe("the emails", () => {
   const details = { reference: "TH-1", parentName: "Daniel Ruiz", babyName: "Leo", bundleName: "Our Little Story" };
   const opts = { themeId: "default", galleryUrl: "https://www.tinyhumans.photography/gallery", favorites: "10", amountCents: 24900, paid: false, payFirst: true, images: "inline" as const };

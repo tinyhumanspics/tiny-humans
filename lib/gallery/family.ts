@@ -267,7 +267,7 @@ async function finalOf(g: GalleryRow, b: Booking, picks: { sentAt: Date | null }
     marked: g.finalWatermark && !paid,
     payUrl: paid ? null : bookingPayUrl(b.bookingReference, locale),
     favorites: favs.map((f) => f.itemId).filter((id) => photos.some((p) => p.id === id)),
-    pending: pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]),
+    pending: pendingExtras(picks, g),
     pendingHours: extras?.extrasDeliveryHours ?? null,
     link: linkUrlOf(g, locale),
   };

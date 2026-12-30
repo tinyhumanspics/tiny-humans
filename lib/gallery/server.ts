@@ -405,7 +405,7 @@ async function adminGallery(row: Booking, g: GalleryRow): Promise<AdminGalleryVi
       deliveredAt: g.deliveredAt?.toISOString() ?? null,
       closesAt: g.closesAt?.toISOString() ?? null,
       extrasReadyAt: g.extrasReadyAt?.toISOString() ?? null,
-      pending: g.deliveredAt ? pendingExtras(picks, [g.deliveredAt, g.extrasReadyAt]) : 0,
+      pending: pendingExtras(picks, g),
     },
     video,
     link: linkFor(row, g.deliveredAt ? await reviewLink(row) : undefined),

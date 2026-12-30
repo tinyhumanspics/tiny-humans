@@ -97,7 +97,7 @@ export async function galleryBoard(editorId: string | null): Promise<GalleryBoar
             toFinish: finishedFor(mine.filter((p) => p.sentAt)),
             total: limit?.total ?? null,
             parents: numbers && parentsLine({ first: parent("first"), second: parent("second") }),
-            late: delivered && g.deliveredAt ? pendingExtras(mine, [g.deliveredAt, g.extrasReadyAt]) : 0,
+            late: delivered ? pendingExtras(mine, g) : 0,
             round: Math.max(1, ...mine.flatMap((p) => (p.sentAt ? [roundOfPick({ roundNo: p.roundNo, sentAt: p.sentAt }, g.deliveredAt)] : []))),
             finalCount,
             paid,
