@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { scheduleWaiverFiles } from "@/lib/waiver/files";
 import { NO_STORE, waiverError, waiverGuard } from "@/lib/waiver/route";
 import { sendWaiverEmails, signWaiver, waiverContext } from "@/lib/waiver/server";
 import { referenceSchema, signSchema } from "@/lib/waiver/validation";
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
     const saved = await signWaiver(parsed.data, req.headers.get("user-agent"));
     // the parent's copy by email, right after the iPad shows Done (owner, Nov 11), and a note to the owner for a yes (Dec 13)
     after(() => sendWaiverEmails(saved.id));
+    // and its PDF in the owner's OneDrive (Dec 29)
+    scheduleWaiverFiles();
     return NextResponse.json({ saved }, { status: 201, headers: NO_STORE });
   } catch (err) {
     return waiverError(err, "sign");

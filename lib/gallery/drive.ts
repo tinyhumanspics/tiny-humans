@@ -11,6 +11,7 @@ import { developed, findPreview } from "./raw";
  * We keep item ids, never paths, so the owner can rename or move folders. Photos are never copied out of OneDrive.
  */
 export const CLIENTS_PATH = ["Tiny Humans", "Clients"] as const;
+const WAIVERS_PATH = ["Tiny Humans", "Waivers"] as const;
 const SCOPE = "gallery.drive";
 
 export interface DriveFolder {
@@ -119,15 +120,35 @@ export async function ensureVideoFolder(clientFolderId: string): Promise<DriveFo
   return toFolder(await ensureFolder(clientFolderId, VIDEO_FOLDER));
 }
 
+/** A folder at the top of the OneDrive, made (with the ones above it) if it's missing. */
+async function folderAt(path: readonly string[]): Promise<string> {
+  let parent: string | "root" = "root";
+  for (const name of path) parent = (await ensureFolder(parent, name)).id;
+  return parent;
+}
+
 let clientsId: string | null = null;
 
 /** `Tiny Humans/Clients`, made the first time if it's missing. */
-export async function clientsFolder(): Promise<string> {
-  if (clientsId) return clientsId;
-  let parent: string | "root" = "root";
-  for (const name of CLIENTS_PATH) parent = (await ensureFolder(parent, name)).id;
-  clientsId = parent;
-  return parent;
+export const clientsFolder = async (): Promise<string> => (clientsId ??= await folderAt(CLIENTS_PATH));
+
+/**
+ * A signed waiver's PDF in `Tiny Humans/Waivers` (owner, Dec 29). With its `fileId` the same file gets the new name first
+ * (it says what he can post), then the new pages; deleted in OneDrive, or never saved: a new file. Returns the file's id.
+ */
+export async function saveWaiverFile(fileId: string | null, name: string, pdf: Buffer): Promise<string> {
+  const put = (path: string) => graphFetch<RawItem>(path, { method: "PUT", scope: SCOPE, headers: { "content-type": "application/pdf" }, body: new Uint8Array(pdf) });
+  if (fileId) {
+    const item = `${drive()}/items/${encodeURIComponent(fileId)}`;
+    try {
+      await graphFetch(item, { method: "PATCH", scope: SCOPE, body: JSON.stringify({ name }) });
+      await put(`${item}/content`);
+      return fileId;
+    } catch (err) {
+      if (!isMissing(err)) throw err;
+    }
+  }
+  return (await put(`${drive()}/items/${encodeURIComponent(await folderAt(WAIVERS_PATH))}:/${encodeURIComponent(name)}:/content`)).id;
 }
 
 /** Runs with the Clients folder id; if OneDrive lost it (deleted or moved), finds or makes it again and retries once. */

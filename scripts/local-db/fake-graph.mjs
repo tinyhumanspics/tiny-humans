@@ -53,7 +53,7 @@ const notFound = (res) => send(res, 404, { error: { code: "itemNotFound", messag
 const samples = fs.readdirSync(path.join(here, "../../public/portfolio")).filter((f) => f.endsWith(".jpg")).sort();
 const sampleFor = (id) => path.join(here, "../../public/portfolio", samples[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % samples.length]);
 
-function drive(req, res, rest, body) {
+function drive(req, res, rest, body, raw) {
   if (fs.existsSync(path.join(here, ".drive-denied"))) return send(res, 403, { error: { code: "accessDenied", message: "denied" } });
   // <item>:/<name>  (root:/A/B or items/ID:/Name)
   const byPath = rest.match(/^(root|items\/([^/:]+)):\/(.+)$/);
@@ -82,6 +82,16 @@ function drive(req, res, rest, body) {
     res.writeHead(202, { location: `http://localhost:${PORT}/_monitor` });
     return res.end();
   }
+  // a small upload (waiver PDFs): items/<folder>:/<name>:/content, or over a file: items/<id>/content
+  const upload = req.method === "PUT" && rest.match(/^items\/([^/:]+)(?::\/([^/]+):)?\/content$/);
+  if (upload) {
+    const at = items.get(decodeURIComponent(upload[1]));
+    if (!at) return notFound(res);
+    const name = upload[2] && decodeURIComponent(upload[2]);
+    const file = name ? (childNamed(at.id, name) ?? addItem(at.id, name, false, req.headers["content-type"])) : at;
+    file.bytes = raw;
+    return send(res, 201, asJson(file));
+  }
   const m = rest.match(/^(root|items\/([^/]+))(\/children)?$/);
   if (!m) return notFound(res);
   const item = m[1] === "root" ? items.get("root") : items.get(decodeURIComponent(m[2]));
@@ -108,8 +118,10 @@ function drive(req, res, rest, body) {
 
 http
   .createServer(async (req, res) => {
-    let body = "";
-    for await (const c of req) body += c;
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks);
+    const body = raw.toString();
     const url = new URL(req.url, `http://localhost:${PORT}`);
     if (fs.existsSync(path.join(here, ".graph-down"))) return send(res, 503, { error: { code: "ServiceUnavailable", message: "simulated outage" } });
     if (fs.existsSync(path.join(here, ".graph-slow"))) await new Promise((r) => setTimeout(r, 30_000));
@@ -117,6 +129,10 @@ http
     if (url.pathname === "/_events") return send(res, 200, [...events.values()]);
     if (url.pathname.startsWith("/_file/")) {
       const it = items.get(url.pathname.slice(7));
+      if (it?.bytes) {
+        res.writeHead(200, { "content-type": it.mimeType });
+        return res.end(it.bytes);
+      }
       if (it?.local) {
         // a video, in pieces (Range), like OneDrive's download address
         const size = fs.statSync(it.local).size;
@@ -135,7 +151,7 @@ http
       const still = items.get(url.pathname.slice(8))?.local?.replace(/\.\w+$/, ".jpg");
       return res.end(fs.readFileSync(still && fs.existsSync(still) ? still : sampleFor(url.pathname.slice(8))));
     }
-    if (url.pathname === "/_drive" && req.method === "GET") return send(res, 200, [...items.values()].filter((i) => i.id !== "root").map((i) => `${pathOf(i)}${i.folder ? "/" : ""}`).sort());
+    if (url.pathname === "/_drive" && req.method === "GET") return send(res, 200, [...items.values()].filter((i) => i.id !== "root").map((i) => (url.searchParams.has("ids") ? { path: pathOf(i), id: i.id } : `${pathOf(i)}${i.folder ? "/" : ""}`)).sort());
     if (url.pathname === "/_drive/files" && req.method === "POST") {
       const b = JSON.parse(body || "{}");
       const folder = ensurePath(String(b.folder ?? ""));
@@ -146,7 +162,7 @@ http
       return send(res, 201, asJson(folder));
     }
     const d = url.pathname.match(/^\/v1\.0\/users\/[^/]+\/drive\/(.+)$/);
-    if (d) return drive(req, res, d[1], body);
+    if (d) return drive(req, res, d[1], body, raw);
     const m = url.pathname.match(/^\/v1\.0\/users\/[^/]+\/(calendarView|events)(?:\/([^/]+))?$/);
     if (!m) return send(res, 404, { error: { code: "NotFound", message: url.pathname } });
     const [, kind, id] = m;

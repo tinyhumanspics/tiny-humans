@@ -5,7 +5,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 ## Live now
 - Site EN + /es. Briefs 01–05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner: intro each load; Shoots: poses, Family photos; looks; dashboard: Coming up on top. Aura navy; darkGreen = Sage.
-  Release v5: web, IG apart.
+  Release v5: web, IG apart; PDFs: OneDrive › Waivers (0089).
   A no: asked again after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   pick backdrops (0085); "New release to sign" (/waiver/sign) if it changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A: bottom bar / rail; To do (0069) from
@@ -21,11 +21,11 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
   $75 + 5 photos. Paid → top-up (0067).
 
 ## Client gallery (brief 09, live Dec 4, switch on; a Pixieset family can finish here: 0057)
-- 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked sneak peek (RAW ok),
+- 1–2 (0053): OneDrive folder on confirmation; /gallery code login, watermarked peek (RAW ok),
   hearts up to the limit, send → Their picks + owner email. 3 (0054): Deliver from Finished pictures;
   final page: hearts, downloads once paid, /g/<token>, "extras ready" email. 4: logo until paid,
   review card, cron: "closes in 7 days" + day-30 close, Terms promise.
-  0055 test family, "Open 30 more days"; 40% mark; "Send … again".
+  0055 test family, "Open 30 more days"; 40% mark.
 - Video (0059): booked with a movie line: "Finalized video"; /gallery Photos | Video once paid.
 - 0068: Full gallery; downloads. Dec 20: 1 Send; B&W 1 free, then $5, asked once (0082, 0084; paid:
   "Send and pay"); "Want more photos?" → /extras.
@@ -38,12 +38,11 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - 05b: measure 4 first screens at 390 × 664 (/book after changes). Then brief 06.
 
 ## Waiting on owner (Carlos)
-- Adrian: /admin → Pricing (05b steps 1–2).
-- Spanish: docs/spanish-review.md.
+- Adrian: /admin → Pricing (05b steps 1–2). Spanish: docs/spanish-review.md.
 - /admin → Photos: "Big top photo"; rename "IMG 7378", "UPDATED 10", "Adrian/Alondra BTS"; Spanish photo
   names ("manda" → "manta"; accents in "Bebé", "Detrás", "Cálido").
 - Dec 10 booking's address: Prepare or "Edit address".
-- Policy words → brief 06. OWNER-ACTIONS 7–13. Feb 1 → Valentine's, back Mar 1. CSP: enforce after `csp` logs.
+- Policy words → brief 06. OWNER-ACTIONS 7–13. Feb 1 → Valentine's, back Mar 1. CSP: after logs.
 
 ## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
 - Request bookings: "FL 33139", baby_age "". CSS modules until brief 07.

@@ -4,6 +4,7 @@ import { log } from "@/lib/log";
 import { verifyWaiverResign } from "@/lib/payments/link";
 import { allow, clientIp } from "@/lib/rate-limit";
 import { BODY_LIMITS, TOO_LARGE, readJson, tooLargeResponse } from "@/lib/security/body";
+import { scheduleWaiverFiles } from "@/lib/waiver/files";
 import { resignView, sendWaiverEmails, signFromLink, WaiverInputError, WaiverNotReadyError } from "@/lib/waiver/server";
 import { linkSignSchema } from "@/lib/waiver/validation";
 
@@ -50,6 +51,8 @@ export async function POST(req: Request) {
     if ("state" in out) return out.state === "signed" ? NextResponse.json(out, { status: 409, headers: NO_STORE }) : invalid();
     // the parent's copy by email, as on the iPad (owner, Nov 11), and a note to the owner when they said yes (Dec 13)
     after(() => sendWaiverEmails(out.id));
+    // and its PDF in the owner's OneDrive (Dec 29)
+    scheduleWaiverFiles();
     return NextResponse.json({ saved: out }, { status: 201, headers: NO_STORE });
   } catch (err) {
     return failed(err, "sign");

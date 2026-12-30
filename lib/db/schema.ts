@@ -1295,6 +1295,21 @@ export const photoWaivers = pgTable(
 export type PhotoWaiver = typeof photoWaivers.$inferSelect;
 
 /**
+ * Each family's signed waiver as a PDF in the owner's OneDrive (owner, Dec 29: `Tiny Humans/Waivers/Baby Leo - YES -
+ * website and Instagram.pdf`). One file per booking, always the release that counts today: `waiverId` and `status` say
+ * which one it holds, so a new signature or a change of mind is written over it. No file id = not saved yet.
+ */
+export const waiverFiles = pgTable("waiver_files", {
+  bookingReference: text("booking_reference").primaryKey(),
+  /** The baby as on their client folder; two families never share one ("Baby Leo 2"). */
+  name: text("name").notNull().unique(),
+  fileId: text("file_id"),
+  waiverId: uuid("waiver_id"),
+  status: text("status"),
+  savedAt: timestamp("saved_at", { withTimezone: true }),
+});
+
+/**
  * Failure log (brief 01): one row per silent failure (Stripe webhook, Meta CAPI, emails, Outlook calendar, booking
  * creation, unhandled API errors, daily jobs). `message` is our own wording + error codes (never customer contact
  * data); `ref` is a booking reference / event id. `alerted_at` = this row sent the owner an alert (one per area per
