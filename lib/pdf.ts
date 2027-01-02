@@ -144,12 +144,12 @@ export class PdfWriter {
 
   /** A choice with its answer in a colored tag on the right (`tag` null = the words alone); `detail` in small letters under it. */
   choice(s: string, tag: { text: string; fill: Color } | null, { detail, bold = false }: { detail?: string; bold?: boolean } = {}) {
-    const width = this.width - 96;
+    const w = tag ? textWidth(tag.text, 9, true) + 16 : 0;
+    const width = this.width - Math.max(96, w + 14);
     const lines = wrap(s, width, 10, bold).length * 13.8 + (detail ? wrap(detail, width, 8.5).length * 11.73 : 0);
     this.need(lines + 11);
     this.y += 5;
     if (tag) {
-      const w = textWidth(tag.text, 9, true) + 16;
       const x = PAGE.side + this.width - w;
       this.put(`${rgb(tag.fill, "rg")} ${n(x)} ${n(PAGE.height - this.y - 15)} ${n(w)} 15 re f`);
       this.write(tag.text, x + 8, this.y + 10.7, 9, true, WHITE);

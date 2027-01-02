@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { portfolioQuestions, type PlaceAnswer, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
+import { otherChoices, portfolioQuestions, type PlaceAnswer, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
 import css from "./Waiver.module.css";
 
 /**
@@ -58,17 +58,18 @@ export default function WaiverPaper({ snapshot, portfolio, choices, firstName, y
 
 /**
  * A choice on the signing screen: the words, then Yes | No (owner, Nov 29: no tick boxes, so the signed copy reads
- * Yes / No). Starts unanswered; `missing` outlines it after the parent taps Done without answering.
+ * Yes / No). The behind-the-scenes videos have a third answer, yes without faces (owner, Jan 1): those get their own
+ * line under the words. Starts unanswered; `missing` outlines it after the parent taps Done without answering.
  */
-export function YesNo({ id, value, onChange, yes, no, missing = false, children }: { id: string; value: boolean | undefined; onChange: (on: boolean) => void; yes: string; no: string; missing?: boolean; children: ReactNode }) {
+export function ChoicePick({ id, options, value, onChange, missing = false, children }: { id: string; options: { key: PlaceAnswer; label: string }[]; value: PlaceAnswer | undefined; onChange: (answer: PlaceAnswer) => void; missing?: boolean; children: ReactNode }) {
   return (
     <li className={missing ? `${css.answer} ${css.answerMissing}` : css.answer}>
       <span id={id} className={css.answerText}>{children}</span>
-      <span role="radiogroup" aria-labelledby={id} className={css.yesNo}>
-        {([true, false] as const).map((on) => (
-          <label key={String(on)} className={value !== on ? css.yesNoOff : on ? css.yesOn : css.noOn}>
-            <input type="radio" name={id} className={css.srOnly} checked={value === on} onChange={() => onChange(on)} />
-            {on ? yes : no}
+      <span role="radiogroup" aria-labelledby={id} className={options.length > 2 ? `${css.yesNo} ${css.three}` : css.yesNo}>
+        {options.map((o) => (
+          <label key={o.key} className={value !== o.key ? css.yesNoOff : o.key === "no" ? css.noOn : css.yesOn}>
+            <input type="radio" name={id} className={css.srOnly} checked={value === o.key} onChange={() => onChange(o.key)} />
+            {o.label}
           </label>
         ))}
       </span>
@@ -120,13 +121,24 @@ export function PortfolioSigned({ snapshot, uses }: { snapshot: WaiverSnapshot; 
   ));
 }
 
-/** A choice on the signed copy: the words, then a Yes or No tag (owner, Nov 29: no ✓/✗ or crossed-out lines). */
-export function Mark({ on, children, lang = "en" }: { on: boolean; children: ReactNode; lang?: "en" | "es" }) {
+/** The other choices on the signed copy, each with its answer. */
+export function ChoicesSigned({ snapshot, uses }: { snapshot: WaiverSnapshot; uses: Partial<WaiverUses> }) {
+  return (
+    <ul className={css.choices}>
+      {otherChoices(snapshot, uses).map((c) => (
+        <Mark key={c.key} on={c.on} answer={c.answer} lang={snapshot.language}>{c.label}</Mark>
+      ))}
+    </ul>
+  );
+}
+
+/** A choice on the signed copy: the words, then a Yes or No tag, or the `answer` they chose (owner, Nov 29: no ✓/✗ or crossed-out lines). */
+export function Mark({ on, answer, children, lang = "en" }: { on: boolean; answer?: string | null; children: ReactNode; lang?: "en" | "es" }) {
   const [yes, no] = lang === "es" ? ["Sí", "No"] : ["Yes", "No"];
   return (
     <li className={css.answer}>
       <span className={css.answerText}>{children}</span>
-      <span className={on ? css.yesTag : css.noTag}>{on ? yes : no}</span>
+      <span className={on ? css.yesTag : css.noTag}>{answer ?? (on ? yes : no)}</span>
     </li>
   );
 }

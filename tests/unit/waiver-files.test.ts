@@ -108,6 +108,7 @@ test("what he can post, in the file's name: faces, no faces, one place, both, or
   // behind the scenes alone is not a yes to their photos
   expect(line({ btsPhotos: true, bts: true })).toEqual({ tone: "private", text: "PRIVATE" });
   expect(line({ website: true, social: true }, "revoked")).toEqual({ tone: "private", text: "PRIVATE - they changed their mind" });
+  expect(line({ btsFaceless: true }).text).toBe("PRIVATE");
   // OneDrive refuses these in a name
   for (const uses of WAIVER_USES) expect(line({ [uses]: true }).text).not.toMatch(/["*:<>?/\\|#%]/);
 });
@@ -117,12 +118,22 @@ describe("in OneDrive", () => {
     h.rows = [row()];
     expect(await syncWaiverFiles()).toBe(1);
     expect(h.calls).toEqual(["PUT items/FOLDER-Waivers:/Baby Leo - YES - website and Instagram.pdf:/content"]);
-    const [page1, page2] = pagesOf(h.drive.get("FILE-1")!.pdf);
+    const pages = pagesOf(h.drive.get("FILE-1")!.pdf);
+    const page1 = pages[0];
     expect(page1).toMatch(/^Tiny Humans · Signed waiver Baby Leo YES - website and Instagram Website Yes, faces are OK Instagram and Facebook Yes, faces are OK/);
     expect(page1).toContain("OneDrive > Tiny Humans > Clients > Baby Leo");
-    expect(page2).toContain("Your full name: Ana María López");
+    // who signed, with the signature, all on the last page
+    expect(pages.at(-1)).toMatch(/About you Your full name: Ana María López .*Signed in English/);
     expect(await syncWaiverFiles()).toBe(0);
     expect(h.calls).toHaveLength(1);
+  });
+
+  test("behind-the-scenes videos without faces: on the first page and in the release", async () => {
+    h.rows = [row({ uses: { website: true, btsFaceless: true } })];
+    await syncWaiverFiles();
+    const pages = pagesOf(h.drive.get("FILE-1")!.pdf);
+    expect(pages[0]).toContain("Behind-the-scenes videos Yes, NO FACE");
+    expect(pages.join(" ")).toContain("Yes, but no faces");
   });
 
   test("they change their mind, then sign again: the same file, renamed before its pages change", async () => {

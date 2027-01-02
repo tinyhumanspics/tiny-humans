@@ -46,6 +46,17 @@ describe("the parent's copy of the photo and video release (owner, Nov 11)", () 
     expect(none.text).toContain("✓ Tu respuesta: No, en Instagram no.");
   });
 
+  test("behind-the-scenes videos without faces: the copy says so; before Jan 1, a plain Yes", async () => {
+    const mail = await waiverCopyEmail({ ...details("en"), uses: { ...NONE, website: true, btsFaceless: true } }, { themeId: "default" });
+    expect(mail.text).toMatch(/✓ Yes  Behind-the-scenes videos from your session, .*: Yes, but no faces\n/);
+    expect(mail.html).toContain("<b>Yes, but no faces</b>");
+    const no = await waiverCopyEmail({ ...details("es"), uses: NONE }, { themeId: "default" });
+    expect(no.text).toMatch(/✗ No  Videos detrás de cámaras .*tu casa\)\n/);
+    const old = await waiverCopyEmail({ ...details("en"), snapshot: V3_SNAPSHOT, uses: { ...NONE, bts: true } }, { themeId: "default" });
+    expect(old.text).toMatch(/✓ Yes  Behind-the-scenes videos.*[^:] *\n/);
+    expect(old.text).not.toContain("faces are OK");
+  });
+
   test("a copy signed Dec 13 to 16 keeps its one portfolio question", async () => {
     const v4 = { ...waiverSnapshot("en", facts("en")), places: undefined, portfolio: [
       { key: "portfolio" as const, label: "Yes, add our photos to the portfolio", detail: "Website and Instagram." },

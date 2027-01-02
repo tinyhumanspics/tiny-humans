@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { PdfWriter, type Color } from "@/lib/pdf";
-import { ASKED_ALSO, coversFamily, placeAnswerOf, portfolioQuestions, type AskedAlso, type PlaceAnswer, type WaiverUses } from "./text";
+import { ASKED_ALSO, choiceShort, coversFamily, otherChoices, placeAnswerOf, portfolioQuestions, type AskedAlso, type PlaceAnswer, type WaiverUses } from "./text";
 import type { SignedWaiver } from "./types";
 
 /** The signed waiver as a PDF for the owner's OneDrive (owner, Dec 29): what he can post first, then the release exactly as they signed it. */
@@ -47,7 +47,7 @@ export async function waiverPdf(w: SignedWaiver, name: string, folder: string | 
     const said: Record<PlaceAnswer, string> = { yes: asks ? "Yes, faces are OK" : "Yes (this older waiver didn't ask about faces)", faceless: `Yes, ${face}`, no: "No" };
     doc.row("Website", said[placeAnswerOf(w.uses, "website")]);
     doc.row("Instagram and Facebook", said[placeAnswerOf(w.uses, "instagram")]);
-    for (const k of ASKED_ALSO) doc.row(ALSO[k], s.uses.some((u) => u.key === k) ? (w.uses[k] ? "Yes" : "No") : "Not asked");
+    for (const k of ASKED_ALSO) doc.row(ALSO[k], s.uses.some((u) => u.key === k) ? choiceShort(w.uses, k) : "Not asked");
     doc.row("First name in captions", s.firstName ? (w.firstNameOk ? "Yes" : "No") : "Not asked");
   } else {
     doc.text(`Permission taken back${w.revokedAt ? ` on ${stamp(w.revokedAt)}` : ""}. Don't use their photos in anything new. Below is the waiver they had signed before.`, { bold: true, color: RED, gap: 4 });
@@ -76,7 +76,7 @@ export async function waiverPdf(w: SignedWaiver, name: string, folder: string | 
     }
     if (s.moreHeading) doc.heading(s.moreHeading);
   }
-  for (const u of s.uses) doc.choice(u.label, answer(Boolean(w.uses[u.key])));
+  for (const c of otherChoices(s, w.uses)) doc.choice(c.label, { ...answer(c.on), ...(c.answer && { text: c.answer }) });
   if (s.firstName) {
     doc.heading(s.firstName.heading);
     doc.choice(s.firstName.label, answer(w.firstNameOk));

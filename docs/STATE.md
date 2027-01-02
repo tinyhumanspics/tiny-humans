@@ -1,11 +1,11 @@
-# State (Dec 29, 2026)
+# State (Jan 1, 2027)
 
 From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the owner", ask Carlos.
 
 ## Live now
 - Site EN + /es. Briefs 01–05b done. Ads relaunch after OWNER-ACTIONS 7–9.
 - Owner: intro each load; Shoots: poses, Family photos; looks; dashboard: Coming up on top. Aura navy; darkGreen = Sage.
-  Release v5: web, IG apart; PDFs: OneDrive › Waivers (0089).
+  Release v6: web, IG apart; BTS videos no-face; OneDrive › Waivers (0089).
   A no: asked again after picks (0060). Edits in 3–5 days. Leads: tabs + photos (?lead=);
   pick backdrops (0085); "New release to sign" (/waiver/sign) if it changed.
 - /portfolio: Baby | Candid per theme. /admin Layout A: bottom bar / rail; To do (0069) from
@@ -44,7 +44,7 @@ From Nov 21 Carlos builds the site: where AGENTS.md or a brief says "ask the own
 - Dec 10 booking's address: Prepare or "Edit address".
 - Policy words → brief 06. OWNER-ACTIONS 7–13. Feb 1 → Valentine's, back Mar 1. CSP: after logs.
 
-## Watch out (details: grep docs/archive/CLAUDE-2026-11.md)
+## Watch out (grep docs/archive/CLAUDE-2026-11.md)
 - Request bookings: "FL 33139", baby_age "". CSS modules until brief 07.
 - Pay-link bookings confirm before the home is saved.
 - DB-only objects: bookings.blocked_until + bookings_no_overlap (0015), waiver trigger (0023),

@@ -56,7 +56,7 @@ const input: SignInput = {
   reference: REF,
   version: WAIVER_VERSION,
   language: "es",
-  uses: { website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: true, btsPhotos: false },
+  uses: { website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: true, btsFaceless: false, btsPhotos: false },
   firstNameOk: true,
   signerName: "Familia Prueba",
   relationship: "parent",

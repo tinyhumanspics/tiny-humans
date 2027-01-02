@@ -538,3 +538,4 @@ Dec 27: gallery.twoLine, twoMine, cfTwo (two parents who share one list); splitL
 Dec 27: emails.afterSession.twoTogether, twoSplit, secondTitle, secondSignIn, secondPay (the second parent's emails).
 Dec 27: emails.reviewAsk.smsOk (the text that asks a family if their review can go on the website).
 Dec 27: gallery.bwHint, bwHintOne (now "también en blanco y negro"), bwBoth ("Aquí las fotos se quedan a color…"), bwAskNo ("Solo a color").
+Jan 1: release v6 in lib/waiver/text.ts (`ES`, `FAMILY_ES`): uses.bts ("Videos detrás de cámaras de tu sesión, como nuestros montajes y cómo envolvemos a tu bebé…"), videos.yes/faceless ("Sí, pueden salir las caras" / "Sí, pero sin caras"), and the fine print's new line about them.

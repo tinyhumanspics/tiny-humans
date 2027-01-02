@@ -6,7 +6,7 @@ import { emailMessages, fill, type EmailLocale } from "@/lib/email/messages";
 import { renderHtml, textLines } from "@/lib/email/render";
 import { emailTheme, type EmailTheme } from "@/lib/email/theme";
 import type { EmailAttachment, ImageMode, RenderedEmail } from "@/lib/email/types";
-import { portfolioQuestions, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
+import { otherChoices, portfolioQuestions, type WaiverSnapshot, type WaiverUses } from "@/lib/waiver/text";
 import { BODY_FONT, CHALK_FONT, ChalkButton, Heading, Paragraph } from "./components/blocks";
 import { ChalkLayout } from "./components/ChalkLayout";
 
@@ -48,7 +48,7 @@ const lines = (d: WaiverCopyDetails, locale: EmailLocale) => {
   const x = emailMessages(locale).waiverCopy;
   const s = d.snapshot;
   // the choices exactly as signed (a v1 release has no behind-the-scenes photos line)
-  const choices = s.uses.map((u) => ({ on: Boolean(d.uses[u.key as keyof WaiverUses]), label: u.label }));
+  const choices = otherChoices(s, d.uses);
   // the portfolio question (v4 on, Dec 13; v5, Dec 16: one per place): every answer, the chosen one marked
   const questions = portfolioQuestions(s, d.uses);
   const portfolio = questions.length ? questions : null;
@@ -65,14 +65,22 @@ const lines = (d: WaiverCopyDetails, locale: EmailLocale) => {
   };
 };
 
-/** One ✓ / ✗ line of the paper. */
-function Choice({ on, label, yes, no }: { on: boolean; label: string; yes: string; no: string }) {
+/** One ✓ / ✗ line of the paper; `answer`: what they chose, when it says more than Yes or No. */
+function Choice({ on, label, answer, yes, no }: { on: boolean; label: string; answer?: string | null; yes: string; no: string }) {
   return (
     <tr>
       <td valign="top" style={{ padding: "5px 10px 5px 0", width: 52, fontFamily: BODY_FONT, fontSize: 14, fontWeight: "bold", color: on ? PAPER.yes : PAPER.no, whiteSpace: "nowrap" }}>
         {on ? yes : no}
       </td>
-      <td valign="top" style={{ padding: "5px 0", fontFamily: BODY_FONT, fontSize: 15, lineHeight: 1.45, color: PAPER.ink }}>{label}</td>
+      <td valign="top" style={{ padding: "5px 0", fontFamily: BODY_FONT, fontSize: 15, lineHeight: 1.45, color: PAPER.ink }}>
+        {label}
+        {answer && on && (
+          <>
+            <br />
+            <b>{answer}</b>
+          </>
+        )}
+      </td>
     </tr>
   );
 }
@@ -144,7 +152,7 @@ export function WaiverCopy({ details: d, theme: t, images, locale, signatureSrc 
                 )}
                 <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border={0}>
                   {choices.map((c) => (
-                    <Choice key={c.label} on={c.on} label={c.label} yes={x.yes} no={x.no} />
+                    <Choice key={c.label} on={c.on} label={c.label} answer={c.answer} yes={x.yes} no={x.no} />
                   ))}
                 </table>
                 {firstName && (
@@ -196,7 +204,7 @@ export async function waiverCopyEmail(d: WaiverCopyDetails, opts: Options): Prom
     ...(portfolio ? [...promises, ""] : []),
     s.whereHeading,
     ...(portfolio ? [s.whereNote ?? "", ...portfolio.flatMap((q) => [...(q.heading ? ["", q.heading] : []), ...q.options.map((o) => `${o.chosen ? `✓ ${s.labels.chosen}: ` : "   "}${o.label}. ${o.detail}`)]), "", s.moreHeading ?? ""] : []),
-    ...choices.map((c) => `${c.on ? x.yes : x.no}  ${c.label}`),
+    ...choices.map((c) => `${c.on ? x.yes : x.no}  ${c.label}${c.answer && c.on ? `: ${c.answer}` : ""}`),
     ...(firstName ? ["", firstName.heading, `${firstName.on ? x.yes : x.no}  ${firstName.label}`] : []),
     ...(portfolio ? [] : ["", ...promises]),
     "",

@@ -10,28 +10,30 @@ import { site } from "@/config/site";
  *
  * Kept here, not in messages/: it's a versioned legal text that each signature points to.
  */
-export const WAIVER_VERSION = "Photo and video release v5 (draft, Dec 2026)";
+export const WAIVER_VERSION = "Photo and video release v6 (draft, Jan 2027)";
 
 /**
  * Our Family Story (owner, Nov 11): bundles that include the family get the family release, which also covers the
  * parents, siblings and relatives in the photos. Same choices and promises; its own version (same DRAFT note).
  */
-export const FAMILY_WAIVER_VERSION = "Family photo and video release v5 (draft, Dec 2026)";
+export const FAMILY_WAIVER_VERSION = "Family photo and video release v6 (draft, Jan 2027)";
 /**
  * Every family version ever signed (v1 until Nov 28; v2 adds behind-the-scenes photos; v3, Nov 29, a Yes or No on
- * each choice; v4, Dec 13, one portfolio question; v5, Dec 16, website and Instagram asked apart), so old signatures stay family.
+ * each choice; v4, Dec 13, one portfolio question; v5, Dec 16, website and Instagram asked apart; v6, Jan 1,
+ * behind-the-scenes videos without faces), so old signatures stay family.
  */
-const FAMILY_VERSIONS = new Set([FAMILY_WAIVER_VERSION, "Family photo and video release v4 (draft, Dec 2026)", "Family photo and video release v3 (draft, Nov 2026)", "Family photo and video release v2 (draft, Nov 2026)", "Family photo and video release v1 (draft, Nov 2026)"]);
+const FAMILY_VERSIONS = new Set([FAMILY_WAIVER_VERSION, "Family photo and video release v5 (draft, Dec 2026)", "Family photo and video release v4 (draft, Dec 2026)", "Family photo and video release v3 (draft, Nov 2026)", "Family photo and video release v2 (draft, Nov 2026)", "Family photo and video release v1 (draft, Nov 2026)"]);
 
 /**
  * Tiny Life at Home (owner, Nov 28): the family release with its own title and intro. Its own version (same DRAFT note).
  */
-export const LIFESTYLE_WAIVER_VERSION = "Tiny Life at Home photo and video release v5 (draft, Dec 2026)";
+export const LIFESTYLE_WAIVER_VERSION = "Tiny Life at Home photo and video release v6 (draft, Jan 2027)";
 /**
  * Every Tiny Life version ever signed (v2, Nov 29: a Yes or No on each choice; v3, Dec 13: one portfolio question; v4,
- * Dec 16: website and Instagram apart; v5, Dec 20: no tiny movie question, no more movies).
+ * Dec 16: website and Instagram apart; v5, Dec 20: no tiny movie question, no more movies; v6, Jan 1:
+ * behind-the-scenes videos without faces).
  */
-const LIFESTYLE_VERSIONS = new Set([LIFESTYLE_WAIVER_VERSION, "Tiny Life at Home photo and video release v4 (draft, Dec 2026)", "Tiny Life at Home photo and video release v3 (draft, Dec 2026)", "Tiny Life at Home photo and video release v2 (draft, Nov 2026)", "Tiny Life at Home photo and video release v1 (draft, Nov 2026)"]);
+const LIFESTYLE_VERSIONS = new Set([LIFESTYLE_WAIVER_VERSION, "Tiny Life at Home photo and video release v5 (draft, Dec 2026)", "Tiny Life at Home photo and video release v4 (draft, Dec 2026)", "Tiny Life at Home photo and video release v3 (draft, Dec 2026)", "Tiny Life at Home photo and video release v2 (draft, Nov 2026)", "Tiny Life at Home photo and video release v1 (draft, Nov 2026)"]);
 
 export type WaiverKind = "baby" | "family" | "lifestyle";
 export const waiverVersionFor = (kind: WaiverKind) => (kind === "lifestyle" ? LIFESTYLE_WAIVER_VERSION : kind === "family" ? FAMILY_WAIVER_VERSION : WAIVER_VERSION);
@@ -55,11 +57,13 @@ export const coversFamily = (kind: WaiverKind | undefined) => kind === "family" 
  * v5 (owner, Dec 16): some parents want the website but not Instagram, so the portfolio is asked place by place: our
  * website ("website" / "websiteFaceless") and Instagram, which is our portfolio too ("social" / "socialFaceless"), each
  * yes, yes without the baby's face, or no. "personal" is only on releases before v4.
+ * v6 (owner, Jan 1): behind-the-scenes videos have a third answer, yes without anyone's face ("btsFaceless"): our setups, how
+ * we wrap the baby.
  * "film" (the tiny movie) was asked on Tiny Life at Home releases up to v4 (Dec 20: no more movies); signed ones keep it.
  */
-export const WAIVER_USES = ["portfolio", "faceless", "website", "websiteFaceless", "social", "socialFaceless", "ads", "bts", "btsPhotos", "film", "personal"] as const;
+export const WAIVER_USES = ["portfolio", "faceless", "website", "websiteFaceless", "social", "socialFaceless", "ads", "bts", "btsFaceless", "btsPhotos", "film", "personal"] as const;
 export type WaiverUse = (typeof WAIVER_USES)[number];
-/** What a release asks today: an answer for each portfolio place, then a Yes or No on each of these, in this order. */
+/** What a release asks today: an answer for each portfolio place, then one on each of these, in this order (Yes or No; the videos, also yes without faces). */
 export const ASKED_ALSO = ["btsPhotos", "bts", "ads"] as const;
 export type AskedAlso = (typeof ASKED_ALSO)[number];
 /** v4's one portfolio question (kept for releases signed Dec 13 to 16): its three answers. */
@@ -92,11 +96,15 @@ export const placeUses = (answers: Partial<Record<Place, PlaceAnswer>>) => ({
   socialFaceless: answers.instagram === "faceless",
 });
 const PLACE_SHORT: Record<PlaceAnswer, string> = { yes: "Yes", faceless: "Yes, NO FACE", no: "No" };
+/** The answer to one of the other choices: Yes or No; the behind-the-scenes videos can also be yes without faces (v6). */
+const choiceAnswerOf = (uses: Partial<WaiverUses>, key: WaiverUse): PlaceAnswer => (uses[key] ? "yes" : key === "bts" && uses.btsFaceless ? "faceless" : "no");
+/** The same for the owner: "Yes", "Yes, NO FACE" or "No". */
+export const choiceShort = (uses: Partial<WaiverUses>, key: AskedAlso) => PLACE_SHORT[choiceAnswerOf(uses, key)];
 /** "Website: Yes · Instagram: No" for the owner. */
 export const placesLine = (uses: Partial<WaiverUses>) => `Website: ${PLACE_SHORT[placeAnswerOf(uses, "website")]} · Instagram: ${PLACE_SHORT[placeAnswerOf(uses, "instagram")]}`;
 
 /** Owner-facing short names (Leads, the signed copy's summary). */
-export const USE_SHORT: Record<WaiverUse, string> = { portfolio: "Portfolio (website, IG + FB)", faceless: "Portfolio, NO FACE", website: "Website", websiteFaceless: "Website, NO FACE", social: "IG + FB", socialFaceless: "IG + FB, NO FACE", ads: "Ads", bts: "BTS videos", btsPhotos: "BTS photos", film: "Tiny movie", personal: "Our personal IG" };
+export const USE_SHORT: Record<WaiverUse, string> = { portfolio: "Portfolio (website, IG + FB)", faceless: "Portfolio, NO FACE", website: "Website", websiteFaceless: "Website, NO FACE", social: "IG + FB", socialFaceless: "IG + FB, NO FACE", ads: "Ads", bts: "BTS videos", btsFaceless: "BTS videos (NO FACE)", btsPhotos: "BTS photos", film: "Tiny movie", personal: "Our personal IG" };
 
 /** One answer to a portfolio question: the parent's words, then what it includes. */
 type AnswerWords = { label: string; detail: string };
@@ -133,9 +141,11 @@ const EN = {
   moreH: "Are these OK too?",
   uses: {
     btsPhotos: "Behind-the-scenes photos (we don't show your faces, only the setup we create)",
-    bts: "Behind-the-scenes videos from your session (these can show you and your home)",
+    bts: "Behind-the-scenes videos from your session, like our setups and how we wrap your baby (these can show you and your home)",
     ads: "Ads for Tiny Humans on Instagram and Facebook, only with what you said Yes to above",
   } satisfies Record<AskedAlso, string>,
+  /** The behind-the-scenes videos' three answers (owner, Jan 1). */
+  videos: { yes: "Yes, faces are OK", faceless: "Yes, but no faces", no: "No" } satisfies Record<PlaceAnswer, string>,
   chosen: "Your answer",
   yesAll: "Yes to all",
   yes: "Yes",
@@ -151,7 +161,7 @@ const EN = {
   ],
   fineH: "The fine print",
   fine:
-    "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this session, of my child or children and of me and my family, only in the ways I said Yes to above, without payment, until I take this permission back. If I chose not to show my baby's face on the website or on Instagram and Facebook, Tiny Humans only uses photos and videos there where it can't be seen. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
+    "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this session, of my child or children and of me and my family, only in the ways I said Yes to above, without payment, until I take this permission back. If I chose not to show my baby's face on the website or on Instagram and Facebook, Tiny Humans only uses photos and videos there where it can't be seen. If I chose \"Yes, but no faces\" for behind-the-scenes videos, Tiny Humans only uses the ones where nobody's face can be seen. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
   youH: "About you",
   fullName: "Your full name",
   rel: "You are the baby's",
@@ -175,7 +185,7 @@ const EN = {
   signedIn: "Signed in English",
 };
 
-export type WaiverWords = Omit<typeof EN, "uses" | "places"> & { uses: Record<AskedAlso, string>; places: Record<Place, PlaceWords> };
+export type WaiverWords = Omit<typeof EN, "uses" | "places" | "videos"> & { uses: Record<AskedAlso, string>; videos: Record<PlaceAnswer, string>; places: Record<Place, PlaceWords> };
 
 const ES: WaiverWords = {
   owner: "Para Adri y Alo",
@@ -206,9 +216,10 @@ const ES: WaiverWords = {
   moreH: "¿Esto también está bien?",
   uses: {
     btsPhotos: "Fotos detrás de cámaras (no mostramos sus caras, solo el montaje que creamos)",
-    bts: "Videos detrás de cámaras de tu sesión (pueden mostrarte a ti y tu casa)",
+    bts: "Videos detrás de cámaras de tu sesión, como nuestros montajes y cómo envolvemos a tu bebé (pueden mostrarte a ti y tu casa)",
     ads: "Anuncios de Tiny Humans en Instagram y Facebook, solo con lo que aceptaste arriba",
   },
+  videos: { yes: "Sí, pueden salir las caras", faceless: "Sí, pero sin caras", no: "No" },
   chosen: "Tu respuesta",
   yesAll: "Sí a todo",
   yes: "Sí",
@@ -224,7 +235,7 @@ const ES: WaiverWords = {
   ],
   fineH: "La letra pequeña",
   fine:
-    "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión, de mi niño o mis niños y de mí y mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar la cara de mi bebé en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se le vea. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
+    "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión, de mi niño o mis niños y de mí y mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar la cara de mi bebé en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se le vea. Si elegí \"Sí, pero sin caras\" para los videos detrás de cámaras, Tiny Humans solo usa los videos donde no se le vea la cara a nadie. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
   youH: "Sobre ti",
   fullName: "Tu nombre completo",
   rel: "Eres del bebé",
@@ -259,7 +270,7 @@ const FAMILY_EN = {
   nameH: "First names",
   firstName: "OK to use first names in captions ({baby})",
   fine:
-    "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this family session, of my child or children, of me and of my family, only in the ways I said Yes to above, without payment, until I take this permission back. If I chose not to show our faces on the website or on Instagram and Facebook, Tiny Humans only uses photos and videos there where they can't be seen, except behind-the-scenes videos if I said Yes to them. For the other people in the photos, I confirm that each adult agreed to this release, and that each child's parent or legal guardian did too. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
+    "I am the parent or legal guardian of the child or children named above, and I am 18 or older. I give Tiny Humans permission to use photos and videos taken at this family session, of my child or children, of me and of my family, only in the ways I said Yes to above, without payment, until I take this permission back. If I chose not to show our faces on the website or on Instagram and Facebook, Tiny Humans only uses photos and videos there where they can't be seen, except behind-the-scenes videos if I chose \"Yes, faces are OK\" for them. If I chose \"Yes, but no faces\" for them, Tiny Humans only uses the ones where nobody's face can be seen. For the other people in the photos, I confirm that each adult agreed to this release, and that each child's parent or legal guardian did too. I can take it back at any time for future use, as described above. I agree to sign electronically, and my electronic signature counts the same as a handwritten one. Florida law applies.",
 };
 
 const FAMILY_ES: typeof FAMILY_EN = {
@@ -271,7 +282,7 @@ const FAMILY_ES: typeof FAMILY_EN = {
   nameH: "Nombres",
   firstName: "Está bien usar los primeros nombres en los textos ({baby})",
   fine:
-    "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión familiar, de mi niño o mis niños, de mí y de mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar nuestras caras en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se vean, excepto los videos detrás de cámaras si dije que sí. Sobre las demás personas en las fotos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
+    "Soy el padre, la madre o el tutor legal del niño o los niños nombrados arriba, y tengo 18 años o más. Doy permiso a Tiny Humans para usar fotos y videos tomados en esta sesión familiar, de mi niño o mis niños, de mí y de mi familia, solo en las formas que acepté arriba, sin pago, hasta que retire este permiso. Si elegí no mostrar nuestras caras en el sitio web o en Instagram y Facebook, Tiny Humans solo usa ahí fotos y videos donde no se vean, excepto los videos detrás de cámaras si elegí \"Sí, pueden salir las caras\". Si elegí \"Sí, pero sin caras\", Tiny Humans solo usa los videos donde no se le vea la cara a nadie. Sobre las demás personas en las fotos, confirmo que cada adulto aceptó esta autorización, y que el padre, la madre o el tutor legal de cada niño también la aceptó. Puedo retirarlo en cualquier momento para usos futuros, como se describe arriba. Acepto firmar electrónicamente, y mi firma electrónica vale lo mismo que una firma a mano. Se aplican las leyes de Florida.",
 };
 
 /**
@@ -319,6 +330,9 @@ export interface WaiverFacts {
   firstNames?: string | null;
 }
 
+/** One of the other choices: Yes or No, or (v6, the behind-the-scenes videos) the answers it has. */
+type SnapshotUse = { key: WaiverUse; label: string; options?: { key: PlaceAnswer; label: string }[] };
+
 /**
  * Exactly what the parent reads, as data: stored with the signature (`text_snapshot`) and hashed, so a signed copy
  * always shows the words it was signed with, even after the wording changes.
@@ -338,7 +352,7 @@ export function waiverSnapshot(lang: WaiverLanguage, facts: WaiverFacts, kind: W
     whereNote: w.whereNote,
     places: PLACES.map((key) => ({ key, heading: w.places[key].heading, options: PLACE_ANSWERS.map((a) => ({ key: a, ...w.places[key][a] })) })),
     moreHeading: w.moreH,
-    uses: ASKED_ALSO.map((key) => ({ key: key as WaiverUse, label: w.uses[key] })),
+    uses: ASKED_ALSO.map((key): SnapshotUse => ({ key, label: w.uses[key], ...(key === "bts" ? { options: PLACE_ANSWERS.map((a) => ({ key: a, label: w.videos[a] })) } : {}) })),
     firstName: names ? { heading: w.nameH, label: fill(w.firstName, { baby: names }) } : null,
     promisesHeading: w.promiseH,
     promises: w.promises,
@@ -363,6 +377,13 @@ export function portfolioQuestions(s: WaiverSnapshot, uses: Partial<WaiverUses>)
   if (s.portfolio) return [{ key: "portfolio", heading: null, options: s.portfolio.map((o) => ({ ...o, chosen: o.key === portfolioAnswerOf(uses), no: o.key === "private" })) }];
   return [];
 }
+
+/** The other choices of a signed release as they read them; `answer`: the words of the one they chose, when it isn't just Yes or No. */
+export const otherChoices = (s: WaiverSnapshot, uses: Partial<WaiverUses>) =>
+  s.uses.map((u) => {
+    const a = choiceAnswerOf(uses, u.key);
+    return { key: u.key, label: u.label, on: a !== "no", answer: u.options?.find((o) => o.key === a)?.label ?? null };
+  });
 
 /** "Website, IG + FB, Ads" or "None: keep photos private". */
 export function usesSummary(uses: Partial<WaiverUses>): string {

@@ -69,12 +69,16 @@ describe("family photo release", () => {
     // v4 signatures (one portfolio question, Dec 13–16) too
     expect(waiverKindOf("Family photo and video release v4 (draft, Dec 2026)")).toBe("family");
     expect(sig.safeParse("Family photo and video release v4 (draft, Dec 2026)").success).toBe(false);
+    // v5 signatures (behind-the-scenes videos yes or no, Dec 16 to Jan 1) too
+    expect(waiverKindOf("Family photo and video release v5 (draft, Dec 2026)")).toBe("family");
+    expect(sig.safeParse("Family photo and video release v5 (draft, Dec 2026)").success).toBe(false);
+    expect(waiverKindOf("Tiny Life at Home photo and video release v5 (draft, Dec 2026)")).toBe("lifestyle");
   });
 
-  test("v5's family wording is pinned (website and Instagram apart): changing it needs a new FAMILY_WAIVER_VERSION", () => {
+  test("v6's family wording is pinned (behind-the-scenes videos without faces): changing it needs a new FAMILY_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "family"), waiverWords("es", "family")]);
-    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v5 (draft, Dec 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"875d285716c360c0"`);
+    expect(FAMILY_WAIVER_VERSION).toBe("Family photo and video release v6 (draft, Jan 2027)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"b4e49f11df24ab82"`);
   });
 });
 
@@ -107,12 +111,12 @@ describe("the Tiny Life at Home release (owner, Nov 28): the family release with
     expect(signSchema.shape.version.safeParse("Tiny Life at Home photo and video release v1 (draft, Nov 2026)").success).toBe(false);
   });
 
-  test("v5's Tiny Life wording is pinned (no tiny movie): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
+  test("v6's Tiny Life wording is pinned (behind-the-scenes videos without faces): changing it needs a new LIFESTYLE_WAIVER_VERSION", () => {
     const words = JSON.stringify([waiverWords("en", "lifestyle"), waiverWords("es", "lifestyle")]);
-    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v5 (draft, Dec 2026)");
+    expect(LIFESTYLE_WAIVER_VERSION).toBe("Tiny Life at Home photo and video release v6 (draft, Jan 2027)");
     expect(waiverKindOf("Tiny Life at Home photo and video release v4 (draft, Dec 2026)")).toBe("lifestyle");
     expect(waiverKindOf("Tiny Life at Home photo and video release v3 (draft, Dec 2026)")).toBe("lifestyle");
     expect(waiverKindOf("Tiny Life at Home photo and video release v2 (draft, Nov 2026)")).toBe("lifestyle");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"378fc528f8560230"`);
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"2fb1cc06c46c06d4"`);
   });
 });

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { childNames, familyLabel, sessionDayLabel, waiverFacts } from "@/lib/waiver/facts";
-import { photosConsentOf, placeAnswerOf, placesLine, placeUses, portfolioAnswerOf, portfolioQuestions, shareAnswerOf, usesSummary, waiverSnapshot, waiverWords, WAIVER_VERSION } from "@/lib/waiver/text";
+import { choiceShort, otherChoices, photosConsentOf, placeAnswerOf, placesLine, placeUses, portfolioAnswerOf, portfolioQuestions, shareAnswerOf, usesSummary, waiverSnapshot, waiverWords, WAIVER_VERSION } from "@/lib/waiver/text";
 import { decodeSignature, signSchema, SIGNATURE_MAX_BYTES } from "@/lib/waiver/validation";
 
 /** A PNG header (signature + IHDR) of the given size, padded to `bytes`: enough for the server's checks. */
@@ -19,7 +19,7 @@ const valid = {
   reference: "TH-20261103-4821",
   version: WAIVER_VERSION,
   language: "en",
-  uses: { website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: false, btsPhotos: false },
+  uses: { website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: false, btsFaceless: false, btsPhotos: false },
   firstNameOk: true,
   signerName: "Maria Morales",
   relationship: "parent",
@@ -109,6 +109,36 @@ describe("photo waiver: the portfolio, place by place (owner, Dec 16)", () => {
   });
 });
 
+describe("photo waiver: behind-the-scenes videos, with or without faces (owner, Jan 1)", () => {
+  const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "x" }], sessionDate: "2026-11-16" };
+  const snap = waiverSnapshot("en", waiverFacts(ctx, "en"));
+  const videos = (uses: object, s: Parameters<typeof otherChoices>[0] = snap) => otherChoices(s, uses).find((c) => c.key === "bts")!;
+  test("three answers, in both languages; only one of them can be sent", () => {
+    for (const lang of ["en", "es"] as const) expect(waiverSnapshot(lang, waiverFacts(ctx, lang)).uses.map((u) => u.options?.map((o) => o.key) ?? null)).toEqual([null, ["yes", "faceless", "no"], null]);
+    const ok = (uses: object) => signSchema.safeParse({ ...valid, uses: { ...valid.uses, ...uses } }).success;
+    expect([ok({ bts: true }), ok({ btsFaceless: true }), ok({ bts: true, btsFaceless: true })]).toEqual([true, true, false]);
+    // also for a family who keeps their photos private
+    expect(ok({ ...placeUses({ website: "no", instagram: "no" }), btsFaceless: true })).toBe(true);
+  });
+  test("the signed copy has the answer they chose; the owner sees NO FACE", () => {
+    expect([videos({ bts: true }), videos({ btsFaceless: true }), videos({})].map((c) => [c.on, c.answer])).toEqual([[true, "Yes, faces are OK"], [true, "Yes, but no faces"], [false, "No"]]);
+    expect([choiceShort({ bts: true }, "bts"), choiceShort({ btsFaceless: true }, "bts"), choiceShort({}, "bts"), choiceShort({ btsFaceless: true }, "btsPhotos")]).toEqual(["Yes", "Yes, NO FACE", "No", "No"]);
+    expect(usesSummary({ website: true, btsFaceless: true })).toBe("Website, BTS videos (NO FACE)");
+    expect(photosConsentOf({ btsFaceless: true })).toBe(false);
+  });
+  test("a copy signed before Jan 1 keeps its plain Yes or No", () => {
+    const v5 = { ...snap, uses: snap.uses.map(({ key, label }) => ({ key, label })) };
+    expect([videos({ bts: true }, v5), videos({}, v5)].map((c) => [c.on, c.answer])).toEqual([[true, null], [false, null]]);
+  });
+  test("the fine print holds us to it: nobody's face", () => {
+    for (const kind of ["baby", "family", "lifestyle"] as const) {
+      expect(waiverWords("en", kind).fine).toContain("Tiny Humans only uses the ones where nobody's face can be seen.");
+      expect(waiverWords("es", kind).fine).toContain("Tiny Humans solo usa los videos donde no se le vea la cara a nadie.");
+      for (const lang of ["en", "es"] as const) expect(waiverWords(lang, kind).fine).toContain(`"${waiverWords(lang, kind).videos.faceless}"`);
+    }
+  });
+});
+
 describe("photo waiver: the words", () => {
   const ctx = { parentName: "Maria Morales", children: [{ name: "Sofia", age: "Newborn (1–2 weeks)" }], sessionDate: "2026-11-16" };
 
@@ -143,12 +173,12 @@ describe("photo waiver: the words", () => {
     expect(a).toBe(b);
   });
 
-  test("v5's wording is pinned (website and Instagram apart): changing it needs a new WAIVER_VERSION", () => {
+  test("v6's wording is pinned (behind-the-scenes videos without faces): changing it needs a new WAIVER_VERSION", () => {
     // If this fails because the wording changed on purpose: bump WAIVER_VERSION in lib/waiver/text.ts, then update
     // the fingerprint here. Older signatures keep the text they were signed with either way.
     const words = JSON.stringify([waiverWords("en"), waiverWords("es")]);
-    expect(WAIVER_VERSION).toBe("Photo and video release v5 (draft, Dec 2026)");
-    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"7bb8f114403f1409"`);
+    expect(WAIVER_VERSION).toBe("Photo and video release v6 (draft, Jan 2027)");
+    expect(createHash("sha256").update(words).digest("hex").slice(0, 16)).toMatchInlineSnapshot(`"5fbbc7eb2bb6e625"`);
   });
 
   test("Photo use on the lead and the owner summary", () => {

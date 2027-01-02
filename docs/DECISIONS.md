@@ -73,4 +73,4 @@ One line per standing decision: `date · decision · source`. Newer lines win. H
 - 2026-12-16 · Admin Layout A; To do by date; day 5; 12-24 Coming up: Dashboard; 12-25 code link · owner
 - 2026-12-17 · Review asks after the session; 1 reminder; no gifts · owner
 - 2026-12-18 · Helpers: own login; Families only; owner assigns edits; late picks: New picks; cents back; 1.5/2.5/3.5/3 h · owner
-- 2026-12-19 · Galleries: lanes; family screen; plain folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; no movie; 12-26 pay first; 1 B&W free, in color; 12-27 Leads backdrops; 2 parents: list/split; 12-29 due dates in Outlook; deliver count = picks + B&W; waiver PDFs in OneDrive · owner
+- 2026-12-19 · Galleries: lanes; family screen; plain folders; Clean up; 30d; 2-wk ages; 12-20 1 Send; no movie; 12-26 pay first; 1 B&W free, in color; 12-27 Leads backdrops; 2 parents: list/split; 12-29 due dates in Outlook; count = picks + B&W; waiver PDFs; 1-1 no-face BTS videos · owner

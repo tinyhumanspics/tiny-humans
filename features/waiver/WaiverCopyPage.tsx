@@ -4,7 +4,7 @@ import type { SignedWaiver } from "@/lib/waiver/types";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 import PrintButton from "./PrintButton";
-import WaiverPaper, { Mark, PortfolioSigned } from "./WaiverPaper";
+import WaiverPaper, { ChoicesSigned, Mark, PortfolioSigned } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
@@ -58,13 +58,7 @@ export default function WaiverCopyPage({ waiver: w }: { waiver: SignedWaiver }) 
         <WaiverPaper
           snapshot={s}
           portfolio={<PortfolioSigned snapshot={s} uses={w.uses} />}
-          choices={
-            <ul className={css.choices}>
-              {s.uses.map((u) => (
-                <Mark key={u.key} on={w.uses[u.key]} lang={lang}>{u.label}</Mark>
-              ))}
-            </ul>
-          }
+          choices={<ChoicesSigned snapshot={s} uses={w.uses} />}
           firstName={
             s.firstName && (
               <ul className={css.choices}>

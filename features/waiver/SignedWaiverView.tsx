@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { waiverApi, WaiverApiError } from "@/lib/waiver/client";
 import { usesSummary } from "@/lib/waiver/text";
 import type { SignedWaiver } from "@/lib/waiver/types";
-import WaiverPaper, { Mark, PortfolioSigned } from "./WaiverPaper";
+import WaiverPaper, { ChoicesSigned, Mark, PortfolioSigned } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
 const stamp = (iso: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }).format(new Date(iso));
@@ -63,13 +63,7 @@ export default function SignedWaiverView({ id }: { id: string }) {
             <WaiverPaper
               snapshot={s}
               portfolio={<PortfolioSigned snapshot={s} uses={waiver.uses} />}
-              choices={
-                <ul className={css.choices}>
-                  {s.uses.map((u) => (
-                    <Mark key={u.key} on={waiver.uses[u.key]} lang={s.language}>{u.label}</Mark>
-                  ))}
-                </ul>
-              }
+              choices={<ChoicesSigned snapshot={s} uses={waiver.uses} />}
               firstName={
                 s.firstName && (
                   <ul className={css.choices}>

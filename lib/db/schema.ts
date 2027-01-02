@@ -1266,7 +1266,7 @@ export const photoWaivers = pgTable(
     /** Exactly what the parent saw (headings, paragraphs, choice labels) and its SHA-256. */
     textSnapshot: jsonb("text_snapshot").$type<Record<string, unknown>>().notNull(),
     textSha256: text("text_sha256").notNull(),
-    /** { website, social, ads, bts, personal } */
+    /** Each answer by its key (lib/waiver/text.ts WAIVER_USES). */
     uses: jsonb("uses").$type<Record<string, boolean>>().notNull(),
     firstNameOk: boolean("first_name_ok").notNull(),
     signerName: text("signer_name").notNull(),

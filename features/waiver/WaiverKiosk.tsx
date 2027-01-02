@@ -10,11 +10,11 @@ import { fillWords, placeUses, PLACES, waiverSnapshot, waiverVersionFor, waiverW
 import type { WaiverContext } from "@/lib/waiver/types";
 import type { SignInput } from "@/lib/waiver/validation";
 import SignaturePad, { type SignaturePadHandle } from "./SignaturePad";
-import WaiverPaper, { PlacePick, YesNo } from "./WaiverPaper";
+import WaiverPaper, { ChoicePick, PlacePick } from "./WaiverPaper";
 import css from "./Waiver.module.css";
 
-/** Each choice starts unanswered: the parent taps Yes or No on every one (owner, Nov 29). */
-type Answers = Partial<Record<WaiverUse, boolean>>;
+/** Each choice starts unanswered: the parent taps an answer on every one (owner, Nov 29). */
+type Answers = Partial<Record<WaiverUse, PlaceAnswer>>;
 /** A signature needs more than a dot or a tap. */
 const MIN_INK = 12;
 
@@ -158,10 +158,10 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
   const privateAll = PLACES.every((p) => places[p] === "no");
   const asked = snapshot.uses.filter((u) => !privateAll || u.key !== "ads");
   const asksName = snapshot.firstName !== null && !privateAll;
-  const said = (key: WaiverUse) => asked.some((u) => u.key === key) && uses[key] === true;
-  const unanswered = PLACES.some((p) => !places[p]) || asked.some((u) => uses[u.key] === undefined) || (asksName && firstNameOk === undefined);
+  const said = (key: WaiverUse) => asked.some((u) => u.key === key) && uses[key] === "yes";
+  const unanswered = PLACES.some((p) => !places[p]) || asked.some((u) => !uses[u.key]) || (asksName && firstNameOk === undefined);
   /** They answered everything, and it's all No. */
-  const nothing = !unanswered && privateAll && !asked.some((u) => uses[u.key]);
+  const nothing = !unanswered && privateAll && asked.every((u) => uses[u.key] === "no");
   const missing = [unanswered && words.mChoices, name.trim().length < 2 && words.mName, !agree && words.mAgree, ink < MIN_INK && words.mSign].filter((m): m is string => Boolean(m));
 
   if (ctx.status === "cancelled") {
@@ -226,7 +226,7 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
         reference: ctx.reference,
         version: waiverVersionFor(ctx.kind),
         language: lang,
-        uses: { ...placeUses(places), ads: said("ads"), bts: said("bts"), btsPhotos: said("btsPhotos") },
+        uses: { ...placeUses(places), ads: said("ads"), bts: said("bts"), btsFaceless: uses.bts === "faceless", btsPhotos: said("btsPhotos") },
         firstNameOk: asksName && firstNameOk === true,
         signerName: name.trim(),
         relationship: rel,
@@ -249,7 +249,10 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
   };
 
   const today = new Intl.DateTimeFormat(lang === "es" ? "es-US" : "en-US", { dateStyle: "long", timeZone: "America/New_York" }).format(new Date());
-  const setUse = (key: WaiverUse, on: boolean) => setUses((u) => ({ ...u, [key]: on }));
+  const yesNo = [{ key: "yes" as const, label: words.yes }, { key: "no" as const, label: words.no }];
+  // "Yes to all" shows faces in the videos only for a family who said yes to faces in the portfolio (owner, Jan 1)
+  const facesOk = PLACES.some((p) => places[p] === "yes");
+  const yesToAll = () => setUses(Object.fromEntries(asked.map((u) => [u.key, u.options && !facesOk ? "faceless" : "yes"])));
 
   return (
     <div className={css.kiosk}>
@@ -279,14 +282,14 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
           ))}
           choices={
             <>
-              <button type="button" className={css.paperButton} onClick={() => setUses(Object.fromEntries(asked.map((u) => [u.key, true])))}>
+              <button type="button" className={css.paperButton} onClick={yesToAll}>
                 {words.yesAll}
               </button>
               <ul className={css.choices}>
                 {asked.map((u) => (
-                  <YesNo key={u.key} id={`w-use-${u.key}`} value={uses[u.key]} onChange={(on) => setUse(u.key, on)} yes={words.yes} no={words.no} missing={tried && uses[u.key] === undefined}>
+                  <ChoicePick key={u.key} id={`w-use-${u.key}`} options={u.options ?? yesNo} value={uses[u.key]} onChange={(a) => setUses((x) => ({ ...x, [u.key]: a }))} missing={tried && !uses[u.key]}>
                     {u.label}
-                  </YesNo>
+                  </ChoicePick>
                 ))}
               </ul>
             </>
@@ -295,9 +298,9 @@ export default function WaiverKiosk({ reference, link }: { reference: string; li
             asksName &&
             snapshot.firstName && (
               <ul className={css.choices}>
-                <YesNo id="w-first-name" value={firstNameOk} onChange={setFirstNameOk} yes={words.yes} no={words.no} missing={tried && firstNameOk === undefined}>
+                <ChoicePick id="w-first-name" options={yesNo} value={firstNameOk === undefined ? undefined : firstNameOk ? "yes" : "no"} onChange={(a) => setFirstNameOk(a === "yes")} missing={tried && firstNameOk === undefined}>
                   {snapshot.firstName.label}
-                </YesNo>
+                </ChoicePick>
               </ul>
             )
           }

@@ -85,6 +85,14 @@
   font-size: 1.15rem; cursor: pointer;
 }
 .yesNo > label + label { border-left: 2px solid #b9ae96; }
+/* the behind-the-scenes videos' three answers (owner, Jan 1): a line of their own, one under the other on a phone */
+.three { flex: 1 1 100%; }
+.three > label { flex: 1 1 0; text-align: center; line-height: 1.25; }
+@media (max-width: 600px) {
+  .three { flex-direction: column; }
+  .three > label { flex: none; }
+  .three > label + label { border-left: 0; border-top: 2px solid #b9ae96; }
+}
 .yesNoOff { background: #fff; color: #1d2a20; }
 .yesOn { background: #2e5a3d; color: #fff; font-weight: 700; }
 .noOn { background: #7a2b35; color: #fff; font-weight: 700; }

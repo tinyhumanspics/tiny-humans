@@ -32,7 +32,7 @@ const SIGNED: SignedWaiver = {
   signedAt: "2026-11-16T15:42:00.000Z",
   signerName: "Maria Morales",
   relationship: "parent",
-  uses: { portfolio: false, faceless: false, website: true, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: true, btsPhotos: false, film: false, personal: false },
+  uses: { portfolio: false, faceless: false, website: true, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: true, btsFaceless: false, btsPhotos: false, film: false, personal: false },
   firstNameOk: true,
   language: "en",
   revokedAt: null,
@@ -66,7 +66,8 @@ async function fakeWaiver(page: Page, context: WaiverContext = CONTEXT) {
 
 /**
  * The portfolio, place by place (owner, Dec 16): `places` are the answers to tap (the website's, then Instagram's);
- * then every other choice a Yes or a No (owner, Nov 29: no tick boxes): Yes for the ones starting with `yes`, No for the rest.
+ * then every other choice a Yes or a No (owner, Nov 29: no tick boxes): Yes for the ones starting with `yes`, No for the
+ * rest (the behind-the-scenes videos, whose answers have their own words, get No here).
  */
 async function answer(page: Page, places: [string, string], yes: string[], [Y, N] = ["Yes", "No"]) {
   for (const p of places) await page.getByRole("radio", { name: p, exact: true }).check();
@@ -121,7 +122,9 @@ test("the parent reads, chooses, signs and taps Done; the owners tap Next back t
 
   // a Yes or No on the rest: "Yes to all" answers those (never the portfolio questions); a No changes one back
   await page.getByRole("button", { name: "Yes to all" }).click();
-  await expect(page.getByRole("radio", { name: "Yes", exact: true, checked: true })).toHaveCount(3);
+  await expect(page.getByRole("radio", { name: "Yes", exact: true, checked: true })).toHaveCount(2);
+  // no yes to faces in the portfolio (yet): the behind-the-scenes videos get yes without faces (owner, Jan 1)
+  await expect(page.getByRole("radio", { name: "Yes, but no faces", exact: true })).toBeChecked();
   for (const o of await options.all()) await expect(o).not.toBeChecked();
   // Done still says what's missing while a place has no answer
   await page.getByRole("radio", { name: "Yes, on your website", exact: true }).check();
@@ -157,6 +160,38 @@ test("the parent reads, chooses, signs and taps Done; the owners tap Next back t
   await page.getByRole("button", { name: "Next →" }).click();
   await page.waitForURL("**/admin/leads");
   await expect(page.getByText(`Waiver saved for ${REF}. It's on the lead under Photo use.`)).toBeVisible();
+});
+
+test("behind-the-scenes videos: yes, yes without faces, or no; Yes to all shows faces only if the portfolio does (owner, Jan 1)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const posted = await fakeWaiver(page);
+  await page.goto(`/admin/waiver/${REF}`);
+  const videos = page.getByRole("radiogroup", { name: /^Behind-the-scenes videos/ });
+  await expect(videos.getByRole("radio")).toHaveCount(3);
+  await expect(videos.getByRole("radio", { checked: true })).toHaveCount(0);
+  // on a phone the answers are one under the other, each easy to tap
+  const boxes = await Promise.all((await videos.locator("label").all()).map(async (l) => (await l.boundingBox())!));
+  expect(boxes[1].y).toBeGreaterThanOrEqual(boxes[0].y + 44);
+  for (const b of boxes) expect(b.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole("radio", { name: "Yes, on your website", exact: true }).check();
+  await page.getByRole("button", { name: "Yes to all" }).click();
+  await expect(videos.getByRole("radio", { name: "Yes, faces are OK" })).toBeChecked();
+  // a private family can still say yes to the videos without faces
+  await answer(page, ["No, not on your website", "No, not on Instagram"], []);
+  await page.getByLabel("Your full name").fill("Maria Morales");
+  await page.getByLabel("I've read this and I agree.").check();
+  await sign(page);
+  await expect(page.getByRole("button", { name: "Done: keep our photos private" })).toBeVisible();
+  await videos.getByText("Yes, but no faces", { exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Thank you, Maria!" })).toBeFocused();
+  expect(posted[0]).toMatchObject({ version: WAIVER_VERSION, uses: { website: false, websiteFaceless: false, social: false, socialFaceless: false, ads: false, bts: false, btsFaceless: true, btsPhotos: false } });
+
+  // the signed copy says it too
+  await page.route(`**/api/admin/waiver/${SIGNED.id}`, (route) => route.fulfill({ json: { waiver: { ...SIGNED, uses: { ...SIGNED.uses, bts: false, btsFaceless: true } } } }));
+  await page.goto(`/admin/waiver/signed/${SIGNED.id}`);
+  await expect(page.getByText(`${REF} · Website, BTS videos (NO FACE)`)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Behind-the-scenes videos" })).toHaveText(/Yes, but no faces$/);
 });
 
 test("Our Family Story gets the family release: everyone in the photos, their first names, its own version (owner, Nov 11)", async ({ page }) => {

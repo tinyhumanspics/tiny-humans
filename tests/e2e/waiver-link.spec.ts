@@ -30,7 +30,7 @@ const OLD: WaiverSummary = {
   signedAt: "2026-11-28T17:00:00.000Z",
   signerName: "Lucia Prueba",
   relationship: "parent",
-  uses: { portfolio: false, faceless: false, website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: true, btsPhotos: false, film: false, personal: false },
+  uses: { portfolio: false, faceless: false, website: true, websiteFaceless: false, social: true, socialFaceless: false, ads: false, bts: true, btsFaceless: false, btsPhotos: false, film: false, personal: false },
   firstNameOk: true,
   language: "es",
   revokedAt: null,

@@ -10,7 +10,7 @@ import { babiesLabel } from "@/lib/booking/extra-babies";
 import { familyLabel } from "@/lib/booking/family";
 import type { HealthReport } from "@/lib/monitoring/events";
 import type { BookingRequestRow } from "@/lib/db/schema";
-import { ASKED_ALSO, coversFamily, placeAnswerOf, type AskedAlso, type PlaceAnswer, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
+import { ASKED_ALSO, choiceShort, coversFamily, placeAnswerOf, type AskedAlso, type PlaceAnswer, type WaiverKind, type WaiverUses } from "@/lib/waiver/text";
 import { codeInPrice, formatUsMobile } from "@/lib/requests/types";
 import { requestWhen } from "./RequestReceived";
 
@@ -504,7 +504,7 @@ export async function internalPortfolioYesEmail(p: { reference: string; parentNa
     ["Baby", p.babyNames ?? "No name yet"],
     ["Website", said(website)],
     ["Instagram and Facebook", said(instagram)],
-    ...ASKED_ALSO.map((k): [string, string] => [ALSO[k], p.uses[k] ? "Yes" : "No"]),
+    ...ASKED_ALSO.map((k): [string, string] => [ALSO[k], choiceShort(p.uses, k)]),
     ["First name in captions", p.firstNameOk ? "Yes" : "No"],
     ["Signed", eastern(p.signedAt)],
     ["Booking reference", p.reference],
