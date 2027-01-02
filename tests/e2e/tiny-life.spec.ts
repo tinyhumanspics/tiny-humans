@@ -8,11 +8,13 @@ test.beforeEach(async ({ page }) => {
   await page.route(/\/api\/booking\/(create|deposit\/(?!status|home))|stripe\.com/, (r) => r.abort());
 });
 
-/** Next month, the last open day for this browser (other tests take the first ones), and its first time. */
+/** Two months ahead, a day of this browser's own, and its first time: book-request.spec takes its days next month, and in February, with fewer open days, both took the same one (Jan 1). */
 async function pickLateTime(page: Page) {
   await expect(page.locator('[role="grid"]')).toHaveAttribute("aria-busy", "false");
-  await page.getByRole("button", { name: "Next month" }).click();
-  await expect(page.locator('[role="grid"]')).toHaveAttribute("aria-busy", "false");
+  for (let month = 0; month < 2; month++) {
+    await page.getByRole("button", { name: "Next month" }).click();
+    await expect(page.locator('[role="grid"]')).toHaveAttribute("aria-busy", "false");
+  }
   const open = page.locator('button[aria-label*="time available"], button[aria-label*="times available"]');
   const slot = { "iphone-safari": 1, "android-chrome": 2, "desktop-chrome": 3 }[test.info().project.name] ?? 1;
   await open.nth((await open.count()) - slot).click();
